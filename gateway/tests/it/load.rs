@@ -1,7 +1,7 @@
 //! Load at a fixed request rate. Requests leave on a timetable whether or not earlier ones
 //! have come back, and latency counts from the time each was due, so a slow gateway can't hide
 //! its delay. Run by hand; writes a run file under `evals/runs/gateway-load/`:
-//! `scripts/heavy cargo test --release -p assay-gateway --test it -- --ignored load --nocapture`
+//! `scripts/heavy cargo test --release -p assay-gateway --test it -- --ignored load_at --nocapture`
 
 use std::collections::HashMap;
 use std::process::Command;
@@ -309,7 +309,7 @@ async fn readable_mark() -> Value {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 8)]
 #[ignore = "a measurement, run by hand in a release build"]
-async fn measure_load_at_a_fixed_rate_stubbed() {
+async fn load_at_a_fixed_rate_stubbed() {
     if cfg!(debug_assertions) {
         panic!("measure a release build");
     }
