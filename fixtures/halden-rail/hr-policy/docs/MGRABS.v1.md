@@ -7,9 +7,6 @@ access: [managers, hr-team]
 fictional: true
 ---
 
-*Fictional document for the Assay demo*
-
-# Managers' guide to absence cases
 
 ## Who this is for
 Restricted to people managers and the HR team. It adds detail to the Sickness absence and sick pay policy.
@@ -56,6 +53,7 @@ A phased return agreed for a case at a formal stage may be extended to 8 weeks o
 
 ## Confidentiality
 Share medical information only with those who must act on it. Team members are told that a colleague is absent and not the reason.
+
 ## Preparing for a meeting
 Bring the absence record, notes of return-to-work conversations, any occupational health advice and the adjustments already tried. Ask what would help before deciding anything. A fair outcome may be no further action.
 
@@ -67,5 +65,3 @@ Do not count absences for an injury at work towards a stage, or time taken for a
 
 ## Conduct or capability
 Failing to follow notification rules is a conduct matter. Genuine sickness is not.
-
-*Fictional document for the Assay demo*

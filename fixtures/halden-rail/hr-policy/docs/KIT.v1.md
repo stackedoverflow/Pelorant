@@ -7,9 +7,6 @@ access: [all-staff]
 fictional: true
 ---
 
-*Fictional document for the Assay demo*
-
-# Uniform, protective equipment and eyecare policy
 
 ## Purpose
 To make sure people are safe, recognisable and comfortable.
@@ -58,6 +55,7 @@ Maternity uniform is provided free on request and does not count against the yea
 
 ## Lost items
 The first loss of an item in a year is replaced free. A further loss through carelessness may be charged at cost, up to £40 per occasion, after discussion.
+
 ## Who pays for what
 Nothing required for safety is charged to employees. Optional items in the uniform portal, such as a second style of fleece, may be bought through payroll deduction. Contractors and visitors are supplied by their own employer, though the depot keeps spare helmets and high-visibility vests to lend.
 
@@ -66,5 +64,3 @@ If an item does not fit or causes discomfort, ask the depot store for another si
 
 ## Contacts
 Depot stores for equipment; uniform portal help desk for orders; Payroll for claims.
-
-*Fictional document for the Assay demo*

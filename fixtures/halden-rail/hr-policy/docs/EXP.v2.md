@@ -7,9 +7,6 @@ access: [all-staff]
 fictional: true
 ---
 
-*Fictional document for the Assay demo*
-
-# Travel and expenses policy
 
 ## Principle
 Claim what you reasonably spent on company business, no more and no less. The policy covers employees, apprentices and relief workers.
@@ -70,6 +67,7 @@ If a receipt is lost, make a written declaration. No more than 2 such claims are
 
 ## Misuse
 A false or inflated claim is a disciplinary matter and the money is recovered from pay after written notice.
+
 ## What you cannot claim
 The company does not pay for newspapers, minibar items, in-room films, gym fees, or travel between home and your normal base. Gifts for colleagues or customers are not expenses; if a business gift is needed, the head of function buys it through Procurement.
 
@@ -78,5 +76,3 @@ Holders of a company card follow the same limits and upload receipts in the same
 
 ## Approval
 Claims are approved by your line manager. Nobody approves their own claim or one from a relative. Claims over £500 also need a head of function. Queries go to the Payroll team.
-
-*Fictional document for the Assay demo*

@@ -7,9 +7,6 @@ access: [hr-team]
 fictional: true
 ---
 
-*Fictional document for the Assay demo*
-
-# HR casework handling standard
 
 ## Audience
 HR team only. It governs how the team handles sensitive cases.
@@ -61,6 +58,7 @@ Record the outcome, actions and owners. Review open actions after 6 weeks.
 
 ## Audit
 A sample of 10 percent of closed cases is checked each quarter for timeliness and fairness.
+
 ## Handling principles
 Be neutral, keep a clear timeline and record facts separately from opinion. Tell every party what will be shared and with whom. Never promise complete confidentiality, because a serious risk may have to be passed on.
 
@@ -69,5 +67,3 @@ Witnesses read and sign their statement within 3 working days. A witness may ask
 
 ## Conflicts of interest
 A handler who knows a party socially must declare it and step back. Cases about an HR team member are handled by an external investigator.
-
-*Fictional document for the Assay demo*

@@ -7,9 +7,6 @@ access: [all-staff]
 fictional: true
 ---
 
-*Fictional document for the Assay demo*
-
-# Hybrid and flexible working policy
 
 ## Purpose
 Many roles at Halden Rail can be done partly from home, and most can flex in some way. This policy explains how to ask and what we will weigh.
@@ -56,10 +53,9 @@ Work only on company devices. Printed material that names employees or passenger
 
 ## Attendance exceptions
 A temporary dispensation from office attendance, for example during recovery from surgery, may be granted by a line manager for up to 6 weeks and by an HR Business Partner for longer. Days of annual leave or sickness reduce the attendance expected in proportion.
+
 ## What a good request looks like
 A useful request says what you want to change, from when, how the work would still be covered and what effect you expect on colleagues. Managers are encouraged to suggest an alternative, such as different days, before refusing. Teams with several requests for the same day consider them together, and no one gets priority simply for asking first.
 
 ## Contacts
 Line manager first; HR Business Partner for formal requests; IT Service Desk for equipment.
-
-*Fictional document for the Assay demo*

@@ -7,9 +7,6 @@ access: [all-staff]
 fictional: true
 ---
 
-*Fictional document for the Assay demo*
-
-# Special and compassionate leave policy
 
 ## Purpose
 Paid and unpaid time off for life events that holiday is not meant for. It covers all employees except relief workers.
@@ -72,5 +69,3 @@ A manager may refuse unpaid time where cover cannot be found, but may not refuse
 
 ## How to ask
 Use the self-service portal and choose "Special leave". Evidence such as a funeral notice is not normally requested.
-
-*Fictional document for the Assay demo*

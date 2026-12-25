@@ -7,9 +7,6 @@ access: [managers, hr-team]
 fictional: true
 ---
 
-*Fictional document for the Assay demo*
-
-# Pay progression and discretionary awards
 
 ## Audience
 For managers and the HR team. Do not forward to team members.
@@ -54,6 +51,7 @@ No salary may be moved above 120 percent of the grade midpoint by progression. A
 
 ## Probation and timing
 Employees still on probation at the review date are rated after probation, and any increase is backdated no further than the date probation is passed.
+
 ## Explaining outcomes
 Meet each team member individually. Describe the evidence behind the rating and what would lead to a different one next year. Do not compare one employee with another by name, and do not imply that a manager elsewhere forced a figure on you. If someone asks about equal pay, refer them to the HR Business Partner, who answers in writing within 28 days.
 
@@ -62,5 +60,3 @@ Each function receives a progression budget. A manager may not exceed a table fi
 
 ## Appeals
 An employee may ask for a review of their rating within 14 days of the letter. The size of the company pay award is not open to appeal.
-
-*Fictional document for the Assay demo*

@@ -7,9 +7,6 @@ access: [all-staff]
 fictional: true
 ---
 
-*Fictional document for the Assay demo*
-
-# Volunteering and public duties policy
 
 ## Purpose
 We support employees who serve their communities.
@@ -64,6 +61,7 @@ If you receive an attendance allowance from the body you serve, you keep it; com
 
 ## Conflicts
 Tell your manager before standing for election. A councillor must not take part in any council decision about Halden Rail.
+
 ## Why we do this
 Halden Rail lines run through small towns where the same people drive trains, sit on school boards and crew lifeboats. We would rather plan for that than pretend it does not happen. Managers should treat these requests as they would any other planned absence, and discuss clashes early instead of refusing late.
 
@@ -72,5 +70,3 @@ If you hold an elected or appointed role, give your manager the meeting calendar
 
 ## Contacts
 Line manager to approve; Community team for charity matching; HR Service Desk for public duties.
-
-*Fictional document for the Assay demo*

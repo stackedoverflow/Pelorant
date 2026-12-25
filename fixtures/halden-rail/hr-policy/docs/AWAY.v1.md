@@ -7,9 +7,6 @@ access: [all-staff]
 fictional: true
 ---
 
-*Fictional document for the Assay demo*
-
-# Relocation and away-working policy
 
 ## Scope
 This policy covers two situations: a temporary posting away from your home depot (away-working), and a permanent move requested by the company (relocation). It applies to permanent employees and apprentices; fixed-term employees qualify for away-working but not for relocation support.
@@ -68,5 +65,3 @@ A disagreement about whether a posting counts as away-working is decided by the 
 
 ## Applying
 Away-working is set up by your depot manager using form TA-3 before the first night. Relocation is agreed in writing by an HR Business Partner before you commit any money. Spending committed before written agreement is not reimbursed.
-
-*Fictional document for the Assay demo*

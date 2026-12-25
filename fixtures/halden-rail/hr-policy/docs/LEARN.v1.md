@@ -7,9 +7,6 @@ access: [all-staff]
 fictional: true
 ---
 
-*Fictional document for the Assay demo*
-
-# Learning, study leave and professional fees policy
 
 ## Purpose
 We pay for learning that keeps people competent and helps them progress.
@@ -66,10 +63,9 @@ Course fees are paid to the provider directly where possible. Required textbooks
 
 ## Conferences
 One conference a year may be approved by a head of function; it is treated as working time and is not subject to repayment.
+
 ## Short courses
 Short courses that are neither mandatory nor sponsored study, such as a one-day software class, are approved by the line manager from the team budget. They do not attract repayment terms or exam leave. Keep the certificate and add it to your training record so that it counts towards your development review.
 
 ## Contacts
 Line manager for the business case; Learning team for the panel; Payroll for fee payments.
-
-*Fictional document for the Assay demo*

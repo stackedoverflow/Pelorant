@@ -7,9 +7,6 @@ access: [all-staff]
 fictional: true
 ---
 
-*Fictional document for the Assay demo*
-
-# Family leave policy
 
 ## Purpose
 Time off and pay for people becoming parents, and for parents of young children. It applies to all employees. Relief workers receive statutory payments only.
@@ -74,5 +71,3 @@ If a baby is stillborn after 24 weeks, or dies shortly after birth, the full mat
 
 ## Contacts
 HR Service Desk for forms and pay dates; line manager for cover planning; Occupational Health for assessments.
-
-*Fictional document for the Assay demo*

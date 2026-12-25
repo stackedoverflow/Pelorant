@@ -7,9 +7,6 @@ access: [hr-team]
 fictional: true
 ---
 
-*Fictional document for the Assay demo*
-
-# Salary offer and grading guidance
 
 ## Audience
 HR team only. Hiring managers receive a summary of their own vacancy, not this document.
@@ -51,6 +48,7 @@ A supplement may be added for a role with proven recruitment difficulty, up to 8
 
 ## Apprentice pay
 Apprentices start at 65 percent of the Grade 1 minimum, rising to 80 percent in the second year.
+
 ## Explaining an offer
 Recruiters tell candidates where the offer sits within the grade and how progression works, without quoting anyone else's salary. If a candidate asks why the offer is below the midpoint, give the objective reason recorded in the rationale, such as experience still to be gained in the role.
 
@@ -62,5 +60,3 @@ Each quarter HR reviews a sample of accepted offers against this guidance and re
 
 ## Records
 Keep the offer rationale for 2 years.
-
-*Fictional document for the Assay demo*

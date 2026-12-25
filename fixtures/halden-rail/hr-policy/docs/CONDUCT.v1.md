@@ -7,9 +7,6 @@ access: [all-staff]
 fictional: true
 ---
 
-*Fictional document for the Assay demo*
-
-# Disciplinary procedure
 
 ## Purpose
 To deal with conduct concerns fairly, promptly and consistently. It covers all employees who have completed probation. Concerns about people still on probation are handled under the Probation and notice policy, except allegations of gross misconduct, which follow this procedure.
@@ -64,10 +61,9 @@ A related grievance is normally heard alongside the disciplinary case and does n
 
 ## Support
 The confidential employee assistance line is open to anyone involved, including witnesses, and offers up to 6 counselling sessions.
+
 ## Standards we expect
 Treat colleagues and passengers with respect, follow reasonable instructions and safety rules, be where you are rostered to be, and use company property honestly. These standards apply at work, on work travel and at company events. Behaviour outside work matters only where it affects colleagues, passengers or your ability to do the job.
 
 ## Contacts
 HR Business Partner advises managers; the HR Service Desk explains the process to employees.
-
-*Fictional document for the Assay demo*

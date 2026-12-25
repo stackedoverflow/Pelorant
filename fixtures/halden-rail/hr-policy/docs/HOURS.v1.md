@@ -7,9 +7,6 @@ access: [all-staff]
 fictional: true
 ---
 
-*Fictional document for the Assay demo*
-
-# Working time, rostering and overtime policy
 
 ## Purpose and coverage
 This policy sets normal hours, rosters, breaks and premium pay for all employees. Grades 6 to 8 are salaried for output and are treated differently for overtime. Safety-critical employees must also follow the Safety-critical fitness and rest policy.
@@ -69,5 +66,3 @@ Shifts starting on 25 December are paid at 2.5 times basic rate to all operation
 
 ## Disputes
 Raise roster concerns with the roster clerk, then the depot manager, who replies within 7 calendar days.
-
-*Fictional document for the Assay demo*

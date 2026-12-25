@@ -7,9 +7,6 @@ access: [all-staff]
 fictional: true
 ---
 
-*Fictional document for the Assay demo*
-
-# Safety-critical fitness and rest policy
 
 ## Purpose
 Some jobs can cause serious harm if done by someone who is tired or impaired. This policy sets the limits for those jobs.
@@ -69,5 +66,3 @@ Depot managers keep hours records for 2 years and review any breach within 3 wor
 
 ## Roles and contacts
 Duty control manager for exceedance; depot manager for rosters; Occupational Health for medicines and medicals; the Safety Assurance lead for interpretation.
-
-*Fictional document for the Assay demo*

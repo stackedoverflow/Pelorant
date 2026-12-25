@@ -7,9 +7,6 @@ access: [all-staff]
 fictional: true
 ---
 
-*Fictional document for the Assay demo*
-
-# Sickness absence and sick pay policy
 
 ## Purpose
 We support people who are unwell and apply the same rules to everyone. The policy covers all employees. Relief workers follow the reporting rules but their pay is covered under "Relief workers".
@@ -83,5 +80,3 @@ Employees report on time, supply evidence and attend occupational health appoint
 
 ## Contacts
 Line manager for notification; HR Service Desk for pay; Occupational Health for fitness to work.
-
-*Fictional document for the Assay demo*

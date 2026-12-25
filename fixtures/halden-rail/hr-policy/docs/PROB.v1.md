@@ -7,9 +7,6 @@ access: [all-staff]
 fictional: true
 ---
 
-*Fictional document for the Assay demo*
-
-# Probation and notice policy
 
 ## Purpose
 Probation gives new starters and the company a fair chance to check the fit. Notice rules give both sides time to plan.
@@ -79,5 +76,3 @@ There is no compulsory retirement age. Anyone planning to retire is asked, thoug
 
 ## Contacts
 Line manager for reviews; HR Business Partner for extensions; Payroll for final pay.
-
-*Fictional document for the Assay demo*

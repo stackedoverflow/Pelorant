@@ -7,9 +7,6 @@ access: [all-staff]
 fictional: true
 ---
 
-*Fictional document for the Assay demo*
-
-# Recruitment, referral and internal moves policy
 
 ## Purpose
 Fair, open recruitment that gives existing employees a real chance.
@@ -64,10 +61,9 @@ Interview notes are kept for 12 months and may be requested by the candidate.
 
 ## Offer withdrawal
 An offer may be withdrawn if a reference or check shows that information given was materially untrue.
+
 ## Principles
 Adverts describe the real job, including shift pattern, location and grade. Selection is based on evidence against the criteria, not on who is already known to the panel. Panel members declare any connection with a candidate before shortlisting and step aside if it could reasonably be seen to affect their judgement.
 
 ## Contacts
 Recruitment team for adverts and referrals; HR Business Partner for relationship declarations.
-
-*Fictional document for the Assay demo*

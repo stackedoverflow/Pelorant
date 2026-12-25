@@ -7,9 +7,6 @@ access: [all-staff]
 fictional: true
 ---
 
-*Fictional document for the Assay demo*
-
-# Annual leave policy
 
 ## Purpose and scope
 Halden Rail wants everyone to take proper rest. This policy applies to permanent, fixed-term and apprentice employees. Relief workers build up holiday pay instead, as set out under "Relief workers". The leave year runs from 1 January to 31 December.
@@ -77,5 +74,3 @@ Managers keep a team calendar, apply the same test to every request and remind a
 
 ## Contacts
 Ask your line manager about dates and cover. The HR Service Desk deals with balances. Depot roster clerks run the holiday ballot.
-
-*Fictional document for the Assay demo*

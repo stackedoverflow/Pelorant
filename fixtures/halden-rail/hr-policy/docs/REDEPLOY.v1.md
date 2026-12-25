@@ -7,9 +7,6 @@ access: [managers, hr-team]
 fictional: true
 ---
 
-*Fictional document for the Assay demo*
-
-# Redeployment and pay protection guide
 
 ## Audience
 Managers and the HR team. Restricted because it covers planning that may not yet have been announced.
@@ -58,10 +55,9 @@ Volunteers may be invited. Accepting a volunteer is at the company's discretion,
 
 ## Records
 Keep selection scores for 1 year after the exercise closes.
+
 ## Talking to people
 Be honest about what is known and what is not. Do not promise a particular vacancy. Give people time to ask questions, and follow each conversation with a short written note so that nobody has to rely on memory. Where a whole team is affected, brief them together before individual meetings.
 
 ## Manager actions
 Hold a first meeting within 5 working days of the announcement, and review the pool every 2 weeks with HR. Record each vacancy considered and why it was or was not offered.
-
-*Fictional document for the Assay demo*
