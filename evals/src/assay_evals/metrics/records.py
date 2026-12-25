@@ -8,7 +8,7 @@ import json
 from collections.abc import Mapping
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
 StageName = Literal[
     "auth", "scope", "release", "access_filter", "embed", "dense", "keyword",
@@ -61,11 +61,14 @@ class Passage(_Record):
 class Stage(_Record):
     name: StageName
     status: StageStatus
-    duration_us: int
+    start_us: int = Field(ge=0)
+    duration_us: int = Field(ge=0)
     out_count: int | None
+    cost_nano: int
 
 
 class Used(_Record):
+    release_id: str
     token_budget: int
     threshold: int
 
@@ -87,12 +90,29 @@ class Answer(_Record):
     lead_missing: bool
 
 
+class Call(_Record):
+    """One model call made for this answer."""
+
+    job: Literal["answer", "judge", "embed", "rerank", "draft"]
+    input_tokens: int
+    cached_tokens: int
+    output_tokens: int
+    usage_source: Literal["provider", "estimate"]
+
+
 class Trace(_Record):
     trace_id: str
     question_id: str | None
     session_id: str
+    kind: Literal["live", "shadow", "eval", "replay", "experiment"]
+    traffic: Literal["real", "replayed", "simulated"]
+    role: Literal["live", "candidate", "none"]
+    started_at: AwareDatetime
     used: Used
-    total_us: int
+    calls: tuple[Call, ...]
+    cost_nano: int
+    total_us: int = Field(ge=0)
+    upstream_wait_us: int | None = Field(ge=0)
     first_token_us: int | None
     outcome: Outcome
     error_code: str | None

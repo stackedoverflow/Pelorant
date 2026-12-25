@@ -1,14 +1,49 @@
 """Assay's metrics. Names, ranges and directions follow contracts/metrics.json."""
 
-from .aggregate import Aggregate, Score, aggregate, by_group, latency, paired, unclear_share
+from .aggregate import Aggregate, Score, aggregate, by_group, paired, unclear_share
 from .answer_key import AnswerKey, Verdict, VerdictKind, check, parse_key
+from .breakdown import Breakdown, breakdown
+from .compare import Answered, Comparison, compare
+from .measurements import Filter, Histogram, Measurement, Observation, histogram, measure, series
 from .records import Chunk, EvidenceSpan, Gold, Span, Trace, parse_trace, resolve_quote
 from .result import METRICS, MetricResult, Part, Reason
 from .score import Scorecard, score_answer
 
 __all__ = [
-    "METRICS", "Aggregate", "AnswerKey", "Chunk", "EvidenceSpan", "Gold", "MetricResult", "Part",
-    "Reason", "Score", "Scorecard", "Span", "Trace", "Verdict", "VerdictKind", "aggregate",
-    "by_group", "check", "latency", "paired", "parse_key", "parse_trace", "resolve_quote", "score_answer",
+    "METRICS",
+    "Aggregate",
+    "AnswerKey",
+    "Answered",
+    "Breakdown",
+    "Chunk",
+    "Comparison",
+    "EvidenceSpan",
+    "Filter",
+    "Gold",
+    "Histogram",
+    "Measurement",
+    "MetricResult",
+    "Observation",
+    "Part",
+    "Reason",
+    "Score",
+    "Scorecard",
+    "Span",
+    "Trace",
+    "Verdict",
+    "VerdictKind",
+    "aggregate",
+    "breakdown",
+    "by_group",
+    "check",
+    "compare",
+    "histogram",
+    "measure",
+    "paired",
+    "parse_key",
+    "parse_trace",
+    "resolve_quote",
+    "score_answer",
+    "series",
     "unclear_share",
 ]  # fmt: skip

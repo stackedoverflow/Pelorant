@@ -1732,8 +1732,10 @@
         "access",
         "reranking",
         "packing",
-        "citation",
-        "answer"
+        "refusal",
+        "generation",
+        "failed",
+        "cache"
        ]
       },
       {
@@ -1742,7 +1744,7 @@
      ]
     }
    },
-   "description": "One question behind a report row. `lost_at` is where the candidate lost the evidence"
+   "description": "One question behind a report row. `lost_at` is the first stage that cost the candidate the answer, null when it was right. `refusal`: refused with the evidence in hand, or answered what it should have refused. `failed`: the request broke"
   },
   "report_questions": {
    "type": "object",

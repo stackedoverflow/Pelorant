@@ -1,8 +1,6 @@
 import math
 import random
 import statistics
-from collections.abc import Callable
-from typing import Any
 
 import numpy as np
 import pytest
@@ -11,7 +9,6 @@ from assay_evals.metrics.aggregate import (
     aggregate,
     bootstrap,
     by_group,
-    latency,
     paired,
     unclear_share,
     wilson,
@@ -166,16 +163,3 @@ def test_unclear_share_warns_above_5_percent() -> None:
     assert unclear_share(verdicts(5))[:2] == (0.05, False)
     assert unclear_share(verdicts(6))[:2] == (0.06, True)
     assert unclear_share({}) == (None, False, ())
-
-
-def test_latency_percentiles_per_stage(make_trace: Callable[..., Any]) -> None:
-    traces = [
-        make_trace([], trace_id=f"t{i}", total_us=i * 1000, statuses={"rerank": "skipped"})
-        for i in range(1, 101)
-    ]
-    rows = {r.stage: r for r in latency(traces)}
-    assert rows["total"].p50_ms == 50.5
-    assert rows["total"].p95_ms == pytest.approx(95.05)
-    assert rows["total"].slowest_trace == "t100"
-    assert rows["first_token"].samples == 100
-    assert "rerank" not in rows
