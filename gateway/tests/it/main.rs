@@ -11,6 +11,7 @@ mod golden;
 mod harness;
 mod isolation;
 mod lifecycle;
+mod load;
 mod outcomes;
 mod overhead;
 mod stub;
