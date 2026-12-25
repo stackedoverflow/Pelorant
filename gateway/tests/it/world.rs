@@ -240,6 +240,22 @@ pub async fn organisation(s: &Services<'_>, docs: &[Doc], manifest: &Value) -> O
             run(s.owner, "INSERT INTO group_members (org_id, group_id, user_id) VALUES ($1::uuid,$2::uuid,$3::uuid)", &[&org, &g, &m]).await;
         }
     }
+    let mut built = Org {
+        org_id,
+        domain_id,
+        groups,
+        admin,
+        member,
+        release_id: String::new(),
+        docs: Vec::new(),
+    };
+    publish(s, &mut built, docs, manifest).await;
+    built
+}
+
+/// Everything answering needs beyond people and access: prompt, index, documents and a release.
+pub async fn publish(s: &Services<'_>, built: &mut Org, docs: &[Doc], manifest: &Value) {
+    let (org_id, domain_id) = (built.org_id, built.domain_id);
     sqlx::query(
         "INSERT INTO prompts (org_id, prompt_id, sha256, body) VALUES ($1,'answer.v1',$2,$3)",
     )
@@ -257,19 +273,10 @@ pub async fn organisation(s: &Services<'_>, docs: &[Doc], manifest: &Value) -> O
         .execute(s.owner)
         .await
         .unwrap();
-    let mut built = Org {
-        org_id,
-        domain_id,
-        groups,
-        admin,
-        member,
-        release_id: String::new(),
-        docs: Vec::new(),
-    };
     for d in docs {
-        add_document(s, &mut built, d).await;
+        add_document(s, built, d).await;
     }
-    built.release_id = add_release(s, &built, 1, manifest).await;
+    built.release_id = add_release(s, built, 1, manifest).await;
     sqlx::query("INSERT INTO domain_traffic (org_id, domain_id, live_release) VALUES ($1,$2,$3)")
         .bind(org_id)
         .bind(domain_id)
@@ -277,7 +284,6 @@ pub async fn organisation(s: &Services<'_>, docs: &[Doc], manifest: &Value) -> O
         .execute(s.owner)
         .await
         .unwrap();
-    built
 }
 
 pub async fn add_document(s: &Services<'_>, org: &mut Org, d: &Doc) {

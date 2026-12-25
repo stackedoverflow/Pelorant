@@ -19,6 +19,7 @@ use assay_gateway::app::{App, Budgets, Settings};
 use assay_gateway::files::Files;
 use assay_gateway::http;
 
+use crate::cross_service::Platform;
 use crate::stub::Stub;
 use crate::world::{self, Doc, Org, Services};
 
@@ -29,8 +30,8 @@ const PG: &str = "127.0.0.1:55432";
 pub const QDRANT: &str = "http://127.0.0.1:56334";
 const S3: &str = "http://127.0.0.1:58333";
 
-pub fn secret(name: &str) -> String {
-    let dir = std::env::var("ASSAY_SECRETS_DIR")
+pub fn secrets_dir() -> PathBuf {
+    std::env::var("ASSAY_SECRETS_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|_| {
             PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -38,8 +39,11 @@ pub fn secret(name: &str) -> String {
                 .map(|a| a.join(".data/secrets"))
                 .find(|p| p.is_dir())
                 .expect("run `make dev` first, or set ASSAY_SECRETS_DIR")
-        });
-    std::fs::read_to_string(dir.join(name))
+        })
+}
+
+pub fn secret(name: &str) -> String {
+    std::fs::read_to_string(secrets_dir().join(name))
         .unwrap()
         .trim()
         .to_owned()
@@ -221,6 +225,8 @@ pub struct Options {
     pub budgets: Budgets,
     /// Use this model layer in place of the scripted stub.
     pub models: Option<(String, String)>,
+    /// Let the platform make the database and hold the keys, in place of the fixtures.
+    pub platform: Option<Platform>,
 }
 
 impl Default for Options {
@@ -230,6 +236,7 @@ impl Default for Options {
             deadline_ms: 180_000,
             budgets: patient(),
             models: None,
+            platform: None,
         }
     }
 }
@@ -244,6 +251,9 @@ pub struct Gateway {
     pub collection: String,
     pub signer: Signer,
     pub http: reqwest::Client,
+    pub database: String,
+    pub bucket: String,
+    pub platform: Option<Platform>,
     _cleanup: Cleanup,
 }
 
@@ -321,7 +331,12 @@ impl Gateway {
             .connect_with(owner_options(&database))
             .await
             .unwrap();
-        sqlx::raw_sql(SCHEMA).execute(&owner).await.unwrap();
+        match &options.platform {
+            Some(platform) => platform.migrate(&database, &bucket),
+            None => {
+                sqlx::raw_sql(SCHEMA).execute(&owner).await.unwrap();
+            }
+        }
         let qdrant = qdrant();
         world::collection(&qdrant, &collection).await;
         {
@@ -336,6 +351,10 @@ impl Gateway {
             None => (stub.serve().await, "stub-token".to_owned()),
         };
         let signer = Signer::new();
+        let (token_public, master_key) = match &options.platform {
+            Some(p) => (p.key("token_public"), p.key("object_master_key")),
+            None => (signer.public.clone(), MASTER_KEY.to_vec()),
+        };
         let app = App::start(Settings {
             database_url: format!("postgres://assay_app@{PG}/{database}"),
             database_password: secret("postgres_app"),
@@ -343,13 +362,13 @@ impl Gateway {
             qdrant_url: QDRANT.to_owned(),
             qdrant_key: secret("qdrant_key"),
             files_url: S3.to_owned(),
-            files_bucket: bucket,
+            files_bucket: bucket.clone(),
             files_access: secret("s3_access"),
             files_secret: secret("s3_secret"),
-            master_key: MASTER_KEY.to_vec(),
+            master_key,
             models_url,
             models_token,
-            token_public: signer.public.clone(),
+            token_public,
             deadline: Duration::from_millis(options.deadline_ms),
             budgets: options.budgets,
             budget: "other".to_owned(),
@@ -370,6 +389,9 @@ impl Gateway {
             collection,
             signer,
             http: reqwest::Client::new(),
+            database,
+            bucket,
+            platform: options.platform,
             _cleanup: cleanup,
         }
     }

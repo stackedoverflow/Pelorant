@@ -4,6 +4,7 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
+mod cross_service;
 mod golden;
 mod harness;
 mod isolation;

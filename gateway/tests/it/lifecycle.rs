@@ -229,9 +229,8 @@ async fn a_release_that_does_not_match_its_id_is_not_used_stubbed() {
     assert_eq!(g.ask(&a, a.member, QUESTION).await.status, 409);
 }
 
-/// The real model layer with its stub adapter: the wire formats agree, and no money is spent.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn the_real_model_layer_with_stub_connections_answers_stubbed() {
+/// The real model layer with its stub adapter, and where its spending record is kept.
+pub async fn real_model_layer() -> ((String, String), tempfile::TempDir) {
     let spend = tempfile::tempdir().unwrap();
     let config = r#"
         [jobs]
@@ -266,8 +265,15 @@ async fn the_real_model_layer_with_stub_connections_answers_stubbed() {
     let router = assay_models::http::router(Arc::clone(&models));
     tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
 
+    ((url, "models-test-token".to_owned()), spend)
+}
+
+/// The real model layer with its stub adapter: the wire formats agree, and no money is spent.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_real_model_layer_with_stub_connections_answers_stubbed() {
+    let (models, _spend) = real_model_layer().await;
     let g = Gateway::with(Options {
-        models: Some((url, "models-test-token".to_owned())),
+        models: Some(models),
         ..Options::default()
     })
     .await;
