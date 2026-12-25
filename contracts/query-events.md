@@ -25,4 +25,6 @@ Error codes: `bad_request` 400, `unauthorised` 401, `not_found` 404, `rate_limit
 
 Citations in model output are `[n]`, with n a passage number from the prompt. The gateway strips markers from `delta` text and turns them into `citation` events. A number that wasn't in the prompt is dropped and recorded as `invented_source`.
 
+The answer's shape, and the `NOT_IN_SOURCES` signal, are in `answer-format.md`. Hold back output until it is clear that the reply isn't that signal.
+
 Answers are plain text with light Markdown: paragraphs, lists, tables, bold. No raw HTML, images or outside links.
