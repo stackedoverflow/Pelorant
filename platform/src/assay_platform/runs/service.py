@@ -1,0 +1,351 @@
+"""Estimating, starting and stopping a run. Each is one transaction of a signed-in person."""
+
+import json
+import os
+import platform
+import secrets
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from importlib.metadata import version
+from typing import Any, Literal
+from uuid import UUID, uuid7
+
+import httpx
+from assay_evals.run import default_config, set_version
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import text
+
+from assay_platform.core import audit, jobs
+from assay_platform.core.context import RequestContext
+from assay_platform.core.errors import AppError, Invalid, NotFound
+from assay_platform.core.settings import Settings
+from assay_platform.core.tokens import new_refresh_token, refresh_hash
+from assay_platform.files.store import ObjectStore
+
+from .testsets import SetName, live_bodies
+
+KIND = "eval.run"
+# Far longer than any run. The worker deletes the row when the run ends.
+_SESSION_LASTS = timedelta(days=30)
+_RERANKED = 40
+_PROMPT_FRAMING = 1_000
+STUB_HARDWARE = "STUB MODELS: not a quality result"
+
+
+class NewRun(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    kind: Literal["comparison", "single"]
+    candidate: str | None = None
+    test_set: SetName
+    max_units: int | None = Field(default=None, ge=1)
+
+
+class CannotStart(AppError):
+    status = 409
+    code = "cannot_start"
+
+
+@dataclass
+class _Draft:
+    live: str
+    candidate: str | None
+    manifests: list[dict[str, Any]]
+    bodies: list[dict[str, Any]]
+    estimate: dict[str, Any]
+
+
+async def _releases(
+    ctx: RequestContext, domain_id: UUID, new: NewRun
+) -> tuple[str, str | None, list[dict[str, Any]]]:
+    live = (
+        await ctx.conn.execute(
+            text("SELECT live_release FROM domain_traffic WHERE org_id = :o AND domain_id = :d"),
+            {"o": ctx.org, "d": domain_id},
+        )
+    ).scalar()
+    if live is None:
+        raise CannotStart("This domain has no live release. Publish one first.")
+    if (new.kind == "comparison") != (new.candidate is not None):
+        raise Invalid("A comparison needs a candidate release, and a single run takes none.")
+    if new.candidate == live:
+        raise Invalid("The candidate is the live release. Choose another one.")
+    manifests = []
+    for release_id in (live, new.candidate) if new.candidate else (live,):
+        manifest = (
+            await ctx.conn.execute(
+                text(
+                    "SELECT manifest FROM releases WHERE org_id = :o AND domain_id = :d AND release_id = :r"
+                ),
+                {"o": ctx.org, "d": domain_id, "r": release_id},
+            )
+        ).scalar()
+        if manifest is None:
+            raise NotFound
+        manifests.append(manifest)
+    return live, new.candidate, manifests
+
+
+async def _highest_cost(
+    ctx: RequestContext,
+    settings: Settings,
+    manifests: Sequence[dict[str, Any]],
+    bodies: Sequence[dict[str, Any]],
+) -> tuple[int, int]:
+    """The most the run can cost and what is left of the eval budget, both in nano-dollars.
+
+    Every token count is taken at its ceiling, with one byte of text counted as one token.
+    """
+    headers = {"Authorization": f"Bearer {settings.secret('models_token')}"}
+    async with httpx.AsyncClient(base_url=settings.models_url, headers=headers, timeout=10) as client:
+        layer = (await client.get("/v1/connections")).raise_for_status().json()
+        spend = (await client.get("/v1/spend")).raise_for_status().json()
+    prices = {job: layer["connections"][name].get("price") or {} for job, name in layer["jobs"].items()}
+
+    def price(job: str, side: str) -> int:
+        found = prices.get(job, {})
+        if side == "input":
+            return max(found.get("input") or 0, found.get("cache_write") or 0)
+        return int(found.get("output") or 0)
+
+    total = 0
+    for manifest in manifests:
+        prompt = (
+            await ctx.conn.execute(
+                text("SELECT body FROM prompts WHERE org_id = :o AND sha256 = :h LIMIT 1"),
+                {"o": ctx.org, "h": manifest["prompt"]["sha256"]},
+            )
+        ).scalar() or ""
+        fixed = len(prompt.encode()) + _PROMPT_FRAMING + manifest["token_budget"]
+        passages = _RERANKED * manifest["chunker"]["max_tokens"]
+        for body in bodies:
+            question = len(body["text"].encode())
+            total += (
+                (fixed + question) * price("answer", "input")
+                + manifest["generation"]["max_output_tokens"] * price("answer", "output")
+                + question * price("embed", "input")
+                + (passages + question) * price("rerank", "input")
+            )
+    budget = spend["by_budget"].get(os.environ.get("ASSAY_EVAL_BUDGET", "eval"))
+    left = 0 if budget is None else budget["limit"] - budget["spent"] - budget["reserved"]
+    return total, max(0, min(left, spend["remaining"]))
+
+
+async def _draft(ctx: RequestContext, settings: Settings, domain_id: UUID, new: NewRun) -> _Draft:
+    await ctx.require_domain("eval.run", domain_id)
+    await ctx.require_domain("question.ask_as_release", domain_id)
+    live, candidate, manifests = await _releases(ctx, domain_id, new)
+    bodies = await live_bodies(ctx, domain_id, new.test_set)
+    if not bodies:
+        raise CannotStart(f"The {new.test_set} set has no questions. Import some first.")
+    units = len({b["cluster_id"] or b["question_id"] for b in bodies})
+    asked_units = min(units, new.max_units or units)
+    # An upper figure when units are capped: the order is only drawn when the run starts.
+    asked = len(bodies)
+    reason = None
+    mine = {
+        r.name
+        for r in await ctx.conn.execute(
+            text(
+                "SELECT g.name FROM group_members m JOIN groups g ON g.org_id = m.org_id AND g.group_id = m.group_id "
+                "WHERE m.org_id = :o AND m.user_id = :u"
+            ),
+            {"o": ctx.org, "u": ctx.user_id},
+        )
+    }
+    if missing := sorted({g for b in bodies for g in b["asker_groups"]} - mine):
+        reason = (
+            f"You aren't in {', '.join(missing)}, so questions asked as them would see less than their "
+            "asker does. Ask an organisation admin to add you."
+        )
+    highest = left = None
+    try:
+        highest, left = await _highest_cost(ctx, settings, manifests, bodies)
+    except httpx.HTTPError, ValueError, KeyError:
+        reason = reason or "The model service did not answer, so the cost can't be worked out. Try again."
+    if reason is None and highest and highest > (left or 0):
+        reason = (
+            "The run could cost more than is left of the eval budget. Use a smaller set or raise the budget."
+        )
+    estimate = {
+        "questions": asked,
+        "answers": asked * len(manifests),
+        "units": asked_units,
+        "highest_cost_nano": highest,
+        "budget_left_nano": left,
+        "allowed": reason is None,
+        "reason": reason,
+    }
+    return _Draft(live, candidate, manifests, bodies, estimate)
+
+
+async def estimate(ctx: RequestContext, settings: Settings, domain_id: UUID, new: NewRun) -> dict[str, Any]:
+    return (await _draft(ctx, settings, domain_id, new)).estimate
+
+
+def is_stub(manifests: Sequence[dict[str, Any]]) -> bool:
+    return any(
+        m[part]["provider"] == "stub" for m in manifests for part in ("generation", "embedding", "reranker")
+    )
+
+
+async def start(
+    ctx: RequestContext,
+    store: ObjectStore,
+    settings: Settings,
+    domain_id: UUID,
+    new: NewRun,
+    *,
+    look_every: int | None = None,
+) -> dict[str, str]:
+    """Lock the run and queue its job. `look_every` is for tests, which can't ask hundreds."""
+    draft = await _draft(ctx, settings, domain_id, new)
+    if not draft.estimate["allowed"]:
+        raise CannotStart(draft.estimate["reason"])
+    run_id, session_id = uuid7(), uuid7()
+    test_set_version, snapshot = set_version(draft.bodies)
+    # The questions as they are now. The run reads this copy, so editing the set can't change it.
+    await (await store.for_org(ctx.conn, ctx.org)).put("artifact", snapshot)
+    config = default_config(
+        [b["type"] for b in draft.bodies], draft.estimate["units"], secrets.randbits(31), new.max_units
+    )
+    if look_every is not None:
+        config["look_every"] = look_every
+
+    def share(part: int) -> int:
+        return part * 10_000 // len(draft.bodies)
+
+    sealed = 0
+    if new.test_set == "sealed":
+        sealed = (
+            1
+            + (
+                await ctx.conn.execute(
+                    text("SELECT count(*) FROM sealed_looks WHERE org_id = :o AND domain_id = :d"),
+                    {"o": ctx.org, "d": domain_id},
+                )
+            ).scalar_one()
+        )
+    stub = is_stub(draft.manifests)
+    machine = f"{platform.system()} {platform.machine()}, {os.cpu_count()} cores"
+    record = {
+        "run_id": str(run_id),
+        "org_id": str(ctx.org),
+        "domain_id": str(domain_id),
+        "kind": new.kind,
+        "state": "queued",
+        "live_release": draft.live,
+        "candidate_release": draft.candidate,
+        "test_set": new.test_set,
+        "test_set_version": test_set_version,
+        "generated_share_bp": share(sum(b["origin"] == "generated" for b in draft.bodies)),
+        "accepted_share_bp": share(sum(b["accepted_by"] is not None for b in draft.bodies)),
+        "judge_version": None,
+        "metric_version": "1",
+        "code_version": f"assay-platform {version('assay-platform')}, assay-evals {version('assay-evals')}",
+        "seed": config["seed"],
+        "hardware": f"{STUB_HARDWARE} ({machine})" if stub else machine,
+        "started_at": datetime.now(UTC).isoformat(),
+        "finished_at": None,
+        "cost_nano": 0,
+        "sealed_looks": sealed,
+        # Stub answers measure nothing, and the screens already mark fixture data as such.
+        "data": "fixture" if stub else "measured",
+        "traffic": "test_set",
+        "trace_complete_bp": 0,
+    }
+    await ctx.conn.execute(
+        text(
+            "INSERT INTO eval_runs (org_id, run_id, domain_id, kind, state, live_release, candidate_release, "
+            "test_set, test_set_version, record, config, created_by) VALUES (:o, :r, :d, :kind, 'queued', "
+            ":live, :candidate, :set, :version, CAST(:record AS jsonb), CAST(:config AS jsonb), :u)"
+        ),
+        {
+            "o": ctx.org,
+            "r": run_id,
+            "d": domain_id,
+            "kind": new.kind,
+            "live": draft.live,
+            "candidate": draft.candidate,
+            "set": new.test_set,
+            "version": test_set_version,
+            "record": json.dumps(record),
+            "config": json.dumps(config),
+            "u": ctx.user_id,
+        },
+    )
+    if new.test_set == "sealed":
+        await ctx.conn.execute(
+            text(
+                "INSERT INTO sealed_looks (org_id, look_id, domain_id, run_id, test_set_version) "
+                "VALUES (:o, :l, :d, :r, :v)"
+            ),
+            {"o": ctx.org, "l": uuid7(), "d": domain_id, "r": run_id, "v": test_set_version},
+        )
+    # The session the run asks in. Only the person's own transaction may create it, and nobody
+    # is ever given its refresh token. Signing out everywhere or being removed deletes it.
+    await ctx.conn.execute(
+        text(
+            "INSERT INTO auth_sessions (org_id, auth_session_id, user_id, family_id, family_started_at, "
+            "token_sha256, expires_at) VALUES (:o, :s, :u, :s, now(), :hash, :expires)"
+        ),
+        {
+            "o": ctx.org,
+            "s": session_id,
+            "u": ctx.user_id,
+            "hash": refresh_hash(new_refresh_token()),
+            "expires": datetime.now(UTC) + _SESSION_LASTS,
+        },
+    )
+    job_id = await jobs.enqueue(
+        ctx.conn,
+        org_id=ctx.org,
+        kind=KIND,
+        payload={"domain_id": domain_id, "run_id": run_id, "session_id": session_id},
+        dedupe_key=f"{KIND}:{run_id}",
+        # Saved results are kept, so trying again is cheap and a few restarts shouldn't end a run.
+        max_attempts=10,
+    )
+    await audit.record(
+        ctx.conn,
+        org_id=ctx.org,
+        actor_id=ctx.user_id,
+        action="eval_run.start",
+        object_kind="eval_run",
+        object_id=str(run_id),
+        detail={"kind": new.kind, "test_set": new.test_set, "questions": len(draft.bodies)},
+    )
+    return {"run_id": str(run_id), "job_id": str(job_id)}
+
+
+async def stop(ctx: RequestContext, domain_id: UUID, run_id: UUID) -> None:
+    """Asking ends at once: the gateway refuses questions for a run that isn't running."""
+    await ctx.require_domain("eval.run", domain_id)
+    state = (
+        await ctx.conn.execute(
+            text(
+                "SELECT state FROM eval_runs WHERE org_id = :o AND domain_id = :d AND run_id = :r FOR UPDATE"
+            ),
+            {"o": ctx.org, "d": domain_id, "r": run_id},
+        )
+    ).scalar()
+    if state is None:
+        raise NotFound
+    if state not in ("queued", "running"):
+        return
+    await ctx.conn.execute(
+        text(
+            "UPDATE eval_runs SET state = 'incomplete', record = record || "
+            "jsonb_build_object('state', 'incomplete', 'incomplete_reason', CAST(:why AS text)) "
+            "WHERE org_id = :o AND run_id = :r"
+        ),
+        {"o": ctx.org, "r": run_id, "why": "Someone stopped the run."},
+    )
+    await audit.record(
+        ctx.conn,
+        org_id=ctx.org,
+        actor_id=ctx.user_id,
+        action="eval_run.stop",
+        object_kind="eval_run",
+        object_id=str(run_id),
+    )

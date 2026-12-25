@@ -508,9 +508,11 @@ def build_app() -> FastAPI:
     # Imported here: the read routes use this module's dependencies.
     from assay_platform.reads import api as reads
     from assay_platform.reads import session
+    from assay_platform.runs import api as runs
 
     app.include_router(public)
     app.include_router(router)
     app.include_router(session.router)
     app.include_router(reads.router)
+    app.include_router(runs.router)
     return app

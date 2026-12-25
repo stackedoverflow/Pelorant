@@ -1,0 +1,729 @@
+"""Eval runs against the real gateway, Postgres, Qdrant and files. Only the models are stubbed, so
+the answers are nonsense: these tests prove the machinery and say nothing about quality."""
+
+import asyncio
+import json
+import math
+import os
+import subprocess
+import sys
+from collections import Counter
+from collections.abc import Awaitable, Callable
+from dataclasses import replace
+from datetime import date
+from typing import Any
+from uuid import UUID, uuid7
+
+import pytest
+from assay_evals import gate_check
+from assay_evals.metrics import check, parse_key
+from assay_platform.core.context import request_context
+from assay_platform.core.db import Database
+from assay_platform.core.settings import REPO_ROOT, Settings
+from assay_platform.core.tokens import TokenKeys
+from assay_platform.files.store import ObjectStore
+from assay_platform.runs import job as eval_job
+from assay_platform.runs import service
+from jsonschema.validators import validator_for
+from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy.pool import NullPool
+
+from tests.eval_worker import work_one
+from tests.eval_world import HR, EvalWorld, hr_documents, import_questions, publish
+from tests.reads_stack import Publisher, Stack
+
+SCHEMA = json.loads((REPO_ROOT / "contracts" / "records.schema.json").read_text(encoding="utf-8"))
+# A release that refuses everything, and one that answers whatever it finds. With stub models the
+# first is right on questions that should be refused and the second is right on almost nothing.
+REFUSES = {"threshold": 100_000_000}
+ANSWERS = {"threshold": -100_000_000}
+LEAVE = [
+    {
+        "doc_id": "LEAVE",
+        "title": "Leave",
+        "version": 1,
+        "effective_from": date(2020, 1, 1),
+        "access": ["all-staff"],
+        "text": "## Leave\nStaff get 18 weeks of parental leave.\n",
+    }
+]
+
+
+def valid(name: str, value: Any) -> None:
+    schema = {"$ref": f"#/$defs/{name}", "$defs": SCHEMA["$defs"]}
+    validator_for(SCHEMA)(schema).validate(value)
+
+
+def question(number: int, **changes: Any) -> dict[str, Any]:
+    return {
+        "question_id": f"q-{number:03}",
+        "text": f"How many weeks of parental leave do staff get, case {number}?",
+        "type": "lookup",
+        "asker_groups": ["all-staff"],
+        "key": {"type": "number", "value": "18", "unit": "week"},
+        "evidence": [{"doc_id": "LEAVE", "version": 1, "quote": "18 weeks"}],
+        **changes,
+    }
+
+
+def unanswerable(number: int, **changes: Any) -> dict[str, Any]:
+    return question(
+        number,
+        type="unanswerable",
+        key={"type": "refusal", "reason": "not_in_sources"},
+        evidence=[],
+        **changes,
+    )
+
+
+def lines(questions: list[dict[str, Any]]) -> str:
+    return "\n".join(json.dumps(q) for q in questions)
+
+
+async def small(
+    publisher: Publisher,
+    questions: list[dict[str, Any]],
+    *,
+    live: dict[str, Any] | None = None,
+    candidate: dict[str, Any] | None = None,
+) -> EvalWorld:
+    made = await publish(
+        publisher, LEAVE, live=live or ANSWERS, candidate=candidate or {**ANSWERS, "keep": 4}
+    )
+    assert (await import_questions(publisher, made, lines(questions)))["problems"] == []
+    return made
+
+
+async def start(
+    publisher: Publisher,
+    settings: Settings,
+    db: Database,
+    made: EvalWorld,
+    *,
+    role: str = "domain_owner",
+    look_every: int | None = None,
+    **new: Any,
+) -> UUID:
+    token = (await publisher.api.sign_in(made.org.user(role).email))["access_token"]
+    identity = TokenKeys(settings.key("token_signing")).verify(token, "platform")
+    wanted = service.NewRun(**{"kind": "comparison", "candidate": made.candidate, "test_set": "dev", **new})
+    settings = _with_models(settings, publisher.stack)
+    async with request_context(db, identity, made.org.tenant.org_id) as ctx:
+        result = await service.start(
+            ctx, ObjectStore(settings), settings, made.org.tenant.domain, wanted, look_every=look_every
+        )
+    return UUID(result["run_id"])
+
+
+def _with_models(settings: Settings, stack: Stack) -> Settings:
+    return replace(settings, models_url=stack.models)
+
+
+async def run_row(publisher: Publisher, run_id: UUID) -> Any:
+    rows = await publisher.world.sql(
+        "SELECT state, record, config, report FROM eval_runs WHERE run_id = :r", r=run_id
+    )
+    return rows[0]
+
+
+async def asked(publisher: Publisher, run_id: UUID) -> Counter[tuple[str, str]]:
+    rows = await publisher.world.sql("SELECT question_id, role FROM traces WHERE run_id = :r", r=run_id)
+    return Counter((r.question_id, r.role) for r in rows)
+
+
+async def sessions_left(publisher: Publisher, made: EvalWorld, role: str = "domain_owner") -> int:
+    """Sessions that can't be refreshed by anyone: the ones runs ask in outlive a normal sign-in."""
+    return int(
+        await publisher.world.scalar(
+            "SELECT count(*) FROM auth_sessions WHERE user_id = :u AND expires_at > now() + interval '20 days'",
+            u=made.org.user(role).user_id,
+        )
+    )
+
+
+def after_saving(monkeypatch: pytest.MonkeyPatch, count: int, do: Callable[[], Awaitable[object]]) -> None:
+    """Do something to the world once `count` results are saved, in the middle of a run."""
+    save = eval_job._Store.save
+    saved = 0
+
+    async def save_then(self: Any, result: Any) -> None:
+        nonlocal saved
+        await save(self, result)
+        saved += 1
+        if saved == count:
+            await do()
+
+    monkeypatch.setattr(eval_job._Store, "save", save_then)
+
+
+# Surviving a kill, and a report worked out a second way
+
+
+def _program(settings: Settings, programs: Stack, die_at: int) -> subprocess.Popen[bytes]:
+    env = {
+        **os.environ,
+        "ASSAY_SECRETS_DIR": str(settings.secrets_dir),
+        "ASSAY_DB_NAME": settings.db_name,
+        "ASSAY_S3_BUCKET": settings.s3_bucket,
+        "ASSAY_MODELS_URL": programs.models,
+    }
+    return subprocess.Popen(  # noqa: S603
+        [sys.executable, "-m", "tests.eval_worker", programs.gateway, str(die_at), "3", "5"],
+        cwd=REPO_ROOT / "platform",
+        env=env,
+    )
+
+
+async def _results(publisher: Publisher, run_id: UUID) -> int:
+    return int(
+        await publisher.world.scalar("SELECT count(*) FROM question_results WHERE run_id = :r", r=run_id)
+    )
+
+
+async def test_a_run_on_the_hr_set_survives_kill_9_and_its_report_adds_up_stubbed(
+    reader: Publisher, programs: Stack, settings: Settings, db: Database
+) -> None:
+    made = await publish(reader, hr_documents(), live=ANSWERS, candidate=REFUSES)
+    source = (HR / "questions.dev.jsonl").read_text(encoding="utf-8")
+    imported = await import_questions(reader, made, source)
+    total = len(source.splitlines())
+    assert imported == {"added": total, "changed": 0, "unchanged": 0, "problems": []}
+    assert (await import_questions(reader, made, source))["unchanged"] == total
+
+    owner = await reader.api.headers(made.org.user("domain_owner"))
+    wanted = {"kind": "comparison", "candidate": made.candidate, "test_set": "dev"}
+    estimate = (await reader.api.call("POST", f"{made.base}/runs/estimate", owner, wanted)).json()
+    assert estimate["allowed"] is True, estimate
+    assert (estimate["questions"], estimate["answers"], estimate["highest_cost_nano"]) == (
+        total,
+        2 * total,
+        0,
+    )
+    assert (
+        await reader.world.scalar(
+            "SELECT count(*) FROM eval_runs WHERE org_id = :o", o=made.org.tenant.org_id
+        )
+        == 0
+    )
+    reply = await reader.api.call("POST", f"{made.base}/runs", owner, wanted)
+    assert reply.status_code == 202, reply.text
+    run_id = UUID(reply.json()["run_id"])
+
+    # First death: after the gateway answered and before the result was saved.
+    first = _program(settings, programs, die_at=25)
+    assert await asyncio.to_thread(first.wait, 120) == -9
+    saved, sent = await _results(reader, run_id), sum((await asked(reader, run_id)).values())
+    assert saved < sent, "the dangerous moment: an answer was paid for and its result is not saved"
+    assert (await run_row(reader, run_id)).state == "running"
+
+    # Second death: from outside, with questions on their way to the gateway.
+    second = _program(settings, programs, die_at=0)
+    for _ in range(600):
+        if await _results(reader, run_id) >= saved + 40:
+            break
+        await asyncio.sleep(0.05)
+    second.kill()
+    assert await asyncio.to_thread(second.wait, 30) == -9
+    assert saved + 40 <= await _results(reader, run_id) < 2 * total
+
+    third = _program(settings, programs, die_at=0)
+    assert await asyncio.to_thread(third.wait, 540) == 0
+
+    counts = await asked(reader, run_id)
+    assert len(counts) == 2 * total
+    assert set(counts.values()) == {1}, "a question was asked twice"
+    assert await _results(reader, run_id) == 2 * total
+    row = await run_row(reader, run_id)
+    assert row.state == "complete", row.record
+    assert await sessions_left(reader, made) == 0
+    assert "STUB MODELS" in row.record["hardware"]
+    assert row.record["data"] == "fixture"
+    valid("report", row.report)
+    valid("eval_run", row.record)
+    await _check_report(reader, settings, made, run_id, row)
+
+    # The finished report screen reads it through the read routes.
+    seen = (await reader.api.call("GET", f"{made.base}/runs/{run_id}", owner)).json()
+    assert seen == row.report
+    page = await reader.api.call("GET", f"{made.base}/runs/{run_id}/questions?limit=200", owner)
+    assert page.status_code == 200, page.text
+    valid("report_questions", page.json())
+    assert page.json()["total"] == total
+    listed = (await reader.api.call("GET", f"{made.base}/runs", owner)).json()
+    assert [(r["run_id"], r["decision"], r["units"]) for r in listed] == [
+        (str(run_id), row.report["decision"]["decision"], total)
+    ]
+    sets = (await reader.api.call("GET", f"{made.base}/test-sets", owner)).json()
+    assert [(s["set"], s["questions"], s["version"]) for s in sets] == [
+        ("dev", total, row.record["test_set_version"])
+    ]
+
+
+def _close(found: float | None, expected: float | None) -> None:
+    assert (found is None) == (expected is None), (found, expected)
+    if found is not None and expected is not None:
+        assert math.isclose(found, expected, abs_tol=1e-9), (found, expected)
+
+
+async def _check_report(
+    reader: Publisher, settings: Settings, made: EvalWorld, run_id: UUID, row: Any
+) -> None:
+    """Work the report out again from the stored rows, sharing no code with the run."""
+    sql = reader.world.sql
+    results = await sql("SELECT * FROM question_results WHERE run_id = :r", r=run_id)
+    traces = {
+        t.trace_id: t.record
+        for t in await sql("SELECT trace_id, record FROM traces WHERE run_id = :r", r=run_id)
+    }
+    bodies = {
+        q.question_id: q.body
+        for q in await sql(
+            "SELECT question_id, body FROM test_questions WHERE org_id = :o", o=made.org.tenant.org_id
+        )
+    }
+    engine = create_async_engine(settings.owner_url(), poolclass=NullPool)
+    async with engine.connect() as conn:
+        files = await ObjectStore(settings).for_org(conn, made.org.tenant.org_id)
+    await engine.dispose()
+
+    score: dict[tuple[str, str], float] = {}
+    failed: dict[tuple[str, str], str | None] = {}
+    took: dict[tuple[str, str], float] = {}
+    for r in results:
+        trace, body = traces[r.trace_id], bodies[r.question_id]
+        answer = ""
+        if trace["answer"] and trace["answer"]["text_ref"]:
+            key = f"org/{made.org.tenant.org_id}/artifact/{trace['answer']['text_ref']}"
+            answer = (await files.get(key)).decode()
+        verdict = check(parse_key(body["key"]), trace["outcome"], answer, body["text"]).verdict
+        broke = trace["outcome"] not in ("answered", "refused")
+        side = (r.question_id, r.release_role)
+        score[side] = 0.0 if broke else float(verdict == "right")
+        failed[side] = r.failed
+        took[side] = trace["total_us"] / 1000
+        assert r.scores["answer.correct"] == score[side], (side, answer, verdict)
+        assert (r.failed is not None) == broke, (side, r.failed)
+    assert len({score[q, "live"] - score[q, "candidate"] for q in bodies}) > 1, "nothing differs to compare"
+
+    units = {q: b["cluster_id"] or q for q, b in bodies.items()}
+    roles = ("live", "candidate")
+    reference = gate_check.decide(
+        {
+            "config": row.config,
+            "run": {
+                "run_id": str(run_id),
+                "decision_id": str(uuid7()),
+                "stage": "offline",
+                "decided_at": "2026-01-01T00:00:00Z",
+                "state": "complete",
+                "judge_same_family": None,
+            },
+            "hard_checks": dict.fromkeys(row.config["hard_checks"], "not_run"),
+            "questions": [
+                {
+                    "question_id": q,
+                    "unit_id": units[q],
+                    "groups": [bodies[q]["type"]],
+                    "accepted": False,
+                    **{
+                        role: {"score": score[q, role], "latency_ms": took[q, role], "failed": failed[q, role], "human": None}
+                        for role in roles
+                    },
+                }
+                for q in sorted(bodies)
+            ],
+        }
+    )  # fmt: skip
+    decision = row.report["decision"]
+    for part in ("decision", "look", "units", "config_sha256"):
+        assert decision[part] == reference[part], part
+    intervals = {(i["series"], i.get("group")): i for i in reference["looks"][-1]["intervals"]}
+    for found in decision["looks"][-1]["intervals"]:
+        expected = intervals[found["series"], found.get("group")]
+        for part in ("units", "mean", "lower", "upper", "alarm_upper"):
+            _close(found[part], expected[part])
+
+    rows = {r["group"]: r for r in row.report["rows"]}
+    assert set(rows) == {"all", *(b["type"] for b in bodies.values())}
+    for group, found in rows.items():
+        mine = [q for q in bodies if group == "all" or bodies[q]["type"] == group]
+        by_unit: dict[str, list[float]] = {}
+        for q in mine:
+            by_unit.setdefault(units[q], []).append(score[q, "candidate"] - score[q, "live"])
+        deltas = [sum(v) / len(v) for v in by_unit.values()]
+        assert (found["questions"], found["units"]) == (len(mine), len(by_unit))
+        _close(found["live"], sum(score[q, "live"] for q in mine) / len(mine))
+        _close(found["candidate"], sum(score[q, "candidate"] for q in mine) / len(mine))
+        _close(found["change"], sum(deltas) / len(deltas))
+        series = ("primary", None) if group == "all" else ("group", group)
+        if len(mine) < 30:
+            assert (found["state"], found["lower"], found["upper"]) == ("too_few", None, None)
+            continue
+        if series in intervals:
+            lower, upper = intervals[series]["lower"], intervals[series]["upper"]
+        else:
+            lower, upper = gate_check.interval(deltas)
+        _close(found["lower"], lower)
+        _close(found["upper"], upper)
+
+    changed = Counter((score[q, "live"], score[q, "candidate"]) for q in bodies)
+    assert row.report["questions_changed"] == {
+        "fixed": changed[0.0, 1.0],
+        "introduced": changed[1.0, 0.0],
+        "still_failing": changed[0.0, 0.0],
+        "still_right": changed[1.0, 1.0],
+    }
+    speed = {s["unit"]: s for s in row.report["speed_cost"]}
+    for role in roles:
+        mine_traces = [traces[r.trace_id] for r in results if r.release_role == role]
+        ordered = sorted(t["total_us"] / 1000 for t in mine_traces)
+        _close(speed["ms"][role], ordered[math.ceil(len(ordered) * 0.95) - 1])
+        _close(speed["nano_usd"][role], sum(t["cost_nano"] for t in mine_traces) / len(mine_traces))
+        sent = sum(c["input_tokens"] for t in mine_traces for c in t["calls"])
+        _close(speed["tokens"][role], sent / len(mine_traces))
+        within = [
+            failed[q, role] is None and took[q, role] <= row.config["latency_budget_ms"] for q in bodies
+        ]
+        _close(row.report["on_time"][role], sum(within) / len(within))
+    assert row.record["cost_nano"] == sum(t["cost_nano"] for t in traces.values())
+    assert row.record["trace_complete_bp"] == sum(t["complete"] for t in traces.values()) * 10_000 // len(
+        traces
+    )
+    stages = {(m["metric"], m["group"]) for m in row.report["stage_metrics"]["candidate"]}
+    assert ("answer.correct", "all") in stages
+
+
+# Stopping
+
+
+async def test_a_run_stops_at_the_first_look_that_decides_stubbed(
+    reader: Publisher, programs: Stack, settings: Settings, db: Database
+) -> None:
+    made = await small(reader, [unanswerable(n) for n in range(100)], live=REFUSES, candidate=ANSWERS)
+    run_id = await start(reader, settings, db, made, look_every=20)
+    await work_one(db, settings, programs.gateway)
+
+    row = await run_row(reader, run_id)
+    decision = row.report["decision"]
+    assert (row.state, decision["decision"]) == ("complete", "roll_back"), row.record
+    assert decision["units"] < 100
+    counts = await asked(reader, run_id)
+    assert sum(counts.values()) == 2 * decision["units"], "asked past the look that decided"
+
+    # The reference gate, given the whole set in the recorded order, stops at the same look.
+    order = gate_check.unit_order(row.config["seed"], [f"q-{n:03}" for n in range(100)])
+    assert {q for q, _ in counts} == set(order[: decision["units"]])
+    results = {
+        (r.question_id, r.release_role): r
+        for r in await reader.world.sql("SELECT * FROM question_results WHERE run_id = :r", r=run_id)
+    }
+
+    def side(unit: str, role: str) -> dict[str, Any]:
+        found = results.get((unit, role))
+        # What an unasked question would have said doesn't matter: a final look never reopens.
+        right = found.scores["answer.correct"] if found else float(role == "live")
+        return {"score": right, "latency_ms": 1.0, "failed": None, "human": None}
+
+    reference = gate_check.decide(
+        {
+            "config": row.config,
+            "run": {
+                "run_id": str(run_id), "decision_id": str(uuid7()), "stage": "offline",
+                "decided_at": "2026-01-01T00:00:00Z", "state": "complete", "judge_same_family": None,
+            },
+            "hard_checks": dict.fromkeys(row.config["hard_checks"], "not_run"),
+            "questions": [
+                {"question_id": u, "unit_id": u, "groups": ["unanswerable"], "accepted": False,
+                 "live": side(u, "live"), "candidate": side(u, "candidate")}
+                for u in order
+            ],
+        }
+    )  # fmt: skip
+    assert (reference["decision"], reference["look"], reference["units"]) == (
+        decision["decision"], decision["look"], decision["units"]
+    )  # fmt: skip
+    looks = await reader.world.sql(
+        "SELECT look, decision FROM gate_decisions WHERE run_id = :r ORDER BY look", r=run_id
+    )
+    assert [x.look for x in looks] == list(range(1, decision["look"] + 1))
+
+
+async def test_max_units_limits_what_is_asked_and_a_single_run_makes_no_claim_stubbed(
+    reader: Publisher, programs: Stack, settings: Settings, db: Database
+) -> None:
+    made = await small(reader, [question(n) for n in range(6)])
+    run_id = await start(reader, settings, db, made, kind="single", candidate=None, max_units=4)
+    await work_one(db, settings, programs.gateway)
+    row = await run_row(reader, run_id)
+    assert row.state == "complete", row.record
+    assert sum((await asked(reader, run_id)).values()) == 4
+    valid("report", row.report)
+    assert row.report["decision"] is None
+    top = row.report["rows"][0]
+    assert (top["questions"], top["candidate"], top["change"], top["state"]) == (4, None, None, "too_few")
+
+
+# What counts against a release, and what says nothing about it
+
+
+async def test_timeouts_and_broken_answers_are_wrong_answers_stubbed(
+    reader: Publisher, programs: Stack, settings: Settings, db: Database
+) -> None:
+    made = await small(
+        reader,
+        [
+            question(1, text="How long is parental leave? [[stub:broken_stream]]"),
+            question(2, text="How long is leave for parents? [[stub:delay_ms=35000]]"),
+            question(3),
+        ],
+    )
+    run_id = await start(reader, settings, db, made)
+    await work_one(db, settings, programs.gateway, lease=60)
+    row = await run_row(reader, run_id)
+    assert row.state == "complete", row.record
+    found = await reader.world.sql(
+        "SELECT question_id, failed, scores FROM question_results WHERE run_id = :r", r=run_id
+    )
+    by_question = {(r.question_id, r.failed is not None, r.scores["answer.correct"]) for r in found}
+    assert {("q-001", True, 0.0), ("q-002", True, 0.0)} <= by_question, found
+    assert ("q-003", False, 0.0) in by_question
+    assert row.report["rows"][0]["questions"] == 3
+
+
+@pytest.mark.parametrize("why", ["provider_down", "wrong_model"])
+async def test_an_outage_stops_the_run_and_counts_against_nobody_stubbed(
+    reader: Publisher, programs: Stack, settings: Settings, db: Database, why: str
+) -> None:
+    questions = [question(n) for n in range(4)]
+    if why == "provider_down":
+        questions = [question(n, text=f"Leave, case {n}? [[stub:server_error]]") for n in range(4)]
+    made = await small(reader, questions)
+    if why == "wrong_model":
+        # The candidate pins a reranker that the model layer isn't serving.
+        await reader.world.sql(
+            "UPDATE releases SET manifest = jsonb_set(manifest, '{reranker,model}', '\"other\"') "
+            "WHERE release_id = :r",
+            r=made.candidate,
+        )
+        made = EvalWorld(made.org, made.live, await _rehash(reader, made.candidate))
+    run_id = await start(reader, settings, db, made)
+    await work_one(db, settings, programs.gateway)
+    row = await run_row(reader, run_id)
+    assert row.state == "incomplete", row.record
+    assert "model service" in row.record["incomplete_reason"]
+    assert row.report["decision"]["decision"] == "hold"
+    bad = await reader.world.sql(
+        "SELECT 1 FROM question_results q JOIN traces t ON t.trace_id = q.trace_id WHERE q.run_id = :r "
+        "AND EXISTS (SELECT 1 FROM jsonb_array_elements(t.record->'stages') s WHERE s->>'error_code' "
+        "IN ('provider_error', 'model_mismatch'))",
+        r=run_id,
+    )
+    assert bad == [], "an answer spoiled by an outage was saved as a result"
+
+
+async def _rehash(reader: Publisher, release_id: str) -> str:
+    """A release is named by its manifest's hash, and the gateway checks it."""
+    import hashlib
+
+    import rfc8785
+
+    made = await reader.world.scalar("SELECT manifest FROM releases WHERE release_id = :r", r=release_id)
+    new = hashlib.sha256(rfc8785.dumps(made)).hexdigest()
+    await reader.world.sql(
+        "UPDATE releases SET release_id = :n, config_id = :n WHERE release_id = :r", n=new, r=release_id
+    )
+    return new
+
+
+async def test_evidence_that_is_not_in_the_text_is_reported_and_counts_as_a_failure_stubbed(
+    reader: Publisher, programs: Stack, settings: Settings, db: Database
+) -> None:
+    made = await publish(reader, LEAVE, live=REFUSES, candidate={**REFUSES, "keep": 4})
+    imported = await import_questions(
+        reader,
+        made,
+        lines(
+            [
+                question(1, evidence=[{"doc_id": "LEAVE", "version": 1, "quote": "19 weeks"}]),
+                question(2, asker_groups=["nobody"]),
+                question(3, evidence=[{"doc_id": "GONE", "version": 1, "quote": "x"}]),
+                question(4, evidence=[{"doc_id": "LEAVE", "version": 7, "quote": "18 weeks"}]),
+                question(5, accepted_by=str(uuid7())),
+            ]
+        )
+        + "\nnot json\n",
+    )
+    assert imported["added"] == 2
+    assert sorted((p["question_id"], p["problem"]) for p in imported["problems"]) == [
+        ("line 6", "bad_format"),
+        ("q-001", "evidence_not_found"),
+        ("q-002", "unknown_group"),
+        ("q-003", "unknown_document"),
+        ("q-004", "unknown_document"),
+    ]
+    assert (
+        await reader.world.scalar(
+            "SELECT count(*) FROM test_questions WHERE org_id = :o AND accepted_by IS NOT NULL",
+            o=made.org.tenant.org_id,
+        )
+        == 0
+    ), "a file accepted a question"
+    run_id = await start(reader, settings, db, made)
+    await work_one(db, settings, programs.gateway)
+    failed = await reader.world.sql(
+        "SELECT question_id, failed FROM question_results WHERE run_id = :r AND question_id = 'q-001'",
+        r=run_id,
+    )
+    assert [f.failed for f in failed] == ["evidence_not_found"] * 2
+    assert (await run_row(reader, run_id)).report["rows"][0]["questions"] == 2
+
+
+# The borrowed access
+
+
+@pytest.mark.parametrize(
+    ("attack", "reason"),
+    [
+        ("removed", "signed out everywhere or was removed"),
+        ("signed_out", "signed out everywhere or was removed"),
+        ("role_taken", "may no longer ask as a release"),
+        ("group_taken", "no longer in every group"),
+        ("stopped", "Someone stopped the run"),
+    ],
+)
+async def test_a_run_ends_when_the_person_it_borrows_from_loses_the_right_stubbed(
+    reader: Publisher,
+    programs: Stack,
+    settings: Settings,
+    db: Database,
+    monkeypatch: pytest.MonkeyPatch,
+    attack: str,
+    reason: str,
+) -> None:
+    made = await small(reader, [question(n) for n in range(30)])
+    run_id = await start(reader, settings, db, made)
+    tenant, runner = made.org.tenant, made.org.user("domain_owner")
+    admin = await reader.api.headers(made.org.user("org_admin"))
+
+    async def lose_it() -> None:
+        base = f"/organisations/{tenant.org_id}"
+        if attack == "removed":
+            reply = await reader.api.call("DELETE", f"{base}/members/{runner.user_id}", admin)
+        elif attack == "signed_out":
+            own = await reader.api.headers(runner)
+            reply = await reader.api.call("POST", "/auth/sign-out-everywhere", own)
+        elif attack == "role_taken":
+            query = f"user_id={runner.user_id}&role=domain_owner&domain_id={tenant.domain}"
+            reply = await reader.api.call("DELETE", f"{base}/roles?{query}", admin)
+        elif attack == "group_taken":
+            group = await reader.world.scalar(
+                "SELECT group_id FROM groups WHERE org_id = :o AND name = 'all-staff'", o=tenant.org_id
+            )
+            reply = await reader.api.call("DELETE", f"{base}/groups/{group}/members/{runner.user_id}", admin)
+        else:
+            reply = await reader.api.call("POST", f"{made.base}/runs/{run_id}/stop", admin)
+        assert reply.status_code == 204, reply.text
+
+    after_saving(monkeypatch, 4, lose_it)
+    await work_one(db, settings, programs.gateway)
+    row = await run_row(reader, run_id)
+    assert row.state == "incomplete", row.record
+    assert reason in row.record["incomplete_reason"]
+    # At most the questions already on their way when it happened.
+    assert 4 <= sum((await asked(reader, run_id)).values()) <= 12
+    assert row.report["decision"]["decision"] == "hold"
+    assert await sessions_left(reader, made) == 0
+
+
+async def test_another_organisation_or_domain_is_not_found_and_a_job_cannot_borrow_a_session_stubbed(
+    reader: Publisher, programs: Stack, settings: Settings, db: Database
+) -> None:
+    made = await small(reader, [question(1)])
+    other = await small(reader, [question(1)])
+    theirs = await reader.api.headers(other.org.user("org_admin"))
+    wanted = {"kind": "comparison", "candidate": made.candidate, "test_set": "dev"}
+    for method, path, body in (
+        ("GET", "/test-sets", None),
+        ("POST", "/test-sets", {"set": "dev", "name": "x", "lines": lines([question(9)])}),
+        ("POST", "/runs/estimate", wanted),
+        ("POST", "/runs", wanted),
+        ("POST", f"/runs/{uuid7()}/stop", None),
+    ):
+        reply = await reader.api.call(method, f"{made.base}{path}", theirs, body)
+        assert reply.status_code == 404, (method, path, reply.text)
+
+    # A release of another organisation is no candidate here.
+    mine = await reader.api.headers(made.org.user("org_admin"))
+    wanted["candidate"] = other.candidate
+    reply = await reader.api.call("POST", f"{made.base}/runs", mine, wanted)
+    assert reply.status_code == 404, reply.text
+
+    for role in ("member", "reviewer"):
+        headers = await reader.api.headers(made.org.user(role))
+        reply = await reader.api.call("POST", f"{made.base}/runs/estimate", headers, wanted)
+        assert reply.status_code == 403, (role, reply.text)
+
+    # Someone outside the askers' groups would see less than they do, so the run is refused.
+    await reader.world.sql(
+        "DELETE FROM group_members WHERE user_id = :u", u=made.org.user("domain_owner").user_id
+    )
+    owner = await reader.api.headers(made.org.user("domain_owner"))
+    wanted["candidate"] = made.candidate
+    estimate = (await reader.api.call("POST", f"{made.base}/runs/estimate", owner, wanted)).json()
+    assert (estimate["allowed"], "all-staff" in estimate["reason"]) == (False, True), estimate
+    reply = await reader.api.call("POST", f"{made.base}/runs", owner, wanted)
+    assert reply.status_code == 409, reply.text
+
+    # A job whose session is somebody else's asks nothing.
+    run_id = await start(reader, settings, db, made, role="org_admin")
+    token = (await reader.api.sign_in(other.org.user("org_admin").email))["access_token"]
+    stolen = TokenKeys(settings.key("token_signing")).verify(token, "platform").session_id
+    await reader.world.sql(
+        "UPDATE jobs SET payload = jsonb_set(payload, '{session_id}', to_jsonb(CAST(:s AS text))) "
+        "WHERE payload->>'run_id' = :r",
+        s=str(stolen),
+        r=str(run_id),
+    )
+    await work_one(db, settings, programs.gateway)
+    row = await run_row(reader, run_id)
+    assert row.state == "incomplete", row.record
+    assert await asked(reader, run_id) == Counter()
+    assert await reader.world.sql("SELECT 1 FROM auth_sessions WHERE auth_session_id = :s", s=stolen)
+
+
+async def test_a_sealed_set_logs_every_look_at_the_start_of_a_run_stubbed(
+    reader: Publisher, programs: Stack, settings: Settings, db: Database
+) -> None:
+    made = await publish(reader, LEAVE, live=ANSWERS, candidate={**ANSWERS, "keep": 4})
+    await import_questions(reader, made, lines([question(1)]), "sealed")
+    first = await start(reader, settings, db, made, test_set="sealed")
+    second = await start(reader, settings, db, made, test_set="sealed")
+    looks = await reader.world.sql(
+        "SELECT run_id FROM sealed_looks WHERE org_id = :o ORDER BY at", o=made.org.tenant.org_id
+    )
+    assert [x.run_id for x in looks] == [first, second]
+    assert (await run_row(reader, second)).record["sealed_looks"] == 2
+    owner = await reader.api.headers(made.org.user("domain_owner"))
+    reply = await reader.api.call("GET", f"{made.base}/test-sets", owner)
+    assert reply.json()[0]["sealed_looks"] == 2
+    assert "parental" not in reply.text, "a sealed question was shown"
+    # Nothing else is left to claim from this test.
+    await reader.world.sql("DELETE FROM jobs WHERE org_id = :o", o=made.org.tenant.org_id)
+
+
+async def test_a_question_changed_after_the_start_does_not_change_the_run_stubbed(
+    reader: Publisher, programs: Stack, settings: Settings, db: Database
+) -> None:
+    made = await small(reader, [question(1)])
+    run_id = await start(reader, settings, db, made)
+    before = (await run_row(reader, run_id)).record["test_set_version"]
+    changed = await import_questions(reader, made, lines([question(1, text="A different question?")]))
+    assert changed["changed"] == 1
+    await work_one(db, settings, programs.gateway)
+    sent = await reader.world.sql(
+        "SELECT record->>'question_ref' AS ref FROM traces WHERE run_id = :r", r=run_id
+    )
+    import hashlib
+
+    assert {s.ref for s in sent} == {hashlib.sha256(question(1)["text"].encode()).hexdigest()}
+    assert (await run_row(reader, run_id)).record["test_set_version"] == before
