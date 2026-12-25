@@ -22,27 +22,38 @@ For a candidate value m above -1, over differences D1..Dn:
 - `capital(m) = mean over i of product over t of (1 + f[i] * (D[t] - m) / (1 + m))`
 - `lower` is the largest m with `capital(m) >= 40`, or -1 if there is none. Capital falls as m rises, so bisect.
 - `upper` is minus the `lower` of the negated differences.
-- After each look, keep the highest `lower` and the lowest `upper` so far. If they cross, report `inconsistent` and hold.
+- After each look, keep the highest `lower` and the lowest `upper` so far. If they cross, the interval is `inconsistent` from then on.
 
 Work with sums of logs. Capital itself overflows on long runs. Bisect until the gap stops shrinking in 64-bit floats.
 
 ## Alarms
 
-Alarms are the primary metric, latency, and each critical group: K in total. Each uses `upper` computed with 20 * K in place of 40. The report shows this as `alarm_upper` beside the 95% interval.
+Alarms are the primary metric, latency, and each critical group: K in total, so K is always 2 plus the number of critical groups. Each uses `upper` computed with 20 * K in place of 40. The report shows this as `alarm_upper` beside the 95% interval.
 
-**Latency** scores each question 1 within budget and 0 over it, then uses the same difference.
+**Latency** scores each question 1 when its time is at or under the budget and 0 over it, then uses the same difference. A failed answer counts as over budget. A pair with no recorded time is left out.
+
+**Two extremes.** With no differences yet, `lower` is -1 and `upper` is 1. An alarm for a metric that may not gate (condition 5) can't fire; latency and hard checks still can.
+
+## Which units are in
+
+- A unit enters, in the recorded order, once it has a question with a result from both releases. It counts towards `units`, `look_every`, `min_units` and `max_units` even if the primary metric doesn't apply to it.
+- While the run is `running` or `incomplete`, the first unit still missing a result blocks every unit behind it. When it is `complete`, a question missing one side is left out.
+- A missing human label blocks in every state.
+- A null score means the metric doesn't apply. That question doesn't count for the metric or for group size, but still counts for latency and acceptance.
+- The primary metric must range from 0 to 1.
 
 ## Decision at each look
 
-Look after every `look_every` units (default 100) and at the end. Check in this order; the first match wins.
+Look after every `look_every` units (default 100), and at the end: the run finished, the test set is used up, or `max_units` is reached. Check in this order; the first match wins.
 
 | Order | If | Decision |
 |---|---|---|
-| 1 | A hard check failed | `roll_back` |
-| 2 | An alarm's `alarm_upper` is below its line: 0 for the primary in Improve mode, minus the margin otherwise | `roll_back` |
-| 3 | Every promotion condition holds | `promote` |
-| 4 | The maximum sample or the end of the test set is reached | `inconclusive` |
-| 5 | Anything else | `hold` |
+| 1 | A hard check failed, listed in the config or not. This acts at once, even before the first look and in an incomplete run | `roll_back` |
+| 2 | The run is incomplete, or a person hasn't accepted every question used so far | `hold` |
+| 3 | An alarm's `alarm_upper` is below its line: 0 for the primary in Improve mode, minus the margin otherwise | `roll_back` |
+| 4 | Every promotion condition holds | `promote` |
+| 5 | `max_units` or the end of the test set is reached | `inconclusive` |
+| 6 | Anything else | `hold` |
 
 **Promotion conditions**, all needed:
 
@@ -50,19 +61,22 @@ Look after every `look_every` units (default 100) and at the end. Check in this 
 2. Every critical group's `lower` is above minus its margin.
 3. Every critical group has at least 30 questions, and at least `min_units` units (default 100) are in.
 4. Every hard check has run and passed.
-5. Every gating metric is checked by code, or judge-scored with human labels from this run (below). Never by a judge from the answer model's family.
-6. Every question used was accepted by a person. If not, the decision is `hold` with `unaccepted_questions`, whatever the numbers say.
+5. The primary metric is checked by code, or judge-scored with human labels from this run (below). Never by a judge from the answer model's family.
+6. Every question used was accepted by a person.
+7. No interval of the primary metric or a critical group has crossed.
 
-A decision is final. The config is locked, with its hash stored, when the first result arrives.
+A crossed interval means the data doesn't fit the method's assumptions, so it blocks promotion. It doesn't block an alarm, because rolling back is the safe direction.
+
+`promote`, `roll_back` and `inconclusive` are final: later looks don't happen. The config is locked, with its hash stored, when the first result arrives.
 
 `roll_back` before any live traffic is shown as "Rejected". It is the same decision.
 
 ## Judge-scored metrics
 
-For each unit, F is the judge's difference. People label a random share p of units, chosen before the run by the hash order of `label:<seed>:<unit_id>`. D is their difference.
+For each unit, F is the judge's difference. People label a random share p of units. A unit is chosen when the first 8 bytes of SHA-256(`label:<seed>:<unit_id>`), as an unsigned big-endian number modulo 10,000, are below `label_share_bp`, and p = `label_share_bp` / 10,000. Each unit is chosen independently. Picking a fixed number of units instead would make later choices depend on earlier ones, which breaks the bound. Labels on other units are ignored. D is their difference.
 
 - `Z = F` when unlabelled, `Z = F + (D - F) / p` when labelled
-- Z lies within `B = 2 / p - 1`. Feed `Z / B` to the gate, and divide the margin by B too. Multiply interval ends by B for display.
+- Z lies within `B = 2 / p - 1`. Feed `Z / B` to the gate, and divide the margin by B too. Multiply interval ends by B for the record, then clip them to -1 and 1.
 - A unit waits until its label arrives.
 
 ## Single-release numbers
@@ -77,4 +91,21 @@ Metrics about one release are not gate results and use an ordinary interval, lab
 
 Every decision lists all conditions with `code`, `met`, `value`, `line`, `group`. Codes: `primary_above_line`, `group_above_line`, `group_size`, `min_units`, `hard_check`, `metric_calibrated`, `questions_accepted`, `alarm_primary`, `alarm_group`, `alarm_latency`, `max_sample`, `run_complete`, `interval_consistent`.
 
-When the result is `hold` or `inconclusive`, add `units_needed`: a rough estimate of how many more units would settle the primary metric if the current mean and spread continue. Mark it as an estimate, and leave it out when the current mean is on the wrong side of the line.
+`met` says whether the code's own statement is true. For the conditions, true is good. For `alarm_*` it means the alarm fired, and for `max_sample` that the limit was reached.
+
+| Code | `value` | `line` | `group` |
+|---|---|---|---|
+| `primary_above_line`, `group_above_line` | `lower` | the line | the group |
+| `alarm_primary`, `alarm_group`, `alarm_latency` | `alarm_upper` | the line | the group |
+| `group_size` | questions so far | 30 | the group |
+| `min_units`, `max_sample` | units so far | the setting | |
+| `hard_check` | `pass`, `fail` or `not_run` | null | the check's name |
+| `metric_calibrated` | `code` or `judge` | null | |
+| `questions_accepted` | unaccepted questions used | 0 | |
+| `run_complete`, `interval_consistent` | null | null | |
+
+When the result is `hold` or `inconclusive` and `primary_above_line` isn't met, add `units_needed`, an estimate of how many more units would meet it if the data keeps its current mean and spread. Take each bet's average log growth per unit, g[i], at the line. Find the smallest total N where the mean over i of exp(N * g[i]) is at least 40. The estimate is N minus the units so far, at least 1. Leave it out when the current mean is at or below the line, or when it would pass 1,000,000.
+
+## Input and history
+
+`gate_input` in `records.schema.json` is what the gate reads. The same input always gives the same record, so anyone can check a past decision. `looks` in `gate_decision` keeps every look with every interval, which is how the report shows the evidence building up.
