@@ -8,7 +8,7 @@ Reasoning is in `docs/statistics.md`. Test vectors are in `golden/gate.json` and
 - **Difference:** D = mean candidate score - mean live score over the unit's questions, from -1 to 1. A question counts only if both releases have a result.
 - **Group difference:** the same, using only the unit's questions in that group. Units with none are skipped.
 - **Direction:** flip metrics where lower is better before anything else, so above 0 always means the candidate is better.
-- **Failures:** a timeout, error or empty answer scores 0. It is never dropped. A provider outage or the spending limit stops the run, and the run is "incomplete": it can't promote or roll back.
+- **Failures:** a timeout, error or empty answer gets the metric's worst value: 0 where higher is better, 1 where lower is better. It is never dropped. A provider outage or the spending limit stops the run, and the run is "incomplete": it can't promote or roll back.
 
 ## Order
 
