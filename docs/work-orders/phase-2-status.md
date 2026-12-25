@@ -6,7 +6,10 @@ Stopped on 26 December 2026 at a usage limit. Nothing is pushed, and no paid cal
 
 **Finished but not reviewed or merged:** C, on `work/gateway-2`. Its worker reports all checks passing. Before merging, review the answer cache and `as_groups`, and rerun the tests with `--test-threads=4`.
 
-**Stopped before reporting:** A (`work/ingest`, close to done, its evidence run was cut off), E (`work/web-screens`, just started), F (`work/eval-runs`, just started). Uncommitted files are still in their worktrees.
+**Stopped before reporting, so nothing here is checked:**
+- A (`work/ingest`): its work and evidence are committed. It stopped in the middle of merging `build`, with a conflict in `compose.yaml` to settle.
+- E (`work/web-screens`): a first version of all its screens is committed (25b6e4e). One test file is uncommitted.
+- F (`work/eval-runs`): a first draft, all of it uncommitted in its worktree.
 
 ## Next, in order
 
