@@ -40,7 +40,7 @@ WHERE t.trace_id = CAST(:seed AS uuid)
 """
 
 
-async def test_reading_100000_traces(reader: Publisher) -> None:
+async def test_reading_100000_traces_stubbed_models(reader: Publisher) -> None:
     org = await reader.organisation()
     seed = await reader.ask(org, "member", "How many weeks of parental leave do staff get?")
     end = datetime.now(UTC)
