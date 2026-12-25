@@ -793,7 +793,7 @@
    "upper": 0.08250357863216368,
    "alarm_upper": 0.08523846729666124,
    "margin_bp": null,
-   "state": "better"
+   "state": "not_judged"
   },
   {
    "group": "unanswerable",
@@ -808,7 +808,7 @@
    "upper": 0.032475404410933384,
    "alarm_upper": 0.03604689674237977,
    "margin_bp": 500,
-   "state": "unclear"
+   "state": "not_judged"
   },
   {
    "group": "access_restricted",
@@ -823,7 +823,7 @@
    "upper": 0.06634698062874372,
    "alarm_upper": 0.07171803294806141,
    "margin_bp": 500,
-   "state": "unclear"
+   "state": "not_judged"
   },
   {
    "group": "lookup",
@@ -838,7 +838,7 @@
    "upper": 0.1954086234883216,
    "alarm_upper": null,
    "margin_bp": null,
-   "state": "better"
+   "state": "not_judged"
   },
   {
    "group": "multi_step",
@@ -853,7 +853,7 @@
    "upper": 0.3097383516528755,
    "alarm_upper": null,
    "margin_bp": null,
-   "state": "better"
+   "state": "not_judged"
   },
   {
    "group": "numeric",
@@ -868,7 +868,7 @@
    "upper": 0.1890032153390217,
    "alarm_upper": null,
    "margin_bp": null,
-   "state": "unclear"
+   "state": "not_judged"
   },
   {
    "group": "time_sensitive",
@@ -883,7 +883,7 @@
    "upper": 0.23834460181634926,
    "alarm_upper": null,
    "margin_bp": null,
-   "state": "unclear"
+   "state": "not_judged"
   },
   {
    "group": "comparison",
@@ -898,7 +898,7 @@
    "upper": 0.2792326389249095,
    "alarm_upper": null,
    "margin_bp": null,
-   "state": "unclear"
+   "state": "not_judged"
   },
   {
    "group": "conflicting_source",
@@ -916,6 +916,17 @@
    "state": "too_few"
   }
  ],
+ "on_time": {
+  "budget_ms": 3000,
+  "margin_bp": 500,
+  "units": 1180,
+  "live": 0.985593220338983,
+  "candidate": 0.9872881355932204,
+  "change": 0.001694915254237288,
+  "lower": -0.015614351356072533,
+  "upper": 0.019295638322614328,
+  "alarm_upper": 0.020645832878281645
+ },
  "stage_metrics": [
   {
    "stage": "retrieval",

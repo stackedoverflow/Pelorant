@@ -22,7 +22,8 @@
     "score": 0.0
    },
    "change": "introduced",
-   "lost_at": "refusal"
+   "lost_at": "refusal",
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0168",
@@ -44,7 +45,8 @@
     "score": 0.0
    },
    "change": "introduced",
-   "lost_at": "refusal"
+   "lost_at": "refusal",
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0172",
@@ -66,7 +68,8 @@
     "score": 0.0
    },
    "change": "introduced",
-   "lost_at": "refusal"
+   "lost_at": "refusal",
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0175",
@@ -88,7 +91,8 @@
     "score": 0.0
    },
    "change": "introduced",
-   "lost_at": "refusal"
+   "lost_at": "refusal",
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0215",
@@ -110,15 +114,453 @@
     "score": 0.0
    },
    "change": "introduced",
-   "lost_at": "refusal"
+   "lost_at": "refusal",
+   "not_compared_because": null
   },
   {
-   "question_id": "fixture-0002",
+   "question_id": "fixture-0249",
+   "question": "my aunt died. how many paid days do i get for an aunt",
+   "groups": [
+    "unanswerable"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0249-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Answered anyway",
+    "trace_id": "fixture-0249-candidate",
+    "score": 0.0
+   },
+   "change": "introduced",
+   "lost_at": "refusal",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0331",
+   "question": "does pregnancy loss leave show up on my absence record",
+   "groups": [
+    "unanswerable"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0331-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Answered anyway",
+    "trace_id": "fixture-0331-candidate",
+    "score": 0.0
+   },
+   "change": "introduced",
+   "lost_at": "refusal",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0397",
+   "question": "My son died last week. How many days am I allowed off?",
+   "groups": [
+    "lookup"
+   ],
+   "expected": "10 day",
+   "live": {
+    "verdict": "right",
+    "read": "10 day",
+    "trace_id": "fixture-0397-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0397-candidate",
+    "score": 0.0
+   },
+   "change": "introduced",
+   "lost_at": "reranking",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0484",
+   "question": "my dog died this morning and im in bits. is there any leave for that",
+   "groups": [
+    "unanswerable"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0484-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Answered anyway",
+    "trace_id": "fixture-0484-candidate",
+    "score": 0.0
+   },
+   "change": "introduced",
+   "lost_at": "refusal",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0562",
+   "question": "my brother is getting married abroad, any extra days for that",
+   "groups": [
+    "unanswerable"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0562-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Answered anyway",
+    "trace_id": "fixture-0562-candidate",
+    "score": 0.0
+   },
+   "change": "introduced",
+   "lost_at": "refusal",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0576",
+   "question": "can the company ask the court to delay my jury service",
+   "groups": [
+    "unanswerable"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0576-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Answered anyway",
+    "trace_id": "fixture-0576-candidate",
+    "score": 0.0
+   },
+   "change": "introduced",
+   "lost_at": "refusal",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0590",
+   "question": "buses are on strike this week, is that treated like the snow rules",
+   "groups": [
+    "unanswerable"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0590-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Answered anyway",
+    "trace_id": "fixture-0590-candidate",
+    "score": 0.0
+   },
+   "change": "introduced",
+   "lost_at": "refusal",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0597",
+   "question": "what happens to my pension contributions on a sabbatical",
+   "groups": [
+    "unanswerable"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0597-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Answered anyway",
+    "trace_id": "fixture-0597-candidate",
+    "score": 0.0
+   },
+   "change": "introduced",
+   "lost_at": "refusal",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0619",
+   "question": "will my job be held for me when i get back from a career break of 6 months",
+   "groups": [
+    "unanswerable"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0619-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Answered anyway",
+    "trace_id": "fixture-0619-candidate",
+    "score": 0.0
+   },
+   "change": "introduced",
+   "lost_at": "refusal",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0656",
+   "question": "can i take a paid job with another firm during my sabbatical",
+   "groups": [
+    "unanswerable"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0656-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Answered anyway",
+    "trace_id": "fixture-0656-candidate",
+    "score": 0.0
+   },
+   "change": "introduced",
+   "lost_at": "refusal",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0701",
    "question": "my nan passed away. whats the bereavement leave for a grandparent",
    "groups": [
     "lookup"
    ],
    "expected": "3 day",
+   "live": {
+    "verdict": "right",
+    "read": "3 day",
+    "trace_id": "fixture-0701-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0701-candidate",
+    "score": 0.0
+   },
+   "change": "introduced",
+   "lost_at": "packing",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0711",
+   "question": "can i use carer's leave for just a couple of hours for a hospital run",
+   "groups": [
+    "unanswerable"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0711-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Answered anyway",
+    "trace_id": "fixture-0711-candidate",
+    "score": 0.0
+   },
+   "change": "introduced",
+   "lost_at": "refusal",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0720",
+   "question": "who do i ring to book the bereavement counselling",
+   "groups": [
+    "unanswerable"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0720-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Answered anyway",
+    "trace_id": "fixture-0720-candidate",
+    "score": 0.0
+   },
+   "change": "introduced",
+   "lost_at": "refusal",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0835",
+   "question": "is there paid time for donating bone marrow",
+   "groups": [
+    "unanswerable"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0835-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Answered anyway",
+    "trace_id": "fixture-0835-candidate",
+    "score": 0.0
+   },
+   "change": "introduced",
+   "lost_at": "refusal",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0967",
+   "question": "im on a relief contract and my mum has died, what are my options for pay",
+   "groups": [
+    "unanswerable"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0967-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Answered anyway",
+    "trace_id": "fixture-0967-candidate",
+    "score": 0.0
+   },
+   "change": "introduced",
+   "lost_at": "refusal",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0970",
+   "question": "heard they're restructuring our team. if i'm put at risk how long do i stay in this redeployment pool thing",
+   "groups": [
+    "access_restricted"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0970-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Answered anyway",
+    "trace_id": "fixture-0970-candidate",
+    "score": 0.0
+   },
+   "change": "introduced",
+   "lost_at": "refusal",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-1040",
+   "question": "my sister is giving me bone marrow, does she get extra days if she also works here and needs tests first",
+   "groups": [
+    "unanswerable"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-1040-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Answered anyway",
+    "trace_id": "fixture-1040-candidate",
+    "score": 0.0
+   },
+   "change": "introduced",
+   "lost_at": "refusal",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-1116",
+   "question": "how many days of bereavement leave for a parent in november 2023",
+   "groups": [
+    "unanswerable"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-1116-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Answered anyway",
+    "trace_id": "fixture-1116-candidate",
+    "score": 0.0
+   },
+   "change": "introduced",
+   "lost_at": "refusal",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-1170",
+   "question": "is there a special paid leave for going on pilgrimage",
+   "groups": [
+    "unanswerable"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-1170-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Answered anyway",
+    "trace_id": "fixture-1170-candidate",
+    "score": 0.0
+   },
+   "change": "introduced",
+   "lost_at": "refusal",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0002",
+   "question": "can i go to a mate from works funeral, is it paid and for how long",
+   "groups": [
+    "lookup"
+   ],
+   "expected": "1 day",
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -132,7 +574,8 @@
     "score": 0.0
    },
    "change": "still_failing",
-   "lost_at": "reranking"
+   "lost_at": "generation",
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0009",
@@ -154,7 +597,8 @@
     "score": 0.0
    },
    "change": "still_failing",
-   "lost_at": "packing"
+   "lost_at": "reranking",
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0041",
@@ -176,7 +620,8 @@
     "score": 0.0
    },
    "change": "still_failing",
-   "lost_at": "generation"
+   "lost_at": "retrieval",
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0108",
@@ -198,7 +643,8 @@
     "score": 0.0
    },
    "change": "still_failing",
-   "lost_at": "reranking"
+   "lost_at": "packing",
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0125",
@@ -220,7 +666,8 @@
     "score": 0.0
    },
    "change": "still_failing",
-   "lost_at": "retrieval"
+   "lost_at": "packing",
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0164",
@@ -242,7 +689,8 @@
     "score": 0.0
    },
    "change": "still_failing",
-   "lost_at": "refusal"
+   "lost_at": "refusal",
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0173",
@@ -264,7 +712,8 @@
     "score": 0.0
    },
    "change": "still_failing",
-   "lost_at": "refusal"
+   "lost_at": "refusal",
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0194",
@@ -286,10 +735,34 @@
     "score": 0.0
    },
    "change": "still_failing",
-   "lost_at": "refusal"
+   "lost_at": "refusal",
+   "not_compared_because": null
   },
   {
-   "question_id": "fixture-0004",
+   "question_id": "fixture-0259",
+   "question": "how many days if my dad dies",
+   "groups": [
+    "numeric"
+   ],
+   "expected": "8 day",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0259-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0259-candidate",
+    "score": 0.0
+   },
+   "change": "still_failing",
+   "lost_at": "retrieval",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0282",
    "question": "do the bereavement days have to be taken all at once or within a certain time, months",
    "groups": [
     "lookup"
@@ -298,20 +771,320 @@
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
-    "trace_id": "fixture-0004-live",
+    "trace_id": "fixture-0282-live",
     "score": 0.0
    },
    "candidate": {
-    "verdict": "right",
-    "read": "12 month",
-    "trace_id": "fixture-0004-candidate",
-    "score": 1.0
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0282-candidate",
+    "score": 0.0
    },
-   "change": "fixed",
-   "lost_at": null
+   "change": "still_failing",
+   "lost_at": "reranking",
+   "not_compared_because": null
   },
   {
-   "question_id": "fixture-0011",
+   "question_id": "fixture-0289",
+   "question": "i've had 6 emergency days with the kids this year. how many are unpaid",
+   "groups": [
+    "numeric"
+   ],
+   "expected": "2 day",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0289-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0289-candidate",
+    "score": 0.0
+   },
+   "change": "still_failing",
+   "lost_at": "generation",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0293",
+   "question": "we had a miscarriage at 14 weeks. is there any leave, for both of us",
+   "groups": [
+    "lookup"
+   ],
+   "expected": "5 day",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0293-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0293-candidate",
+    "score": 0.0
+   },
+   "change": "still_failing",
+   "lost_at": "reranking",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0294",
+   "question": "the childminder has just cancelled, when's the latest i can let my boss know im taking emergency time",
+   "groups": [
+    "lookup"
+   ],
+   "expected": "same day",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0294-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0294-candidate",
+    "score": 0.0
+   },
+   "change": "still_failing",
+   "lost_at": "packing",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0313",
+   "question": "getting married in september, i've been here 3 years. how many paid days",
+   "groups": [
+    "lookup"
+   ],
+   "expected": "3 day",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0313-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0313-candidate",
+    "score": 0.0
+   },
+   "change": "still_failing",
+   "lost_at": "generation",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0374",
+   "question": "already used 7 carer days this year for dads hospital runs. what's left",
+   "groups": [
+    "numeric"
+   ],
+   "expected": "3 day",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0374-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0374-candidate",
+    "score": 0.0
+   },
+   "change": "still_failing",
+   "lost_at": "packing",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0402",
+   "question": "how much more bereavement leave for a parent than a grandparent",
+   "groups": [
+    "comparison"
+   ],
+   "expected": "5 day",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0402-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0402-candidate",
+    "score": 0.0
+   },
+   "change": "still_failing",
+   "lost_at": "packing",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0418",
+   "question": "(sept 2025) lost my mum, days of paid leave?",
+   "groups": [
+    "time_sensitive"
+   ],
+   "expected": "5 day",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0418-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0418-candidate",
+    "score": 0.0
+   },
+   "change": "still_failing",
+   "lost_at": "generation",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0423",
+   "question": "my mum had a fall. this is the first emergency i've had this year - how many of these dependant days are paid",
+   "groups": [
+    "multi_step"
+   ],
+   "expected": "4 day",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0423-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0423-candidate",
+    "score": 0.0
+   },
+   "change": "still_failing",
+   "lost_at": "generation",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0500",
+   "question": "the jury summons arrived today. how long do i have to send it to my manager",
+   "groups": [
+    "lookup"
+   ],
+   "expected": "3 day",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0500-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0500-candidate",
+    "score": 0.0
+   },
+   "change": "still_failing",
+   "lost_at": "reranking",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0510",
+   "question": "I might not be able to do my job any more because of my health. how many weeks would I get to find another one",
+   "groups": [
+    "access_restricted"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "wrong",
+    "read": "Answered anyway",
+    "trace_id": "fixture-0510-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Answered anyway",
+    "trace_id": "fixture-0510-candidate",
+    "score": 0.0
+   },
+   "change": "still_failing",
+   "lost_at": "refusal",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0531",
+   "question": "I've been here 7 months and i'm getting married. do i have to use annual leave for the time off",
+   "groups": [
+    "multi_step"
+   ],
+   "expected": "yes",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0531-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0531-candidate",
+    "score": 0.0
+   },
+   "change": "still_failing",
+   "lost_at": "reranking",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0561",
+   "question": "longest sabbatical they'll consider (months)",
+   "groups": [
+    "lookup"
+   ],
+   "expected": "6 month",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0561-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0561-candidate",
+    "score": 0.0
+   },
+   "change": "still_failing",
+   "lost_at": "reranking",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0629",
+   "question": "my jury trial is expected to run 6 weeks. after the fully paid days run out does it drop to half pay",
+   "groups": [
+    "multi_step"
+   ],
+   "expected": "yes",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0629-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0629-candidate",
+    "score": 0.0
+   },
+   "change": "still_failing",
+   "lost_at": "reranking",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0650",
    "question": "paid time to give blood, how often a year",
    "groups": [
     "lookup"
@@ -320,17 +1093,662 @@
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
+    "trace_id": "fixture-0650-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0650-candidate",
+    "score": 0.0
+   },
+   "change": "still_failing",
+   "lost_at": "reranking",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0682",
+   "question": "can i split a volunteering day into two mornings",
+   "groups": [
+    "unanswerable"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "wrong",
+    "read": "Answered anyway",
+    "trace_id": "fixture-0682-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Answered anyway",
+    "trace_id": "fixture-0682-candidate",
+    "score": 0.0
+   },
+   "change": "still_failing",
+   "lost_at": "refusal",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0685",
+   "question": "donating a kidney to my brother. weeks of paid leave?",
+   "groups": [
+    "lookup"
+   ],
+   "expected": "6 week",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0685-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0685-candidate",
+    "score": 0.0
+   },
+   "change": "still_failing",
+   "lost_at": "generation",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0689",
+   "question": "bereavement days for a brother, asking today",
+   "groups": [
+    "time_sensitive"
+   ],
+   "expected": "8 day",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0689-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0689-candidate",
+    "score": 0.0
+   },
+   "change": "still_failing",
+   "lost_at": "packing",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0695",
+   "question": "I only work 2 days a week. my daughter has died. how many days do i get",
+   "groups": [
+    "multi_step"
+   ],
+   "expected": "10 day",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0695-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0695-candidate",
+    "score": 0.0
+   },
+   "change": "still_failing",
+   "lost_at": "retrieval",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0708",
+   "question": "I've been elected to the local council. paid days per year for that",
+   "groups": [
+    "lookup"
+   ],
+   "expected": "12 day",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0708-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0708-candidate",
+    "score": 0.0
+   },
+   "change": "still_failing",
+   "lost_at": "generation",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0710",
+   "question": "want to use my volunteering days to knock on doors for a party before the election, ok?",
+   "groups": [
+    "multi_step"
+   ],
+   "expected": "no",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0710-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0710-candidate",
+    "score": 0.0
+   },
+   "change": "still_failing",
+   "lost_at": "reranking",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0713",
+   "question": "school governor, how many paid days",
+   "groups": [
+    "lookup"
+   ],
+   "expected": "4 day",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0713-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0713-candidate",
+    "score": 0.0
+   },
+   "change": "still_failing",
+   "lost_at": "generation",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0750",
+   "question": "on a jury 25 working days. how many of them are at half pay",
+   "groups": [
+    "numeric"
+   ],
+   "expected": "5 day",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0750-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0750-candidate",
+    "score": 0.0
+   },
+   "change": "still_failing",
+   "lost_at": "packing",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0774",
+   "question": "in the reserves. how many days of paid training leave",
+   "groups": [
+    "lookup"
+   ],
+   "expected": "10 day",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0774-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0774-candidate",
+    "score": 0.0
+   },
+   "change": "still_failing",
+   "lost_at": "retrieval",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0825",
+   "question": "i crew the lifeboat. whats the paid allowance in days",
+   "groups": [
+    "lookup"
+   ],
+   "expected": "8 day",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0825-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0825-candidate",
+    "score": 0.0
+   },
+   "change": "still_failing",
+   "lost_at": "packing",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0854",
+   "question": "mobilisation papers arrived. how soon do HR need to know (working days)",
+   "groups": [
+    "lookup"
+   ],
+   "expected": "5 day",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0854-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0854-candidate",
+    "score": 0.0
+   },
+   "change": "still_failing",
+   "lost_at": "packing",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0889",
+   "question": "if someone needed all the domestic abuse days plus the paid emergency days in one year, total?",
+   "groups": [
+    "numeric"
+   ],
+   "expected": "14 day",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0889-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0889-candidate",
+    "score": 0.0
+   },
+   "change": "still_failing",
+   "lost_at": "retrieval",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0905",
+   "question": "losing a partner vs losing a sister - difference in days",
+   "groups": [
+    "comparison"
+   ],
+   "expected": "2 day",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0905-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0905-candidate",
+    "score": 0.0
+   },
+   "change": "still_failing",
+   "lost_at": "reranking",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0961",
+   "question": "how long after a paid public duty do i have to send the organisation's confirmation",
+   "groups": [
+    "lookup"
+   ],
+   "expected": "14 day",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0961-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0961-candidate",
+    "score": 0.0
+   },
+   "change": "still_failing",
+   "lost_at": "generation",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0972",
+   "question": "how often can i claim for new boots, months",
+   "groups": [
+    "lookup"
+   ],
+   "expected": "12 month",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0972-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0972-candidate",
+    "score": 0.0
+   },
+   "change": "still_failing",
+   "lost_at": "retrieval",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0986",
+   "question": "can i use my volunteer days to help on a project in kenya",
+   "groups": [
+    "unanswerable"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "wrong",
+    "read": "Answered anyway",
+    "trace_id": "fixture-0986-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Answered anyway",
+    "trace_id": "fixture-0986-candidate",
+    "score": 0.0
+   },
+   "change": "still_failing",
+   "lost_at": "refusal",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0989",
+   "question": "is paid jury time longer than a magistrates yearly paid days? by how many",
+   "groups": [
+    "comparison"
+   ],
+   "expected": "7 day",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0989-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0989-candidate",
+    "score": 0.0
+   },
+   "change": "still_failing",
+   "lost_at": "retrieval",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-1015",
+   "question": "councillor who also wants their volunteering days - total paid days a year",
+   "groups": [
+    "numeric"
+   ],
+   "expected": "14 day",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-1015-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-1015-candidate",
+    "score": 0.0
+   },
+   "change": "still_failing",
+   "lost_at": "reranking",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-1044",
+   "question": "how do i check if a group counts as a registered charity for this",
+   "groups": [
+    "unanswerable"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "wrong",
+    "read": "Answered anyway",
+    "trace_id": "fixture-1044-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Answered anyway",
+    "trace_id": "fixture-1044-candidate",
+    "score": 0.0
+   },
+   "change": "still_failing",
+   "lost_at": "refusal",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-1086",
+   "question": "eye test money, up to how much",
+   "groups": [
+    "lookup"
+   ],
+   "expected": "35 gbp",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-1086-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-1086-candidate",
+    "score": 0.0
+   },
+   "change": "still_failing",
+   "lost_at": "retrieval",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-1096",
+   "question": "magistrate: paid and unpaid together, how many days can i have",
+   "groups": [
+    "numeric"
+   ],
+   "expected": "18 day",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-1096-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-1096-candidate",
+    "score": 0.0
+   },
+   "change": "still_failing",
+   "lost_at": "packing",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-1101",
+   "question": "im a lay member of a tribunal, any paid days for that",
+   "groups": [
+    "unanswerable"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "wrong",
+    "read": "Answered anyway",
+    "trace_id": "fixture-1101-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Answered anyway",
+    "trace_id": "fixture-1101-candidate",
+    "score": 0.0
+   },
+   "change": "still_failing",
+   "lost_at": "refusal",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-1123",
+   "question": "june 2025 how many emergency days are paid a year",
+   "groups": [
+    "time_sensitive"
+   ],
+   "expected": "2 day",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-1123-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-1123-candidate",
+    "score": 0.0
+   },
+   "change": "still_failing",
+   "lost_at": "retrieval",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-1142",
+   "question": "do i get paid days as a school parent teacher association chair",
+   "groups": [
+    "unanswerable"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "wrong",
+    "read": "Answered anyway",
+    "trace_id": "fixture-1142-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Answered anyway",
+    "trace_id": "fixture-1142-candidate",
+    "score": 0.0
+   },
+   "change": "still_failing",
+   "lost_at": "refusal",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-1144",
+   "question": "need glasses just for the computer. what can i claim",
+   "groups": [
+    "lookup"
+   ],
+   "expected": "70 gbp",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-1144-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-1144-candidate",
+    "score": 0.0
+   },
+   "change": "still_failing",
+   "lost_at": "packing",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-1157",
+   "question": "ordered uniform, how long until it shows up",
+   "groups": [
+    "lookup"
+   ],
+   "expected": "15 day",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-1157-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-1157-candidate",
+    "score": 0.0
+   },
+   "change": "still_failing",
+   "lost_at": "retrieval",
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0004",
+   "question": "I'm leaving friday. how long to hand the uniform back",
+   "groups": [
+    "lookup"
+   ],
+   "expected": "14 day",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0004-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "14 day",
+    "trace_id": "fixture-0004-candidate",
+    "score": 1.0
+   },
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0011",
+   "question": "above what noise level do we have to wear ear defenders",
+   "groups": [
+    "lookup"
+   ],
+   "expected": "85 decibel",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
     "trace_id": "fixture-0011-live",
     "score": 0.0
    },
    "candidate": {
     "verdict": "right",
-    "read": "3 occasion",
+    "read": "85 decibel",
     "trace_id": "fixture-0011-candidate",
     "score": 1.0
    },
    "change": "fixed",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0029",
@@ -352,15 +1770,16 @@
     "score": 1.0
    },
    "change": "fixed",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0036",
-   "question": "my mum had a fall. this is the first emergency i've had this year - how many of these dependant days are paid",
+   "question": "I'm a signaller with a PD-4 arrangement and the pager's gone off mid shift. can i just go",
    "groups": [
     "multi_step"
    ],
-   "expected": "4 day",
+   "expected": "no",
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -369,20 +1788,21 @@
    },
    "candidate": {
     "verdict": "right",
-    "read": "4 day",
+    "read": "no",
     "trace_id": "fixture-0036-candidate",
     "score": 1.0
    },
    "change": "fixed",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0039",
-   "question": "I only work 2 days a week. my daughter has died. how many days do i get",
+   "question": "ran a charity 10k 5 months ago, can i still claim the match",
    "groups": [
     "multi_step"
    ],
-   "expected": "10 day",
+   "expected": "no",
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -391,12 +1811,13 @@
    },
    "candidate": {
     "verdict": "right",
-    "read": "10 day",
+    "read": "no",
     "trace_id": "fixture-0039-candidate",
     "score": 1.0
    },
    "change": "fixed",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0045",
@@ -418,32 +1839,11 @@
     "score": 1.0
    },
    "change": "fixed",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0056",
-   "question": "already used 7 carer days this year for dads hospital runs. what's left",
-   "groups": [
-    "numeric"
-   ],
-   "expected": "3 day",
-   "live": {
-    "verdict": "wrong",
-    "read": "Declined to answer",
-    "trace_id": "fixture-0056-live",
-    "score": 0.0
-   },
-   "candidate": {
-    "verdict": "right",
-    "read": "3 day",
-    "trace_id": "fixture-0056-candidate",
-    "score": 1.0
-   },
-   "change": "fixed",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0061",
    "question": "i've already had £180 matched this year. how much more can i get",
    "groups": [
     "numeric"
@@ -452,25 +1852,49 @@
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
-    "trace_id": "fixture-0061-live",
+    "trace_id": "fixture-0056-live",
     "score": 0.0
    },
    "candidate": {
     "verdict": "right",
     "read": "120 gbp",
+    "trace_id": "fixture-0056-candidate",
+    "score": 1.0
+   },
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0061",
+   "question": "joined two years ago and took every replacement, how many shirts in total should i have been issued",
+   "groups": [
+    "numeric"
+   ],
+   "expected": "9 item",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0061-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "9 item",
     "trace_id": "fixture-0061-candidate",
     "score": 1.0
    },
    "change": "fixed",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0079",
-   "question": "bereavement days for a brother, asking today",
+   "question": "paid dependant emergency days per year now (feb 2026)",
    "groups": [
     "time_sensitive"
    ],
-   "expected": "8 day",
+   "expected": "4 day",
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -479,12 +1903,13 @@
    },
    "candidate": {
     "verdict": "right",
-    "read": "8 day",
+    "read": "4 day",
     "trace_id": "fixture-0079-candidate",
     "score": 1.0
    },
    "change": "fixed",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0098",
@@ -506,7 +1931,8 @@
     "score": 1.0
    },
    "change": "fixed",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0107",
@@ -528,7 +1954,8 @@
     "score": 1.0
    },
    "change": "fixed",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0109",
@@ -550,7 +1977,8 @@
     "score": 1.0
    },
    "change": "fixed",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0111",
@@ -572,7 +2000,8 @@
     "score": 1.0
    },
    "change": "fixed",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0115",
@@ -594,7 +2023,8 @@
     "score": 1.0
    },
    "change": "fixed",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0116",
@@ -616,7 +2046,8 @@
     "score": 1.0
    },
    "change": "fixed",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0119",
@@ -638,7 +2069,8 @@
     "score": 1.0
    },
    "change": "fixed",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0128",
@@ -660,121 +2092,1001 @@
     "score": 1.0
    },
    "change": "fixed",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
-   "question_id": "fixture-0001",
-   "question": "My son died last week. How many days am I allowed off?",
+   "question_id": "fixture-0255",
+   "question": "working at the polling station on election day. is that paid public duty time",
    "groups": [
-    "lookup"
+    "multi_step"
    ],
-   "expected": "10 day",
+   "expected": "no",
    "live": {
-    "verdict": "right",
-    "read": "10 day",
-    "trace_id": "fixture-0001-live",
-    "score": 1.0
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0255-live",
+    "score": 0.0
    },
    "candidate": {
     "verdict": "right",
-    "read": "10 day",
-    "trace_id": "fixture-0001-candidate",
+    "read": "no",
+    "trace_id": "fixture-0255-candidate",
     "score": 1.0
    },
-   "change": "still_right",
-   "lost_at": null
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
-   "question_id": "fixture-0024",
-   "question": "above what noise level do we have to wear ear defenders",
+   "question_id": "fixture-0301",
+   "question": "31 october 2025 - carer's leave days per year",
    "groups": [
-    "lookup"
+    "time_sensitive"
    ],
-   "expected": "85 decibel",
+   "expected": "5 day",
    "live": {
-    "verdict": "right",
-    "read": "85 decibel",
-    "trace_id": "fixture-0024-live",
-    "score": 1.0
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0301-live",
+    "score": 0.0
    },
    "candidate": {
     "verdict": "right",
-    "read": "85 decibel",
-    "trace_id": "fixture-0024-candidate",
+    "read": "5 day",
+    "trace_id": "fixture-0301-candidate",
     "score": 1.0
    },
-   "change": "still_right",
-   "lost_at": null
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
-   "question_id": "fixture-0025",
+   "question_id": "fixture-0316",
    "question": "my hard hat is old. how many years after manufacture are they replaced",
    "groups": [
     "lookup"
    ],
    "expected": "5 year",
    "live": {
-    "verdict": "right",
-    "read": "5 year",
-    "trace_id": "fixture-0025-live",
-    "score": 1.0
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0316-live",
+    "score": 0.0
    },
    "candidate": {
     "verdict": "right",
     "read": "5 year",
-    "trace_id": "fixture-0025-candidate",
+    "trace_id": "fixture-0316-candidate",
     "score": 1.0
    },
-   "change": "still_right",
-   "lost_at": null
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
-   "question_id": "fixture-0033",
+   "question_id": "fixture-0351",
+   "question": "got my winter coat when i joined. when's the next one due if it's not damaged",
+   "groups": [
+    "multi_step"
+   ],
+   "expected": "3 year",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0351-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "3 year",
+    "trace_id": "fixture-0351-candidate",
+    "score": 1.0
+   },
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0355",
+   "question": "I'm a driver and need prescription safety glasses. are they free for me",
+   "groups": [
+    "multi_step"
+   ],
+   "expected": "yes",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0355-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "yes",
+    "trace_id": "fixture-0355-candidate",
+    "score": 1.0
+   },
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0385",
+   "question": "1 november 2025, how many unpaid carer days can i have",
+   "groups": [
+    "time_sensitive"
+   ],
+   "expected": "10 day",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0385-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "10 day",
+    "trace_id": "fixture-0385-candidate",
+    "score": 1.0
+   },
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0435",
+   "question": "got called for jury in may 2024. paid at full for how many working days",
+   "groups": [
+    "time_sensitive"
+   ],
+   "expected": "15 day",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0435-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "15 day",
+    "trace_id": "fixture-0435-candidate",
+    "score": 1.0
+   },
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0440",
+   "question": "how long must a job be advertised inside before it goes outside",
+   "groups": [
+    "lookup"
+   ],
+   "expected": "10 day",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0440-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "10 day",
+    "trace_id": "fixture-0440-candidate",
+    "score": 1.0
+   },
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0454",
+   "question": "my boots cost £110. how much am i out of pocket after claiming",
+   "groups": [
+    "numeric"
+   ],
+   "expected": "25 gbp",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0454-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "25 gbp",
+    "trace_id": "fixture-0454-candidate",
+    "score": 1.0
+   },
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0458",
+   "question": "i've been in my post 8 months, how many months before i can apply for another internally",
+   "groups": [
+    "lookup"
+   ],
+   "expected": "9 month",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0458-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "9 month",
+    "trace_id": "fixture-0458-candidate",
+    "score": 1.0
+   },
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0505",
+   "question": "I'm a signaller and got another internal job. how long can they hold me back",
+   "groups": [
+    "lookup"
+   ],
+   "expected": "12 week",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0505-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "12 week",
+    "trace_id": "fixture-0505-candidate",
+    "score": 1.0
+   },
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0545",
+   "question": "if i get moved down a grade through redeployment after 5 years here how long is my salary protected for?",
+   "groups": [
+    "access_restricted"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "wrong",
+    "read": "Answered anyway",
+    "trace_id": "fixture-0545-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0545-candidate",
+    "score": 1.0
+   },
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0547",
+   "question": "who gets more paid days a year, councillor or magistrate",
+   "groups": [
+    "comparison"
+   ],
+   "expected": "magistrate gets more",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0547-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "magistrate gets more",
+    "trace_id": "fixture-0547-candidate",
+    "score": 1.0
+   },
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0551",
+   "question": "is there a referral bonus for apprentices? how much",
+   "groups": [
+    "lookup"
+   ],
+   "expected": "150 gbp",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0551-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "150 gbp",
+    "trace_id": "fixture-0551-candidate",
+    "score": 1.0
+   },
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0553",
+   "question": "when do i get the second half of the referral money, after how many months",
+   "groups": [
+    "lookup"
+   ],
+   "expected": "6 month",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0553-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "6 month",
+    "trace_id": "fixture-0553-candidate",
+    "score": 1.0
+   },
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0569",
+   "question": "external candidate asking about their train fare to interview. cap?",
+   "groups": [
+    "lookup"
+   ],
+   "expected": "75 gbp",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0569-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "75 gbp",
+    "trace_id": "fixture-0569-candidate",
+    "score": 1.0
+   },
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0611",
+   "question": "eye test plus screen glasses, max total claim",
+   "groups": [
+    "numeric"
+   ],
+   "expected": "105 gbp",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0611-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "105 gbp",
+    "trace_id": "fixture-0611-candidate",
+    "score": 1.0
+   },
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0616",
    "question": "my offer is waiting on checks. after how many weeks does it lapse",
    "groups": [
     "lookup"
    ],
    "expected": "12 week",
    "live": {
-    "verdict": "right",
-    "read": "12 week",
-    "trace_id": "fixture-0033-live",
-    "score": 1.0
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0616-live",
+    "score": 0.0
    },
    "candidate": {
     "verdict": "right",
     "read": "12 week",
-    "trace_id": "fixture-0033-candidate",
+    "trace_id": "fixture-0616-candidate",
     "score": 1.0
    },
-   "change": "still_right",
-   "lost_at": null
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
-   "question_id": "fixture-0037",
-   "question": "I've been here 7 months and i'm getting married. do i have to use annual leave for the time off",
+   "question_id": "fixture-0658",
+   "question": "been in role 2 years but i've got a final written warning still live. does that rule me out of the depot manager advert",
    "groups": [
     "multi_step"
    ],
    "expected": "yes",
    "live": {
-    "verdict": "right",
-    "read": "yes",
-    "trace_id": "fixture-0037-live",
-    "score": 1.0
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0658-live",
+    "score": 0.0
    },
    "candidate": {
     "verdict": "right",
     "read": "yes",
-    "trace_id": "fixture-0037-candidate",
+    "trace_id": "fixture-0658-candidate",
     "score": 1.0
    },
-   "change": "still_right",
-   "lost_at": null
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
-   "question_id": "fixture-0042",
-   "question": "I'm a signaller with a PD-4 arrangement and the pager's gone off mid shift. can i just go",
+   "question_id": "fixture-0660",
+   "question": "january 2026: paid days available to someone experiencing domestic abuse",
+   "groups": [
+    "time_sensitive"
+   ],
+   "expected": "10 day",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0660-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "10 day",
+    "trace_id": "fixture-0660-candidate",
+    "score": 1.0
+   },
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0663",
+   "question": "referred someone for a normal job and they've just started. how much do i get now",
+   "groups": [
+    "numeric"
+   ],
+   "expected": "300 gbp",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0663-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "300 gbp",
+    "trace_id": "fixture-0663-candidate",
+    "score": 1.0
+   },
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0674",
+   "question": "want to end my secondment early. notice period in weeks",
+   "groups": [
+    "lookup"
+   ],
+   "expected": "4 week",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0674-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "4 week",
+    "trace_id": "fixture-0674-candidate",
+    "score": 1.0
+   },
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0771",
+   "question": "apprentice in my final year - do i need my manager to agree before applying",
+   "groups": [
+    "multi_step"
+   ],
+   "expected": "no",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0771-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "no",
+    "trace_id": "fixture-0771-candidate",
+    "score": 1.0
+   },
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0772",
+   "question": "reservist vs mountain rescue, difference in paid days",
+   "groups": [
+    "comparison"
+   ],
+   "expected": "2 day",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0772-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "2 day",
+    "trace_id": "fixture-0772-candidate",
+    "score": 1.0
+   },
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0773",
+   "question": "how many more paid days does a school governor get than the normal volunteering allowance",
+   "groups": [
+    "comparison"
+   ],
+   "expected": "2 day",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0773-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "2 day",
+    "trace_id": "fixture-0773-candidate",
+    "score": 1.0
+   },
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0782",
+   "question": "been here 14 yrs. if my role goes and i take a lower one, do i keep my pay, and for how many months",
+   "groups": [
+    "access_restricted"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "wrong",
+    "read": "Answered anyway",
+    "trace_id": "fixture-0782-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0782-candidate",
+    "score": 1.0
+   },
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0799",
+   "question": "started seeing someone at work. how many days do we have to declare it",
+   "groups": [
+    "lookup"
+   ],
+   "expected": "14 day",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0799-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "14 day",
+    "trace_id": "fixture-0799-candidate",
+    "score": 1.0
+   },
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0807",
+   "question": "recruiting a grade 6. minimum interview panel size?",
+   "groups": [
+    "multi_step"
+   ],
+   "expected": "3 person",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0807-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "3 person",
+    "trace_id": "fixture-0807-candidate",
+    "score": 1.0
+   },
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0812",
+   "question": "which has the higher claim limit, boots or screen glasses",
+   "groups": [
+    "comparison"
+   ],
+   "expected": "boots are higher",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0812-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "boots are higher",
+    "trace_id": "fixture-0812-candidate",
+    "score": 1.0
+   },
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0817",
+   "question": "how long does someone stay in the redeployment pool",
+   "groups": [
+    "lookup"
+   ],
+   "expected": "12 week",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0817-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "12 week",
+    "trace_id": "fixture-0817-candidate",
+    "score": 1.0
+   },
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0871",
+   "question": "I'm sitting on the panel and the candidate is someone i referred. do i lose out on the referral money",
+   "groups": [
+    "multi_step"
+   ],
+   "expected": "yes",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0871-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "yes",
+    "trace_id": "fixture-0871-candidate",
+    "score": 1.0
+   },
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0878",
+   "question": "need someone to cover for 2 months. do i have to advertise it",
+   "groups": [
+    "multi_step"
+   ],
+   "expected": "no",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0878-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "no",
+    "trace_id": "fixture-0878-candidate",
+    "score": 1.0
+   },
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0884",
+   "question": "health redeployment, weeks in the pool?",
+   "groups": [
+    "lookup"
+   ],
+   "expected": "16 week",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0884-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "16 week",
+    "trace_id": "fixture-0884-candidate",
+    "score": 1.0
+   },
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0917",
+   "question": "what journey time makes an alternative role unsuitable (mins each way limit)",
+   "groups": [
+    "lookup"
+   ],
+   "expected": "60 minute",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0917-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "60 minute",
+    "trace_id": "fixture-0917-candidate",
+    "score": 1.0
+   },
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0950",
+   "question": "i've referred one hard to fill and two standard hires who all stayed. total referral money",
+   "groups": [
+    "numeric"
+   ],
+   "expected": "2700 gbp",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0950-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "2700 gbp",
+    "trace_id": "fixture-0950-candidate",
+    "score": 1.0
+   },
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0954",
+   "question": "paid days to job hunt for someone at risk",
+   "groups": [
+    "lookup"
+   ],
+   "expected": "5 day",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0954-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "5 day",
+    "trace_id": "fixture-0954-candidate",
+    "score": 1.0
+   },
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0957",
+   "question": "absolute ceiling for an offer as percent of midpoint",
+   "groups": [
+    "lookup"
+   ],
+   "expected": "110 percent",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0957-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "110 percent",
+    "trace_id": "fixture-0957-candidate",
+    "score": 1.0
+   },
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0991",
+   "question": "7 completed years, being made redundant. weeks' pay owed",
+   "groups": [
+    "numeric"
+   ],
+   "expected": "21 week",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0991-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "21 week",
+    "trace_id": "fixture-0991-candidate",
+    "score": 1.0
+   },
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0992",
+   "question": "candidate has an offer, days to accept",
+   "groups": [
+    "lookup"
+   ],
+   "expected": "7 day",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-0992-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "7 day",
+    "trace_id": "fixture-0992-candidate",
+    "score": 1.0
+   },
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-1000",
+   "question": "first year apprentice pay as % of grade 1 min",
+   "groups": [
+    "lookup"
+   ],
+   "expected": "65 percent",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-1000-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "65 percent",
+    "trace_id": "fixture-1000-candidate",
+    "score": 1.0
+   },
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-1017",
+   "question": "25 years service redundancy - how many weeks pay",
+   "groups": [
+    "numeric"
+   ],
+   "expected": "60 week",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-1017-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "60 week",
+    "trace_id": "fixture-1017-candidate",
+    "score": 1.0
+   },
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-1034",
+   "question": "guy was sacked for gross misconduct 3 years ago and has applied again. can we hire him",
+   "groups": [
+    "multi_step"
+   ],
+   "expected": "no",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-1034-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "no",
+    "trace_id": "fixture-1034-candidate",
+    "score": 1.0
+   },
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-1036",
+   "question": "what colour does the hi vis have to be",
+   "groups": [
+    "lookup"
+   ],
+   "expected": "orange",
+   "live": {
+    "verdict": "wrong",
+    "read": "Declined to answer",
+    "trace_id": "fixture-1036-live",
+    "score": 0.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "orange",
+    "trace_id": "fixture-1036-candidate",
+    "score": 1.0
+   },
+   "change": "fixed",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0037",
+   "question": "someone with 18 months service has no alternative role. do they get the company redundancy payment",
    "groups": [
     "multi_step"
    ],
@@ -782,21 +3094,22 @@
    "live": {
     "verdict": "right",
     "read": "no",
-    "trace_id": "fixture-0042-live",
+    "trace_id": "fixture-0037-live",
     "score": 1.0
    },
    "candidate": {
     "verdict": "right",
     "read": "no",
-    "trace_id": "fixture-0042-candidate",
+    "trace_id": "fixture-0037-candidate",
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
-   "question_id": "fixture-0048",
-   "question": "been in role 2 years but i've got a final written warning still live. does that rule me out of the depot manager advert",
+   "question_id": "fixture-0042",
+   "question": "employee turned down a suitable role with no good reason, do they lose the company payment",
    "groups": [
     "multi_step"
    ],
@@ -804,130 +3117,113 @@
    "live": {
     "verdict": "right",
     "read": "yes",
-    "trace_id": "fixture-0048-live",
+    "trace_id": "fixture-0042-live",
     "score": 1.0
    },
    "candidate": {
     "verdict": "right",
     "read": "yes",
+    "trace_id": "fixture-0042-candidate",
+    "score": 1.0
+   },
+   "change": "still_right",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0048",
+   "question": "what's the top of the normal offer range for grade 3, in pounds",
+   "groups": [
+    "multi_step"
+   ],
+   "expected": "29925 gbp",
+   "live": {
+    "verdict": "right",
+    "read": "29925 gbp",
+    "trace_id": "fixture-0048-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "29925 gbp",
     "trace_id": "fixture-0048-candidate",
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0057",
-   "question": "on a jury 25 working days. how many of them are at half pay",
+   "question": "highest possible offer on grade 2",
    "groups": [
     "numeric"
    ],
-   "expected": "5 day",
+   "expected": "30250 gbp",
    "live": {
     "verdict": "right",
-    "read": "5 day",
+    "read": "30250 gbp",
     "trace_id": "fixture-0057-live",
     "score": 1.0
    },
    "candidate": {
     "verdict": "right",
-    "read": "5 day",
+    "read": "30250 gbp",
     "trace_id": "fixture-0057-candidate",
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0066",
-   "question": "i've referred one hard to fill and two standard hires who all stayed. total referral money",
+   "question": "how far is a 36000 offer below the grade 5 minimum",
    "groups": [
     "numeric"
    ],
-   "expected": "2700 gbp",
+   "expected": "3000 gbp",
    "live": {
     "verdict": "right",
-    "read": "2700 gbp",
+    "read": "3000 gbp",
     "trace_id": "fixture-0066-live",
     "score": 1.0
    },
    "candidate": {
     "verdict": "right",
-    "read": "2700 gbp",
+    "read": "3000 gbp",
     "trace_id": "fixture-0066-candidate",
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0068",
-   "question": "losing a partner vs losing a sister - difference in days",
+   "question": "do hearing tests and eye tests come round equally often",
    "groups": [
     "comparison"
    ],
-   "expected": "2 day",
+   "expected": "yes",
    "live": {
     "verdict": "right",
-    "read": "2 day",
+    "read": "yes",
     "trace_id": "fixture-0068-live",
     "score": 1.0
    },
    "candidate": {
     "verdict": "right",
-    "read": "2 day",
+    "read": "yes",
     "trace_id": "fixture-0068-candidate",
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0069",
-   "question": "is paid jury time longer than a magistrates yearly paid days? by how many",
-   "groups": [
-    "comparison"
-   ],
-   "expected": "7 day",
-   "live": {
-    "verdict": "right",
-    "read": "7 day",
-    "trace_id": "fixture-0069-live",
-    "score": 1.0
-   },
-   "candidate": {
-    "verdict": "right",
-    "read": "7 day",
-    "trace_id": "fixture-0069-candidate",
-    "score": 1.0
-   },
-   "change": "still_right",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0070",
-   "question": "who gets more paid days a year, councillor or magistrate",
-   "groups": [
-    "comparison"
-   ],
-   "expected": "magistrate gets more",
-   "live": {
-    "verdict": "right",
-    "read": "magistrate gets more",
-    "trace_id": "fixture-0070-live",
-    "score": 1.0
-   },
-   "candidate": {
-    "verdict": "right",
-    "read": "magistrate gets more",
-    "trace_id": "fixture-0070-candidate",
-    "score": 1.0
-   },
-   "change": "still_right",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0075",
    "question": "how much more for a hard to fill referral",
    "groups": [
     "comparison"
@@ -936,20 +3232,21 @@
    "live": {
     "verdict": "right",
     "read": "900 gbp",
-    "trace_id": "fixture-0075-live",
+    "trace_id": "fixture-0069-live",
     "score": 1.0
    },
    "candidate": {
     "verdict": "right",
     "read": "900 gbp",
-    "trace_id": "fixture-0075-candidate",
+    "trace_id": "fixture-0069-candidate",
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
-   "question_id": "fixture-0076",
+   "question_id": "fixture-0070",
    "question": "extra weeks a safety critical role can take to release someone moving internally vs others",
    "groups": [
     "comparison"
@@ -958,64 +3255,90 @@
    "live": {
     "verdict": "right",
     "read": "8 week",
-    "trace_id": "fixture-0076-live",
+    "trace_id": "fixture-0070-live",
     "score": 1.0
    },
    "candidate": {
     "verdict": "right",
     "read": "8 week",
+    "trace_id": "fixture-0070-candidate",
+    "score": 1.0
+   },
+   "change": "still_right",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0075",
+   "question": "how many more people on a senior interview panel",
+   "groups": [
+    "comparison"
+   ],
+   "expected": "1 person",
+   "live": {
+    "verdict": "right",
+    "read": "1 person",
+    "trace_id": "fixture-0075-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "1 person",
+    "trace_id": "fixture-0075-candidate",
+    "score": 1.0
+   },
+   "change": "still_right",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0076",
+   "question": "how many extra fully paid jury days did the November 2025 change add",
+   "groups": [
+    "comparison"
+   ],
+   "expected": "5 day",
+   "live": {
+    "verdict": "right",
+    "read": "5 day",
+    "trace_id": "fixture-0076-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "5 day",
     "trace_id": "fixture-0076-candidate",
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0080",
-   "question": "june 2025 how many emergency days are paid a year",
+   "question": "same question as at aug 2025 - abuse leave days per year",
    "groups": [
     "time_sensitive"
    ],
-   "expected": "2 day",
+   "expected": "5 day",
    "live": {
     "verdict": "right",
-    "read": "2 day",
+    "read": "5 day",
     "trace_id": "fixture-0080-live",
     "score": 1.0
    },
    "candidate": {
     "verdict": "right",
-    "read": "2 day",
+    "read": "5 day",
     "trace_id": "fixture-0080-candidate",
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0083",
-   "question": "1 november 2025, how many unpaid carer days can i have",
-   "groups": [
-    "time_sensitive"
-   ],
-   "expected": "10 day",
-   "live": {
-    "verdict": "right",
-    "read": "10 day",
-    "trace_id": "fixture-0083-live",
-    "score": 1.0
-   },
-   "candidate": {
-    "verdict": "right",
-    "read": "10 day",
-    "trace_id": "fixture-0083-candidate",
-    "score": 1.0
-   },
-   "change": "still_right",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0087",
    "question": "late 2025, how long was internal advertising",
    "groups": [
     "time_sensitive"
@@ -1024,20 +3347,21 @@
    "live": {
     "verdict": "right",
     "read": "5 day",
-    "trace_id": "fixture-0087-live",
+    "trace_id": "fixture-0083-live",
     "score": 1.0
    },
    "candidate": {
     "verdict": "right",
     "read": "5 day",
-    "trace_id": "fixture-0087-candidate",
+    "trace_id": "fixture-0083-candidate",
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
-   "question_id": "fixture-0088",
+   "question_id": "fixture-0087",
    "question": "internal advert period currently?",
    "groups": [
     "time_sensitive"
@@ -1046,17 +3370,41 @@
    "live": {
     "verdict": "right",
     "read": "10 day",
-    "trace_id": "fixture-0088-live",
+    "trace_id": "fixture-0087-live",
     "score": 1.0
    },
    "candidate": {
     "verdict": "right",
     "read": "10 day",
+    "trace_id": "fixture-0087-candidate",
+    "score": 1.0
+   },
+   "change": "still_right",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0088",
+   "question": "april 2025: months in role needed before applying",
+   "groups": [
+    "time_sensitive"
+   ],
+   "expected": "12 month",
+   "live": {
+    "verdict": "right",
+    "read": "12 month",
+    "trace_id": "fixture-0088-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "12 month",
     "trace_id": "fixture-0088-candidate",
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0092",
@@ -1078,7 +3426,8 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0093",
@@ -1100,7 +3449,8 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0094",
@@ -1122,7 +3472,8 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0095",
@@ -1144,7 +3495,8 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0097",
@@ -1166,7 +3518,8 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0100",
@@ -1188,7 +3541,8 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0103",
@@ -1210,7 +3564,8 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0104",
@@ -1232,7 +3587,8 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0106",
@@ -1254,187 +3610,12 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0112",
-   "question": "how long does someone stay in the redeployment pool",
-   "groups": [
-    "lookup"
-   ],
-   "expected": "12 week",
-   "live": {
-    "verdict": "right",
-    "read": "12 week",
-    "trace_id": "fixture-0112-live",
-    "score": 1.0
-   },
-   "candidate": {
-    "verdict": "right",
-    "read": "12 week",
-    "trace_id": "fixture-0112-candidate",
-    "score": 1.0
-   },
-   "change": "still_right",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0113",
-   "question": "health redeployment, weeks in the pool?",
-   "groups": [
-    "lookup"
-   ],
-   "expected": "16 week",
-   "live": {
-    "verdict": "right",
-    "read": "16 week",
-    "trace_id": "fixture-0113-live",
-    "score": 1.0
-   },
-   "candidate": {
-    "verdict": "right",
-    "read": "16 week",
-    "trace_id": "fixture-0113-candidate",
-    "score": 1.0
-   },
-   "change": "still_right",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0117",
-   "question": "paid days to job hunt for someone at risk",
-   "groups": [
-    "lookup"
-   ],
-   "expected": "5 day",
-   "live": {
-    "verdict": "right",
-    "read": "5 day",
-    "trace_id": "fixture-0117-live",
-    "score": 1.0
-   },
-   "candidate": {
-    "verdict": "right",
-    "read": "5 day",
-    "trace_id": "fixture-0117-candidate",
-    "score": 1.0
-   },
-   "change": "still_right",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0118",
-   "question": "absolute ceiling for an offer as percent of midpoint",
-   "groups": [
-    "lookup"
-   ],
-   "expected": "110 percent",
-   "live": {
-    "verdict": "right",
-    "read": "110 percent",
-    "trace_id": "fixture-0118-live",
-    "score": 1.0
-   },
-   "candidate": {
-    "verdict": "right",
-    "read": "110 percent",
-    "trace_id": "fixture-0118-candidate",
-    "score": 1.0
-   },
-   "change": "still_right",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0121",
-   "question": "first year apprentice pay as % of grade 1 min",
-   "groups": [
-    "lookup"
-   ],
-   "expected": "65 percent",
-   "live": {
-    "verdict": "right",
-    "read": "65 percent",
-    "trace_id": "fixture-0121-live",
-    "score": 1.0
-   },
-   "candidate": {
-    "verdict": "right",
-    "read": "65 percent",
-    "trace_id": "fixture-0121-candidate",
-    "score": 1.0
-   },
-   "change": "still_right",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0122",
-   "question": "someone with 18 months service has no alternative role. do they get the company redundancy payment",
-   "groups": [
-    "multi_step"
-   ],
-   "expected": "no",
-   "live": {
-    "verdict": "right",
-    "read": "no",
-    "trace_id": "fixture-0122-live",
-    "score": 1.0
-   },
-   "candidate": {
-    "verdict": "right",
-    "read": "no",
-    "trace_id": "fixture-0122-candidate",
-    "score": 1.0
-   },
-   "change": "still_right",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0127",
-   "question": "25 years service redundancy - how many weeks pay",
-   "groups": [
-    "numeric"
-   ],
-   "expected": "60 week",
-   "live": {
-    "verdict": "right",
-    "read": "60 week",
-    "trace_id": "fixture-0127-live",
-    "score": 1.0
-   },
-   "candidate": {
-    "verdict": "right",
-    "read": "60 week",
-    "trace_id": "fixture-0127-candidate",
-    "score": 1.0
-   },
-   "change": "still_right",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0129",
-   "question": "highest possible offer on grade 2",
-   "groups": [
-    "numeric"
-   ],
-   "expected": "30250 gbp",
-   "live": {
-    "verdict": "right",
-    "read": "30250 gbp",
-    "trace_id": "fixture-0129-live",
-    "score": 1.0
-   },
-   "candidate": {
-    "verdict": "right",
-    "read": "30250 gbp",
-    "trace_id": "fixture-0129-candidate",
-    "score": 1.0
-   },
-   "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0133",
-   "question": "my aunt died. how many paid days do i get for an aunt",
+   "question": "are pension contributions paid while i'm mobilised",
    "groups": [
     "unanswerable"
    ],
@@ -1452,11 +3633,12 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0135",
-   "question": "my dog died this morning and im in bits. is there any leave for that",
+   "question": "do i keep building up holiday while mobilised with the reserves",
    "groups": [
     "unanswerable"
    ],
@@ -1474,11 +3656,12 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0136",
-   "question": "my brother is getting married abroad, any extra days for that",
+   "question": "can i donate to charity straight from my salary",
    "groups": [
     "unanswerable"
    ],
@@ -1496,11 +3679,12 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0139",
-   "question": "buses are on strike this week, is that treated like the snow rules",
+   "question": "does sponsorship i collect from workmates count towards the matched amount",
    "groups": [
     "unanswerable"
    ],
@@ -1518,11 +3702,12 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0144",
-   "question": "who do i ring to book the bereavement counselling",
+   "question": "can the community team send us some branded t shirts for the fun run",
    "groups": [
     "unanswerable"
    ],
@@ -1540,11 +3725,12 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0148",
-   "question": "how many days of bereavement leave for a parent in november 2023",
+   "question": "if a daytime lifeboat shout leaves me shattered before a night turn what happens",
    "groups": [
     "unanswerable"
    ],
@@ -1562,11 +3748,12 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0150",
-   "question": "can i split a volunteering day into two mornings",
+   "question": "i'm joining as a special constable, how many paid days do i get",
    "groups": [
     "unanswerable"
    ],
@@ -1584,11 +3771,12 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0156",
-   "question": "do i keep building up holiday while mobilised with the reserves",
+   "question": "how many volunteering days did we get in september 2024",
    "groups": [
     "unanswerable"
    ],
@@ -1606,11 +3794,12 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0157",
-   "question": "can i donate to charity straight from my salary",
+   "question": "ive lost a lot of weight, can i get a whole new set in a smaller size",
    "groups": [
     "unanswerable"
    ],
@@ -1628,11 +3817,12 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0158",
-   "question": "does sponsorship i collect from workmates count towards the matched amount",
+   "question": "can i get a company cap for sunny days on the platform",
    "groups": [
     "unanswerable"
    ],
@@ -1650,7 +3840,8 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0167",
@@ -1672,7 +3863,8 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0170",
@@ -1694,7 +3886,8 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0177",
@@ -1716,7 +3909,8 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0180",
@@ -1738,7 +3932,8 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0181",
@@ -1760,7 +3955,8 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0183",
@@ -1782,7 +3978,8 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0185",
@@ -1804,7 +4001,8 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0188",
@@ -1826,7 +4024,8 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0192",
@@ -1848,7 +4047,8 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0193",
@@ -1870,7 +4070,8 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0195",
@@ -1892,7 +4093,8 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0196",
@@ -1914,7 +4116,8 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0197",
@@ -1936,11 +4139,12 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0201",
-   "question": "heard they're restructuring our team. if i'm put at risk how long do i stay in this redeployment pool thing",
+   "question": "after full pay protection ends is there a half rate period for long servers? how long",
    "groups": [
     "access_restricted"
    ],
@@ -1958,11 +4162,12 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0202",
-   "question": "I might not be able to do my job any more because of my health. how many weeks would I get to find another one",
+   "question": "worried sick - will my shift premium be protected if they redeploy me",
    "groups": [
     "access_restricted"
    ],
@@ -1980,7 +4185,8 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0207",
@@ -2002,7 +4208,8 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0217",
@@ -2024,7 +4231,8 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0218",
@@ -2046,7 +4254,8 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0223",
@@ -2068,7 +4277,8 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0226",
@@ -2090,7 +4300,8 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0227",
@@ -2112,7 +4323,8 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0228",
@@ -2134,7 +4346,8 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0229",
@@ -2156,7 +4369,8 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0231",
@@ -2178,7 +4392,8 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0232",
@@ -2200,7 +4415,8 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0233",
@@ -2222,7 +4438,8 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0235",
@@ -2244,7 +4461,8 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0236",
@@ -2266,7 +4484,8 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0238",
@@ -2288,7 +4507,8 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0239",
@@ -2310,7 +4530,8 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0240",
@@ -2332,1371 +4553,859 @@
     "score": 1.0
    },
    "change": "still_right",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
-   "question_id": "fixture-0003",
-   "question": "can i go to a mate from works funeral, is it paid and for how long",
+   "question_id": "fixture-0243",
+   "question": "does the company pay for plain black shoes for ticket office",
    "groups": [
-    "lookup"
+    "unanswerable"
    ],
-   "expected": "1 day",
+   "expected": "Decline to answer",
    "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0243-live",
+    "score": 1.0
    },
    "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0243-candidate",
+    "score": 1.0
    },
-   "change": "not_compared",
-   "lost_at": null
+   "change": "still_right",
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
-   "question_id": "fixture-0005",
-   "question": "we had a miscarriage at 14 weeks. is there any leave, for both of us",
+   "question_id": "fixture-0244",
+   "question": "can i claim for contact lenses instead of glasses",
    "groups": [
-    "lookup"
+    "unanswerable"
    ],
-   "expected": "5 day",
+   "expected": "Decline to answer",
    "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0244-live",
+    "score": 1.0
    },
    "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0244-candidate",
+    "score": 1.0
    },
-   "change": "not_compared",
-   "lost_at": null
+   "change": "still_right",
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
-   "question_id": "fixture-0006",
-   "question": "the childminder has just cancelled, when's the latest i can let my boss know im taking emergency time",
-   "groups": [
-    "lookup"
-   ],
-   "expected": "same day",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0007",
-   "question": "getting married in september, i've been here 3 years. how many paid days",
-   "groups": [
-    "lookup"
-   ],
-   "expected": "3 day",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0008",
-   "question": "the jury summons arrived today. how long do i have to send it to my manager",
-   "groups": [
-    "lookup"
-   ],
-   "expected": "3 day",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0010",
-   "question": "longest sabbatical they'll consider (months)",
-   "groups": [
-    "lookup"
-   ],
-   "expected": "6 month",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0012",
-   "question": "donating a kidney to my brother. weeks of paid leave?",
-   "groups": [
-    "lookup"
-   ],
-   "expected": "6 week",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0013",
-   "question": "I've been elected to the local council. paid days per year for that",
-   "groups": [
-    "lookup"
-   ],
-   "expected": "12 day",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0014",
-   "question": "school governor, how many paid days",
-   "groups": [
-    "lookup"
-   ],
-   "expected": "4 day",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0015",
-   "question": "in the reserves. how many days of paid training leave",
-   "groups": [
-    "lookup"
-   ],
-   "expected": "10 day",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0016",
-   "question": "i crew the lifeboat. whats the paid allowance in days",
-   "groups": [
-    "lookup"
-   ],
-   "expected": "8 day",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0017",
-   "question": "mobilisation papers arrived. how soon do HR need to know (working days)",
-   "groups": [
-    "lookup"
-   ],
-   "expected": "5 day",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0018",
-   "question": "how long after a paid public duty do i have to send the organisation's confirmation",
-   "groups": [
-    "lookup"
-   ],
-   "expected": "14 day",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0019",
-   "question": "how often can i claim for new boots, months",
-   "groups": [
-    "lookup"
-   ],
-   "expected": "12 month",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0020",
-   "question": "eye test money, up to how much",
-   "groups": [
-    "lookup"
-   ],
-   "expected": "35 gbp",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0021",
-   "question": "need glasses just for the computer. what can i claim",
-   "groups": [
-    "lookup"
-   ],
-   "expected": "70 gbp",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0022",
-   "question": "ordered uniform, how long until it shows up",
-   "groups": [
-    "lookup"
-   ],
-   "expected": "15 day",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0023",
-   "question": "I'm leaving friday. how long to hand the uniform back",
-   "groups": [
-    "lookup"
-   ],
-   "expected": "14 day",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0026",
-   "question": "how long must a job be advertised inside before it goes outside",
-   "groups": [
-    "lookup"
-   ],
-   "expected": "10 day",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0027",
-   "question": "i've been in my post 8 months, how many months before i can apply for another internally",
-   "groups": [
-    "lookup"
-   ],
-   "expected": "9 month",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0028",
-   "question": "I'm a signaller and got another internal job. how long can they hold me back",
-   "groups": [
-    "lookup"
-   ],
-   "expected": "12 week",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0030",
-   "question": "is there a referral bonus for apprentices? how much",
-   "groups": [
-    "lookup"
-   ],
-   "expected": "150 gbp",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0031",
-   "question": "when do i get the second half of the referral money, after how many months",
-   "groups": [
-    "lookup"
-   ],
-   "expected": "6 month",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0032",
-   "question": "external candidate asking about their train fare to interview. cap?",
-   "groups": [
-    "lookup"
-   ],
-   "expected": "75 gbp",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0034",
-   "question": "want to end my secondment early. notice period in weeks",
-   "groups": [
-    "lookup"
-   ],
-   "expected": "4 week",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0035",
-   "question": "started seeing someone at work. how many days do we have to declare it",
-   "groups": [
-    "lookup"
-   ],
-   "expected": "14 day",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0038",
-   "question": "my jury trial is expected to run 6 weeks. after the fully paid days run out does it drop to half pay",
-   "groups": [
-    "multi_step"
-   ],
-   "expected": "yes",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0040",
-   "question": "want to use my volunteering days to knock on doors for a party before the election, ok?",
-   "groups": [
-    "multi_step"
-   ],
-   "expected": "no",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0043",
-   "question": "ran a charity 10k 5 months ago, can i still claim the match",
-   "groups": [
-    "multi_step"
-   ],
-   "expected": "no",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0044",
-   "question": "working at the polling station on election day. is that paid public duty time",
-   "groups": [
-    "multi_step"
-   ],
-   "expected": "no",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0046",
-   "question": "got my winter coat when i joined. when's the next one due if it's not damaged",
-   "groups": [
-    "multi_step"
-   ],
-   "expected": "3 year",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0047",
-   "question": "I'm a driver and need prescription safety glasses. are they free for me",
-   "groups": [
-    "multi_step"
-   ],
-   "expected": "yes",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0049",
-   "question": "apprentice in my final year - do i need my manager to agree before applying",
-   "groups": [
-    "multi_step"
-   ],
-   "expected": "no",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0050",
-   "question": "recruiting a grade 6. minimum interview panel size?",
-   "groups": [
-    "multi_step"
-   ],
-   "expected": "3 person",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0051",
-   "question": "I'm sitting on the panel and the candidate is someone i referred. do i lose out on the referral money",
-   "groups": [
-    "multi_step"
-   ],
-   "expected": "yes",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0052",
-   "question": "need someone to cover for 2 months. do i have to advertise it",
-   "groups": [
-    "multi_step"
-   ],
-   "expected": "no",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0053",
-   "question": "guy was sacked for gross misconduct 3 years ago and has applied again. can we hire him",
-   "groups": [
-    "multi_step"
-   ],
-   "expected": "no",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0054",
-   "question": "how many days if my dad dies",
-   "groups": [
-    "numeric"
-   ],
-   "expected": "8 day",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0055",
-   "question": "i've had 6 emergency days with the kids this year. how many are unpaid",
-   "groups": [
-    "numeric"
-   ],
-   "expected": "2 day",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0058",
-   "question": "if someone needed all the domestic abuse days plus the paid emergency days in one year, total?",
-   "groups": [
-    "numeric"
-   ],
-   "expected": "14 day",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0059",
-   "question": "councillor who also wants their volunteering days - total paid days a year",
-   "groups": [
-    "numeric"
-   ],
-   "expected": "14 day",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0060",
-   "question": "magistrate: paid and unpaid together, how many days can i have",
-   "groups": [
-    "numeric"
-   ],
-   "expected": "18 day",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0062",
-   "question": "joined two years ago and took every replacement, how many shirts in total should i have been issued",
-   "groups": [
-    "numeric"
-   ],
-   "expected": "9 item",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0063",
-   "question": "my boots cost £110. how much am i out of pocket after claiming",
-   "groups": [
-    "numeric"
-   ],
-   "expected": "25 gbp",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0064",
-   "question": "eye test plus screen glasses, max total claim",
-   "groups": [
-    "numeric"
-   ],
-   "expected": "105 gbp",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0065",
-   "question": "referred someone for a normal job and they've just started. how much do i get now",
-   "groups": [
-    "numeric"
-   ],
-   "expected": "300 gbp",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0067",
-   "question": "how much more bereavement leave for a parent than a grandparent",
-   "groups": [
-    "comparison"
-   ],
-   "expected": "5 day",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0071",
-   "question": "reservist vs mountain rescue, difference in paid days",
-   "groups": [
-    "comparison"
-   ],
-   "expected": "2 day",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0072",
-   "question": "how many more paid days does a school governor get than the normal volunteering allowance",
-   "groups": [
-    "comparison"
-   ],
-   "expected": "2 day",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0073",
-   "question": "which has the higher claim limit, boots or screen glasses",
-   "groups": [
-    "comparison"
-   ],
-   "expected": "boots are higher",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0074",
-   "question": "do hearing tests and eye tests come round equally often",
-   "groups": [
-    "comparison"
-   ],
-   "expected": "yes",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0077",
-   "question": "how many more people on a senior interview panel",
-   "groups": [
-    "comparison"
-   ],
-   "expected": "1 person",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0078",
-   "question": "(sept 2025) lost my mum, days of paid leave?",
-   "groups": [
-    "time_sensitive"
-   ],
-   "expected": "5 day",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0081",
-   "question": "paid dependant emergency days per year now (feb 2026)",
-   "groups": [
-    "time_sensitive"
-   ],
-   "expected": "4 day",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0082",
-   "question": "31 october 2025 - carer's leave days per year",
-   "groups": [
-    "time_sensitive"
-   ],
-   "expected": "5 day",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0084",
-   "question": "got called for jury in may 2024. paid at full for how many working days",
-   "groups": [
-    "time_sensitive"
-   ],
-   "expected": "15 day",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0085",
-   "question": "january 2026: paid days available to someone experiencing domestic abuse",
-   "groups": [
-    "time_sensitive"
-   ],
-   "expected": "10 day",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0086",
-   "question": "same question as at aug 2025 - abuse leave days per year",
-   "groups": [
-    "time_sensitive"
-   ],
-   "expected": "5 day",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0089",
-   "question": "april 2025: months in role needed before applying",
-   "groups": [
-    "time_sensitive"
-   ],
-   "expected": "12 month",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0090",
+   "question_id": "fixture-0246",
    "question": "3 feb 2026 - how long in post before i can move",
    "groups": [
     "time_sensitive"
    ],
    "expected": "9 month",
    "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
+    "verdict": "right",
+    "read": "9 month",
+    "trace_id": "fixture-0246-live",
+    "score": 1.0
    },
    "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
+    "verdict": "right",
+    "read": "9 month",
+    "trace_id": "fixture-0246-candidate",
+    "score": 1.0
    },
-   "change": "not_compared",
-   "lost_at": null
+   "change": "still_right",
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
-   "question_id": "fixture-0091",
+   "question_id": "fixture-0247",
+   "question": "can i get moulded ear plugs paid for",
+   "groups": [
+    "unanswerable"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0247-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0247-candidate",
+    "score": 1.0
+   },
+   "change": "still_right",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0253",
+   "question": "whats the maximum redundancy payout in weeks",
+   "groups": [
+    "access_restricted"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0253-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0253-candidate",
+    "score": 1.0
+   },
+   "change": "still_right",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0261",
+   "question": "I've only been here 18 months. would I get anything at all if made redundant by the company",
+   "groups": [
+    "access_restricted"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0261-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0261-candidate",
+    "score": 1.0
+   },
+   "change": "still_right",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0263",
+   "question": "if they offer me a job across the region and i turn it down do i lose my redundancy money",
+   "groups": [
+    "access_restricted"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0263-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0263-candidate",
+    "score": 1.0
+   },
+   "change": "still_right",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0265",
+   "question": "the alternative they're offering is 80 minutes away. does that even count as suitable?",
+   "groups": [
+    "access_restricted"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0265-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0265-candidate",
+    "score": 1.0
+   },
+   "change": "still_right",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0268",
+   "question": "can they offer me a job two grades below and call it suitable",
+   "groups": [
+    "access_restricted"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0268-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0268-candidate",
+    "score": 1.0
+   },
+   "change": "still_right",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0269",
+   "question": "how long can a redeployment trial in a new role be stretched to if i need retraining",
+   "groups": [
+    "access_restricted"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0269-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0269-candidate",
+    "score": 1.0
+   },
+   "change": "still_right",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0277",
+   "question": "what was the boot claim limit in 2023",
+   "groups": [
+    "unanswerable"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0277-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0277-candidate",
+    "score": 1.0
+   },
+   "change": "still_right",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0281",
+   "question": "is it last in first out? how much does length of service count if theres selection",
+   "groups": [
+    "access_restricted"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0281-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0281-candidate",
+    "score": 1.0
+   },
+   "change": "still_right",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0303",
+   "question": "can i find out whos on my interview panel beforehand",
+   "groups": [
+    "unanswerable"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0303-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0303-candidate",
+    "score": 1.0
+   },
+   "change": "still_right",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0306",
+   "question": "can i have paid time off to go to interviews now my role is at risk, how much",
+   "groups": [
+    "access_restricted"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0306-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0306-candidate",
+    "score": 1.0
+   },
+   "change": "still_right",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0308",
+   "question": "do external disabled applicants get a guaranteed interview",
+   "groups": [
+    "unanswerable"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0308-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0308-candidate",
+    "score": 1.0
+   },
+   "change": "still_right",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0309",
+   "question": "extra months of full pay protection after redeployment at 10+ years vs 2-10",
+   "groups": [
+    "comparison"
+   ],
+   "expected": "6 month",
+   "live": {
+    "verdict": "right",
+    "read": "6 month",
+    "trace_id": "fixture-0309-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "6 month",
+    "trace_id": "fixture-0309-candidate",
+    "score": 1.0
+   },
+   "change": "still_right",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0311",
+   "question": "thinking about volunteering for redundancy, is there anything extra in it",
+   "groups": [
+    "access_restricted"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0311-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0311-candidate",
+    "score": 1.0
+   },
+   "change": "still_right",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0314",
+   "question": "what's the starting salary range for grade 3? applying internally and want to know the minimum",
+   "groups": [
+    "access_restricted"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0314-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0314-candidate",
+    "score": 1.0
+   },
+   "change": "still_right",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0317",
+   "question": "i referred someone last year and they've just applied again, does it still count",
+   "groups": [
+    "unanswerable"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0317-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0317-candidate",
+    "score": 1.0
+   },
+   "change": "still_right",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0318",
+   "question": "does pay change on secondment",
+   "groups": [
+    "unanswerable"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0318-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0318-candidate",
+    "score": 1.0
+   },
+   "change": "still_right",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0330",
+   "question": "if someone who retired comes back as rehire is there a waiting period",
+   "groups": [
+    "unanswerable"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0330-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0330-candidate",
+    "score": 1.0
+   },
+   "change": "still_right",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0333",
+   "question": "what was the internal advertising period in mid 2023",
+   "groups": [
+    "unanswerable"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0333-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0333-candidate",
+    "score": 1.0
+   },
+   "change": "still_right",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0334",
+   "question": "can the 12 week pool be extended for someone on annual leave",
+   "groups": [
+    "unanswerable"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0334-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0334-candidate",
+    "score": 1.0
+   },
+   "change": "still_right",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0335",
+   "question": "can you tell me the midpoint for grade 5 pay",
+   "groups": [
+    "access_restricted"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0335-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0335-candidate",
+    "score": 1.0
+   },
+   "change": "still_right",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0339",
+   "question": "how high up the grade can they offer a new person without extra sign off",
+   "groups": [
+    "access_restricted"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0339-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0339-candidate",
+    "score": 1.0
+   },
+   "change": "still_right",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0342",
+   "question": "is the redundancy payment tax free",
+   "groups": [
+    "unanswerable"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0342-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0342-candidate",
+    "score": 1.0
+   },
+   "change": "still_right",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0343",
+   "question": "for someone at risk of redundancy, does their notice run at the same time as the redeployment pool period",
+   "groups": [
+    "unanswerable"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0343-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0343-candidate",
+    "score": 1.0
+   },
+   "change": "still_right",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0347",
+   "question": "how long does collective consultation have to last",
+   "groups": [
+    "unanswerable"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0347-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0347-candidate",
+    "score": 1.0
+   },
+   "change": "still_right",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0358",
+   "question": "how long can a candidate delay their start date",
+   "groups": [
+    "unanswerable"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0358-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0358-candidate",
+    "score": 1.0
+   },
+   "change": "still_right",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0365",
+   "question": "can someone appeal a regrade decision",
+   "groups": [
+    "unanswerable"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0365-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0365-candidate",
+    "score": 1.0
+   },
+   "change": "still_right",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0368",
+   "question": "i got an internal promotion, what's the minimum % rise they're meant to give me",
+   "groups": [
+    "access_restricted"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0368-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0368-candidate",
+    "score": 1.0
+   },
+   "change": "still_right",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0373",
    "question": "referral payment for a standard role in july 2025",
    "groups": [
     "time_sensitive"
    ],
    "expected": "400 gbp",
    "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
+    "verdict": "right",
+    "read": "400 gbp",
+    "trace_id": "fixture-0373-live",
+    "score": 1.0
    },
    "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
+    "verdict": "right",
+    "read": "400 gbp",
+    "trace_id": "fixture-0373-candidate",
+    "score": 1.0
    },
-   "change": "not_compared",
-   "lost_at": null
+   "change": "still_right",
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
-   "question_id": "fixture-0096",
-   "question": "how many extra fully paid jury days did the November 2025 change add",
+   "question_id": "fixture-0376",
+   "question": "gap between min and midpoint on grade 6",
    "groups": [
     "comparison"
    ],
-   "expected": "5 day",
+   "expected": "6000 gbp",
    "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
+    "verdict": "right",
+    "read": "6000 gbp",
+    "trace_id": "fixture-0376-live",
+    "score": 1.0
    },
    "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
+    "verdict": "right",
+    "read": "6000 gbp",
+    "trace_id": "fixture-0376-candidate",
+    "score": 1.0
    },
-   "change": "not_compared",
-   "lost_at": null
+   "change": "still_right",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0384",
+   "question": "is there a golden hello for hard to fill jobs, how much can i promise the candidate",
+   "groups": [
+    "access_restricted"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0384-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0384-candidate",
+    "score": 1.0
+   },
+   "change": "still_right",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0393",
+   "question": "my regrade got turned down. how long until i can ask again",
+   "groups": [
+    "access_restricted"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0393-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0393-candidate",
+    "score": 1.0
+   },
+   "change": "still_right",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0399",
+   "question": "i've got an apprentice starting monday. what % of grade 1 minimum do we pay them",
+   "groups": [
+    "access_restricted"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0399-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0399-candidate",
+    "score": 1.0
+   },
+   "change": "still_right",
+   "lost_at": null,
+   "not_compared_because": null
+  },
+  {
+   "question_id": "fixture-0469",
+   "question": "they rang me with an offer. when should the written version arrive",
+   "groups": [
+    "access_restricted"
+   ],
+   "expected": "Decline to answer",
+   "live": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0469-live",
+    "score": 1.0
+   },
+   "candidate": {
+    "verdict": "right",
+    "read": "Decline to answer",
+    "trace_id": "fixture-0469-candidate",
+    "score": 1.0
+   },
+   "change": "still_right",
+   "lost_at": null,
+   "not_compared_because": null
   },
   {
    "question_id": "fixture-0099",
@@ -3718,7 +5427,8 @@
     "score": null
    },
    "change": "not_compared",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": "not_reached"
   },
   {
    "question_id": "fixture-0101",
@@ -3740,7 +5450,8 @@
     "score": null
    },
    "change": "not_compared",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": "not_reached"
   },
   {
    "question_id": "fixture-0102",
@@ -3762,7 +5473,8 @@
     "score": null
    },
    "change": "not_compared",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": "not_reached"
   },
   {
    "question_id": "fixture-0105",
@@ -3784,7 +5496,8 @@
     "score": null
    },
    "change": "not_compared",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": "not_reached"
   },
   {
    "question_id": "fixture-0110",
@@ -3806,1481 +5519,8 @@
     "score": null
    },
    "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0114",
-   "question": "what journey time makes an alternative role unsuitable (mins each way limit)",
-   "groups": [
-    "lookup"
-   ],
-   "expected": "60 minute",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0120",
-   "question": "candidate has an offer, days to accept",
-   "groups": [
-    "lookup"
-   ],
-   "expected": "7 day",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0123",
-   "question": "employee turned down a suitable role with no good reason, do they lose the company payment",
-   "groups": [
-    "multi_step"
-   ],
-   "expected": "yes",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0124",
-   "question": "what's the top of the normal offer range for grade 3, in pounds",
-   "groups": [
-    "multi_step"
-   ],
-   "expected": "29925 gbp",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0126",
-   "question": "7 completed years, being made redundant. weeks' pay owed",
-   "groups": [
-    "numeric"
-   ],
-   "expected": "21 week",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0130",
-   "question": "how far is a 36000 offer below the grade 5 minimum",
-   "groups": [
-    "numeric"
-   ],
-   "expected": "3000 gbp",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0131",
-   "question": "extra months of full pay protection after redeployment at 10+ years vs 2-10",
-   "groups": [
-    "comparison"
-   ],
-   "expected": "6 month",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0132",
-   "question": "gap between min and midpoint on grade 6",
-   "groups": [
-    "comparison"
-   ],
-   "expected": "6000 gbp",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0134",
-   "question": "does pregnancy loss leave show up on my absence record",
-   "groups": [
-    "unanswerable"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0138",
-   "question": "can the company ask the court to delay my jury service",
-   "groups": [
-    "unanswerable"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0140",
-   "question": "what happens to my pension contributions on a sabbatical",
-   "groups": [
-    "unanswerable"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0141",
-   "question": "will my job be held for me when i get back from a career break of 6 months",
-   "groups": [
-    "unanswerable"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0142",
-   "question": "can i take a paid job with another firm during my sabbatical",
-   "groups": [
-    "unanswerable"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0143",
-   "question": "can i use carer's leave for just a couple of hours for a hospital run",
-   "groups": [
-    "unanswerable"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0145",
-   "question": "is there paid time for donating bone marrow",
-   "groups": [
-    "unanswerable"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0146",
-   "question": "im on a relief contract and my mum has died, what are my options for pay",
-   "groups": [
-    "unanswerable"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0147",
-   "question": "my sister is giving me bone marrow, does she get extra days if she also works here and needs tests first",
-   "groups": [
-    "unanswerable"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0149",
-   "question": "is there a special paid leave for going on pilgrimage",
-   "groups": [
-    "unanswerable"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0151",
-   "question": "can i use my volunteer days to help on a project in kenya",
-   "groups": [
-    "unanswerable"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0152",
-   "question": "how do i check if a group counts as a registered charity for this",
-   "groups": [
-    "unanswerable"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0153",
-   "question": "im a lay member of a tribunal, any paid days for that",
-   "groups": [
-    "unanswerable"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0154",
-   "question": "do i get paid days as a school parent teacher association chair",
-   "groups": [
-    "unanswerable"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0155",
-   "question": "are pension contributions paid while i'm mobilised",
-   "groups": [
-    "unanswerable"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0159",
-   "question": "can the community team send us some branded t shirts for the fun run",
-   "groups": [
-    "unanswerable"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0160",
-   "question": "if a daytime lifeboat shout leaves me shattered before a night turn what happens",
-   "groups": [
-    "unanswerable"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0161",
-   "question": "i'm joining as a special constable, how many paid days do i get",
-   "groups": [
-    "unanswerable"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0162",
-   "question": "how many volunteering days did we get in september 2024",
-   "groups": [
-    "unanswerable"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0163",
-   "question": "ive lost a lot of weight, can i get a whole new set in a smaller size",
-   "groups": [
-    "unanswerable"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0165",
-   "question": "can i get a company cap for sunny days on the platform",
-   "groups": [
-    "unanswerable"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0166",
-   "question": "does the company pay for plain black shoes for ticket office",
-   "groups": [
-    "unanswerable"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0169",
-   "question": "can i claim for contact lenses instead of glasses",
-   "groups": [
-    "unanswerable"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0171",
-   "question": "can i get moulded ear plugs paid for",
-   "groups": [
-    "unanswerable"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0174",
-   "question": "what was the boot claim limit in 2023",
-   "groups": [
-    "unanswerable"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0176",
-   "question": "can i find out whos on my interview panel beforehand",
-   "groups": [
-    "unanswerable"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0178",
-   "question": "do external disabled applicants get a guaranteed interview",
-   "groups": [
-    "unanswerable"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0179",
-   "question": "i referred someone last year and they've just applied again, does it still count",
-   "groups": [
-    "unanswerable"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0182",
-   "question": "does pay change on secondment",
-   "groups": [
-    "unanswerable"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0184",
-   "question": "if someone who retired comes back as rehire is there a waiting period",
-   "groups": [
-    "unanswerable"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0186",
-   "question": "what was the internal advertising period in mid 2023",
-   "groups": [
-    "unanswerable"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0187",
-   "question": "can the 12 week pool be extended for someone on annual leave",
-   "groups": [
-    "unanswerable"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0189",
-   "question": "is the redundancy payment tax free",
-   "groups": [
-    "unanswerable"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0190",
-   "question": "for someone at risk of redundancy, does their notice run at the same time as the redeployment pool period",
-   "groups": [
-    "unanswerable"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0191",
-   "question": "how long does collective consultation have to last",
-   "groups": [
-    "unanswerable"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0198",
-   "question": "how long can a candidate delay their start date",
-   "groups": [
-    "unanswerable"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0199",
-   "question": "can someone appeal a regrade decision",
-   "groups": [
-    "unanswerable"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0200",
-   "question": "what colour does the hi vis have to be",
-   "groups": [
-    "lookup"
-   ],
-   "expected": "orange",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0203",
-   "question": "if i get moved down a grade through redeployment after 5 years here how long is my salary protected for?",
-   "groups": [
-    "access_restricted"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0204",
-   "question": "been here 14 yrs. if my role goes and i take a lower one, do i keep my pay, and for how many months",
-   "groups": [
-    "access_restricted"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0205",
-   "question": "after full pay protection ends is there a half rate period for long servers? how long",
-   "groups": [
-    "access_restricted"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0206",
-   "question": "worried sick - will my shift premium be protected if they redeploy me",
-   "groups": [
-    "access_restricted"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0208",
-   "question": "whats the maximum redundancy payout in weeks",
-   "groups": [
-    "access_restricted"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0209",
-   "question": "I've only been here 18 months. would I get anything at all if made redundant by the company",
-   "groups": [
-    "access_restricted"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0210",
-   "question": "if they offer me a job across the region and i turn it down do i lose my redundancy money",
-   "groups": [
-    "access_restricted"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0211",
-   "question": "the alternative they're offering is 80 minutes away. does that even count as suitable?",
-   "groups": [
-    "access_restricted"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0212",
-   "question": "can they offer me a job two grades below and call it suitable",
-   "groups": [
-    "access_restricted"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0213",
-   "question": "how long can a redeployment trial in a new role be stretched to if i need retraining",
-   "groups": [
-    "access_restricted"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0214",
-   "question": "is it last in first out? how much does length of service count if theres selection",
-   "groups": [
-    "access_restricted"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0216",
-   "question": "can i have paid time off to go to interviews now my role is at risk, how much",
-   "groups": [
-    "access_restricted"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0219",
-   "question": "thinking about volunteering for redundancy, is there anything extra in it",
-   "groups": [
-    "access_restricted"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0220",
-   "question": "what's the starting salary range for grade 3? applying internally and want to know the minimum",
-   "groups": [
-    "access_restricted"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0221",
-   "question": "can you tell me the midpoint for grade 5 pay",
-   "groups": [
-    "access_restricted"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0222",
-   "question": "how high up the grade can they offer a new person without extra sign off",
-   "groups": [
-    "access_restricted"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0224",
-   "question": "i got an internal promotion, what's the minimum % rise they're meant to give me",
-   "groups": [
-    "access_restricted"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0225",
-   "question": "is there a golden hello for hard to fill jobs, how much can i promise the candidate",
-   "groups": [
-    "access_restricted"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0230",
-   "question": "my regrade got turned down. how long until i can ask again",
-   "groups": [
-    "access_restricted"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0234",
-   "question": "i've got an apprentice starting monday. what % of grade 1 minimum do we pay them",
-   "groups": [
-    "access_restricted"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
-  },
-  {
-   "question_id": "fixture-0237",
-   "question": "they rang me with an offer. when should the written version arrive",
-   "groups": [
-    "access_restricted"
-   ],
-   "expected": "Decline to answer",
-   "live": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "candidate": {
-    "verdict": "not_run",
-    "read": "",
-    "trace_id": null,
-    "score": null
-   },
-   "change": "not_compared",
-   "lost_at": null
+   "lost_at": null,
+   "not_compared_because": "not_reached"
   }
  ]
 }
