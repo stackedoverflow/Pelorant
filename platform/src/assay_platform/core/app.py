@@ -19,7 +19,8 @@ from assay_platform.files.store import ObjectStore, new_wrapped_key
 from . import admin, auth, config, schemas
 from .context import RequestContext, request_context
 from .db import Database
-from .errors import AppError, Conflict, Invalid, NotFound, Unauthorised
+from .errors import AppError, Conflict, Invalid, NotFound, TooManyAttempts, Unauthorised
+from .limits import SignInLimiter
 from .passwords import hash_password
 from .permissions import Level, Subject, authorize, matrix
 from .settings import Settings
@@ -33,6 +34,7 @@ class Services:
     db: Database
     keys: TokenKeys
     settings: Settings
+    limiter: SignInLimiter
 
 
 def _services(request: Request) -> Services:
@@ -77,13 +79,15 @@ Auth = Annotated[Caller, Depends(_caller)]
 Svc = Annotated[Services, Depends(_services)]
 
 
-def _error(status: int, code: str, message: str) -> JSONResponse:
-    headers = {"WWW-Authenticate": "Bearer"} if status == 401 else None
+def _error(status: int, code: str, message: str, headers: dict[str, str] | None = None) -> JSONResponse:
+    if status == 401:
+        headers = {"WWW-Authenticate": "Bearer"}
     return JSONResponse({"error": {"code": code, "message": message}}, status_code=status, headers=headers)
 
 
 def _app_error(error: AppError) -> JSONResponse:
-    return _error(error.status, error.code, error.message)
+    wait = {"Retry-After": str(error.retry_after)} if isinstance(error, TooManyAttempts) else None
+    return _error(error.status, error.code, error.message, wait)
 
 
 public = APIRouter()
@@ -97,8 +101,12 @@ async def health(services: Svc) -> schemas.Health:
 
 
 @public.post("/auth/sign-in")
-async def sign_in(body: schemas.SignIn, services: Svc) -> schemas.Tokens:
-    pair = await auth.sign_in(services.db, services.keys, body.email, body.password)
+async def sign_in(body: schemas.SignIn, request: Request, services: Svc) -> schemas.Tokens:
+    # The connection's address, not a header a caller can write.
+    address = request.client.host if request.client else None
+    pair = await auth.sign_in(
+        services.db, services.keys, services.limiter, body.email, body.password, address
+    )
     return schemas.Tokens(**asdict(pair))
 
 
@@ -116,6 +124,61 @@ async def sign_out(body: schemas.Refresh, services: Svc) -> None:
 def _permitted(subject: Subject, domain_id: UUID | None) -> dict[str, Level]:
     levels = {action: authorize(subject, action, domain_id) for action in matrix().actions}
     return {action: level for action, level in levels.items() if level is not Level.NO}
+
+
+@router.post("/auth/sign-out-everywhere", status_code=204)
+async def sign_out_everywhere(caller: Auth) -> None:
+    async with caller.context() as ctx:
+        await auth.sign_out_everywhere(ctx)
+
+
+@router.post("/auth/password", status_code=204)
+async def change_password(body: schemas.PasswordChange, caller: Auth) -> None:
+    async with caller.context() as ctx:
+        await auth.change_password(ctx, caller.services.limiter, body.current_password, body.new_password)
+
+
+@router.get("/platform/config")
+async def read_platform_config(caller: Auth) -> list[schemas.ConfigValue]:
+    async with caller.context() as ctx:
+        ctx.require_platform_admin()
+        return await _resolved(ctx, None, None)
+
+
+@router.put("/platform/config/{key}")
+async def set_platform_config(
+    key: str, body: schemas.ConfigChange, caller: Auth
+) -> list[schemas.ConfigValue]:
+    async with caller.context() as ctx:
+        ctx.require_platform_admin()
+        await config.set_value(
+            ctx.conn, org_id=None, domain_id=None, key=key, value=body.value, actor_id=ctx.user_id
+        )
+        return await _resolved(ctx, None, None)
+
+
+@router.delete("/platform/config/{key}")
+async def clear_platform_config(key: str, caller: Auth) -> list[schemas.ConfigValue]:
+    async with caller.context() as ctx:
+        ctx.require_platform_admin()
+        await config.clear_value(ctx.conn, org_id=None, domain_id=None, key=key, actor_id=ctx.user_id)
+        return await _resolved(ctx, None, None)
+
+
+@router.get("/platform/audit-log")
+async def read_platform_audit_log(
+    caller: Auth, before: UUID | None = None, limit: Annotated[int, Query(ge=1, le=200)] = 50
+) -> list[schemas.AuditEntry]:
+    async with caller.context() as ctx:
+        rows = await admin.read_platform_audit_log(ctx, before=before, limit=limit)
+        return [schemas.AuditEntry(**r) for r in rows]
+
+
+# Before the route for one organisation, or "health" would be read as its ID.
+@router.get("/organisations/health")
+async def organisation_health(caller: Auth) -> list[schemas.OrganisationHealth]:
+    async with caller.context() as ctx:
+        return [schemas.OrganisationHealth(**r) for r in await admin.organisation_health(ctx)]
 
 
 @router.get("/me")
@@ -217,6 +280,12 @@ async def deactivate_member(org_id: str, user_id: str, caller: Auth) -> None:
         await admin.deactivate_member(ctx, _uuid(user_id))
 
 
+@router.post("/organisations/{org_id}/members/{user_id}/reactivate", status_code=204)
+async def reactivate_member(org_id: str, user_id: str, caller: Auth) -> None:
+    async with caller.context(org_id) as ctx:
+        await admin.reactivate_member(ctx, _uuid(user_id))
+
+
 @router.get("/organisations/{org_id}/roles")
 async def list_roles(org_id: str, caller: Auth) -> list[schemas.Assignment]:
     async with caller.context(org_id) as ctx:
@@ -315,8 +384,10 @@ async def _config_target(ctx: RequestContext, domain_id: str | None) -> UUID | N
     return domain
 
 
-async def _resolved(ctx: RequestContext, domain: UUID | None) -> list[schemas.ConfigValue]:
-    return [schemas.ConfigValue(**asdict(v)) for v in await config.resolve(ctx.conn, ctx.org, domain)]
+async def _resolved(
+    ctx: RequestContext, org_id: UUID | None, domain: UUID | None
+) -> list[schemas.ConfigValue]:
+    return [schemas.ConfigValue(**asdict(v)) for v in await config.resolve(ctx.conn, org_id, domain)]
 
 
 def _config_routes(path: str, domain_param: Callable[[Request], str | None]) -> None:
@@ -326,7 +397,8 @@ def _config_routes(path: str, domain_param: Callable[[Request], str | None]) -> 
 
     async def read(org_id: str, domain_id: Domain, caller: Auth) -> list[schemas.ConfigValue]:
         async with caller.context(org_id) as ctx:
-            return await _resolved(ctx, await _config_target(ctx, domain_id))
+            domain = await _config_target(ctx, domain_id)
+            return await _resolved(ctx, ctx.org, domain)
 
     async def write(
         org_id: str, key: str, body: schemas.ConfigChange, domain_id: Domain, caller: Auth
@@ -336,7 +408,7 @@ def _config_routes(path: str, domain_param: Callable[[Request], str | None]) -> 
             await config.set_value(
                 ctx.conn, org_id=ctx.org, domain_id=domain, key=key, value=body.value, actor_id=ctx.user_id
             )
-            return await _resolved(ctx, domain)
+            return await _resolved(ctx, ctx.org, domain)
 
     async def clear(org_id: str, key: str, domain_id: Domain, caller: Auth) -> list[schemas.ConfigValue]:
         async with caller.context(org_id) as ctx:
@@ -344,7 +416,7 @@ def _config_routes(path: str, domain_param: Callable[[Request], str | None]) -> 
             await config.clear_value(
                 ctx.conn, org_id=ctx.org, domain_id=domain, key=key, actor_id=ctx.user_id
             )
-            return await _resolved(ctx, domain)
+            return await _resolved(ctx, ctx.org, domain)
 
     router.add_api_route(path, read, methods=["GET"], name=f"read_{name}_config")
     router.add_api_route(f"{path}/{{key}}", write, methods=["PUT"], name=f"set_{name}_config")
@@ -387,7 +459,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
     app = build_app()
     app.state.services = Services(
-        Database(settings.app_url()), TokenKeys(settings.key("token_signing")), settings
+        Database(settings.app_url()), TokenKeys(settings.key("token_signing")), settings, SignInLimiter()
     )
     return app
 

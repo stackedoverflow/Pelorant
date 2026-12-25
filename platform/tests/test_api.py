@@ -64,6 +64,12 @@ async def test_someone_elses_and_nonexistent_are_the_same_404(api: Api, world: W
         ("DELETE", f"{own}/groups/{group}", f"{own}/groups/{nothing}", None),
         ("PUT", f"{own}/groups/{group}/members/{me}", f"{own}/groups/{nothing}/members/{me}", None),
         ("DELETE", f"{own}/grants/{grant}", f"{own}/grants/{nothing}", None),
+        (
+            "POST",
+            f"{own}/members/{theirs.users['member'].user_id}/reactivate",
+            f"{own}/members/{nothing}/reactivate",
+            None,
+        ),
         ("GET", f"{own}/domains/not-an-id", f"{own}/domains/{nothing}", None),
         ("GET", "/organisations/not-an-id", f"/organisations/{nothing}", None),
         ("GET", "/nowhere", f"/organisations/{nothing}", None),
@@ -135,6 +141,56 @@ async def test_removing_a_member_applies_to_the_very_next_request(api: Api, worl
     assert roles == 0
 
 
+async def test_a_reactivated_member_returns_with_nothing_old(api: Api, world: World) -> None:
+    tenant = await world.tenant()
+    member = tenant.users["member"]
+    admin = await api.headers(tenant.users["org_admin"])
+    before = await api.sign_in(member.email)
+    url = f"/organisations/{tenant.org_id}/members/{member.user_id}"
+    assert (await api.call("DELETE", url, admin)).status_code == 204
+    assert await world.scalar("SELECT count(*) FROM auth_sessions WHERE user_id = :u", u=member.user_id) == 0
+    assert (await api.call("POST", f"{url}/reactivate", admin)).status_code == 204
+    old = await api.client.post("/auth/refresh", json={"refresh_token": before["refresh_token"]})
+    assert old.status_code == 401
+    me = await api.call("GET", "/me", await api.headers(member))
+    assert (me.json()["roles"], me.json()["domains"]) == ([], [])
+    actions = await world.sql("SELECT action FROM audit_log WHERE org_id = :o", o=tenant.org_id)
+    assert {"member.deactivate", "member.reactivate"} <= {a[0] for a in actions}
+
+
+async def test_organisation_health_is_numbers_only(api: Api, world: World) -> None:
+    tenant = await world.tenant()
+    support = await api.headers(await world.user(None))
+    rows = (await api.call("GET", "/organisations/health", support)).json()
+    mine = next(r for r in rows if r["org_id"] == str(tenant.org_id))
+    assert (mine["members"], mine["domains"], mine["documents"], mine["cost_nano_30d"]) == (4, 2, 0, 0)
+    assert mine["last_question_at"] is None
+    assert (await api.call("GET", f"/organisations/{tenant.org_id}/domains", support)).status_code == 403
+
+
+async def test_platform_defaults_and_their_audit_trail(api: Api, world: World) -> None:
+    tenant = await world.tenant()
+    platform = await world.user(None)
+    support = await api.headers(platform)
+    admin = await api.headers(tenant.users["org_admin"])
+    key = "retrieval.keyword_weight_bp"
+    org = f"/organisations/{tenant.org_id}/config"
+
+    async def inherited() -> tuple[object, object]:
+        values = (await api.call("GET", org, admin)).json()
+        found = next(v for v in values if v["key"] == key)
+        return found["value"], found["origin"]
+
+    set_to = await api.call("PUT", f"/platform/config/{key}", support, {"value": 5000})
+    assert set_to.status_code == 200, set_to.text
+    assert await inherited() == (5000, "platform")
+    assert (await api.call("DELETE", f"/platform/config/{key}", support)).status_code == 200
+    assert await inherited() == (10000, "platform")
+    entries = (await api.call("GET", "/platform/audit-log?limit=200", support)).json()
+    mine = [e["action"] for e in entries if e["actor_id"] == str(platform.user_id)]
+    assert mine == ["config.clear", "config.set"]
+
+
 async def test_group_and_grant_removal_apply_at_once(api: Api, world: World) -> None:
     tenant = await world.tenant()
     org = f"/organisations/{tenant.org_id}"
@@ -155,6 +211,8 @@ async def test_group_and_grant_removal_apply_at_once(api: Api, world: World) -> 
     assert (await api.call("GET", f"{org}/audit-log", support)).status_code == 403
     body = {"admin_email": platform.email, "reason": "A support ticket", "hours": 2}
     grant = (await api.call("POST", f"{org}/grants", admin, body)).json()["id"]
+    (listed,) = (await api.call("GET", f"{org}/grants", admin)).json()
+    assert (listed["admin_name"], listed["active"]) == ("Test person", True)
     seen = await api.call("GET", f"{org}/audit-log", support)
     assert seen.status_code == 200
     # Using the grant is itself recorded, in the same transaction as the read.

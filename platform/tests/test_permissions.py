@@ -147,6 +147,12 @@ async def removable_member(world: World, tenant: Tenant) -> tuple[str, object]:
     return f"/organisations/{tenant.org_id}/members/{user.user_id}", None
 
 
+async def a_removed_member(world: World, tenant: Tenant) -> tuple[str, object]:
+    user = await world.user(tenant.org_id)
+    await world.sql("UPDATE users SET active = false WHERE user_id = :u", u=user.user_id)
+    return f"/organisations/{tenant.org_id}/members/{user.user_id}/reactivate", None
+
+
 async def removable_role(world: World, tenant: Tenant) -> tuple[str, object]:
     user = await world.user(tenant.org_id)
     await world.role(user, "member", tenant.domain)
@@ -199,6 +205,7 @@ ENDPOINTS = [
     Endpoint("org.manage_members", "POST", fixed(ORG + "/members", PERSON)),
     Endpoint("org.manage_members", "PATCH", fixed(ORG + "/members/MEMBER_ID", {"name": "n"})),
     Endpoint("org.manage_members", "DELETE", removable_member),
+    Endpoint("org.manage_members", "POST", a_removed_member),
     Endpoint("org.manage_members", "GET", fixed(ORG + "/roles")),
     Endpoint("org.manage_members", "PUT", fixed(ORG + "/roles", {"user_id": "MEMBER", "role": "org_admin"})),
     Endpoint("org.manage_members", "DELETE", removable_role),
@@ -293,6 +300,25 @@ async def test_the_domain_list_holds_only_what_the_caller_may_read(
         return
     visible = {str(tenant.domain)} | ({str(tenant.other_domain)} if actor == "org_admin" else set())
     assert {d["domain_id"] for d in response.json()} == visible
+
+
+PLATFORM_ONLY = [
+    ("GET", "/platform/config", None),
+    ("PUT", "/platform/config/retrieval.rerank_passages_in", {"value": 30}),
+    ("DELETE", "/platform/config/retrieval.rerank_passages_in", None),
+    ("GET", "/platform/audit-log", None),
+    ("GET", "/organisations/health", None),
+]
+
+
+@pytest.mark.parametrize("actor", ACTORS)
+async def test_platform_wide_routes_are_for_platform_admins(api: Api, world: World, actor: str) -> None:
+    tenant = await world.tenant()
+    headers = await api.headers(await actor_user(world, tenant, actor))
+    for method, path, body in PLATFORM_ONLY:
+        response = await api.call(method, path, headers, body)
+        wanted = 200 if actor not in ORG_ROLES else 403
+        assert response.status_code == wanted, (actor, method, path, response.text)
 
 
 def test_the_endpoint_table_covers_every_action_the_platform_serves() -> None:

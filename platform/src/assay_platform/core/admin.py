@@ -12,7 +12,7 @@ from sqlalchemy import text
 from sqlalchemy.engine import CursorResult
 
 from . import audit
-from .auth import normalise_email
+from .auth import lock_user, normalise_email
 from .context import RequestContext
 from .db import Database
 from .errors import Conflict, Forbidden, Invalid, NotFound
@@ -61,6 +61,19 @@ async def list_organisations(ctx: RequestContext) -> list[Row]:
     if ctx.platform_admin:
         return await _rows(ctx, f"SELECT {ORG_COLUMNS} FROM orgs ORDER BY slug")  # noqa: S608
     return await _rows(ctx, f"SELECT {ORG_COLUMNS} FROM orgs WHERE org_id = :o", o=ctx.org)  # noqa: S608
+
+
+async def organisation_health(ctx: RequestContext) -> list[Row]:
+    """Numbers for every organisation, without a grant: counts and totals, never names of content."""
+    ctx.require_platform_admin()
+    await ctx.require("org.read_health")
+    await ctx.require("org.read_spend", aggregate=True)
+    return await _rows(
+        ctx,
+        "SELECT o.org_id, o.slug, o.name, t.members, t.domains, t.documents, t.bytes, t.questions_30d, "
+        "t.failed_30d, t.cost_nano_30d, t.last_question_at FROM assay_org_totals() t "
+        "JOIN orgs o ON o.org_id = t.org_id ORDER BY o.slug",
+    )
 
 
 async def get_organisation(ctx: RequestContext) -> Row:
@@ -194,20 +207,38 @@ async def _keep_one_admin(ctx: RequestContext) -> None:
 
 
 async def deactivate_member(ctx: RequestContext, user_id: UUID) -> None:
-    """Turn the account off and remove its roles and groups. There is no way back:
-    reactivating would revive old refresh tokens, which only their owner can delete."""
+    """Turn the account off, end its sessions and remove its roles and groups."""
     await ctx.require("org.manage_members")
     await _lock_admins(ctx)
     await _must_exist(ctx, "users", "user_id", user_id)
     if user_id == ctx.user_id:
         raise Conflict("You can't remove your own account. Ask another admin.", code="self_removal")
+    await lock_user(ctx.conn, user_id)
     values: dict[str, object] = {"o": ctx.org, "u": user_id}
+    await _rows(ctx, "SELECT assay_end_sessions(:u)", u=user_id)
     await _write(ctx, "DELETE FROM group_members WHERE org_id = :o AND user_id = :u", **values)
     await _write(ctx, "DELETE FROM role_assignments WHERE org_id = :o AND user_id = :u", **values)
     if await _write(ctx, "UPDATE users SET active = false WHERE org_id = :o AND user_id = :u", **values) != 1:
         raise Forbidden
     await _keep_one_admin(ctx)
     await _log(ctx, "member.deactivate", "user", user_id)
+
+
+async def reactivate_member(ctx: RequestContext, user_id: UUID) -> None:
+    """Turn the account back on. Roles and groups stay removed, to be given again on purpose."""
+    await ctx.require("org.manage_members")
+    await _must_exist(ctx, "users", "user_id", user_id)
+    await lock_user(ctx.conn, user_id)
+    turned_on = await _write(
+        ctx,
+        "UPDATE users SET active = true WHERE org_id = :o AND user_id = :u AND NOT active",
+        o=ctx.org,
+        u=user_id,
+    )
+    if turned_on:
+        # No token from before may come back to life, however the account was turned off.
+        await _rows(ctx, "SELECT assay_end_sessions(:u)", u=user_id)
+        await _log(ctx, "member.reactivate", "user", user_id)
 
 
 async def list_roles(ctx: RequestContext) -> list[Row]:
@@ -349,9 +380,10 @@ async def list_grants(ctx: RequestContext) -> list[Row]:
     await ctx.require("org.grant_access")
     return await _rows(
         ctx,
-        "SELECT grant_id, admin_id, granted_by, reason, created_at, expires_at, revoked_at, "
-        "(revoked_at IS NULL AND expires_at > clock_timestamp()) AS active "
-        "FROM access_grants WHERE org_id = :o ORDER BY created_at DESC",
+        "SELECT g.grant_id, g.admin_id, h.name AS admin_name, g.granted_by, g.reason, g.created_at, "
+        "g.expires_at, g.revoked_at, (g.revoked_at IS NULL AND g.expires_at > clock_timestamp()) AS active "
+        "FROM access_grants g LEFT JOIN assay_grant_holders() h ON h.admin_id = g.admin_id "
+        "WHERE g.org_id = :o ORDER BY g.created_at DESC",
         o=ctx.org,
     )
 
@@ -435,13 +467,23 @@ async def create_domain(ctx: RequestContext, *, slug: str, name: str) -> UUID:
 async def read_audit_log(ctx: RequestContext, *, before: UUID | None, limit: int) -> list[Row]:
     """Newest first. `before` is the last entry already seen: several can share one timestamp."""
     await ctx.require("org.read_audit_log")
+    return await _audit_page(ctx, ctx.org, before, limit)
+
+
+async def read_platform_audit_log(ctx: RequestContext, *, before: UUID | None, limit: int) -> list[Row]:
+    """Entries that belong to no organisation."""
+    ctx.require_platform_admin()
+    return await _audit_page(ctx, None, before, limit)
+
+
+async def _audit_page(ctx: RequestContext, org_id: UUID | None, before: UUID | None, limit: int) -> list[Row]:
     return await _rows(
         ctx,
         "SELECT entry_id, at, actor_id, action, object_kind, object_id, detail, grant_id FROM audit_log "
-        "WHERE org_id = :o AND (CAST(:before AS uuid) IS NULL OR (at, entry_id) < "
-        "(SELECT at, entry_id FROM audit_log WHERE org_id = :o AND entry_id = :before)) "
+        "WHERE org_id IS NOT DISTINCT FROM CAST(:o AS uuid) AND (CAST(:before AS uuid) IS NULL "
+        "OR (at, entry_id) < (SELECT at, entry_id FROM audit_log WHERE entry_id = :before)) "
         "ORDER BY at DESC, entry_id DESC LIMIT :limit",
-        o=ctx.org,
+        o=org_id,
         before=before,
         limit=limit,
     )

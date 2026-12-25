@@ -7,7 +7,7 @@ from uuid import UUID, uuid7
 import pytest
 from assay_platform.core import jobs
 from assay_platform.core.db import Database
-from assay_platform.core.scope import _issue
+from assay_platform.core.scope import SystemScope, _issue
 from sqlalchemy import text
 
 from tests.support import Tenant, World
@@ -137,6 +137,18 @@ async def test_a_dedupe_key_adds_one_job_per_organisation(db: Database, world: W
     await world.sql("UPDATE jobs SET state = 'done' WHERE job_id = :j", j=a)
     assert await add(db, first, kind, key) == a
     assert (await look(db, first, a)).state == "done"
+
+
+async def test_platform_jobs_belong_to_workers(db: Database, world: World) -> None:
+    kind, key = kind_name(), f"sweep:{uuid7()}"
+    ids = []
+    for _ in range(2):
+        async with db.system_session(SystemScope(None)) as conn:
+            ids.append(await jobs.enqueue(conn, org_id=None, kind=kind, payload={}, dedupe_key=key))
+    assert ids[0] == ids[1]
+    tenant = await world.tenant()
+    async with db.session(_issue(tenant.users["org_admin"].user_id, tenant.org_id)) as conn:
+        assert await jobs.get(conn, ids[0]) is None
 
 
 async def test_a_job_is_not_added_if_its_transaction_fails(db: Database, world: World) -> None:

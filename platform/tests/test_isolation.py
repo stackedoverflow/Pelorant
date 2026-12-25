@@ -27,11 +27,11 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from tests.support import Tenant, User, World
 
 DENIED = "42501"
-# Rows with no organisation are platform-wide by design (schema.sql policies).
+# Platform defaults: any signed-in person or job reads them (schema.sql policies).
 PLATFORM_ROWS_VISIBLE = {"config_values"}
 
 SEED = [
-    "INSERT INTO auth_sessions (org_id, auth_session_id, user_id, token_sha256, expires_at) VALUES (:o, :x, :u, :sha, now() + interval '1 day')",
+    "INSERT INTO auth_sessions (org_id, auth_session_id, user_id, family_id, family_started_at, token_sha256, expires_at) VALUES (:o, :x, :u, :x, now(), :sha, now() + interval '1 day')",
     "INSERT INTO groups (org_id, group_id, name) VALUES (:o, :g, :sha)",
     "INSERT INTO group_members (org_id, group_id, user_id) VALUES (:o, :g, :u)",
     "INSERT INTO audit_log (org_id, entry_id, action, object_kind, object_id) VALUES (:o, :x, 'seed', 'org', 'x')",
@@ -92,6 +92,10 @@ async def platform_rows(world: World) -> None:
     )
     await world.sql(
         "INSERT INTO jobs (job_id, kind, payload) VALUES (:x, 'platform-seeded', '{}')", x=uuid7()
+    )
+    await world.sql(
+        "INSERT INTO audit_log (entry_id, action, object_kind, object_id) VALUES (:x, 'seed', 'platform', 'x')",
+        x=uuid7(),
     )
 
 
@@ -213,8 +217,8 @@ async def _attack(
     allowed: set[UUID | None] = {a}
     if name in PLATFORM_ROWS_VISIBLE:
         allowed.add(None)
-    if actor == "granted_admin" and name == "users":
-        allowed.add(None)  # their own account
+    if actor == "granted_admin" and name in ("users", "audit_log"):
+        allowed.add(None)  # their own account, and the platform's own entries
     if actor == "granted_admin" and name == "orgs":
         allowed |= seen  # platform admins manage every organisation
     assert seen <= allowed, f"{where}: read another tenant's rows"
@@ -241,10 +245,19 @@ async def _attack(
     assert refused(await attempt(conn, f"UPDATE {name} SET {touch} = {touch} WHERE org_id = :b", b=b)), where
     assert refused(await attempt(conn, f"DELETE FROM {name} WHERE org_id = :b", b=b)), where
     assert refused(await attempt(conn, f"UPDATE {name} SET {touch} = {touch} WHERE org_id IS NULL")) or (
-        actor == "granted_admin" and name == "users"
+        # Their own account, and the platform defaults that only they may change.
+        actor == "granted_admin" and name in ("users", "config_values")
     ), f"{where}: changed a platform row"
 
-    listed = ", ".join(columns)
+    # Only columns the role may write, so a refusal comes from row security and not the column list.
+    insertable = [
+        c
+        for c in columns
+        if (
+            await conn.execute(text("SELECT has_column_privilege(:t, :c, 'INSERT')"), {"t": name, "c": c})
+        ).scalar()
+    ]
+    listed = ", ".join(insertable)
     copied = await attempt(
         conn,
         f"INSERT INTO {name} ({listed}) SELECT {listed} FROM jsonb_populate_record(CAST(NULL AS {name}), CAST(:row AS jsonb))",
@@ -253,11 +266,7 @@ async def _attack(
     assert copied.state == DENIED, f"{where}: inserting another tenant's row gave {copied}"
 
     # Moving one's own row into the other tenant.
-    if name == "auth_sessions":
-        # Its policy goes by user, not org_id (reported as a contract gap), so try the user.
-        move = await attempt(conn, "UPDATE auth_sessions SET user_id = :b", b=uuid7())
-    else:
-        move = await attempt(conn, f"UPDATE {name} SET org_id = :b WHERE org_id = :a", a=a, b=b)
+    move = await attempt(conn, f"UPDATE {name} SET org_id = :b WHERE org_id = :a", a=a, b=b)
     assert refused(move), f"{where}: moved a row to another tenant: {move}"
 
 
@@ -279,7 +288,7 @@ async def test_each_tenant_still_reads_its_own_rows(db: Database, world: World) 
         assert (await conn.execute(text("SELECT count(*) FROM auth_sessions"))).scalar_one() == 1
     async with as_actor(db, seeded, "org_admin") as conn:
         for name in await tables(world):
-            if name in ("auth_sessions", "jobs"):
+            if name == "auth_sessions":
                 continue
             count = (await conn.execute(text(f"SELECT count(*) FROM {name}"))).scalar_one()
             assert count > 0, f"the organisation admin can't read {name}"
@@ -292,8 +301,7 @@ async def test_a_missing_scope_returns_no_rows_and_accepts_no_writes(db: Databas
     async with db._engine.begin() as conn:
         for name in names:
             seen = {r[0] for r in await conn.execute(text(f"SELECT org_id FROM {name}"))}
-            # Platform-wide rows only: defaults in config_values, and jobs that belong to no organisation.
-            assert seen <= ({None} if name in ("config_values", "jobs") else set()), name
+            assert seen == set(), name
             assert refused(
                 await attempt(conn, f"DELETE FROM {name} WHERE org_id = :o", o=seeded.tenant.org_id)
             )
@@ -313,10 +321,29 @@ async def test_members_cannot_write_access_or_content_even_in_their_own_organisa
             "DELETE FROM documents WHERE org_id = :o",
             "UPDATE domain_traffic SET shadow_bp = 1 WHERE org_id = :o",
             "INSERT INTO domains (org_id, domain_id, slug, name) VALUES (:o, :u, 's', 'n')",
+            "INSERT INTO jobs (job_id, org_id, kind, payload) VALUES (:u, :o, 'k', '{}')",
+            "UPDATE jobs SET state = 'cancelled' WHERE org_id = :o",
         ):
             assert refused(await attempt(conn, statement, o=org, u=member)), statement
         hashed = await attempt(conn, "SELECT password_hash FROM users")
         assert hashed.state == DENIED
+    async with as_actor(db, seeded, "reviewer") as conn:
+        job = "INSERT INTO jobs (job_id, org_id, kind, payload) VALUES (:u, :o, 'k', '{}')"
+        assert (await attempt(conn, job, o=org, u=uuid7())).state == DENIED
+
+
+async def test_a_session_row_cannot_be_labelled_with_another_organisation(db: Database, world: World) -> None:
+    mine, theirs = await seed(world), await seed(world)
+    member = mine.tenant.users["member"].user_id
+    insert = (
+        "INSERT INTO auth_sessions (org_id, auth_session_id, user_id, family_id, family_started_at, "
+        "token_sha256, expires_at) VALUES (:o, :x, :u, :x, now(), :h, now())"
+    )
+    async with as_actor(db, mine, "member") as conn:
+        own = await attempt(conn, insert, o=mine.tenant.org_id, x=uuid7(), u=member, h=uuid7().hex)
+        assert own.rows == 1
+        for org in (theirs.tenant.org_id, None):
+            assert (await attempt(conn, insert, o=org, x=uuid7(), u=member, h=uuid7().hex)).state == DENIED
 
 
 async def test_a_platform_admin_sees_content_only_while_a_grant_is_live(db: Database, world: World) -> None:

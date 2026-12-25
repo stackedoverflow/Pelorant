@@ -76,6 +76,11 @@ class NewDomain(Body):
     name: Name
 
 
+class PasswordChange(Body):
+    current_password: Annotated[str, StringConstraints(max_length=MAX_LENGTH)]
+    new_password: NewPassword
+
+
 class ConfigChange(Body):
     value: Any
 
@@ -95,6 +100,20 @@ class Organisation(BaseModel):
     local_models_only: bool
     share_aggregates: bool
     created_at: datetime
+
+
+class OrganisationHealth(BaseModel):
+    org_id: UUID
+    slug: str
+    name: str
+    members: int
+    domains: int
+    documents: int
+    bytes: int
+    questions_30d: int
+    failed_30d: int
+    cost_nano_30d: int
+    last_question_at: datetime | None  # None: no question in the last 30 days
 
 
 class Domain(BaseModel):
@@ -150,6 +169,7 @@ class Group(BaseModel):
 class Grant(BaseModel):
     grant_id: UUID
     admin_id: UUID
+    admin_name: str | None
     granted_by: UUID
     reason: str
     created_at: datetime

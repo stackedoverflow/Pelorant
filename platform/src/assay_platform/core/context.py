@@ -26,6 +26,7 @@ class RequestContext:
     org_id: UUID | None  # the organisation being acted in
     roles: frozenset[RoleAssignment]
     grant_id: UUID | None
+    session_id: UUID
     _grant_logged: set[str] = field(default_factory=set)
 
     @property
@@ -37,6 +38,11 @@ class RequestContext:
         if self.org_id is None:
             raise NotFound
         return self.org_id
+
+    def require_platform_admin(self) -> None:
+        """For platform-wide settings and records, which contracts/permissions.json has no action for."""
+        if not self.platform_admin:
+            raise Forbidden
 
     async def require(self, action: str, domain_id: UUID | None = None, *, aggregate: bool = False) -> Level:
         """Allow the action or raise. `aggregate=True` marks a caller that returns numbers only."""
@@ -112,5 +118,13 @@ async def request_context(
             )
             roles = frozenset((r.role, r.domain_id) for r in rows)
         yield RequestContext(
-            conn, identity.user_id, user.name, user.email, user.platform_admin, target, roles, grant_id
+            conn,
+            identity.user_id,
+            user.name,
+            user.email,
+            user.platform_admin,
+            target,
+            roles,
+            grant_id,
+            identity.session_id,
         )

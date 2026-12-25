@@ -1,5 +1,7 @@
 """Settings that inherit platform, then organisation, then domain (SPEC 2).
 
+An organisation of None means the platform defaults themselves.
+
 Every resolved value says where it came from and what it overrides. The built-in
 defaults are starting points, not tuned or measured values.
 """
@@ -68,7 +70,9 @@ class Resolved:
     overrides: list[Layer]  # what the winning value hides, nearest first
 
 
-async def resolve(conn: AsyncConnection, org_id: UUID, domain_id: UUID | None = None) -> list[Resolved]:
+async def resolve(
+    conn: AsyncConnection, org_id: UUID | None, domain_id: UUID | None = None
+) -> list[Resolved]:
     rows = await conn.execute(
         text(
             "SELECT org_id, domain_id, key, value, set_by, set_at FROM config_values "
@@ -103,7 +107,13 @@ async def resolve(conn: AsyncConnection, org_id: UUID, domain_id: UUID | None = 
 
 
 async def set_value(
-    conn: AsyncConnection, *, org_id: UUID, domain_id: UUID | None, key: str, value: object, actor_id: UUID
+    conn: AsyncConnection,
+    *,
+    org_id: UUID | None,
+    domain_id: UUID | None,
+    key: str,
+    value: object,
+    actor_id: UUID,
 ) -> None:
     if key not in KEYS:
         raise NotFound
@@ -120,12 +130,12 @@ async def set_value(
 
 
 async def clear_value(
-    conn: AsyncConnection, *, org_id: UUID, domain_id: UUID | None, key: str, actor_id: UUID
+    conn: AsyncConnection, *, org_id: UUID | None, domain_id: UUID | None, key: str, actor_id: UUID
 ) -> None:
     """Remove an override, so the inherited value applies again."""
     result = await conn.execute(
         text(
-            "DELETE FROM config_values WHERE org_id = :o AND domain_id IS NOT DISTINCT FROM CAST(:d AS uuid) AND key = :k"
+            "DELETE FROM config_values WHERE org_id IS NOT DISTINCT FROM CAST(:o AS uuid) AND domain_id IS NOT DISTINCT FROM CAST(:d AS uuid) AND key = :k"
         ),
         {"o": org_id, "d": domain_id, "k": key},
     )
@@ -136,7 +146,7 @@ async def clear_value(
 
 async def _audit(
     conn: AsyncConnection,
-    org_id: UUID,
+    org_id: UUID | None,
     domain_id: UUID | None,
     key: str,
     actor_id: UUID,

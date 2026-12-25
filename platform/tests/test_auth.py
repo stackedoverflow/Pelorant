@@ -7,16 +7,18 @@ import time
 from typing import Any
 from uuid import UUID, uuid7
 
+import httpx
 import pytest
 from assay_platform.core import passwords
-from assay_platform.core.errors import Unauthorised
+from assay_platform.core.errors import TooManyAttempts, Unauthorised
+from assay_platform.core.limits import PER_ADDRESS, PER_EMAIL, SignInLimiter
 from assay_platform.core.settings import Settings
 from assay_platform.core.tokens import Identity, TokenKeys
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from joserfc import jwt
 from joserfc.jwk import OctKey
 
-from tests.support import Api, World
+from tests.support import PASSWORD, Api, World
 
 
 def claims_of(token: str) -> dict[str, Any]:
@@ -85,20 +87,160 @@ async def _me(api: Api, access: str) -> int:
     return (await api.client.get("/me", headers={"Authorization": f"Bearer {access}"})).status_code
 
 
-async def test_rotation_and_reuse_revoke_every_session(api: Api, world: World) -> None:
+async def _rotate(api: Api, token: str) -> dict[str, Any]:
+    response = await api.client.post("/auth/refresh", json={"refresh_token": token})
+    assert response.status_code == 200, response.text
+    data: dict[str, Any] = response.json()
+    return data
+
+
+async def test_reuse_of_a_rotated_token_ends_that_family_only(api: Api, world: World) -> None:
     user = (await world.tenant()).users["member"]
     first, elsewhere = await api.sign_in(user.email), await api.sign_in(user.email)
-    second = (await api.client.post("/auth/refresh", json={"refresh_token": first["refresh_token"]})).json()
+    second = await _rotate(api, first["refresh_token"])
     assert second["refresh_token"] != first["refresh_token"]
     assert await _me(api, second["access_token"]) == 200
     # The rotated token comes back: someone has a copy.
     assert await _refresh(api, first["refresh_token"]) == 401
     assert await _refresh(api, second["refresh_token"]) == 401
-    assert await _refresh(api, elsewhere["refresh_token"]) == 401
-    for access in (first["access_token"], second["access_token"], elsewhere["access_token"]):
+    for access in (first["access_token"], second["access_token"]):
         assert await _me(api, access) == 401
+    assert await _me(api, elsewhere["access_token"]) == 200
+    assert await _refresh(api, elsewhere["refresh_token"]) == 200
     actions = await world.sql("SELECT action FROM audit_log WHERE actor_id = :u", u=user.user_id)
     assert [a[0] for a in actions] == ["auth.refresh_reuse"]
+
+
+async def test_reuse_is_noticed_after_the_old_token_has_expired(api: Api, world: World) -> None:
+    user = (await world.tenant()).users["member"]
+    first = await api.sign_in(user.email)
+    second = await _rotate(api, first["refresh_token"])
+    await world.sql(
+        "UPDATE auth_sessions SET expires_at = now() - interval '1 day' WHERE user_id = :u AND revoked_at IS NOT NULL",
+        u=user.user_id,
+    )
+    await api.sign_in(user.email)  # signing in cleans up, and must keep the evidence
+    assert await _refresh(api, first["refresh_token"]) == 401
+    assert await _refresh(api, second["refresh_token"]) == 401
+
+
+async def test_a_family_lasts_ninety_days_at_most(api: Api, world: World) -> None:
+    user = (await world.tenant()).users["member"]
+    pair = await api.sign_in(user.email)
+    age = "UPDATE auth_sessions SET family_started_at = now() - make_interval(days => :d) WHERE user_id = :u"
+    await world.sql(age, d=85, u=user.user_id)
+    pair = await _rotate(api, pair["refresh_token"])
+    days = await world.scalar(
+        "SELECT extract(epoch FROM expires_at - now()) / 86400 FROM auth_sessions "
+        "WHERE user_id = :u AND revoked_at IS NULL",
+        u=user.user_id,
+    )
+    assert 4.9 < days < 5.1  # cut to the family's end, not another 14 days
+    starts = await world.sql(
+        "SELECT DISTINCT family_id FROM auth_sessions WHERE user_id = :u", u=user.user_id
+    )
+    assert len(starts) == 1
+    await world.sql(age, d=91, u=user.user_id)
+    assert await _refresh(api, pair["refresh_token"]) == 401
+
+
+async def test_sign_out_everywhere(api: Api, world: World) -> None:
+    tenant = await world.tenant()
+    user, other = tenant.users["member"], tenant.users["reviewer"]
+    first, second, theirs = [await api.sign_in(u.email) for u in (user, user, other)]
+    headers = {"Authorization": f"Bearer {first['access_token']}"}
+    assert (await api.client.post("/auth/sign-out-everywhere", headers=headers)).status_code == 204
+    for pair in (first, second):
+        assert await _me(api, pair["access_token"]) == 401
+        assert await _refresh(api, pair["refresh_token"]) == 401
+    assert await _me(api, theirs["access_token"]) == 200
+
+
+async def test_changing_a_password_needs_the_old_one_and_ends_other_sessions(api: Api, world: World) -> None:
+    user = (await world.tenant()).users["member"]
+    here, there = await api.sign_in(user.email), await api.sign_in(user.email)
+    headers = {"Authorization": f"Bearer {here['access_token']}"}
+    new = "an entirely different password"
+    wrong = {"current_password": "not it at all", "new_password": new}
+    refused = await api.call("POST", "/auth/password", headers, wrong)
+    assert (refused.status_code, refused.json()["error"]["code"]) == (422, "wrong_password")
+    assert await _me(api, there["access_token"]) == 200
+    short = {"current_password": PASSWORD, "new_password": "short"}
+    assert (await api.call("POST", "/auth/password", headers, short)).status_code == 422
+
+    body = {"current_password": PASSWORD, "new_password": new}
+    assert (await api.call("POST", "/auth/password", headers, body)).status_code == 204
+    assert await _me(api, here["access_token"]) == 200
+    assert await _refresh(api, here["refresh_token"]) == 200
+    assert await _me(api, there["access_token"]) == 401
+    assert await _refresh(api, there["refresh_token"]) == 401
+    old = await api.client.post("/auth/sign-in", json={"email": user.email, "password": PASSWORD})
+    assert old.status_code == 401
+    await api.sign_in(user.email, new)
+    actions = await world.sql("SELECT action FROM audit_log WHERE actor_id = :u", u=user.user_id)
+    assert [a[0] for a in actions] == ["auth.password_change"]
+
+
+async def test_a_sign_in_that_loses_a_race_with_a_password_change_opens_nothing(
+    api: Api, world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    user = (await world.tenant()).users["member"]
+    real = passwords.verify_password
+
+    async def change_meanwhile(stored: str | None, password: str) -> bool:
+        matched = await real(stored, password)
+        await world.sql("UPDATE users SET password_hash = 'changed' WHERE user_id = :u", u=user.user_id)
+        return matched
+
+    monkeypatch.setattr("assay_platform.core.auth.verify_password", change_meanwhile)
+    reply = await api.client.post("/auth/sign-in", json={"email": user.email, "password": PASSWORD})
+    assert reply.status_code == 401
+    assert await world.scalar("SELECT count(*) FROM auth_sessions WHERE user_id = :u", u=user.user_id) == 0
+
+
+async def _guess(api: Api, email: str, password: str | None = None) -> httpx.Response:
+    return await api.client.post(
+        "/auth/sign-in", json={"email": email, "password": password or "a wrong one"}
+    )
+
+
+async def test_guessing_is_limited_the_same_way_with_or_without_an_account(api: Api, world: World) -> None:
+    user = (await world.tenant()).users["member"]
+    replies = {}
+    for email in (user.email, "nobody@example.test"):
+        statuses = [(await _guess(api, email)).status_code for _ in range(PER_EMAIL)]
+        assert statuses == [401] * PER_EMAIL
+        replies[email] = await _guess(api, email.upper())
+    first, second = replies.values()
+    assert first.status_code == second.status_code == 429
+    assert first.content == second.content
+    assert 0 < int(first.headers["Retry-After"]) <= 900
+    # Even the right password waits.
+    assert (await _guess(api, user.email, PASSWORD)).status_code == 429
+
+
+async def test_successful_sign_ins_do_not_count(api: Api, world: World) -> None:
+    user = (await world.tenant()).users["member"]
+    for _ in range(PER_EMAIL + 2):
+        await api.sign_in(user.email)
+
+
+async def test_one_address_is_limited_across_emails(api: Api) -> None:
+    statuses = await asyncio.gather(*[_guess(api, f"x{i}@example.test") for i in range(PER_ADDRESS + 5)])
+    assert sorted(r.status_code for r in statuses) == [401] * PER_ADDRESS + [429] * 5
+
+
+def test_the_limit_window_passes() -> None:
+    now = [0.0]
+    limiter = SignInLimiter(clock=lambda: now[0])
+    for _ in range(PER_EMAIL):
+        now[0] += 1
+        limiter.take("a@example.test")
+    with pytest.raises(TooManyAttempts) as caught:
+        limiter.take("a@example.test")
+    assert caught.value.retry_after == 891
+    now[0] = 902
+    limiter.take("a@example.test")
 
 
 async def test_two_uses_of_one_token_at_once_give_at_most_one_session(api: Api, world: World) -> None:

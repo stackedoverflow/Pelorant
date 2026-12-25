@@ -73,24 +73,30 @@ async def enqueue(
 ) -> UUID:
     """Add a job inside the caller's transaction. With a dedupe key, return the job already there.
 
+    Only organisation admins, domain owners and workers may; a job with no organisation is for workers.
+
     A failed or cancelled job with that key is queued again; a finished one stays finished.
     """
     body = json.dumps({name: _ids(value) for name, value in payload.items()})
-    # The column is unique across all organisations, so the key carries the organisation:
-    # otherwise one tenant could block, or detect, another's job.
-    key = f"{org_id or 'platform'}:{dedupe_key}" if dedupe_key else None
     job_id = uuid7()
     added = await conn.execute(
         text(
             "INSERT INTO jobs (job_id, org_id, kind, payload, dedupe_key, max_attempts) "
-            "VALUES (:id, :org, :kind, CAST(:payload AS jsonb), :key, :max) ON CONFLICT (dedupe_key) DO NOTHING"
+            "VALUES (:id, :org, :kind, CAST(:payload AS jsonb), :key, :max) "
+            "ON CONFLICT (org_id, dedupe_key) WHERE dedupe_key IS NOT NULL DO NOTHING"
         ),
-        {"id": job_id, "org": org_id, "kind": kind, "payload": body, "key": key, "max": max_attempts},
+        {"id": job_id, "org": org_id, "kind": kind, "payload": body, "key": dedupe_key, "max": max_attempts},
     )
     if added.rowcount == 1:
         return job_id
     existing: UUID = (
-        await conn.execute(text("SELECT job_id FROM jobs WHERE dedupe_key = :k"), {"k": key})
+        await conn.execute(
+            text(
+                "SELECT job_id FROM jobs WHERE org_id IS NOT DISTINCT FROM CAST(:org AS uuid) "
+                "AND dedupe_key = :key"
+            ),
+            {"org": org_id, "key": dedupe_key},
+        )
     ).scalar_one()
     await conn.execute(
         text(

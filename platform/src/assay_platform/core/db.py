@@ -32,6 +32,8 @@ class RefreshRecord:
     auth_session_id: UUID
     user_id: UUID
     org_id: UUID | None
+    family_id: UUID
+    family_started_at: datetime
     expires_at: datetime
     revoked_at: datetime | None
 
@@ -101,7 +103,7 @@ class Database:
             row = (
                 await conn.execute(
                     text(
-                        "SELECT auth_session_id, user_id, org_id, expires_at, revoked_at "
+                        "SELECT auth_session_id, user_id, org_id, family_id, family_started_at, expires_at, revoked_at "
                         "FROM assay_refresh_lookup(:h)"
                     ),
                     {"h": token_sha256},
@@ -109,7 +111,7 @@ class Database:
             ).first()
         if row is None:
             return None
-        return RefreshRecord(row.auth_session_id, row.user_id, row.org_id, row.expires_at, row.revoked_at)
+        return RefreshRecord(**row._mapping)
 
     async def ping(self) -> None:
         async with self._engine.connect() as conn:

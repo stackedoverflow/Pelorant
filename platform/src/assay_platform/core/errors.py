@@ -45,3 +45,13 @@ class Invalid(AppError):
     status = 422
     code = "invalid"
     message = "Some fields aren't valid. Correct them and try again."
+
+
+class TooManyAttempts(AppError):
+    status = 429
+    code = "too_many_attempts"
+    message = "Too many attempts. Wait a few minutes, then try again."
+
+    def __init__(self, retry_after: int) -> None:
+        super().__init__()
+        self.retry_after = retry_after
