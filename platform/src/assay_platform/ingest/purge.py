@@ -1,0 +1,294 @@
+"""Removes a deleted document everywhere, then looks again (contracts/releases.md, Deletion).
+
+Each step records what it is about to remove before removing it, so a killed purge that runs
+again reports the same numbers and finishes what is left.
+"""
+
+import asyncio
+import json
+from datetime import UTC, datetime
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from assay_platform.files.store import Kind, ObjectStore
+
+from .db import ALIVE, lock_domain, lock_files, one, run
+from .work import JobFailed, Run
+
+STEPS = ("index", "passages", "embeddings", "files", "traces", "check")
+
+
+async def _record(job: Run, tombstone_id: UUID, what: str, count: int) -> None:
+    async with job.session() as conn:
+        await run(
+            conn,
+            "UPDATE tombstones SET removed = coalesce(removed, '{}') || jsonb_build_object(CAST(:w AS text), "
+            "greatest(coalesce((removed ->> :w)::int, 0), CAST(:n AS int))) WHERE tombstone_id = :t",
+            w=what,
+            n=count,
+            t=tombstone_id,
+        )
+
+
+def in_prompt(record: dict[str, Any], document_id: UUID, version: str | None) -> bool:
+    return any(
+        p["document_id"] == str(document_id)
+        and (version is None or p["version"] == version)
+        and p.get("prompt_position") is not None
+        for p in record.get("passages", [])
+    )
+
+
+def references(record: dict[str, Any]) -> set[str]:
+    """The hashes of the question, prompt and answer texts a record points at."""
+    refs = {record.get("question_ref")}
+    refs.add((record.get("prompt") or {}).get("text_ref"))
+    refs.add((record.get("answer") or {}).get("text_ref"))
+    return {r for r in refs if r}
+
+
+def scrub(record: dict[str, Any], at: str) -> dict[str, Any]:
+    record["question_ref"] = ""
+    for part in ("prompt", "answer"):
+        if record.get(part):
+            record[part]["text_ref"] = ""
+    for passage in record.get("passages", []):
+        passage["matched_words"] = []
+    for claim in record.get("claims", []):
+        for check in claim.get("checks", []):
+            check.pop("detail", None)
+    amended = record.setdefault("amended", [])
+    amended.append({"at": at, "reason": "document_deleted", "removed": "text_purged"})
+    return record
+
+
+async def _traces(conn: AsyncConnection, document_id: UUID) -> list[Any]:
+    return await run(
+        conn, "SELECT trace_id, record FROM traces WHERE documents @> ARRAY[CAST(:d AS uuid)]", d=document_id
+    )
+
+
+async def _keys(store: ObjectStore, org_id: UUID, kind: Kind) -> list[str]:
+    """Every stored object of one kind for one organisation."""
+
+    def read() -> list[str]:
+        pages = store.client.get_paginator("list_objects_v2").paginate(
+            Bucket=store.bucket, Prefix=f"org/{org_id}/{kind}/"
+        )
+        return [item["Key"] for page in pages for item in page.get("Contents", [])]
+
+    return await asyncio.to_thread(read)
+
+
+async def _unused_files(job: Run, conn: AsyncConnection) -> list[str]:
+    """Originals and parsed texts that no live version points at, including any left by a crash."""
+    used = {
+        r[0]
+        for r in await run(
+            conn,
+            f"SELECT 'org/' || v.org_id || '/original/' || v.content_sha256 FROM document_versions v WHERE {ALIVE} "  # noqa: S608
+            "UNION SELECT text_ref FROM parsed_versions UNION SELECT layout_ref FROM parsed_versions",
+        )
+    }
+    stored = [
+        k for kind in ("original", "parsed") for k in await _keys(job.services.store, job.tenant.org_id, kind)
+    ]
+    return [k for k in stored if k not in used]
+
+
+async def purge_document(job: Run) -> None:
+    document_id, tombstone_id = job.uuid("document_id"), job.uuid("tombstone_id")
+    org, tenant = job.tenant.org_id, job.tenant
+    async with job.session() as conn:
+        tombstone = await one(
+            conn,
+            "SELECT version, purged_at FROM tombstones WHERE tombstone_id = :t AND document_id = :d",
+            t=tombstone_id,
+            d=document_id,
+        )
+    if tombstone is None or tombstone.purged_at is not None:
+        return
+    version: str | None = tombstone.version
+    mine = "document_id = :d AND (CAST(:v AS text) IS NULL OR version = :v)"
+
+    # Held across every step, so nothing can write this domain's passages or vectors meanwhile.
+    async with job.session() as holder:
+        await lock_domain(holder, org, tenant.domain_id)
+        async with job.session() as conn:
+            if version is None:
+                # The API can't write these: row security refuses a person both (see the evidence file).
+                await run(
+                    conn,
+                    "UPDATE documents SET deleted_at = coalesce(deleted_at, now()), title = '', "
+                    "external_id = 'deleted-' || document_id, family = 'deleted-' || document_id WHERE document_id = :d",
+                    d=document_id,
+                )
+            await run(
+                conn, "UPDATE orgs SET tombstone_version = tombstone_version + 1 WHERE org_id = :o", o=org
+            )
+            collections = [
+                r.collection
+                for r in await run(
+                    conn, "SELECT DISTINCT collection FROM indexes WHERE domain_id = :dm", dm=tenant.domain_id
+                )
+            ]
+
+        await job.progress(0, len(STEPS), "index")
+        vectors = job.services.vectors
+        found = [
+            await vectors.count(tenant, c, document_id=document_id, version=version) for c in collections
+        ]
+        await _record(job, tombstone_id, "vectors", sum(found))
+        for collection in collections:
+            await vectors.delete_document(tenant, collection, document_id, version)
+
+        await job.progress(1, len(STEPS), "passages")
+        async with job.session() as conn:
+            count = (
+                await one(conn, f"SELECT count(*) AS n FROM chunks WHERE {mine}", d=document_id, v=version)  # noqa: S608
+            ).n
+        await _record(job, tombstone_id, "passages", count)
+        async with job.session() as conn:
+            await run(conn, f"DELETE FROM chunks WHERE {mine}", d=document_id, v=version)  # noqa: S608
+            await run(conn, f"DELETE FROM parsed_versions WHERE {mine}", d=document_id, v=version)  # noqa: S608
+            await run(
+                conn, "DELETE FROM test_questions WHERE documents @> ARRAY[CAST(:d AS uuid)]", d=document_id
+            )
+
+        await job.progress(2, len(STEPS), "embeddings")
+        unused = (
+            "FROM embeddings e WHERE e.domain_id = :dm AND NOT EXISTS (SELECT 1 FROM chunks c "
+            "WHERE c.org_id = e.org_id AND c.domain_id = e.domain_id AND c.content_sha256 = e.input_sha256)"
+        )
+        async with job.session() as conn:
+            count = (await one(conn, f"SELECT count(*) AS n {unused}", dm=tenant.domain_id)).n
+        await _record(job, tombstone_id, "stored_embeddings", count)
+        async with job.session() as conn:
+            await run(conn, f"DELETE {unused}", dm=tenant.domain_id)
+
+        await job.progress(3, len(STEPS), "files")
+        async with job.session() as conn:
+            await lock_files(conn, org)
+            gone = await _unused_files(job, conn)
+            await _record(job, tombstone_id, "files", len(gone))
+            for key in gone:
+                await job.files.delete(key)
+
+        await job.progress(4, len(STEPS), "traces")
+        await _scrub_traces(job, tombstone_id, document_id, version)
+
+        await job.progress(5, len(STEPS), "check")
+        await _check(job, document_id, version, collections, unused)
+        async with job.session() as conn:
+            # Every number is present, so that a step with nothing to remove reports zero.
+            await run(
+                conn,
+                "UPDATE tombstones SET purged_at = now(), removed = jsonb_build_object('files', 0, 'passages', 0, "
+                "'vectors', 0, 'stored_embeddings', 0, 'traces_scrubbed', 0) || coalesce(removed, '{}') "
+                "WHERE tombstone_id = :t",
+                t=tombstone_id,
+            )
+
+
+def of_document(passage: dict[str, Any], document_id: UUID, version: str | None) -> bool:
+    return passage["document_id"] == str(document_id) and (version is None or passage["version"] == version)
+
+
+def forget(record: dict[str, Any], document_id: UUID, version: str | None, at: str) -> bool:
+    """Take the document's text out of a record, whether or not it reached the prompt.
+    True if anything changed."""
+    hit = in_prompt(record, document_id, version) and bool(references(record))
+    mine = [
+        p
+        for p in record.get("passages", [])
+        if of_document(p, document_id, version) and (p.get("text_ref") or p.get("matched_words"))
+    ]
+    for passage in mine:
+        passage["text_ref"], passage["matched_words"] = "", []
+    if hit:
+        scrub(record, at)
+        # Sentences such as "the strongest passage came from <title>" name it too.
+        for why in record.get("why", []):
+            if "title" in why.get("values", {}):
+                why["values"]["title"] = ""
+    elif mine:
+        record.setdefault("amended", []).append(
+            {"at": at, "reason": "document_deleted", "removed": "text_purged"}
+        )
+    return bool(hit or mine)
+
+
+async def _scrub_traces(job: Run, tombstone_id: UUID, document_id: UUID, version: str | None) -> None:
+    async with job.session() as conn:
+        traces = await _traces(conn, document_id)
+        hit = [t for t in traces if in_prompt(t.record, document_id, version) and references(t.record)]
+        refs = set().union(*(references(t.record) for t in hit)) if hit else set()
+        refs |= {
+            p["text_ref"]
+            for t in traces
+            for p in t.record.get("passages", [])
+            if of_document(p, document_id, version) and p.get("text_ref")
+        }
+        # A text another answer also holds, such as the same question asked again without this
+        # document, or the same passage in another document, is theirs to keep.
+        shared = await run(
+            conn,
+            "SELECT DISTINCT x FROM traces t, LATERAL (VALUES (t.record ->> 'question_ref'), "
+            "(t.record -> 'prompt' ->> 'text_ref'), (t.record -> 'answer' ->> 'text_ref')) AS r(x) "
+            "WHERE t.trace_id <> ALL(:ids) AND x = ANY(:refs) "
+            "UNION SELECT p ->> 'text_ref' FROM traces t, jsonb_array_elements(t.record -> 'passages') p "
+            "WHERE p ->> 'text_ref' = ANY(:refs) AND NOT (p ->> 'document_id' = :d "
+            "AND (CAST(:v AS text) IS NULL OR p ->> 'version' = :v))",
+            ids=[t.trace_id for t in hit],
+            refs=sorted(refs),
+            d=str(document_id),
+            v=version,
+        )
+    await _record(job, tombstone_id, "traces_scrubbed", len(hit))
+    # Files first: if this stops half way, the records still say which files to remove.
+    for ref in refs - {r.x for r in shared}:
+        for kind in ("prompt", "artifact"):
+            await job.files.delete(f"org/{job.tenant.org_id}/{kind}/{ref}")
+    at = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    ids = sorted(t.trace_id for t in hit)
+    async with job.session() as conn:
+        for trace in traces:
+            if forget(trace.record, document_id, version, at):
+                await run(
+                    conn,
+                    "UPDATE traces SET record = CAST(:r AS jsonb) WHERE trace_id = :t",
+                    r=json.dumps(trace.record),
+                    t=trace.trace_id,
+                )
+        # Verdicts, labels and diagnoses quote the passages, so they go with the text.
+        for table in ("judge_verdicts", "human_labels", "diagnoses"):
+            await run(conn, f"DELETE FROM {table} WHERE trace_id = ANY(:ids)", ids=ids)  # noqa: S608
+
+
+async def _check(
+    job: Run, document_id: UUID, version: str | None, collections: list[str], unused: str
+) -> None:
+    """Look in every place again. Anything left fails the job and names the place."""
+    mine = "document_id = :d AND (CAST(:v AS text) IS NULL OR version = :v)"
+    left: dict[str, int] = {}
+    for collection in collections:
+        found = await job.services.vectors.count(
+            job.tenant, collection, document_id=document_id, version=version
+        )
+        left["vectors"] = left.get("vectors", 0) + found
+    async with job.session() as conn:
+        for name, table in (("passages", "chunks"), ("parsed_text", "parsed_versions")):
+            left[name] = (
+                await one(conn, f"SELECT count(*) AS n FROM {table} WHERE {mine}", d=document_id, v=version)  # noqa: S608
+            ).n
+        left["embeddings"] = (await one(conn, f"SELECT count(*) AS n {unused}", dm=job.tenant.domain_id)).n
+        await lock_files(conn, job.tenant.org_id)
+        left["files"] = len(await _unused_files(job, conn))
+        left["traces"] = sum(
+            forget(t.record, document_id, version, "") for t in await _traces(conn, document_id)
+        )
+    for name, count in left.items():
+        if count:
+            raise JobFailed(f"left_{name}")
