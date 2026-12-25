@@ -15,6 +15,8 @@ Updated by whoever changes it. "Tested" means a command showed it.
 - Model layer: answers, streaming and embeddings work with OpenAI, and reranking works locally. 44 tests cover the spending limit, crashes and errors against an imitation provider. Paid calls are off by default
 - Model trial: results in `docs/models.md`. $0.0094 spent
 
+- Metrics: every code-scored metric, the answer-key marker and single-release intervals. Ranking metrics match `ir_measures` on 1,000 random rankings. On 30 real answers the marker agreed with a hand marking on 29 and called the other one unclear. Not yet run on real traces
+
 ## Works but untested
 
 - Batch mode in the model layer: tested only against the imitation provider
@@ -24,5 +26,6 @@ Updated by whoever changes it. "Tested" means a command showed it.
 
 ## Not built
 
-- Everything in `docs/build-plan.md` from phase 1 onwards: metrics, gate, data layer, gateway and all screens
+- Metrics: the newer reading rules in `contracts/answer-format.md` (plurals, "from A to B", "a week"), the dashboard measurements in `contracts/metrics.json`, judge scoring, and recall without access filters
+- The rest of `docs/build-plan.md` from phase 1 onwards: gate, data layer, gateway and all screens
 - The public filings domain
