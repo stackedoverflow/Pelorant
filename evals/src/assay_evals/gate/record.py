@@ -96,7 +96,6 @@ def _interval(interval: Interval) -> dict[str, Any]:
 def build_record(gate: Gate, run: RunInput, look: Look, decided_at: datetime) -> dict[str, Any]:
     looks: Sequence[Look] = gate.looks if look.look else [look]
     counts = asdict(gate.units.counts)
-    counts["units_waiting"] = len(gate.units.order) - gate.units.cursor
     share = gate.units.share
     return {
         "schema_version": 1,

@@ -83,7 +83,11 @@ class Units:
         self.order = unit_order(config.seed, self.by_unit)
         self.groups = sorted({g for q in questions for g in q.groups})
         self.cursor = 0
-        self.counts = Counts(units_planned=len(self.order), questions_planned=len(self.questions))
+        self.counts = Counts(
+            units_planned=len(self.order),
+            units_waiting=len(self.order),
+            questions_planned=len(self.questions),
+        )
         self._results: dict[tuple[str, Role], _Scored] = {}
         self._human: dict[tuple[str, Role], float] = {}
 
@@ -163,6 +167,7 @@ class Units:
             if (not complete and not finished) or self._missing_label(unit_id):
                 return None
             self.cursor += 1
+            self.counts.units_waiting -= 1
             self.counts.questions_unpaired += len(self.by_unit[unit_id]) - len(paired)
             if not paired:
                 self.counts.units_skipped += 1
