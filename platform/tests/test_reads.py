@@ -603,3 +603,24 @@ async def test_models_come_from_the_running_model_layer_stubbed_models(reader: P
         "connections": [{"job": job, **stub} for job in ("answer", "embed", "rerank")],
         "local_models_only": False,
     }
+
+
+async def test_answers_that_went_wrong_read_back_too_stubbed_models(reader: Publisher) -> None:
+    org = await reader.organisation()
+    asked = {
+        marker: await reader.ask(org, "member", f"{LEAVE} [[stub:{marker}]]")
+        for marker in ("refuse", "broken_stream", "server_error")
+    }
+    for marker, trace_id in asked.items():
+        view = await get(reader, org, f"/traces/{trace_id}")
+        stored = await record_of(reader.world, trace_id)
+        assert view["record"] == stored, marker
+        assert stored["outcome"] != "answered", marker
+        assert view["why"], marker
+        assert all(w["sentence"] != w["code"] for w in view["why"]), (marker, view["why"])
+        assert sum(t["charged_us"] for t in view["time"]) + view["unexplained_us"] == stored["total_us"], marker
+    rows = (await get(reader, org, "/answers"))["items"]
+    assert len(rows) == 3
+    # The metrics read every one of them.
+    found = await get(reader, org, "/analytics?metric=time.stage")
+    assert (found["read"], found["matched"]) == (3, 3)
