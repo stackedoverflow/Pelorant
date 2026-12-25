@@ -49,5 +49,5 @@ def pos(raw, needle):
 save("positions.json", [pos("Plain text here", "text"), pos("Café: 12 weeks", "12 weeks"), pos("Cafe\u0301: 12 weeks", "12 weeks"), pos("a\r\nb\rc 😀 torque 45 N·m", "45 N·m"), pos("😀😀 end", "end"), pos("nul\0l byte", "byte"), pos("हिन्दी 7 दिन", "7")])
 
 units = [f"q-{i:04}" for i in range(1, 31)]
-save("order.json", [{"seed": s, "units": units, "order": sorted(units, key=lambda u: (sha(f"{s}:{u}"), u)), "label_order": sorted(units, key=lambda u: (sha(f"label:{s}:{u}"), u))} for s in (1, 20261225)])
+save("order.json", [{"seed": s, "units": units, "order": sorted(units, key=lambda u: (sha(f"{s}:{u}"), u)), "label_bucket": {u: int(sha(f"label:{s}:{u}")[:16], 16) % 10_000 for u in units}} for s in (1, 20261225)])
 print("written:", sorted(p.name for p in HERE.glob("*.json")))

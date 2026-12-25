@@ -2,11 +2,17 @@
 
 ## Token
 
-Ed25519-signed JWT, at most 15 minutes. Claims: `sub` (user), `org`, `sid` (session), `iat`, `exp`, `iss` = `assay`, `aud` = `gateway` or `platform`. Nothing else: no role, group or domain. `alg` other than `EdDSA` is refused.
+Ed25519-signed JWT, at most 15 minutes. Claims: `sub` (user), `org`, `sid` (session), `iat`, `exp`, `iss` = `assay`, `aud` = `gateway` or `platform`. Nothing else: no role, group or domain. A platform admin's token has no `org`, and none is issued for the gateway. `alg` other than `EdDSA` is refused.
 
-The server loads roles, groups and grants from Postgres on every request, so a removal applies to the next request. During a streamed answer, check again before the first token and at the end.
+The server loads roles, groups and grants from Postgres on every request, so a removal applies to the next request. They also refuse a token whose `sid` no longer has a row in `auth_sessions`, so signing out works at once. During a streamed answer, check again before the first token and at the end.
 
 A request may name a domain, release or document. The server resolves the name inside the token's organisation. **If the object belongs to someone else or doesn't exist, the reply is the same 404**, with the same body and no difference a caller can use.
+
+`token_signing` holds the Ed25519 seed as 64 hex characters. Clocks may differ by 30 seconds.
+
+**Refresh tokens** rotate on every use and only their SHA-256 is stored. A family is one sign-in and everything rotated from it. Using a rotated token again ends the whole family. A token lasts 14 days, and a family 90 days at most. A client must send only one refresh at a time.
+
+**Known limit:** email addresses are unique across the installation, so an organisation admin who adds a member can learn that an address is already in use, but not where.
 
 ## Postgres
 
@@ -14,7 +20,7 @@ A request may name a domain, release or document. The server resolves the name i
 - Each tenant table has `org_id uuid NOT NULL`, row security enabled **and forced**, and a policy on `org_id = nullif(current_setting('assay.org', true), '')::uuid` for reading and writing.
 - `schema.sql` holds the tables and policies. `assay_owner` needs `BYPASSRLS`, because the access functions read the access tables as their owner. **Never test isolation as `assay_owner`:** it sees everything.
 - Set `assay.org` and `assay.user` (and in jobs `assay.system` and `assay.groups`) with `set_config(name, value, true)` inside the transaction. Never for the whole connection.
-- Primary, unique and foreign keys on tenant tables include `org_id`.
+- Primary, unique and foreign keys on tenant tables include `org_id`, so an error can't reveal another tenant's row. The exceptions are single server-made UUID keys, the refresh token hash, and email.
 - Content tables (documents, questions, answers, traces, labels) also refuse a platform admin unless a grant for that organisation exists, is not expired and is not revoked. The policy itself checks this against the database clock.
 - Services check `permissions.json` first. The database refuses the dangerous writes again: only an organisation admin changes people, roles, groups and grants, and only a domain's owner or an organisation admin changes its documents, releases and traffic.
 - `assay.system` is set only by job workers and eval runs. The gateway never sets it.
@@ -34,7 +40,7 @@ A request may name a domain, release or document. The server resolves the name i
 
 - Bucket `assay`. Key: `org/<org_id>/<kind>/<sha256 of plain bytes>`. Kinds: `original`, `parsed`, `prompt`, `artifact`.
 - Encrypted before upload with AES-256-GCM: a 32-byte data key per organisation, a fresh 12-byte nonce per object, and the object key as associated data. File layout: `ASY1`, nonce, ciphertext with tag.
-- Each organisation's data key is stored in Postgres, wrapped with AES-256-GCM by the key in `object_master_key`, with the organisation ID as associated data. Deleting an organisation deletes its key.
+- Each organisation's data key is stored in Postgres, wrapped with AES-256-GCM by the key in `object_master_key`, with the organisation ID (lowercase, hyphenated) as associated data. A wrapped key is a 12-byte nonce, then the ciphertext with its tag. Deleting an organisation deletes its key.
 
 ## Tombstones
 
