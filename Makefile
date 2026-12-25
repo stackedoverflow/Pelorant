@@ -16,6 +16,7 @@ help: ## Show this list
 dev: ## Start everything and wait until it is ready
 	@mkdir -p .data/secrets .spend && chmod 700 .data .spend
 	docker compose up -d --wait
+	uv run assay-platform migrate
 
 down: ## Stop everything and keep all data
 	docker compose down

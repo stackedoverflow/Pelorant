@@ -21,6 +21,8 @@ The response is server-sent events. Each has `event`, and `data` with `seq` (fro
 - `incomplete`: the answer stopped early (deadline, length or a broken stream). Text already shown stays, marked incomplete
 - `access_removed`: a source was withdrawn, or there was no time to confirm it wasn't. The screen must clear the answer and its sources
 
+`usage` holds `input_tokens`, `output_tokens`, `cost_nano` and `estimated`. `estimated` is true when any call's figures are the model layer's estimate or a call was cut off before reporting. Show such totals as approximate.
+
 Error codes: `bad_request` 400, `unauthorised` 401, `not_found` 404, `rate_limited` 429, `no_release` 409, `models_unavailable` 503, `deadline` 504, `internal` 500. Before `accepted`, use the HTTP status; after it, the `error` event.
 
 Citations in model output are `[n]`, with n a passage number from the prompt. The gateway strips markers from `delta` text and turns them into `citation` events. A number that wasn't in the prompt is dropped and recorded as `invented_source`.

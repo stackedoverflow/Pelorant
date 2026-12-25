@@ -659,13 +659,21 @@ async fn tokens_nobody_counted_are_not_recorded_as_counts_stubbed() {
         g.stub.set(script);
         async {
             let reply = g.ask(&a, a.member, QUESTION).await;
-            g.trace(reply.trace_id()).await
+            let mut trace = g.trace(reply.trace_id()).await;
+            // What the asker was told, beside what was recorded.
+            // An answer that ends in `error` carries no totals.
+            let done = parse_events(&reply.body)
+                .into_iter()
+                .find(|(n, _)| n == "done");
+            trace["told"] = done.map_or(Value::Null, |(_, d)| d["usage"]["estimated"].clone());
+            trace
         }
     };
     let counted = asked(Script::default()).await;
     assert_eq!(counted["prompt"]["tokens"], 11);
     assert_eq!(counted["answer"]["tokens"], 7);
     assert_eq!(counted["missing"], json!([]));
+    assert_eq!(counted["told"], false);
 
     // The stream broke before the call said anything.
     let cut = vec![Step::Delta("18 weeks [1]. ".into()), Step::Cut];
@@ -682,6 +690,7 @@ async fn tokens_nobody_counted_are_not_recorded_as_counts_stubbed() {
     .await;
     assert!(guessed["prompt"]["tokens"].is_null() && guessed["answer"]["tokens"].is_null());
     assert_eq!(guessed["missing"], json!([]));
+    assert_eq!(guessed["told"], true);
 
     // Refused by the model layer before anything was sent, so nothing is unaccounted for.
     let refused = asked(Script {

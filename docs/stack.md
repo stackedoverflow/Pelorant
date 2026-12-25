@@ -68,6 +68,12 @@ Containers need Docker with Compose. This Mac uses OrbStack, which is not open s
 | [trybuild](https://github.com/dtolnay/trybuild) | 1.0.128 | 2026-12-16 | MIT OR Apache-2.0 | 2026-12-16 | Compile-fail tests |
 | [testcontainers](https://github.com/testcontainers/testcontainers-rs) | 0.29.2 | 2026-12-12 | MIT OR Apache-2.0 | 2026-12-22 | Tests on real services |
 | [cargo-deny](https://github.com/EmbarkStudios/cargo-deny) | 0.22.3 | 2026-12-03 | MIT OR Apache-2.0 | 2026-12-08 | Licence and advisory checks |
+| [aws-lc-rs](https://github.com/aws/aws-lc-rs) | 1.20.0 | 2026-12-12 | ISC AND (Apache-2.0 OR ISC) | 2026-12-23 | File encryption |
+| [futures-util](https://github.com/rust-lang/futures-rs) | 0.3.34 | 2026-08-11 | MIT OR Apache-2.0 | 2026-12-21 | Reading streams |
+| [sha2](https://github.com/RustCrypto/hashes) | 0.11.3 | 2026-11-30 | MIT OR Apache-2.0 | 2026-12-25 | Content hashes |
+| [time](https://github.com/time-rs/time) | 0.3.55 | 2026-08-01 | MIT OR Apache-2.0 | 2026-10-16 | Dates and times |
+| [tracing-subscriber](https://github.com/tokio-rs/tracing) | 0.3.24 | 2026-12-14 | MIT | 2026-12-23 | Log output |
+| [uuid](https://github.com/uuid-rs/uuid) | 1.30.0 | 2026-12-22 | Apache-2.0 OR MIT | 2026-12-22 | IDs |
 | [rusty-s3](https://github.com/paolobarbolini/rusty-s3) | 0.12.0 | 2026-11-18 | BSD-2-Clause | 2026-12-07 | Signed requests to file storage |
 | [unicode-normalization](https://github.com/unicode-rs/unicode-normalization) | 0.1.26 | 2026-10-16 | (MIT OR Apache-2.0) AND Unicode-3.0 | 2026-10-29 | Same text, same positions |
 | [jsonschema](https://github.com/Stranger6667/jsonschema) | 0.67.0 | 2026-12-20 | MIT | 2026-12-25 | Checking traces against the contract (tests only) |
