@@ -1,9 +1,9 @@
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Button } from "react-aria-components/Button";
 import { type Appearance, apply, savedAppearance } from "../lib/theme";
-import type { Report } from "../lib/types";
-import { Icon } from "../ui/Icon";
-import { PickMenu } from "../ui/PickMenu";
+import { Icon } from "./Icon";
+import { PickMenu } from "./PickMenu";
 
 const THEMES = [
   { id: "system", label: "Follow the system" },
@@ -28,10 +28,26 @@ export function useAppearance() {
   };
 }
 
+export interface NavItem {
+  label: string;
+  href: string;
+  icon: "report" | "ask";
+  current?: boolean;
+}
+
+export interface Rail {
+  organisation: string;
+  domain: string;
+  nav: NavItem[];
+  /** More than one domain to choose from. */
+  domains?: { id: string; label: string }[];
+  onDomain?: (slug: string) => void;
+  onSignOut?: () => void;
+}
+
 /** The rail and the page grid. Under 1200 px the rail keeps only its marks. */
-export function Frame({
-  reportId,
-  names,
+export function Shell({
+  rail,
   appearance,
   onCommands,
   docked,
@@ -39,13 +55,12 @@ export function Frame({
   landed,
   children,
 }: {
-  reportId: string;
-  names: Report["names"];
+  rail: Rail;
   appearance: ReturnType<typeof useAppearance>;
   onCommands: () => void;
-  docked: boolean;
-  fixture: boolean;
-  landed: boolean;
+  docked?: boolean;
+  fixture?: boolean;
+  landed?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -62,15 +77,29 @@ export function Frame({
           </p>
           <dl className="scope">
             <dt>Organisation</dt>
-            <dd>{names.organisation}</dd>
+            <dd>{rail.organisation}</dd>
             <dt>Domain</dt>
-            <dd>{names.domain}</dd>
+            <dd>
+              {rail.domains && rail.onDomain ? (
+                <PickMenu
+                  className="link scope-pick"
+                  label={rail.domain}
+                  items={rail.domains}
+                  selected={rail.domains.filter((d) => d.label === rail.domain).map((d) => d.id)}
+                  onPick={rail.onDomain}
+                />
+              ) : (
+                rail.domain
+              )}
+            </dd>
           </dl>
           <nav aria-label="Main">
-            <a href={`/reports/${reportId}`} aria-current="page">
-              <Icon name="report" />
-              <span>Release report</span>
-            </a>
+            {rail.nav.map((item) => (
+              <Link key={item.href} to={item.href} aria-current={item.current ? "page" : undefined}>
+                <Icon name={item.icon} />
+                <span>{item.label}</span>
+              </Link>
+            ))}
           </nav>
           <div className="rail-tools">
             <Button className="button" onPress={onCommands}>
@@ -89,6 +118,12 @@ export function Frame({
               selected={appearance.selected}
               onPick={appearance.choose}
             />
+            {rail.onSignOut && (
+              <Button className="button" onPress={rail.onSignOut}>
+                <Icon name="out" />
+                <span>Sign out</span>
+              </Button>
+            )}
           </div>
         </div>
       </header>

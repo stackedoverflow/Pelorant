@@ -1,0 +1,461 @@
+// The platform and gateway as the screens see them, from recorded examples. Used by the
+// development server and the browser tests; a built site holds none of this.
+import { readFileSync } from "node:fs";
+import type { AnswerRow, Release, RunRow, TraceComparison } from "../../../contracts/api";
+import type { Me, TraceRecord } from "../../src/lib/record";
+import type { Report } from "../../src/lib/types";
+import { type Scenario, trace } from "./trace.ts";
+
+export interface Reply {
+  status: number;
+  body?: unknown;
+  events?: [string, Record<string, unknown>][];
+  headers?: Record<string, string>;
+}
+
+const ORG = "org-halden";
+const RUNS = ["ready", "rejected", "rolled_back", "inconclusive", "running", "not_calibrated", "stopped"];
+const SCENARIOS: Scenario[] = [
+  "answered",
+  "previous",
+  "strict",
+  "refused",
+  "cutoff",
+  "removed",
+  "cached",
+  "degraded",
+  "missing",
+  "purged",
+  "long",
+  "one",
+  "many",
+];
+
+const actions = { "question.ask": "yes" };
+export const ME: Me = {
+  user: { user_id: "user-1", name: "Priya Shah", email: "priya@halden.example", platform_admin: false },
+  organisation: { org_id: ORG, slug: "halden", name: "Halden Rail" },
+  roles: [],
+  actions: {},
+  domains: [
+    { domain_id: "domain-hr", slug: "hr", name: "HR policy", roles: ["domain_owner"], actions },
+    { domain_id: "domain-safety", slug: "safety", name: "Safety rules", roles: ["member"], actions },
+  ],
+};
+
+const read = (name: string): unknown =>
+  JSON.parse(readFileSync(new URL(`../report/${name}.json`, import.meta.url), "utf8"));
+const report = (name: string) => read(name) as Report;
+
+function wording(traceId: string): string | undefined {
+  for (const name of RUNS) {
+    const questions = read(`${name}-questions`) as {
+      items: { question: string; live?: { trace_id: string }; candidate?: { trace_id: string } }[];
+    };
+    const found = questions.items.find((q) => [q.live?.trace_id, q.candidate?.trace_id].includes(traceId));
+    if (found) return found.question;
+  }
+  return undefined;
+}
+
+function row(name: string): RunRow {
+  const r = report(name);
+  const all = r.rows.find((x) => x.group === "all");
+  const last = r.decision?.looks.at(-1);
+  const groups = r.rows.filter((x) => x.critical && x.change !== null);
+  const worst = groups.sort((a, b) => (a.change ?? 0) - (b.change ?? 0))[0];
+  return {
+    run_id: name,
+    kind: "release",
+    state: name === "running" ? "running" : name === "stopped" ? "incomplete" : "complete",
+    live: { release_id: "rel-12", number: 12 },
+    candidate: { release_id: "rel-13", number: 13 },
+    decision: name === "running" || name === "stopped" ? null : (r.decision?.decision ?? null),
+    stage: name === "rolled_back" ? "canary" : "comparison",
+    test_set: name === "rolled_back" ? "Live questions" : "HR policy release test",
+    units: last?.units ?? 0,
+    max_units: r.config?.max_units ?? null,
+    change: all?.change ?? null,
+    lower: all?.lower ?? null,
+    upper: all?.upper ?? null,
+    worst_group: worst ? { label: worst.label, change: worst.change ?? 0 } : null,
+    reasons: r.decision?.reasons ?? [],
+    started_at: r.run.started_at ?? "2026-12-25T08:10:00Z",
+    finished_at: r.run.finished_at ?? null,
+    cost_nano: 0,
+    data: "fixture",
+  };
+}
+
+const answerRow = (s: Scenario): AnswerRow => {
+  const t = trace(`t-${s}`, s);
+  const record = t.record as unknown as TraceRecord;
+  const slowest = [...record.stages].sort((a, b) => b.duration_us - a.duration_us)[0];
+  return {
+    trace_id: record.trace_id,
+    started_at: record.started_at,
+    question: t.question,
+    lead: t.answer?.split("\n")[0]?.replaceAll("*", "") ?? null,
+    outcome: record.outcome as AnswerRow["outcome"],
+    kind: record.kind,
+    role: record.role as AnswerRow["role"],
+    release: t.release && { release_id: t.release.release_id, number: t.release.number },
+    asked_by: t.asked_by,
+    degraded: record.degraded.length > 0,
+    complete: record.complete,
+    total_us: record.total_us,
+    first_token_us: record.first_token_us,
+    cost_nano: record.cost_nano,
+    slowest_stage: slowest?.name ?? null,
+    sources: record.passages.filter((p) => p.prompt_position !== null).length,
+    claims: record.claims.length,
+    claims_failed: record.claims.filter((c) => c.checks.some((k) => k.result === "fail")).length,
+    best_score: Math.max(0, ...record.passages.map((p) => p.rerank_score ?? 0)) || null,
+    cached: Boolean(record.cached_from),
+    text_purged: Boolean(record.amended?.length),
+  };
+};
+
+const release: Release = {
+  release_id: "rel-13",
+  number: 13,
+  note: "Keeps more passages after reranking",
+  state: "live",
+  created_at: "2026-12-24T09:00:00Z",
+  created_by: "Priya Shah",
+  documents: 214,
+  passages: 3180,
+  live_since: "2026-12-24T11:00:00Z",
+  live_until: null,
+  gated: "passed",
+  job_id: null,
+  config_id: "config-13",
+  index_id: "index-13",
+  manifest: {},
+  prompt: {
+    prompt_id: "answer-v3",
+    body: "Answer only from the passages. If they don't answer the question, reply NOT_IN_SOURCES.",
+  },
+  warnings: ["threshold_not_tuned"],
+  providers: [
+    { job: "answer", provider: "stub", model: "stub-answer", hosted: true },
+    { job: "rerank", provider: "local", model: "ms-marco-MiniLM-L6-v2", hosted: false },
+  ],
+};
+
+const comparison = (a: Scenario, b: Scenario): TraceComparison => {
+  const [one, two] = [trace(`t-${a}`, a), trace(`t-${b}`, b)];
+  const [x, y] = [one, two].map((t) => t.record as unknown as TraceRecord) as [TraceRecord, TraceRecord];
+  const at = (r: TraceRecord, chunk: string) => r.passages.find((p) => p.chunk_id === chunk);
+  const journey = (r: TraceRecord, chunk: string) => {
+    const p = at(r, chunk);
+    return p
+      ? {
+          dense: p.dense_rank,
+          keyword: p.keyword_rank,
+          fused: p.fused_rank,
+          reranked: p.rerank_rank,
+          prompt: p.prompt_position,
+          fate: p.fate,
+        }
+      : null;
+  };
+  // The sentences and shapes of reads/compare.py, for the steps these examples can differ at.
+  const stage = (r: TraceRecord, name: string) => r.stages.find((s) => s.name === name);
+  const status = (r: TraceRecord, name: string) => stage(r, name)?.status ?? "missing";
+  const ranks = (r: TraceRecord, ...fields: ("rerank_rank" | "rerank_score" | "prompt_position")[]) =>
+    JSON.stringify(
+      r.passages
+        .filter((p) => fields.some((f) => p[f] !== null))
+        .map((p) => [p.chunk_id, ...fields.map((f) => p[f])])
+        .sort(),
+    );
+  const refused = (r: TraceRecord) => r.decisions.find((d) => d.code === "answer_or_refuse");
+  const said = (r: TraceRecord) => {
+    const d = refused(r);
+    return d
+      ? `said ${d.result} with a score of ${(d.value ?? 0) / 1e6} against ${(d.line ?? 0) / 1e6}`
+      : "was not reached";
+  };
+  const chunks = [...new Set([...x.passages, ...y.passages].map((p) => p.chunk_id))];
+  const steps: [string, string | false][] = [
+    [
+      "release",
+      x.used.release_id !== y.used.release_id &&
+        `Different releases answered: release ${one.release?.number} and release ${two.release?.number}.`,
+    ],
+    [
+      "reranking",
+      ranks(x, "rerank_rank", "rerank_score") !== ranks(y, "rerank_rank", "rerank_score") &&
+        "Reranking scored or ordered the passages differently.",
+    ],
+    [
+      "packing",
+      ranks(x, "prompt_position") !== ranks(y, "prompt_position") && "Different passages reached the prompt.",
+    ],
+    [
+      "refusal check",
+      said(x) !== said(y) && `The refusal check ${said(x)} in the first and ${said(y)} in the second.`,
+    ],
+    ["answer", x.outcome !== y.outcome && `The outcomes differ: ${x.outcome} and ${y.outcome}.`],
+  ];
+  const first = steps.find(([, sentence]) => sentence);
+  const names = [...new Set([...x.stages, ...y.stages].map((s) => s.name))];
+  return {
+    a: answerRow(a),
+    b: answerRow(b),
+    same_question: one.question === two.question,
+    first_difference: first ? { stage: first[0], sentence: first[1] as string } : null,
+    stages: names.map((name) => ({
+      stage: name,
+      a: status(x, name),
+      b: status(y, name),
+      same: status(x, name) === status(y, name) && !(name === "generate" && one.answer !== two.answer),
+      a_us: stage(x, name)?.duration_us ?? null,
+      b_us: stage(y, name)?.duration_us ?? null,
+    })),
+    passages: chunks.map((chunk_id) => ({
+      chunk_id,
+      title: one.passages[chunk_id]?.title ?? two.passages[chunk_id]?.title ?? null,
+      a: journey(x, chunk_id),
+      b: journey(y, chunk_id),
+    })),
+    settings: [
+      ...(x.used.threshold === y.used.threshold
+        ? []
+        : [
+            {
+              path: "refusal.threshold",
+              before: String(x.used.threshold / 1e6),
+              after: String(y.used.threshold / 1e6),
+            },
+          ]),
+      ...(x.used.release_id === y.used.release_id
+        ? []
+        : [{ path: "reranker.model", before: "ms-marco-TinyBERT-L2-v2", after: "ms-marco-MiniLM-L6-v2" }]),
+    ],
+  };
+};
+
+/** What the stream sends is what the trace of the same answer holds. */
+function sourcesOf(s: Scenario) {
+  const t = trace(`t-${s}`, s);
+  return (t.record as unknown as TraceRecord).passages
+    .filter((p) => p.prompt_position !== null)
+    .sort((p, q) => (p.prompt_position ?? 0) - (q.prompt_position ?? 0))
+    .map((p) => ({
+      passage: p.prompt_position as number,
+      chunk_id: p.chunk_id,
+      document_id: p.document_id,
+      title: t.passages[p.chunk_id]?.title ?? "",
+      version: p.version,
+      page: p.page ?? null,
+      text: t.passages[p.chunk_id]?.text ?? "",
+    }));
+}
+
+function events(question: string): [string, Record<string, unknown>][] {
+  const q = question.toLowerCase();
+  const kind = ["refuse", "cut", "withdraw", "cached", "degraded", "fail", "drop", "mismatch"].find((k) =>
+    q.includes(k),
+  );
+  const scenario =
+    (
+      {
+        refuse: "refused",
+        cut: "cutoff",
+        withdraw: "removed",
+        cached: "cached",
+        degraded: "degraded",
+        fail: "missing",
+        drop: "cutoff",
+        mismatch: "one",
+      } as Record<string, Scenario>
+    )[kind ?? ""] ?? "answered";
+  const id = `t-${scenario}`;
+  // A withdrawn answer had streamed like any other before its source went.
+  const view = trace(id, scenario === "removed" ? "answered" : scenario);
+  const sources = sourcesOf(scenario === "removed" ? "answered" : scenario);
+  const record = view.record as unknown as TraceRecord;
+  let seq = 0;
+  const e = (name: string, data: Record<string, unknown>): [string, Record<string, unknown>] => [
+    name,
+    { seq: ++seq, ...data },
+  ];
+  const out = [
+    e("accepted", {
+      trace_id: id,
+      session_id: "session-1",
+      release: { id: "rel-13", display: "Release 13" },
+      role: "live",
+    }),
+    e("stage", { name: "rerank", status: "ok", ms: 182 }),
+    e("sources", { passages: sources }),
+  ];
+  const full = view.answer ?? "";
+  const answer = kind === "drop" ? full.slice(0, 72) : full;
+  for (const piece of answer.match(/.{1,9}/gs) ?? []) out.push(e("delta", { text: piece }));
+  for (const c of record.claims) {
+    if (c.span.end > answer.length) continue;
+    const passages = c.passages.map((chunk) => sources.find((s) => s.chunk_id === chunk)?.passage ?? 0);
+    const failed = c.checks.some((k) => k.result === "fail");
+    out.push(
+      e("citation", {
+        start: [...answer.slice(0, c.span.start)].length,
+        end: [...answer.slice(0, c.span.end)].length,
+        passages,
+        check: failed ? "unsupported" : "not_checked",
+      }),
+    );
+  }
+  if (kind === "drop") return out;
+  if (kind === "fail")
+    return [
+      ...out.slice(0, 2),
+      e("error", {
+        code: "models_unavailable",
+        message: "A model service did not respond. Try again shortly.",
+        trace_id: id,
+      }),
+    ];
+  const cited = new Set(record.claims.flatMap((c) => c.passages)).size;
+  const why = {
+    refuse: [
+      {
+        code: "refused_low_score",
+        values: {
+          score: Math.max(0, ...record.passages.map((p) => p.rerank_score ?? 0)),
+          line: record.used.threshold,
+        },
+      },
+    ],
+    cut: [{ code: "stopped_early", values: { reason: "length" } }],
+    withdraw: [{ code: "access_removed", values: {} }],
+    cached: [{ code: "cached", values: { at: "13:58 UTC" } }],
+    degraded: [{ code: "degraded", values: { stage: "rerank", instead: "the search order" } }],
+  }[kind ?? ""] ?? [{ code: "answered", values: { cited, packed: sources.length } }];
+  const outcome =
+    { refuse: "refused", cut: "incomplete", withdraw: "access_removed" }[kind ?? ""] ?? "answered";
+  out.push(
+    e("done", {
+      outcome,
+      degraded: kind === "degraded",
+      why,
+      cached: kind === "cached",
+      usage: {
+        input_tokens: 1980,
+        output_tokens: 64,
+        cost_nano: record.cost_nano,
+        estimated: kind === "cut",
+      },
+      timing: {
+        total_ms: Math.floor(record.total_us / 1000),
+        first_token_ms: record.first_token_us === null ? null : Math.floor(record.first_token_us / 1000),
+      },
+    }),
+  );
+  return out;
+}
+
+const error = (status: number, code: string, message: string): Reply => ({
+  status,
+  body: { error: { code, message } },
+});
+const session = (): Reply => ({
+  status: 200,
+  body: {
+    access_token: "fixture-access",
+    gateway_token: "fixture-gateway",
+    expires_at: new Date(Date.now() + 900_000).toISOString(),
+  },
+});
+
+export function server(options: { signedIn?: boolean } = {}) {
+  let signedIn = options.signedIn ?? false;
+  return (method: string, address: string, payload: string | null): Reply => {
+    const url = new URL(address, "http://fixtures");
+    const path = url.pathname;
+    if (path === "/v1/ask") {
+      const { question } = JSON.parse(payload ?? "{}") as { question: string };
+      if (question.toLowerCase().includes("limit"))
+        return {
+          ...error(429, "rate_limited", "Too many requests just now. Wait a moment and ask again."),
+          headers: { "retry-after": "20" },
+        };
+      return { status: 200, events: events(question) };
+    }
+    if (path === "/api/session" && method === "POST") {
+      const { password } = JSON.parse(payload ?? "{}") as { password: string };
+      if (password === "wrong") return error(401, "bad_credentials", "The email or password is wrong.");
+      signedIn = true;
+      return session();
+    }
+    if (path === "/api/session" && method === "DELETE") {
+      signedIn = false;
+      return { status: 204 };
+    }
+    if (path === "/api/session/refresh")
+      return signedIn ? session() : error(401, "unauthorised", "Sign in again.");
+    if (!signedIn) return error(401, "unauthorised", "You are not signed in. Sign in again.");
+    if (path === "/api/me") return { status: 200, body: ME };
+    const missing = error(404, "not_found", "There is nothing here by that name. Check the address.");
+    const rest = path.match(/^\/api\/organisations\/org-halden\/domains\/(domain-hr|domain-safety)\/(.*)$/);
+    if (!rest) return missing;
+    const empty = rest[1] === "domain-safety";
+    const [what, id, sub] = (rest[2] ?? "").split("/");
+    if (what === "runs") {
+      if (!id) return { status: 200, body: empty ? [] : RUNS.map(row) };
+      if (id === "queued" && !empty) return error(409, "no_report", "This run has no report yet.");
+      if (empty || !RUNS.includes(id)) return missing;
+      return { status: 200, body: read(sub === "questions" ? `${id}-questions` : id) };
+    }
+    if (what === "answers")
+      return {
+        status: 200,
+        body: {
+          items: empty ? [] : SCENARIOS.map(answerRow),
+          next_cursor: null,
+          searched: null,
+          total: empty ? 0 : SCENARIOS.length,
+        },
+      };
+    if (what === "traces" && id) {
+      const s = id.replace(/^t-/, "") as Scenario;
+      if (empty) return missing;
+      if (sub === "compare") {
+        const other = (url.searchParams.get("with") ?? "").replace(/^t-/, "") as Scenario;
+        return SCENARIOS.includes(s) && SCENARIOS.includes(other)
+          ? { status: 200, body: comparison(s, other) }
+          : missing;
+      }
+      // An example report's questions lead to an example trace that carries the same words.
+      const asked = id.startsWith("fixture-") ? wording(id) : undefined;
+      if (asked) return { status: 200, body: { ...trace(id, "answered"), question: asked } };
+      if (!SCENARIOS.includes(s)) return missing;
+      return { status: 200, body: sub === "export" ? trace(id, s).record : trace(id, s) };
+    }
+    if (what === "releases" && id && !empty)
+      return {
+        status: 200,
+        body:
+          sub === "changes"
+            ? [
+                { path: "reranker.keep", before: "6", after: "8" },
+                { path: "token_budget", before: "1600", after: "2400" },
+              ]
+            : id === "rel-12"
+              ? {
+                  ...release,
+                  release_id: id,
+                  number: 12,
+                  state: "retired",
+                  live_until: "2026-12-24T11:00:00Z",
+                }
+              : release,
+      };
+    return missing;
+  };
+}
+
+export const frame = ([name, data]: [string, Record<string, unknown>]) =>
+  `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;

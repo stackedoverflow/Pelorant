@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { Button } from "react-aria-components/Button";
 import { Header, ListBox, ListBoxItem, ListBoxSection } from "react-aria-components/ListBox";
 import { ToggleButton } from "react-aria-components/ToggleButton";
@@ -17,6 +18,7 @@ export interface PanelProps {
   selection: Selection;
   docked: boolean;
   onSelect: (next: Selection | undefined) => void;
+  traceHref?: (id: string) => string;
 }
 
 const SIDE = {
@@ -49,11 +51,13 @@ function Answer({
   name,
   side,
   judged,
+  traceHref,
 }: {
   of: "live" | "candidate";
   name: string;
   side: Side;
   judged: boolean;
+  traceHref: ((id: string) => string) | undefined;
 }) {
   return (
     <div className="answer">
@@ -65,13 +69,26 @@ function Answer({
       </p>
       <p className="read">{side.read || NOT_MEASURED}</p>
       <p className="trace">
-        Trace <code>{side.trace_id ?? "not recorded"}</code>
+        Trace{" "}
+        {side.trace_id && traceHref ? (
+          <Link to={traceHref(side.trace_id)}>why it said this</Link>
+        ) : (
+          <code>{side.trace_id ?? "not recorded"}</code>
+        )}
       </p>
     </div>
   );
 }
 
-function Detail({ report, question }: { report: Report; question: Question }) {
+function Detail({
+  report,
+  question,
+  traceHref,
+}: {
+  report: Report;
+  question: Question;
+  traceHref: ((id: string) => string) | undefined;
+}) {
   const key = lostKey(question);
   const judged = !notJudged(report);
   const at = key === null ? undefined : STAGE_OF[key];
@@ -86,8 +103,8 @@ function Detail({ report, question }: { report: Report; question: Question }) {
         <dd>{question.expected}</dd>
       </dl>
       <div className="answers">
-        <Answer of="live" name={Live} side={question.live} judged={judged} />
-        <Answer of="candidate" name={Next} side={question.candidate} judged={judged} />
+        <Answer of="live" name={Live} side={question.live} judged={judged} traceHref={traceHref} />
+        <Answer of="candidate" name={Next} side={question.candidate} judged={judged} traceHref={traceHref} />
       </div>
       {question.not_compared_because && <p>{NOT_COMPARED[question.not_compared_because]}</p>}
       {key !== null && (
@@ -242,7 +259,7 @@ export default function QuestionPanel(props: PanelProps) {
         </p>
       ) : question ? (
         <>
-          <Detail report={report} question={question} />
+          <Detail report={report} question={question} traceHref={props.traceHref} />
           <div className="steps">
             <Button className="button" onPress={() => step(-1)} isDisabled={index <= 0}>
               Previous question

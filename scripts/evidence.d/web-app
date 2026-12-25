@@ -1,0 +1,12 @@
+# The app. Run from the repo root after `npm ci` in web/.
+cd web && npm run lint
+cd web && npm test
+cd web && npm run build && ls -l dist/assets/*.js | awk '{printf "%.2f kB %s\n", $5/1000, $9}' | sort -rn
+# No example data may reach the built site: this must find nothing.
+! grep -rlE "Halden|fixture-access|fixture-0137|Bereavement" web/dist
+docker compose -f compose.yaml config -q
+docker run --rm -v "$PWD/web/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.11.9-alpine caddy validate --config /etc/caddy/Caddyfile
+cd web && ../scripts/heavy npx playwright test app.spec.ts
+cd web && ../scripts/heavy npx playwright test report.spec.ts
+cd web && ../scripts/heavy npx playwright test edge.spec.ts
+cd web && ../scripts/heavy npx playwright test axe.spec.ts
