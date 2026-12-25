@@ -76,11 +76,16 @@ def test_stage_times_leave_skipped_stages_out(observe: Make) -> None:
     assert rows[0].value("p50") == 0.01
 
 
-def test_gateway_time_is_not_measured_with_the_reason(observe: Make) -> None:
-    [row] = measure([observe("a")], "time.gateway")
-    assert [v for _, v in row.values] == [None, None, None]
-    assert row.reason is not None
-    assert "upstream_wait_us" in row.reason
+def test_gateway_time_is_what_is_left_after_waiting_for_others(observe: Make) -> None:
+    items = [
+        observe("a", total_us=2_000_000, upstream_wait_us=1_950_000),
+        observe("b", upstream_wait_us=None),
+    ]
+    [row] = measure(items, "time.gateway")
+    assert (row.value("p50"), row.samples, row.missing) == (50.0, 1, 1)
+    [unknown] = measure(items[1:], "time.gateway")
+    assert [v for _, v in unknown.values] == [None, None, None]
+    assert unknown.reason == "these traces don't record time spent waiting for other services"
 
 
 def test_cost_and_tokens_sum_exactly_and_say_when_estimated(observe: Make) -> None:

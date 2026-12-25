@@ -112,6 +112,7 @@ class Trace(_Record):
     calls: tuple[Call, ...]
     cost_nano: int
     total_us: int = Field(ge=0)
+    upstream_wait_us: int | None = Field(ge=0)
     first_token_us: int | None
     outcome: Outcome
     error_code: str | None

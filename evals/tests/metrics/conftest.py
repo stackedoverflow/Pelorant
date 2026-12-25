@@ -43,7 +43,7 @@ def raw_trace(passages: list[dict[str, Any]], **kw: Any) -> dict[str, Any]:
             "threshold": 0, "token_budget": budget, "code_version": "v",
         },
         "access": {"groups": ["all-staff"], "access_hash": "h", "tombstone_version": 0, "grant_id": None},
-        "deadline_ms": 10000, "total_us": 2_000_000, "first_token_us": 500_000, "cost_nano": 0,
+        "deadline_ms": 10000, "total_us": 2_000_000, "upstream_wait_us": 1_900_000, "first_token_us": 500_000, "cost_nano": 0,
         "outcome": "answered", "error_code": None, "degraded": [], "stages": stages, "passages": passages,
         "decisions": [], "prompt": None, "answer": {"text_ref": "sha", "finish": "stop", "tokens": 5, "lead_missing": False},
         "claims": [], "calls": [], "why": [{"code": "answered", "values": {}}], "complete": True, "missing": [],

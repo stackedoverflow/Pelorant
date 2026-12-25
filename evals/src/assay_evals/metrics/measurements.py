@@ -20,9 +20,7 @@ TRACE_CAP = 50
 MAX_BUCKETS = 5_000
 NO_DATA = "no traces with this value"
 NO_CHECK = "no answer in this selection was marked by code"
-GATEWAY_NOT_RECORDED = (
-    "the trace does not record time spent waiting for models, Qdrant and Postgres (needs `upstream_wait_us`)"
-)
+GATEWAY_NOT_RECORDED = "these traces don't record time spent waiting for other services"
 
 Unit = Literal["ms", "nano_dollars", "tokens", "count", "share"]
 Better = Literal["lower", "higher"] | None
@@ -144,6 +142,9 @@ def _read(name: str, item: Observation, stage: str | None) -> float | None:
     match name:
         case "time.total":
             return trace.total_us / 1000
+        case "time.gateway":
+            waited = trace.upstream_wait_us
+            return None if waited is None else (trace.total_us - waited) / 1000
         case "time.first_token":
             return None if trace.first_token_us is None else trace.first_token_us / 1000
         case "time.stage":
@@ -188,7 +189,7 @@ def _row(name: str, stage: str | None, chosen: Sequence[Observation]) -> Measure
     estimates = spec.unit in ("tokens", "nano_dollars")
     samples = [
         _Sample(
-            None if name == "time.gateway" else _read(name, item, stage),
+            _read(name, item, stage),
             item,
             estimates and any(c.usage_source == "estimate" for c in item.trace.calls),
         )
