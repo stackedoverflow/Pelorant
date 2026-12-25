@@ -515,7 +515,8 @@
     "look",
     "units",
     "decided_at",
-    "reasons"
+    "reasons",
+    "looks"
    ],
    "properties": {
     "decision_id": {
@@ -560,6 +561,13 @@
     },
     "units_needed": {
      "type": "integer"
+    },
+    "looks": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/gate_look"
+     },
+     "description": "Oldest first. Empty when a failed hard check acts before the first look"
     }
    }
   },
@@ -1273,6 +1281,275 @@
      "type": "boolean"
     }
    }
+  },
+  "gate_look": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "look",
+    "units",
+    "decision",
+    "intervals"
+   ],
+   "properties": {
+    "look": {
+     "type": "integer"
+    },
+    "units": {
+     "type": "integer"
+    },
+    "decision": {
+     "enum": [
+      "promote",
+      "roll_back",
+      "hold",
+      "inconclusive"
+     ]
+    },
+    "intervals": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "series",
+       "units",
+       "mean",
+       "lower",
+       "upper",
+       "alarm_upper",
+       "line",
+       "crossed"
+      ],
+      "properties": {
+       "series": {
+        "enum": [
+         "primary",
+         "group",
+         "latency"
+        ]
+       },
+       "group": {
+        "type": "string"
+       },
+       "units": {
+        "type": "integer"
+       },
+       "mean": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "lower": {
+        "type": "number"
+       },
+       "upper": {
+        "type": "number"
+       },
+       "alarm_upper": {
+        "type": "number"
+       },
+       "line": {
+        "type": "number"
+       },
+       "crossed": {
+        "type": "boolean"
+       }
+      }
+     }
+    }
+   },
+   "description": "Every interval at one look, in the metric's own units. `units` inside an interval counts units that have a value for it. `group` appears only when `series` is group"
+  },
+  "gate_input": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "config",
+    "run",
+    "hard_checks",
+    "questions"
+   ],
+   "properties": {
+    "config": {
+     "$ref": "#/$defs/gate_config"
+    },
+    "run": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "run_id",
+      "decision_id",
+      "stage",
+      "decided_at",
+      "state",
+      "judge_same_family"
+     ],
+     "properties": {
+      "run_id": {
+       "type": "string"
+      },
+      "decision_id": {
+       "type": "string"
+      },
+      "stage": {
+       "enum": [
+        "offline",
+        "canary"
+       ]
+      },
+      "decided_at": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "state": {
+       "enum": [
+        "running",
+        "complete",
+        "incomplete"
+       ]
+      },
+      "judge_same_family": {
+       "anyOf": [
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      }
+     }
+    },
+    "hard_checks": {
+     "type": "object",
+     "additionalProperties": {
+      "enum": [
+       "pass",
+       "fail",
+       "not_run"
+      ]
+     }
+    },
+    "questions": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "question_id",
+       "unit_id",
+       "groups",
+       "accepted",
+       "live",
+       "candidate"
+      ],
+      "properties": {
+       "question_id": {
+        "type": "string"
+       },
+       "unit_id": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "groups": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "accepted": {
+        "type": "boolean"
+       },
+       "live": {
+        "anyOf": [
+         {
+          "$ref": "#/$defs/gate_side"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "candidate": {
+        "anyOf": [
+         {
+          "$ref": "#/$defs/gate_side"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      }
+     }
+    }
+   },
+   "description": "Everything the gate reads: the whole test set, including questions not run yet. A side is null until its result arrives. A hard check in the config but missing here is `not_run`. `judge_same_family` null counts as true for a judge-scored metric"
+  },
+  "gate_side": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "score",
+    "latency_ms",
+    "failed",
+    "human"
+   ],
+   "properties": {
+    "score": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "latency_ms": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "failed": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "human": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "description": "`score` is the primary metric as metrics.json defines it, not flipped. `failed` holds the reason for a timeout, error or empty answer. `human` is a person's score, used only for units chosen for labels"
   }
  }
 }
