@@ -1,0 +1,132 @@
+[
+ {
+  "experiment_id": "exp-a",
+  "session_id": "session-0",
+  "bucket": 4444
+ },
+ {
+  "experiment_id": "exp-a",
+  "session_id": "session-1",
+  "bucket": 8395
+ },
+ {
+  "experiment_id": "exp-a",
+  "session_id": "session-2",
+  "bucket": 4154
+ },
+ {
+  "experiment_id": "exp-a",
+  "session_id": "session-3",
+  "bucket": 8141
+ },
+ {
+  "experiment_id": "exp-a",
+  "session_id": "session-4",
+  "bucket": 3936
+ },
+ {
+  "experiment_id": "exp-a",
+  "session_id": "session-5",
+  "bucket": 1117
+ },
+ {
+  "experiment_id": "exp-a",
+  "session_id": "session-6",
+  "bucket": 1658
+ },
+ {
+  "experiment_id": "exp-a",
+  "session_id": "session-7",
+  "bucket": 7936
+ },
+ {
+  "experiment_id": "exp-a",
+  "session_id": "session-8",
+  "bucket": 1801
+ },
+ {
+  "experiment_id": "exp-a",
+  "session_id": "session-9",
+  "bucket": 6718
+ },
+ {
+  "experiment_id": "exp-a",
+  "session_id": "session-10",
+  "bucket": 2619
+ },
+ {
+  "experiment_id": "exp-a",
+  "session_id": "session-11",
+  "bucket": 3797
+ },
+ {
+  "experiment_id": "exp-b",
+  "session_id": "session-0",
+  "bucket": 759
+ },
+ {
+  "experiment_id": "exp-b",
+  "session_id": "session-1",
+  "bucket": 7458
+ },
+ {
+  "experiment_id": "exp-b",
+  "session_id": "session-2",
+  "bucket": 8441
+ },
+ {
+  "experiment_id": "exp-b",
+  "session_id": "session-3",
+  "bucket": 177
+ },
+ {
+  "experiment_id": "exp-b",
+  "session_id": "session-4",
+  "bucket": 8848
+ },
+ {
+  "experiment_id": "exp-b",
+  "session_id": "session-5",
+  "bucket": 4927
+ },
+ {
+  "experiment_id": "exp-b",
+  "session_id": "session-6",
+  "bucket": 140
+ },
+ {
+  "experiment_id": "exp-b",
+  "session_id": "session-7",
+  "bucket": 6330
+ },
+ {
+  "experiment_id": "exp-b",
+  "session_id": "session-8",
+  "bucket": 7507
+ },
+ {
+  "experiment_id": "exp-b",
+  "session_id": "session-9",
+  "bucket": 1309
+ },
+ {
+  "experiment_id": "exp-b",
+  "session_id": "session-10",
+  "bucket": 2639
+ },
+ {
+  "experiment_id": "exp-b",
+  "session_id": "session-11",
+  "bucket": 4825
+ },
+ {
+  "experiment_id": "exp-\u00e9",
+  "session_id": "s\u00e9ance",
+  "bucket": 1994
+ },
+ {
+  "experiment_id": "",
+  "session_id": "",
+  "bucket": 4368
+ }
+]

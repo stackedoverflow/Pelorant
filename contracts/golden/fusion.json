@@ -1,0 +1,536 @@
+[
+ {
+  "name": "overlap",
+  "dense": [
+   "a",
+   "b",
+   "c"
+  ],
+  "keyword": [
+   "c",
+   "a",
+   "d"
+  ],
+  "weight_dense_bp": 5000,
+  "weight_keyword_bp": 5000,
+  "k": 60,
+  "expected": [
+   {
+    "chunk_id": "a",
+    "dense_rank": 1,
+    "keyword_rank": 2,
+    "score": 162612374404
+   },
+   {
+    "chunk_id": "c",
+    "dense_rank": 3,
+    "keyword_rank": 1,
+    "score": 161332292479
+   },
+   {
+    "chunk_id": "b",
+    "dense_rank": 2,
+    "keyword_rank": null,
+    "score": 80645161290
+   },
+   {
+    "chunk_id": "d",
+    "dense_rank": null,
+    "keyword_rank": 3,
+    "score": 79365079365
+   }
+  ]
+ },
+ {
+  "name": "mirror tie",
+  "dense": [
+   "a",
+   "b"
+  ],
+  "keyword": [
+   "b",
+   "a"
+  ],
+  "weight_dense_bp": 5000,
+  "weight_keyword_bp": 5000,
+  "k": 60,
+  "expected": [
+   {
+    "chunk_id": "a",
+    "dense_rank": 1,
+    "keyword_rank": 2,
+    "score": 162612374404
+   },
+   {
+    "chunk_id": "b",
+    "dense_rank": 2,
+    "keyword_rank": 1,
+    "score": 162612374404
+   }
+  ]
+ },
+ {
+  "name": "keyword only",
+  "dense": [],
+  "keyword": [
+   "x",
+   "y"
+  ],
+  "weight_dense_bp": 5000,
+  "weight_keyword_bp": 5000,
+  "k": 60,
+  "expected": [
+   {
+    "chunk_id": "x",
+    "dense_rank": null,
+    "keyword_rank": 1,
+    "score": 81967213114
+   },
+   {
+    "chunk_id": "y",
+    "dense_rank": null,
+    "keyword_rank": 2,
+    "score": 80645161290
+   }
+  ]
+ },
+ {
+  "name": "zero weight keeps the passage",
+  "dense": [
+   "a"
+  ],
+  "keyword": [
+   "b"
+  ],
+  "weight_dense_bp": 10000,
+  "weight_keyword_bp": 0,
+  "k": 60,
+  "expected": [
+   {
+    "chunk_id": "a",
+    "dense_rank": 1,
+    "keyword_rank": null,
+    "score": 163934426229
+   },
+   {
+    "chunk_id": "b",
+    "dense_rank": null,
+    "keyword_rank": 1,
+    "score": 0
+   }
+  ]
+ },
+ {
+  "name": "both empty",
+  "dense": [],
+  "keyword": [],
+  "weight_dense_bp": 5000,
+  "weight_keyword_bp": 5000,
+  "k": 60,
+  "expected": []
+ },
+ {
+  "name": "large",
+  "dense": [
+   "c020",
+   "c009",
+   "c025",
+   "c041",
+   "c003",
+   "c004",
+   "c052",
+   "c034",
+   "c006",
+   "c023",
+   "c037",
+   "c055",
+   "c032",
+   "c013",
+   "c002",
+   "c005",
+   "c027",
+   "c026",
+   "c054",
+   "c015",
+   "c044",
+   "c035",
+   "c043",
+   "c048",
+   "c007",
+   "c014",
+   "c036",
+   "c057",
+   "c033",
+   "c038",
+   "c001",
+   "c017",
+   "c049",
+   "c056",
+   "c058",
+   "c046",
+   "c042",
+   "c028",
+   "c031",
+   "c018"
+  ],
+  "keyword": [
+   "c019",
+   "c035",
+   "c052",
+   "c043",
+   "c011",
+   "c006",
+   "c037",
+   "c036",
+   "c040",
+   "c012",
+   "c023",
+   "c054",
+   "c058",
+   "c045",
+   "c004",
+   "c057",
+   "c003",
+   "c039",
+   "c013",
+   "c031",
+   "c034",
+   "c027",
+   "c020",
+   "c029",
+   "c044",
+   "c049",
+   "c059",
+   "c015",
+   "c055",
+   "c022",
+   "c024",
+   "c007",
+   "c002",
+   "c018",
+   "c009",
+   "c016",
+   "c032",
+   "c010",
+   "c014",
+   "c025"
+  ],
+  "weight_dense_bp": 6500,
+  "weight_keyword_bp": 3500,
+  "k": 20,
+  "expected": [
+   {
+    "chunk_id": "c052",
+    "dense_rank": 7,
+    "keyword_rank": 3,
+    "score": 392914653783
+   },
+   {
+    "chunk_id": "c020",
+    "dense_rank": 1,
+    "keyword_rank": 23,
+    "score": 390919158360
+   },
+   {
+    "chunk_id": "c009",
+    "dense_rank": 2,
+    "keyword_rank": 35,
+    "score": 359090909090
+   },
+   {
+    "chunk_id": "c006",
+    "dense_rank": 9,
+    "keyword_rank": 6,
+    "score": 358753315649
+   },
+   {
+    "chunk_id": "c003",
+    "dense_rank": 5,
+    "keyword_rank": 17,
+    "score": 354594594594
+   },
+   {
+    "chunk_id": "c004",
+    "dense_rank": 6,
+    "keyword_rank": 15,
+    "score": 350000000000
+   },
+   {
+    "chunk_id": "c025",
+    "dense_rank": 3,
+    "keyword_rank": 40,
+    "score": 340942028985
+   },
+   {
+    "chunk_id": "c037",
+    "dense_rank": 11,
+    "keyword_rank": 7,
+    "score": 339307048983
+   },
+   {
+    "chunk_id": "c023",
+    "dense_rank": 10,
+    "keyword_rank": 11,
+    "score": 329569892472
+   },
+   {
+    "chunk_id": "c034",
+    "dense_rank": 8,
+    "keyword_rank": 21,
+    "score": 317508710800
+   },
+   {
+    "chunk_id": "c035",
+    "dense_rank": 22,
+    "keyword_rank": 2,
+    "score": 313852813851
+   },
+   {
+    "chunk_id": "c043",
+    "dense_rank": 23,
+    "keyword_rank": 4,
+    "score": 296996124030
+   },
+   {
+    "chunk_id": "c013",
+    "dense_rank": 14,
+    "keyword_rank": 19,
+    "score": 280920060331
+   },
+   {
+    "chunk_id": "c054",
+    "dense_rank": 19,
+    "keyword_rank": 12,
+    "score": 276041666666
+   },
+   {
+    "chunk_id": "c055",
+    "dense_rank": 12,
+    "keyword_rank": 29,
+    "score": 274553571428
+   },
+   {
+    "chunk_id": "c041",
+    "dense_rank": 4,
+    "keyword_rank": null,
+    "score": 270833333333
+   },
+   {
+    "chunk_id": "c036",
+    "dense_rank": 27,
+    "keyword_rank": 8,
+    "score": 263297872340
+   },
+   {
+    "chunk_id": "c027",
+    "dense_rank": 17,
+    "keyword_rank": 22,
+    "score": 259009009008
+   },
+   {
+    "chunk_id": "c032",
+    "dense_rank": 13,
+    "keyword_rank": 37,
+    "score": 258373205740
+   },
+   {
+    "chunk_id": "c002",
+    "dense_rank": 15,
+    "keyword_rank": 33,
+    "score": 251752021563
+   },
+   {
+    "chunk_id": "c044",
+    "dense_rank": 21,
+    "keyword_rank": 25,
+    "score": 236314363142
+   },
+   {
+    "chunk_id": "c015",
+    "dense_rank": 20,
+    "keyword_rank": 28,
+    "score": 235416666666
+   },
+   {
+    "chunk_id": "c057",
+    "dense_rank": 28,
+    "keyword_rank": 16,
+    "score": 232638888888
+   },
+   {
+    "chunk_id": "c058",
+    "dense_rank": 35,
+    "keyword_rank": 13,
+    "score": 224242424241
+   },
+   {
+    "chunk_id": "c007",
+    "dense_rank": 25,
+    "keyword_rank": 32,
+    "score": 211752136751
+   },
+   {
+    "chunk_id": "c014",
+    "dense_rank": 26,
+    "keyword_rank": 39,
+    "score": 200626381724
+   },
+   {
+    "chunk_id": "c049",
+    "dense_rank": 33,
+    "keyword_rank": 26,
+    "score": 198728465954
+   },
+   {
+    "chunk_id": "c031",
+    "dense_rank": 39,
+    "keyword_rank": 20,
+    "score": 197669491525
+   },
+   {
+    "chunk_id": "c005",
+    "dense_rank": 16,
+    "keyword_rank": null,
+    "score": 180555555555
+   },
+   {
+    "chunk_id": "c018",
+    "dense_rank": 40,
+    "keyword_rank": 34,
+    "score": 173148148147
+   },
+   {
+    "chunk_id": "c026",
+    "dense_rank": 18,
+    "keyword_rank": null,
+    "score": 171052631578
+   },
+   {
+    "chunk_id": "c019",
+    "dense_rank": null,
+    "keyword_rank": 1,
+    "score": 166666666666
+   },
+   {
+    "chunk_id": "c048",
+    "dense_rank": 24,
+    "keyword_rank": null,
+    "score": 147727272727
+   },
+   {
+    "chunk_id": "c011",
+    "dense_rank": null,
+    "keyword_rank": 5,
+    "score": 140000000000
+   },
+   {
+    "chunk_id": "c033",
+    "dense_rank": 29,
+    "keyword_rank": null,
+    "score": 132653061224
+   },
+   {
+    "chunk_id": "c038",
+    "dense_rank": 30,
+    "keyword_rank": null,
+    "score": 130000000000
+   },
+   {
+    "chunk_id": "c001",
+    "dense_rank": 31,
+    "keyword_rank": null,
+    "score": 127450980392
+   },
+   {
+    "chunk_id": "c017",
+    "dense_rank": 32,
+    "keyword_rank": null,
+    "score": 125000000000
+   },
+   {
+    "chunk_id": "c040",
+    "dense_rank": null,
+    "keyword_rank": 9,
+    "score": 120689655172
+   },
+   {
+    "chunk_id": "c056",
+    "dense_rank": 34,
+    "keyword_rank": null,
+    "score": 120370370370
+   },
+   {
+    "chunk_id": "c012",
+    "dense_rank": null,
+    "keyword_rank": 10,
+    "score": 116666666666
+   },
+   {
+    "chunk_id": "c046",
+    "dense_rank": 36,
+    "keyword_rank": null,
+    "score": 116071428571
+   },
+   {
+    "chunk_id": "c042",
+    "dense_rank": 37,
+    "keyword_rank": null,
+    "score": 114035087719
+   },
+   {
+    "chunk_id": "c028",
+    "dense_rank": 38,
+    "keyword_rank": null,
+    "score": 112068965517
+   },
+   {
+    "chunk_id": "c045",
+    "dense_rank": null,
+    "keyword_rank": 14,
+    "score": 102941176470
+   },
+   {
+    "chunk_id": "c039",
+    "dense_rank": null,
+    "keyword_rank": 18,
+    "score": 92105263157
+   },
+   {
+    "chunk_id": "c029",
+    "dense_rank": null,
+    "keyword_rank": 24,
+    "score": 79545454545
+   },
+   {
+    "chunk_id": "c059",
+    "dense_rank": null,
+    "keyword_rank": 27,
+    "score": 74468085106
+   },
+   {
+    "chunk_id": "c022",
+    "dense_rank": null,
+    "keyword_rank": 30,
+    "score": 70000000000
+   },
+   {
+    "chunk_id": "c024",
+    "dense_rank": null,
+    "keyword_rank": 31,
+    "score": 68627450980
+   },
+   {
+    "chunk_id": "c016",
+    "dense_rank": null,
+    "keyword_rank": 36,
+    "score": 62500000000
+   },
+   {
+    "chunk_id": "c010",
+    "dense_rank": null,
+    "keyword_rank": 38,
+    "score": 60344827586
+   }
+  ]
+ }
+]

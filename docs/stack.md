@@ -5,7 +5,7 @@ Every direct component we plan to use, checked live on 25 December 2026 against 
 ## Short answer
 
 - **Archived:** none. No package below is withdrawn or marked deprecated.
-- **Latest:** all 66 libraries and all 6 services are at their newest stable release. The exceptions are the language choices below.
+- **Latest:** all libraries and all 6 services are at their newest stable release. The exceptions are the language choices below.
 - **Not covered:** packages that these packages pull in. `make stack-check` and `cargo-deny` will cover those in phase 0.
 
 ## Where we don't use the newest, or need care
@@ -14,6 +14,7 @@ Every direct component we plan to use, checked live on 25 December 2026 against 
 - **TypeScript 7.1.2 for the app, 5.9.3 for one tool.** `openapi-typescript` only accepts version 5, so it runs from its own folder. It writes plain type files that version 7 reads.
 - **Biome instead of ESLint.** ESLint's TypeScript plugin rejects version 7.
 - **Postgres 19.0 is a first release, five weeks old.** asyncpg lists support for 19. sqlx's own tests stop at 17, so phase 0 tests it first and falls back to 18.7.
+- **typer is one step behind (0.29.5 is newest).** Docling 2.159.2 needs a version below 0.28, and both live in one Python workspace.
 - **Node 24, not 26.** It is already installed, supported until April 2028, and the web build passed on it.
 - **`gpt-6-luna` has no dated version.** OpenAI could change it under the same name. The build plan explains how we catch that.
 - **pytrec-eval-terrier has no Linux ARM build.** It is used in tests only, so they run on the Mac or on Intel.
@@ -92,7 +93,7 @@ Containers need Docker with Compose. This Mac uses OrbStack, which is not open s
 | [rfc8785](https://github.com/trailofbits/rfc8785.py) | 0.1.4 | 2024-09-27 | Apache-2.0 | 2026-12-23 | Canonical JSON for release IDs |
 | [numpy](https://github.com/numpy/numpy) | 2.5.5 | 2026-11-15 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | 2026-12-25 | Statistics |
 | [scipy](https://github.com/scipy/scipy) | 1.18.1 | 2026-08-21 | BSD | 2026-12-24 | Statistics |
-| [typer](https://github.com/fastapi/typer) | 0.29.5 | 2026-12-18 | MIT | 2026-12-19 | The `assay` command |
+| [typer](https://github.com/fastapi/typer) | 0.27.3 | 2026-10-06 | MIT | 2026-12-19 | The `assay` command |
 | [ir-measures](https://github.com/terrierteam/ir_measures) | 0.4.3 | 2025-11-25 | Apache-2.0 | 2026-10-27 | Reference metrics (tests only) |
 | [pytrec-eval-terrier](https://github.com/terrierteam/pytrec_eval) | 0.5.11 | 2026-10-16 | MIT | 2026-10-16 | Needed by ir-measures (tests only) |
 | [hypothesis](https://github.com/HypothesisWorks/hypothesis) | 6.179.0 | 2026-12-25 | MPL-2.0 | 2026-12-25 | Property tests |

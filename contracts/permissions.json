@@ -1,0 +1,215 @@
+{
+ "_note": "Values: no, yes, own_domains (domains the user is assigned to), readable (limited by document access groups), grant (only with an active grant from the organisation), aggregate (numbers only). Permission tests are generated from this file.",
+ "roles": [
+  "platform_admin",
+  "org_admin",
+  "domain_owner",
+  "reviewer",
+  "member"
+ ],
+ "actions": {
+  "org.create": {
+   "platform_admin": "yes",
+   "org_admin": "no",
+   "domain_owner": "no",
+   "reviewer": "no",
+   "member": "no"
+  },
+  "org.read_health": {
+   "platform_admin": "yes",
+   "org_admin": "yes",
+   "domain_owner": "no",
+   "reviewer": "no",
+   "member": "no"
+  },
+  "org.manage_members": {
+   "platform_admin": "no",
+   "org_admin": "yes",
+   "domain_owner": "no",
+   "reviewer": "no",
+   "member": "no"
+  },
+  "org.manage_config": {
+   "platform_admin": "no",
+   "org_admin": "yes",
+   "domain_owner": "no",
+   "reviewer": "no",
+   "member": "no"
+  },
+  "org.grant_access": {
+   "platform_admin": "no",
+   "org_admin": "yes",
+   "domain_owner": "no",
+   "reviewer": "no",
+   "member": "no"
+  },
+  "org.read_audit_log": {
+   "platform_admin": "grant",
+   "org_admin": "yes",
+   "domain_owner": "no",
+   "reviewer": "no",
+   "member": "no"
+  },
+  "org.read_spend": {
+   "platform_admin": "aggregate",
+   "org_admin": "yes",
+   "domain_owner": "no",
+   "reviewer": "no",
+   "member": "no"
+  },
+  "domain.create": {
+   "platform_admin": "no",
+   "org_admin": "yes",
+   "domain_owner": "no",
+   "reviewer": "no",
+   "member": "no"
+  },
+  "domain.read": {
+   "platform_admin": "aggregate",
+   "org_admin": "yes",
+   "domain_owner": "own_domains",
+   "reviewer": "own_domains",
+   "member": "own_domains"
+  },
+  "domain.manage_config": {
+   "platform_admin": "no",
+   "org_admin": "yes",
+   "domain_owner": "own_domains",
+   "reviewer": "no",
+   "member": "no"
+  },
+  "document.upload": {
+   "platform_admin": "no",
+   "org_admin": "yes",
+   "domain_owner": "own_domains",
+   "reviewer": "no",
+   "member": "no"
+  },
+  "document.read": {
+   "platform_admin": "grant",
+   "org_admin": "yes",
+   "domain_owner": "own_domains",
+   "reviewer": "readable",
+   "member": "readable"
+  },
+  "document.delete": {
+   "platform_admin": "no",
+   "org_admin": "yes",
+   "domain_owner": "own_domains",
+   "reviewer": "no",
+   "member": "no"
+  },
+  "document.set_access": {
+   "platform_admin": "no",
+   "org_admin": "yes",
+   "domain_owner": "own_domains",
+   "reviewer": "no",
+   "member": "no"
+  },
+  "question.ask": {
+   "platform_admin": "no",
+   "org_admin": "yes",
+   "domain_owner": "own_domains",
+   "reviewer": "own_domains",
+   "member": "own_domains"
+  },
+  "question.ask_as_release": {
+   "platform_admin": "no",
+   "org_admin": "yes",
+   "domain_owner": "own_domains",
+   "reviewer": "no",
+   "member": "no"
+  },
+  "trace.read_own": {
+   "platform_admin": "no",
+   "org_admin": "yes",
+   "domain_owner": "yes",
+   "reviewer": "yes",
+   "member": "yes"
+  },
+  "trace.read_all": {
+   "platform_admin": "grant",
+   "org_admin": "yes",
+   "domain_owner": "own_domains",
+   "reviewer": "readable",
+   "member": "no"
+  },
+  "trace.experiment": {
+   "platform_admin": "no",
+   "org_admin": "yes",
+   "domain_owner": "own_domains",
+   "reviewer": "no",
+   "member": "no"
+  },
+  "trace.export": {
+   "platform_admin": "grant",
+   "org_admin": "yes",
+   "domain_owner": "own_domains",
+   "reviewer": "no",
+   "member": "no"
+  },
+  "testset.manage": {
+   "platform_admin": "no",
+   "org_admin": "yes",
+   "domain_owner": "own_domains",
+   "reviewer": "no",
+   "member": "no"
+  },
+  "testset.accept_question": {
+   "platform_admin": "no",
+   "org_admin": "yes",
+   "domain_owner": "own_domains",
+   "reviewer": "own_domains",
+   "member": "no"
+  },
+  "label.create": {
+   "platform_admin": "no",
+   "org_admin": "yes",
+   "domain_owner": "own_domains",
+   "reviewer": "own_domains",
+   "member": "no"
+  },
+  "eval.read": {
+   "platform_admin": "aggregate",
+   "org_admin": "yes",
+   "domain_owner": "own_domains",
+   "reviewer": "own_domains",
+   "member": "no"
+  },
+  "eval.run": {
+   "platform_admin": "no",
+   "org_admin": "yes",
+   "domain_owner": "own_domains",
+   "reviewer": "no",
+   "member": "no"
+  },
+  "release.create": {
+   "platform_admin": "no",
+   "org_admin": "yes",
+   "domain_owner": "own_domains",
+   "reviewer": "no",
+   "member": "no"
+  },
+  "release.promote": {
+   "platform_admin": "no",
+   "org_admin": "yes",
+   "domain_owner": "own_domains",
+   "reviewer": "no",
+   "member": "no"
+  },
+  "release.roll_back": {
+   "platform_admin": "no",
+   "org_admin": "yes",
+   "domain_owner": "own_domains",
+   "reviewer": "no",
+   "member": "no"
+  },
+  "transfer.read_cross_org": {
+   "platform_admin": "aggregate",
+   "org_admin": "no",
+   "domain_owner": "no",
+   "reviewer": "no",
+   "member": "no"
+  }
+ }
+}

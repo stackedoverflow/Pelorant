@@ -1,0 +1,100 @@
+/* Generated from SPEC.md 5.2 by codegen/tokens.mjs. Do not edit. */
+:root {
+  color-scheme: light;
+  --canvas: #e9edee;
+  --surface: #fafbfb;
+  --sunken: #dde3e5;
+  --ink: #162226;
+  --ink-2: #44555b;
+  --ink-3: #5a6a70;
+  --control: #7e8e94;
+  --live: #2a66b8;
+  --candidate: #b07a12;
+  --third: #8a3f7d;
+  --pass: #1e6b45;
+  --hold: #8a5300;
+  --fail: #a62b2b;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #12181a;
+  --surface: #1b2326;
+  --sunken: #263034;
+  --ink: #e8eeef;
+  --ink-2: #b4c1c5;
+  --ink-3: #93a2a7;
+  --control: #6f7f85;
+  --live: #5b93dc;
+  --candidate: #c08a24;
+  --third: #b565a6;
+  --pass: #6cc495;
+  --hold: #e0a94a;
+  --fail: #f0857d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --canvas: #12181a;
+    --surface: #1b2326;
+    --sunken: #263034;
+    --ink: #e8eeef;
+    --ink-2: #b4c1c5;
+    --ink-3: #93a2a7;
+    --control: #6f7f85;
+    --live: #5b93dc;
+    --candidate: #c08a24;
+    --third: #b565a6;
+    --pass: #6cc495;
+    --hold: #e0a94a;
+    --fail: #f0857d;
+  }
+}
+
+:root[data-contrast="more"] {
+  --canvas: #ffffff;
+  --surface: #ffffff;
+  --ink: #000000;
+  --ink-2: #1f2b2f;
+  --ink-3: #2f3d42;
+  --control: #3c4a4f;
+  --live: #0f4488;
+  --candidate: #7a5200;
+  --third: #6b2560;
+  --pass: #0c4a2d;
+  --hold: #643b00;
+  --fail: #7f1616;
+}
+
+:root[data-theme="dark"][data-contrast="more"] {
+  --canvas: #000000;
+  --surface: #000000;
+  --ink: #ffffff;
+  --ink-2: #e3eaec;
+  --ink-3: #cfd9dc;
+  --control: #b4c1c5;
+  --live: #8fbdf5;
+  --candidate: #eab54a;
+  --third: #dd9bd1;
+  --pass: #9be3b9;
+  --hold: #f5cb7f;
+  --fail: #ffb3ad;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme])[data-contrast="more"] {
+    --canvas: #000000;
+    --surface: #000000;
+    --ink: #ffffff;
+    --ink-2: #e3eaec;
+    --ink-3: #cfd9dc;
+    --control: #b4c1c5;
+    --live: #8fbdf5;
+    --candidate: #eab54a;
+    --third: #dd9bd1;
+    --pass: #9be3b9;
+    --hold: #f5cb7f;
+    --fail: #ffb3ad;
+  }
+}

@@ -1,0 +1,34 @@
+# Retrieval, routing and cache formulas
+
+Test vectors: `golden/fusion.json`, `golden/bucket.json`, `golden/cache-key.json`.
+
+## Fusion
+
+Weighted reciprocal rank, whole numbers only, so every language gets the same order.
+
+- Ranks start at 1. `points = weight_bp * 1_000_000_000 / (k + rank)`, rounded down. A passage missing from a list gets 0 from it.
+- `score = dense points + keyword points`. `weight_bp` is 0 to 10,000; `k` is 1 to 1,000.
+- Order by score, highest first. Break ties by better dense rank, then better keyword rank (missing is worst), then `chunk_id` ascending as text.
+- Dense and keyword lists are themselves ordered by engine score, highest first, then `chunk_id`.
+
+## Reranking
+
+Order by reranker score, highest first, then fused rank. If the reranker fails or times out, keep fused order and mark the trace `degraded`.
+
+## Packing
+
+Take passages in order. Skip one that would pass the token budget and try the next. Skip a passage whose spans are fully inside one already packed. Record every skip as `over_budget` or `duplicate`.
+
+## Refusal check
+
+`score` is the best reranker score among packed passages, in millionths. Answer when `score >= threshold`; otherwise refuse and show the nearest sources the user may read. In degraded mode there is no reranker score: use the release's `degraded_policy`, `answer` or `refuse`. With nothing packed, always refuse.
+
+## Canary bucket
+
+`bucket` = the first 8 bytes of SHA-256(`<experiment_id>:<session_id>`) as an unsigned big-endian number, modulo 10,000. The session goes to the candidate when `bucket < share_bp`. Store the result at the session's first request, and read the stored value after that.
+
+## Cache key
+
+SHA-256 of the canonical JSON of `{org_id, domain_id, release_id, access_hash, tombstone_version, as_of, question}`. `question` is NFC, trimmed, with each run of whitespace (Unicode `White_Space`) as one space; case is kept. `access_hash` is the SHA-256 of the canonical JSON of the sorted, unique group IDs in force.
+
+Never cache degraded, incomplete or errored answers. Follow-up questions in a session aren't cached.

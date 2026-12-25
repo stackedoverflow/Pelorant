@@ -1,0 +1,132 @@
+[
+ {
+  "name": "base",
+  "input": {
+   "org": "o1",
+   "domain": "d1",
+   "release": "r1",
+   "groups": [
+    "b",
+    "a",
+    "a"
+   ],
+   "tomb": 3,
+   "as_of": "2026-12-25",
+   "question": "  How much\n leave do I get? "
+  },
+  "access_hash": "0473ef2dc0d324ab659d3580c1134e9d812035905c4781fdd6d529b0c6860e13",
+  "canonical": "{\"access_hash\":\"0473ef2dc0d324ab659d3580c1134e9d812035905c4781fdd6d529b0c6860e13\",\"as_of\":\"2026-12-25\",\"domain_id\":\"d1\",\"org_id\":\"o1\",\"question\":\"How much leave do I get?\",\"release_id\":\"r1\",\"tombstone_version\":3}",
+  "key": "712d8d4fbb777c796619622e5605540bd4dd3bf2b97c28971093868afc9c1e4c"
+ },
+ {
+  "name": "same after cleaning",
+  "input": {
+   "org": "o1",
+   "domain": "d1",
+   "release": "r1",
+   "groups": [
+    "a",
+    "b"
+   ],
+   "tomb": 3,
+   "as_of": "2026-12-25",
+   "question": "How much leave do I get?"
+  },
+  "access_hash": "0473ef2dc0d324ab659d3580c1134e9d812035905c4781fdd6d529b0c6860e13",
+  "canonical": "{\"access_hash\":\"0473ef2dc0d324ab659d3580c1134e9d812035905c4781fdd6d529b0c6860e13\",\"as_of\":\"2026-12-25\",\"domain_id\":\"d1\",\"org_id\":\"o1\",\"question\":\"How much leave do I get?\",\"release_id\":\"r1\",\"tombstone_version\":3}",
+  "key": "712d8d4fbb777c796619622e5605540bd4dd3bf2b97c28971093868afc9c1e4c"
+ },
+ {
+  "name": "case matters",
+  "input": {
+   "org": "o1",
+   "domain": "d1",
+   "release": "r1",
+   "groups": [
+    "b",
+    "a",
+    "a"
+   ],
+   "tomb": 3,
+   "as_of": "2026-12-25",
+   "question": "how much leave do I get?"
+  },
+  "access_hash": "0473ef2dc0d324ab659d3580c1134e9d812035905c4781fdd6d529b0c6860e13",
+  "canonical": "{\"access_hash\":\"0473ef2dc0d324ab659d3580c1134e9d812035905c4781fdd6d529b0c6860e13\",\"as_of\":\"2026-12-25\",\"domain_id\":\"d1\",\"org_id\":\"o1\",\"question\":\"how much leave do I get?\",\"release_id\":\"r1\",\"tombstone_version\":3}",
+  "key": "b4a511fab7eb1a1f01b459299f42daf70eb22362e845065fe725f773e1b5c868"
+ },
+ {
+  "name": "decomposed accent",
+  "input": {
+   "org": "o1",
+   "domain": "d1",
+   "release": "r1",
+   "groups": [
+    "b",
+    "a",
+    "a"
+   ],
+   "tomb": 3,
+   "as_of": "2026-12-25",
+   "question": "Cafe\u0301 allowance"
+  },
+  "access_hash": "0473ef2dc0d324ab659d3580c1134e9d812035905c4781fdd6d529b0c6860e13",
+  "canonical": "{\"access_hash\":\"0473ef2dc0d324ab659d3580c1134e9d812035905c4781fdd6d529b0c6860e13\",\"as_of\":\"2026-12-25\",\"domain_id\":\"d1\",\"org_id\":\"o1\",\"question\":\"Caf\u00e9 allowance\",\"release_id\":\"r1\",\"tombstone_version\":3}",
+  "key": "f19590cf9d0aea50482f1f3e455eac9205a2e7afec64c25b514ae21105a09b81"
+ },
+ {
+  "name": "other organisation",
+  "input": {
+   "org": "o2",
+   "domain": "d1",
+   "release": "r1",
+   "groups": [
+    "b",
+    "a",
+    "a"
+   ],
+   "tomb": 3,
+   "as_of": "2026-12-25",
+   "question": "  How much\n leave do I get? "
+  },
+  "access_hash": "0473ef2dc0d324ab659d3580c1134e9d812035905c4781fdd6d529b0c6860e13",
+  "canonical": "{\"access_hash\":\"0473ef2dc0d324ab659d3580c1134e9d812035905c4781fdd6d529b0c6860e13\",\"as_of\":\"2026-12-25\",\"domain_id\":\"d1\",\"org_id\":\"o2\",\"question\":\"How much leave do I get?\",\"release_id\":\"r1\",\"tombstone_version\":3}",
+  "key": "39917946af75dbead4604769a4985d9801ec7bca0d24f6d404156f9030c22d6d"
+ },
+ {
+  "name": "fewer groups",
+  "input": {
+   "org": "o1",
+   "domain": "d1",
+   "release": "r1",
+   "groups": [
+    "a"
+   ],
+   "tomb": 3,
+   "as_of": "2026-12-25",
+   "question": "  How much\n leave do I get? "
+  },
+  "access_hash": "0eb5b8d6f81bc677da8a08567cc4fa9a06a57e9ec8da85ed73a7f62727996002",
+  "canonical": "{\"access_hash\":\"0eb5b8d6f81bc677da8a08567cc4fa9a06a57e9ec8da85ed73a7f62727996002\",\"as_of\":\"2026-12-25\",\"domain_id\":\"d1\",\"org_id\":\"o1\",\"question\":\"How much leave do I get?\",\"release_id\":\"r1\",\"tombstone_version\":3}",
+  "key": "0267f99b55ff3f392155758506af39f9f078a888a511df8abbc31e075131bcea"
+ },
+ {
+  "name": "after a deletion",
+  "input": {
+   "org": "o1",
+   "domain": "d1",
+   "release": "r1",
+   "groups": [
+    "b",
+    "a",
+    "a"
+   ],
+   "tomb": 4,
+   "as_of": "2026-12-25",
+   "question": "  How much\n leave do I get? "
+  },
+  "access_hash": "0473ef2dc0d324ab659d3580c1134e9d812035905c4781fdd6d529b0c6860e13",
+  "canonical": "{\"access_hash\":\"0473ef2dc0d324ab659d3580c1134e9d812035905c4781fdd6d529b0c6860e13\",\"as_of\":\"2026-12-25\",\"domain_id\":\"d1\",\"org_id\":\"o1\",\"question\":\"How much leave do I get?\",\"release_id\":\"r1\",\"tombstone_version\":4}",
+  "key": "cf43576ba0bfd858bcc018ef3d5f0d5cdcfabe0b97c83853b44a2e65c47d4877"
+ }
+]
