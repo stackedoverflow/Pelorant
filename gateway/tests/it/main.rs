@@ -2,6 +2,8 @@
 //! stubbed. Each test makes its own `test_gateway_*` database, collection and bucket and removes
 //! them; the `assay` database is never touched.
 
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
 mod golden;
 mod harness;
 mod isolation;

@@ -142,7 +142,7 @@ pub async fn answer(app: &App, run: &mut Run, plan: &Plan, selection: Selection)
     let ended = match opened {
         Err(_) => Ended::Failed(Status::TimedOut, "deadline".to_owned()),
         Ok(Err(ModelError { code, call: c })) => {
-            call = c;
+            call = c.map(|c| *c);
             Ended::Failed(Status::Failed, code)
         }
         Ok(Ok(mut stream)) => loop {
@@ -169,7 +169,7 @@ pub async fn answer(app: &App, run: &mut Run, plan: &Plan, selection: Selection)
                     )
                 }
                 Some(Err(e)) => {
-                    call = e.call;
+                    call = e.call.map(|c| *c);
                     let status = if e.code == "deadline" {
                         Status::TimedOut
                     } else {

@@ -71,7 +71,7 @@ impl Signer {
 pub fn claims(org: Uuid, user: Uuid) -> Value {
     let now = jsonwebtoken::get_current_timestamp();
     json!({
-        "sub": user, "org": org, "sid": Uuid::now_v7(), "iat": now, "exp": now + 600,
+        "sub": user, "org": org, "sid": user, "iat": now, "exp": now + 600,
         "iss": "assay", "aud": "gateway",
     })
 }

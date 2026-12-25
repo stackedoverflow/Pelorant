@@ -72,7 +72,7 @@ impl Call {
 pub struct ModelError {
     /// The model layer's error code, or `unreachable`, or `bad_reply`.
     pub code: String,
-    pub call: Option<Call>,
+    pub call: Option<Box<Call>>,
 }
 
 impl ModelError {
@@ -92,7 +92,7 @@ struct ErrorBody {
 #[derive(Deserialize)]
 struct ErrorDetail {
     code: String,
-    call: Option<Call>,
+    call: Option<Box<Call>>,
 }
 
 impl From<ErrorBody> for ModelError {

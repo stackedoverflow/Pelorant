@@ -13,7 +13,7 @@ use uuid::Uuid;
 use crate::store::db::{Db, DbError};
 
 /// Clock skew allowed between the platform that signs and this service.
-const LEEWAY_S: u64 = 10;
+const LEEWAY_S: u64 = 30;
 /// `scope.md`: a token lives at most 15 minutes.
 const LONGEST_S: u64 = 15 * 60;
 
@@ -37,8 +37,7 @@ impl From<DbError> for AuthError {
 struct Claims {
     sub: Uuid,
     org: Uuid,
-    #[allow(dead_code)]
-    sid: String,
+    sid: Uuid,
     iat: u64,
     exp: u64,
     #[allow(dead_code)]
@@ -52,6 +51,7 @@ struct Claims {
 pub struct Identity {
     org_id: Uuid,
     user_id: Uuid,
+    session_id: Uuid,
 }
 
 impl Identity {
@@ -159,6 +159,7 @@ impl Verifier {
         Ok(Identity {
             org_id: claims.org,
             user_id: claims.sub,
+            session_id: claims.sid,
         })
     }
 
@@ -188,6 +189,20 @@ async fn load(db: &Db, who: &Identity, domain_id: Uuid) -> Result<VerifiedScope,
             .await
             .map_err(DbError::from)?;
     if active != Some(true) {
+        return Err(AuthError::Unauthorised);
+    }
+    // Signing out removes the rows, so it works at once rather than when the token expires.
+    // Either ID of a sign-in is accepted until the platform settles which one `sid` carries.
+    let signed_in: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM auth_sessions WHERE user_id = $1 \
+         AND (auth_session_id = $2 OR family_id = $2))",
+    )
+    .bind(who.user_id)
+    .bind(who.session_id)
+    .fetch_one(&mut *tx)
+    .await
+    .map_err(DbError::from)?;
+    if !signed_in {
         return Err(AuthError::Unauthorised);
     }
     let access: Option<(Vec<Uuid>, bool)> =

@@ -151,6 +151,26 @@ async fn run(pool: &PgPool, sql: &'static str, binds: &[&str]) {
     query.execute(pool).await.unwrap();
 }
 
+/// The family of each test user's sign-in, so tests can name either ID.
+pub fn family(user: Uuid) -> Uuid {
+    Uuid::new_v5(&user, b"family")
+}
+
+/// Each test user is signed in once, under a session ID equal to their own.
+async fn sign_in(owner: &PgPool, org: Uuid, user: Uuid) {
+    sqlx::query(
+        "INSERT INTO auth_sessions (org_id, auth_session_id, user_id, token_sha256, family_id, \
+         family_started_at, expires_at) VALUES ($1,$2,$2,$3,$4,now(),now() + interval '1 day')",
+    )
+    .bind(org)
+    .bind(user)
+    .bind(sha256_hex(user.as_bytes()))
+    .bind(family(user))
+    .execute(owner)
+    .await
+    .unwrap();
+}
+
 pub async fn add_release(s: &Services<'_>, org: &Org, number: i32, manifest: &Value) -> String {
     let release_id = sha256_hex(to_canonical(manifest).unwrap().as_bytes());
     sqlx::query(
@@ -205,6 +225,7 @@ pub async fn organisation(s: &Services<'_>, docs: &[Doc], manifest: &Value) -> O
             .execute(s.owner)
             .await
             .unwrap();
+        sign_in(s.owner, org_id, user.parse().unwrap()).await;
     }
     for (n, group) in groups.iter().enumerate() {
         let g = group.to_string();

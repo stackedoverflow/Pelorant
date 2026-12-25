@@ -260,6 +260,39 @@ async fn only_a_current_ed25519_token_for_this_service_is_accepted_stubbed() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn signing_out_ends_access_at_once_stubbed() {
+    let g = Gateway::start().await;
+    let a = g.organisation(&[doc("Leave", LEAVE)]).await;
+    let body = json!({ "domain_id": a.domain_id, "question": QUESTION });
+    let with_sid = |sid: Uuid| {
+        let mut c = claims(a.org_id, a.member);
+        c["sid"] = sid.to_string().into();
+        g.signer.sign(&c)
+    };
+    let token = g.token(&a, a.member);
+    assert_eq!(g.post(&token, &body).await.status, 200);
+    assert_eq!(
+        g.post(&with_sid(world::family(a.member)), &body)
+            .await
+            .status,
+        200
+    );
+    // Another person's sign-in, and one that never was.
+    for sid in [a.admin, Uuid::now_v7()] {
+        assert_eq!(g.post(&with_sid(sid), &body).await.status, 401);
+    }
+    let mut no_org = claims(a.org_id, a.member);
+    no_org.as_object_mut().unwrap().remove("org");
+    assert_eq!(g.post(&g.signer.sign(&no_org), &body).await.status, 401);
+    g.sql(format!(
+        "DELETE FROM auth_sessions WHERE user_id = '{}'",
+        a.member
+    ))
+    .await;
+    assert_eq!(g.post(&token, &body).await.status, 401);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_group_removed_between_questions_applies_to_the_next_one_stubbed() {
     let g = Gateway::start().await;
     let a = g.organisation(&[doc("Leave", LEAVE)]).await;

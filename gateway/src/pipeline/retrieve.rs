@@ -137,9 +137,11 @@ pub async fn retrieve(app: &App, run: &mut Run, plan: &Plan) -> Option<Vec<Found
                         Ok((v, call))
                     }
                     // Vectors from another model can't be compared with the index.
-                    Ok(Ok((_, call))) => {
-                        Err((Status::Failed, "model_mismatch".to_owned(), Some(call)))
-                    }
+                    Ok(Ok((_, call))) => Err((
+                        Status::Failed,
+                        "model_mismatch".to_owned(),
+                        Some(Box::new(call)),
+                    )),
                     Ok(Err(ModelError { code, call })) => {
                         let status = if code == "deadline" {
                             Status::TimedOut
@@ -496,7 +498,7 @@ pub async fn select(app: &App, run: &mut Run, plan: &Plan, mut found: Vec<Found>
 }
 
 /// Orders `found` by the reranker. On failure the fused order stays and the answer is degraded.
-async fn rerank(app: &App, run: &mut Run, plan: &Plan, found: &mut Vec<Found>) -> bool {
+async fn rerank(app: &App, run: &mut Run, plan: &Plan, found: &mut [Found]) -> bool {
     let pinned = &plan.manifest.reranker;
     if pinned.provider == "none" || pinned.model == "none" {
         let mut end = End::skipped("release_has_no_reranker");
