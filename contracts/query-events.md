@@ -1,6 +1,6 @@
 # Asking a question
 
-`POST /v1/ask` on the gateway. Body: `domain_id`, `question` (1 to 4,000 characters), optional `session_id`, optional `as_of` (date, default today). Naming a release needs the domain owner role and marks the request `experiment`.
+`POST /v1/ask` on the gateway. Body: `domain_id`, `question` (1 to 4,000 characters), optional `session_id`, optional `as_of` (date, default today), optional `release_id`. Naming a release needs the domain owner role and marks the request `experiment`.
 
 The response is server-sent events. Each has `event`, and `data` with `seq` (from 1, no gaps) and its own fields.
 
@@ -19,7 +19,7 @@ The response is server-sent events. Each has `event`, and `data` with `seq` (fro
 - `answered`
 - `refused`: `sources` then holds the nearest readable passages, and no `delta` was sent
 - `incomplete`: the answer stopped early (deadline, length or a broken stream). Text already shown stays, marked incomplete
-- `access_removed`: the screen must clear the answer and its sources
+- `access_removed`: a source was withdrawn, or there was no time to confirm it wasn't. The screen must clear the answer and its sources
 
 Error codes: `bad_request` 400, `unauthorised` 401, `not_found` 404, `rate_limited` 429, `no_release` 409, `models_unavailable` 503, `deadline` 504, `internal` 500. Before `accepted`, use the HTTP status; after it, the `error` event.
 

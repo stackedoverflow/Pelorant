@@ -465,8 +465,10 @@
       "no_worse",
       "unclear",
       "worse",
-      "too_few"
-     ]
+      "too_few",
+      "not_judged"
+     ],
+     "description": "`not_judged`: a judge gave the scores and may not decide yet (gate condition 5), so no claim is made"
     }
    },
    "description": "Numbers here are measured results, so decimals are allowed. Proportions from -1 to 1"
@@ -886,7 +888,8 @@
     "speed_cost",
     "judge",
     "names",
-    "updated_at"
+    "updated_at",
+    "on_time"
    ],
    "properties": {
     "run": {
@@ -1160,6 +1163,93 @@
     "updated_at": {
      "type": "string",
      "format": "date-time"
+    },
+    "on_time": {
+     "type": "object",
+     "additionalProperties": false,
+     "description": "Share of questions answered within the time budget, as the gate judges it",
+     "required": [
+      "budget_ms",
+      "margin_bp",
+      "units",
+      "live",
+      "candidate",
+      "change",
+      "lower",
+      "upper",
+      "alarm_upper"
+     ],
+     "properties": {
+      "budget_ms": {
+       "type": "integer"
+      },
+      "margin_bp": {
+       "type": "integer"
+      },
+      "units": {
+       "type": "integer"
+      },
+      "live": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "candidate": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "change": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "lower": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "upper": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "alarm_upper": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      }
+     }
     }
    },
    "description": "Everything the release report needs. `null` is shown as \"Not measured\""
@@ -1607,7 +1697,8 @@
     "live",
     "candidate",
     "change",
-    "lost_at"
+    "lost_at",
+    "not_compared_because"
    ],
    "properties": {
     "question_id": {
@@ -1742,6 +1833,20 @@
        "type": "null"
       }
      ]
+    },
+    "not_compared_because": {
+     "anyOf": [
+      {
+       "enum": [
+        "not_reached",
+        "result_missing"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "`not_reached`: the decision came first, or the run stopped. `result_missing`: only one release has a result"
     }
    },
    "description": "One question behind a report row. `lost_at` is the first stage that cost the candidate the answer, null when it was right. `refusal`: refused with the evidence in hand, or answered what it should have refused. `failed`: the request broke"
@@ -1768,7 +1873,7 @@
      }
     }
    },
-   "description": "One page of questions, introduced failures first"
+   "description": "One page of questions: introduced failures first, then still failing, fixed, still right, not compared. `total` counts every question compared"
   }
  }
 }

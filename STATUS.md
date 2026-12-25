@@ -16,7 +16,8 @@ Updated by whoever changes it. "Tested" means a command showed it.
 - Model trial: results in `docs/models.md`. $0.0094 spent
 
 - Metrics: every code-scored metric, the answer-key marker and single-release intervals. Ranking metrics match `ir_measures` on 1,000 random rankings. The marker agrees with a hand marking on 30 real answers, though one of its rules was added after seeing them. Dashboard measurements, a time and cost breakdown per answer, and release comparison are built. Not yet run on real traces
-- Second gate: an independent version of the release gate that can recheck any stored decision
+- Release gate: `assay gate` decides from a results file, and `assay validate-gate` measures the gate on simulated releases. Results are in `evals/runs/gate-validation/`
+- Second gate: an independent version that can recheck any stored decision. The two gave the same record on 3,000 random runs (`ASSAY_GATE_CASES=3000 ASSAY_GATE_SEED=100`)
 
 - Secure data layer: organisations, members, roles, groups, temporary access, config with origins, audit log, sign-in, job queue and encrypted files. Every table is attacked across organisations as six kinds of user, with no leak found
 
@@ -25,10 +26,12 @@ Updated by whoever changes it. "Tested" means a command showed it.
 - Batch mode in the model layer: tested only against the imitation provider
 - Swapping to a local answer model: the same tests pass on both kinds of connection, but no real local model has been run
 
-- Contracts and test vectors. No product code uses them yet
+- Judge-scored gating: unit tests and the two-gate comparison cover it, but no simulation has measured its false promotion rate. Don't let a judge's scores promote anything before that
 
 ## Not built
 
 - Metrics: judge scoring, and recall without access filters
-- The rest of `docs/build-plan.md` from phase 1 onwards: gate, data layer, gateway and all screens
+- Gate: planted pipeline faults, which need the real pipeline
+- Data layer: job endpoints, and a sign-in limit shared between server processes
+- The rest of `docs/build-plan.md` from phase 1 onwards: gateway and all screens
 - The public filings domain

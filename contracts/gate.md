@@ -14,6 +14,8 @@ Reasoning is in `docs/statistics.md`. Test vectors are in `golden/gate.json` and
 
 Sort units by the lowercase hex SHA-256 of `<seed>:<unit_id>`, then by `unit_id`. The seed is a decimal whole number, stored in the locked config. Results enter the gate in this order. A result that arrives early waits.
 
+**In a canary** the sessions aren't known in advance, and shuffling a growing list would keep changing the past. So units enter in the order `questions` first names them, which must be the order of each session's first question. A session's unit is its sampled questions from the 30 minutes after that first one. Later questions are left out, so a unit never changes once it is in. Labels are still chosen by the hash.
+
 ## Interval
 
 For a candidate value m above -1, over differences D1..Dn:
@@ -44,7 +46,7 @@ Alarms are the primary metric, latency, and each critical group: K in total, so 
 
 ## Decision at each look
 
-Look after every `look_every` units (default 100), and at the end: the run is `complete` or `incomplete`, the test set is used up, or `max_units` is reached. The end always gets a look, even with no units in. Check in this order; the first match wins.
+Look after every `look_every` units (default 100), and at the end: the run is `complete` or `incomplete`, or `max_units` is reached. The end always gets a look, even with no units in. A `running` run hasn't ended just because every question listed so far has its results: more may come. Check in this order; the first match wins.
 
 | Order | If | Decision |
 |---|---|---|
@@ -52,7 +54,7 @@ Look after every `look_every` units (default 100), and at the end: the run is `c
 | 2 | The run is incomplete, or a person hasn't accepted every question used so far | `hold` |
 | 3 | An alarm's `alarm_upper` is below its line: 0 for the primary in Improve mode, minus the margin otherwise | `roll_back` |
 | 4 | Every promotion condition holds | `promote` |
-| 5 | `max_units` or the end of the test set is reached | `inconclusive` |
+| 5 | `max_units` is reached, or the run is `complete` | `inconclusive` |
 | 6 | Anything else | `hold` |
 
 **Promotion conditions**, all needed:
@@ -67,7 +69,7 @@ Look after every `look_every` units (default 100), and at the end: the run is `c
 
 A crossed interval means the data doesn't fit the method's assumptions, so it blocks promotion. It doesn't block an alarm, because rolling back is the safe direction.
 
-`promote`, `roll_back` and `inconclusive` are final: later looks don't happen. The config is locked, with its hash stored, when the first result arrives.
+`promote`, `roll_back` and `inconclusive` are final: later looks don't happen, and new results can't change them. One thing can: if a hard check fails afterwards, a `promote` or `inconclusive` becomes `roll_back`, as a new decision beside the old one. The config is locked, with its hash stored, when the first result arrives.
 
 `roll_back` before any live traffic is shown as "Rejected". It is the same decision.
 
@@ -93,7 +95,7 @@ Metrics about one release are not gate results and use an ordinary interval, lab
 
 Every decision lists all conditions with `code`, `met`, `value`, `line`, `group`. Codes: `primary_above_line`, `group_above_line`, `group_size`, `min_units`, `hard_check`, `metric_calibrated`, `questions_accepted`, `alarm_primary`, `alarm_group`, `alarm_latency`, `max_sample`, `run_complete`, `interval_consistent`.
 
-`met` says whether the code's own statement is true. For the conditions, true is good. For `alarm_*` it means the alarm fired, and for `max_sample` that `max_units` or the end of the test set was reached. Reasons come in the order of the table below, groups in the config's order, and `value` and `line` are written as null when they don't apply. With no look yet, they describe an empty gate.
+`met` says whether the code's own statement is true. For the conditions, true is good. For `alarm_*` it means the alarm fired, and for `max_sample` that `max_units` was reached, or that the run has ended with every listed unit dealt with. Reasons come in the order of the table below, groups in the config's order, and `value` and `line` are written as null when they don't apply. With no look yet, they describe an empty gate.
 
 | Code | `value` | `line` | `group` |
 |---|---|---|---|

@@ -373,6 +373,30 @@ async def test_a_platform_admin_sees_content_only_while_a_grant_is_live(db: Data
     assert await visible() == set()
 
 
+async def test_losing_access_mid_answer_still_leaves_a_record_but_not_the_right_to_read_it(
+    db: Database, world: World
+) -> None:
+    mine, theirs = await seed(world), await seed(world)
+    org, member = mine.tenant.org_id, mine.tenant.users["member"]
+    await world.sql("DELETE FROM role_assignments WHERE user_id = :u", u=member.user_id)
+    await world.sql("UPDATE users SET active = false WHERE user_id = :u", u=member.user_id)
+    insert = (
+        "INSERT INTO traces (org_id, trace_id, domain_id, user_id, kind, traffic, role, release_id, started_at, "
+        "outcome, complete, degraded, total_us, cost_nano, documents, record) VALUES (:o, :x, :d, :u, 'live', "
+        "'real', 'live', 'r', now(), 'access_removed', true, false, 1, 0, '{}', '{}')"
+    )
+    domain = mine.tenant.domain
+    async with as_actor(db, mine, "member") as conn:
+        assert (await attempt(conn, insert, o=org, x=uuid7(), d=domain, u=member.user_id)).rows == 1
+        assert (await conn.execute(text("SELECT count(*) FROM traces"))).scalar_one() == 0
+        # Only as themselves, and only in their own organisation.
+        colleague = mine.tenant.users["reviewer"].user_id
+        assert (await attempt(conn, insert, o=org, x=uuid7(), d=domain, u=colleague)).state == DENIED
+        other = theirs.tenant
+        blocked = await attempt(conn, insert, o=other.org_id, x=uuid7(), d=other.domain, u=member.user_id)
+        assert blocked.state == DENIED
+
+
 async def test_a_grant_that_expires_mid_transaction_stops_applying(db: Database, world: World) -> None:
     seeded = await seed(world)
     await world.sql(

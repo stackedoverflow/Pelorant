@@ -86,7 +86,8 @@ class Claim(_Record):
 
 class Answer(_Record):
     finish: Literal["stop", "length", "refused", "broken"]
-    tokens: int
+    # Null when the call was cut off before the provider counted.
+    tokens: int | None
     lead_missing: bool
 
 
