@@ -7,7 +7,7 @@ export RERANK_IMAGE_TAG := cpu-1.10.1
 endif
 PKG ?= all
 
-.PHONY: help dev down test test-python test-rust test-web lint lint-python lint-rust lint-web lint-boundaries reset stack-check evidence golden
+.PHONY: fixtures fixtures-check help dev down test test-python test-rust test-web lint lint-python lint-rust lint-web lint-boundaries reset stack-check evidence golden
 
 help: ## Show this list
 	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-16s %s\n", $$1, $$2}'
@@ -43,6 +43,12 @@ lint-rust:
 
 lint-web:
 	@if [ -f web/package.json ]; then cd web && npm run lint; else echo "No web code yet"; fi
+
+fixtures: ## Build the fictional PDFs and their gold files
+	uv run --project fixtures/tools render
+
+fixtures-check: ## Check every fictional document and question
+	uv run --project fixtures/tools check
 
 golden: ## Rebuild the contract test vectors
 	uv run python contracts/golden/generate.py
