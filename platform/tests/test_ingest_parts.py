@@ -2,10 +2,12 @@
 
 import json
 from pathlib import Path
+from uuid import uuid4
 
 import pytest
 from assay_platform.core.settings import REPO_ROOT
 from assay_platform.ingest.chunk import chunk, sent_text, uncovered
+from assay_platform.ingest.purge import forget
 from assay_platform.parse import run
 from assay_platform.parse.run import ParseFailed, parse
 from assay_platform.parse.sniff import Refused, sniff
@@ -196,6 +198,28 @@ def test_what_changes_which_id() -> None:
     assert (first.index_id == other.index_id, first.config_id == other.config_id) == (True, False)
     other = ids(base | {"documents": []})
     assert (first.index_id == other.index_id, first.config_id == other.config_id) == (False, True)
+
+
+# Deletion ----------------------------------------------------------------------
+
+
+def test_a_passage_that_was_found_but_not_sent_loses_its_text_too() -> None:
+    gone, kept = uuid4(), uuid4()
+    record = {
+        "question_ref": "q",
+        "passages": [
+            {"document_id": str(gone), "version": "1", "text_ref": "a", "matched_words": ["pay"], "prompt_position": None},
+            {"document_id": str(kept), "version": "1", "text_ref": "b", "matched_words": ["pay"], "prompt_position": 1},
+        ],
+    }  # fmt: skip
+    assert not forget(json.loads(json.dumps(record)), gone, "2", "now")  # another version
+    assert forget(record, gone, None, "now")
+    assert record["passages"][0] == {  # type: ignore[index]
+        "document_id": str(gone), "version": "1", "text_ref": "", "matched_words": [], "prompt_position": None,
+    }  # fmt: skip
+    # The question and the other document's words are not this document's.
+    assert (record["question_ref"], record["passages"][1]["text_ref"]) == ("q", "b")  # type: ignore[index]
+    assert not forget(record, gone, None, "now"), "a second pass finds nothing"
 
 
 # The lint rule -------------------------------------------------------------------

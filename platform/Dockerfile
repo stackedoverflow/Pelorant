@@ -15,11 +15,13 @@ RUN uv venv /opt/venv \
  && uv pip install --python /opt/venv --no-deps --index-url https://download.pytorch.org/whl/cpu -r /tmp/torch.txt \
  && awk '/^[^ #]/ { skip = /^(torch|torchvision|triton|nvidia-[^=]*|cuda-[^=]*)==/ } !skip' /tmp/locked.txt > /tmp/rest.txt \
  && uv pip install --python /opt/venv --no-deps --require-hashes -r /tmp/rest.txt
+# The parser's models, at the revisions written in fetch.py. Before the source, so that a code
+# change doesn't download them again. Nothing is fetched at run time.
+COPY platform/src/assay_platform/parse/fetch.py /tmp/fetch.py
+RUN HF_HOME=/tmp/hf /opt/venv/bin/python /tmp/fetch.py /opt/parser-models
 COPY platform/src platform/src
 COPY evals/src evals/src
 RUN uv pip install --python /opt/venv --no-deps -e ./evals -e ./platform
-# The parser's models, at the revisions written in parse/fetch.py. Nothing is fetched at run time.
-RUN HF_HOME=/tmp/hf /opt/venv/bin/python -m assay_platform.parse.fetch /opt/parser-models
 
 FROM python:3.14.11-slim-trixie
 # OpenCV, which the parser loads, needs these two.

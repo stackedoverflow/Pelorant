@@ -30,14 +30,16 @@ def models_dir() -> Path:
     return Path(os.environ.get("ASSAY_PARSER_MODELS", REPO_ROOT / ".data" / "parser-models"))
 
 
-# Reading /proc is instant, so it needs no thread.
 async def _resident_bytes(pid: int) -> int:
-    status = Path(f"/proc/{pid}/status")
-    if status.exists():  # noqa: ASYNC240
-        for line in status.read_text().splitlines():  # noqa: ASYNC240
-            if line.startswith("VmRSS:"):
-                return int(line.split()[1]) * 1024
-        return 0
+    """Zero for a process that has just exited."""
+    # Linux, where the slim image has no `ps`. Reading /proc is instant, so it needs no thread.
+    if Path("/proc/self/status").exists():  # noqa: ASYNC240
+        try:
+            status = Path(f"/proc/{pid}/status").read_text()  # noqa: ASYNC240
+        except FileNotFoundError, ProcessLookupError:
+            return 0
+        found = [line for line in status.splitlines() if line.startswith("VmRSS:")]
+        return int(found[0].split()[1]) * 1024 if found else 0
     probe = await asyncio.create_subprocess_exec(
         "ps", "-o", "rss=", "-p", str(pid), stdout=asyncio.subprocess.PIPE
     )

@@ -1,10 +1,14 @@
 """Documents and releases through the API, with real Postgres, Qdrant and SeaweedFS. The model
 layer is a real one of the test's own with stub connections."""
 
+import json
 from uuid import UUID
 
+import jsonschema
 import pytest
+from assay_platform.core.settings import REPO_ROOT
 from assay_platform.ingest.work import Services
+from assay_platform.releases.manifest import digest
 from qdrant_client import QdrantClient
 
 from tests.ingest_support import (
@@ -61,6 +65,9 @@ async def test_upload_parse_release_and_index_stubbed(
 
     release = await domain.release(services)
     assert (release["state"], release["documents"]) == ("ready", 1)
+    schema = json.loads((REPO_ROOT / "contracts" / "records.schema.json").read_text(encoding="utf-8"))
+    jsonschema.validate(release["manifest"], schema["$defs"]["release_manifest"] | {"$defs": schema["$defs"]})
+    assert release["release_id"] == digest(release["manifest"])
     assert release["passages"] == len(view["chunks"])
     assert set(release["warnings"]) == {"threshold_not_tuned"}
     held = points(qdrant, stub_models, document_id)
@@ -211,6 +218,40 @@ async def test_search_is_narrowed_before_the_change_is_saved_stubbed(
     response = await domain.api.call("PUT", url, domain.owner, {"access_groups": [domain.managers]})
     assert response.status_code == 500
     assert {tuple(p["access"]) for p in points(qdrant, stub_models, document_id)} == {()}  # type: ignore[arg-type]
+
+
+async def test_a_document_deleted_before_it_is_built_is_never_parsed_or_indexed_stubbed(
+    domain: Domain, services: Services, qdrant: QdrantClient, stub_models: StubModels
+) -> None:
+    stays = await domain.add("leave.md", LEAVE)
+    goes = await domain.add("pay.md", "# Pay\n\nPay day is the 28th.\n")
+    await drain(services)
+    never_parsed = await domain.add("new.md", "# New\n\nNot read yet.\n")
+    for document_id in (never_parsed,):
+        url = f"{domain.url}/documents/{document_id}"
+        assert (await domain.api.call("DELETE", url, domain.owner, {"reason": "r"})).status_code == 202
+    await domain.post("/releases", {"note": ""}, status=202)
+    url = f"{domain.url}/documents/{goes}"
+    assert (await domain.api.call("DELETE", url, domain.owner, {"reason": "r"})).status_code == 202
+    assert [d["document_id"] for d in (await domain.get("/documents"))["items"]] == [stays]
+    assert (await domain.api.client.get(url, headers=domain.owner)).status_code == 404
+
+    # The build runs first, before any purge: it must leave the deleted document out by itself.
+    build_only = services.queue.claim
+
+    async def builds(_: list[str]) -> object:
+        return await build_only(["index.build"])
+
+    services.queue.claim = builds  # type: ignore[method-assign,assignment]
+    await drain(services)
+    assert points(qdrant, stub_models, goes) == []
+    assert points(qdrant, stub_models, stays)
+    services.queue.claim = build_only  # type: ignore[method-assign]
+    sent = len(services.models.sent)  # type: ignore[attr-defined]
+    await drain(services)
+    assert len(services.models.sent) == sent  # type: ignore[attr-defined]
+    assert {d["purged_at"] is not None for d in await domain.get("/deletions")} == {True}
+    assert not any("Not read yet" in t or "28th" in t for t in services.models.sent)  # type: ignore[attr-defined]
 
 
 async def test_promotion_needs_a_gate_decision_or_a_reason_stubbed(
