@@ -10,7 +10,7 @@ export interface Page<T> { items: T[]; next_cursor: string | null }
 export interface ApiError { error: { code: string; message: string } }
 
 // Session ---------------------------------------------------------------------
-// The refresh token lives only in a cookie the page can't read: HttpOnly, SameSite=Strict, Path=/api/session,
+// This API serves its routes without /api. The site in front of it removes that prefix. The refresh token lives only in a cookie the page can't read: HttpOnly, SameSite=Strict, Path=/api/session,
 // Secure unless the site is on a loopback address. Tokens below stay in memory, never in browser storage.
 // POST   /session          { email, password }  -> Session
 // POST   /session/refresh  (header X-Assay: 1)  -> Session. One at a time; tabs share a lock.
@@ -129,6 +129,7 @@ export interface Traffic {
 // Answers and traces ----------------------------------------------------------
 // GET /organisations/{org}/domains/{domain}/answers
 //     ?outcome=&kind=&role=&release=&degraded=&complete=&lost=&stage=&document=&run=&session=&from=&to=&slower_than_ms=&costlier_than_nano=&why=&q=&sort=&cursor=&limit=
+//     `stage` is the slowest stage, `lost` the step that lost the evidence (answers from eval runs only).
 //     sort: newest (default), slowest, costliest, lowest_score. `q` searches the text of the newest 500 matches; `searched` says how many
 //     -> Page<AnswerRow> & { searched: number | null; total: number }
 // GET .../traces/{trace}                 -> TraceView
@@ -157,6 +158,7 @@ export interface TraceView {
 export interface Typical { p50: number; p95: number }
 export interface TraceComparison {
   a: AnswerRow; b: AnswerRow; same_question: boolean;
+  // The first of: question, date, release, access, search, reranking, packing, refusal check, answer
   first_difference: { stage: string; sentence: string } | null;
   stages: { stage: string; a: string; b: string; same: boolean; a_us: number | null; b_us: number | null }[];
   passages: { chunk_id: string; title: string | null; a: Journey | null; b: Journey | null }[];
@@ -182,7 +184,7 @@ export interface Measured {
 // Runs and reports ------------------------------------------------------------
 // GET /organisations/{org}/domains/{domain}/runs                    -> RunRow[]
 // GET .../runs/{run}                                                -> Report in records.schema.json (`report`)
-// GET .../runs/{run}/questions ?group=&change=&lost=&cursor=        -> `report_questions` in records.schema.json
+// GET .../runs/{run}/questions ?group=&change=&lost=&cursor=&limit= -> `report_questions` in records.schema.json. `next_cursor` is there when more follow
 export interface RunRow {
   run_id: Id; kind: string; state: "queued" | "running" | "complete" | "incomplete" | "failed"; live: ReleaseRef | null; candidate: ReleaseRef | null;
   decision: "promote" | "roll_back" | "hold" | "inconclusive" | null; stage: "comparison" | "canary" | null; test_set: string; units: number; max_units: number | null;

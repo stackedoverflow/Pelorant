@@ -794,6 +794,25 @@
        "type": "null"
       }
      ]
+    },
+    "lost_at": {
+     "anyOf": [
+      {
+       "enum": [
+        "retrieval",
+        "access",
+        "reranking",
+        "packing",
+        "refusal",
+        "generation",
+        "failed",
+        "cache"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
     }
    }
   },
@@ -1893,6 +1912,9 @@
      "items": {
       "$ref": "#/$defs/report_question"
      }
+    },
+    "next_cursor": {
+     "type": "string"
     }
    },
    "description": "One page of questions: introduced failures first, then still failing, fixed, still right, not compared. `total` counts every question compared"

@@ -141,9 +141,14 @@ CREATE TABLE traces (                            -- `record` follows trace.schem
   org_id uuid NOT NULL, trace_id uuid NOT NULL, domain_id uuid NOT NULL, session_id uuid, user_id uuid, run_id uuid, question_id text,
   kind text NOT NULL, traffic text NOT NULL, role text NOT NULL, release_id text NOT NULL, started_at timestamptz NOT NULL,
   outcome text NOT NULL, complete boolean NOT NULL, degraded boolean NOT NULL, total_us bigint NOT NULL, first_token_us bigint, cost_nano bigint NOT NULL,
-  slowest_stage text, documents uuid[] NOT NULL DEFAULT '{}', record jsonb NOT NULL, PRIMARY KEY (org_id, trace_id),
+  slowest_stage text, documents uuid[] NOT NULL DEFAULT '{}', record jsonb NOT NULL,
+  best_score integer,                            -- highest rerank_score among passages packed for the prompt. Null when nothing was scored
+  PRIMARY KEY (org_id, trace_id),
   FOREIGN KEY (org_id, domain_id) REFERENCES domains);
 CREATE INDEX traces_by_time ON traces (org_id, domain_id, kind, started_at DESC, trace_id);
+CREATE INDEX traces_by_total ON traces (org_id, domain_id, total_us DESC, trace_id);
+CREATE INDEX traces_by_cost ON traces (org_id, domain_id, cost_nano DESC, trace_id);
+CREATE INDEX traces_by_score ON traces (org_id, domain_id, coalesce(best_score, 2147483647), trace_id);
 CREATE INDEX traces_by_run ON traces (org_id, run_id) WHERE run_id IS NOT NULL;
 CREATE INDEX traces_by_document ON traces USING gin (documents);
 
@@ -161,7 +166,9 @@ CREATE TABLE sealed_looks (
   PRIMARY KEY (org_id, look_id), FOREIGN KEY (org_id, run_id) REFERENCES eval_runs);
 CREATE TABLE question_results (
   org_id uuid NOT NULL, run_id uuid NOT NULL, question_id text NOT NULL, release_role text NOT NULL, unit_id text NOT NULL, unit_order integer NOT NULL,
-  trace_id uuid, scores jsonb NOT NULL, groups text[] NOT NULL, failed text, PRIMARY KEY (org_id, run_id, question_id, release_role),
+  trace_id uuid, scores jsonb NOT NULL, groups text[] NOT NULL, failed text,
+  lost_at text,                                  -- the step that lost the evidence, worked out by the run. Null when nothing was lost
+  PRIMARY KEY (org_id, run_id, question_id, release_role),
   FOREIGN KEY (org_id, run_id) REFERENCES eval_runs ON DELETE CASCADE);
 CREATE TABLE gate_decisions (
   org_id uuid NOT NULL, decision_id uuid NOT NULL, run_id uuid NOT NULL, look integer NOT NULL, decision text NOT NULL, record jsonb NOT NULL,
@@ -315,10 +322,11 @@ CREATE POLICY own ON sessions USING (org_id = assay_org() AND (SELECT assay_may_
 -- People see their own traces. Owners, admins and reviewers of the domain see the rest, but a trace shows only if every document in it is readable.
 CREATE FUNCTION assay_reviews(d uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS
 $$ SELECT EXISTS (SELECT 1 FROM role_assignments r WHERE r.org_id = assay_org() AND r.user_id = assay_user() AND r.role = 'reviewer' AND r.domain_id = d) $$;
+-- The access lookups run once for a query, not once for a row, so long lists stay fast.
 CREATE POLICY readable ON traces USING (org_id = assay_org() AND (SELECT assay_may_read_content()) AND ((SELECT assay_system())
-  OR EXISTS (SELECT 1 FROM assay_access() a WHERE a.domain_id = traces.domain_id AND (a.every_group OR (
-       (traces.user_id = assay_user() OR assay_reviews(traces.domain_id))
-       AND NOT EXISTS (SELECT 1 FROM unnest(traces.documents) x WHERE NOT EXISTS (SELECT 1 FROM documents d WHERE d.org_id = traces.org_id AND d.document_id = x)))))));
+  OR domain_id = ANY(ARRAY(SELECT a.domain_id FROM assay_access() a WHERE a.every_group))
+  OR (domain_id = ANY(ARRAY(SELECT a.domain_id FROM assay_access() a)) AND (user_id = (SELECT assay_user()) OR assay_reviews(domain_id))
+      AND NOT EXISTS (SELECT 1 FROM unnest(traces.documents) x WHERE NOT EXISTS (SELECT 1 FROM documents d WHERE d.org_id = traces.org_id AND d.document_id = x)))));
 -- Someone who loses access while their answer is written still leaves a record. Reading it back needs the policy above.
 CREATE POLICY append ON traces FOR INSERT WITH CHECK (org_id = assay_org() AND user_id = assay_user());
 -- Vectors can be turned back into rough text, so only jobs and the people who run the domain reach them.
