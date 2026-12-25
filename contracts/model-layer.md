@@ -2,7 +2,7 @@
 
 One HTTP service, `models/`, on port 8090. It is the only code that knows a provider exists or holds a key. Callers name a job.
 
-Every request carries `Authorization: Bearer <MODELS_TOKEN>`. Bodies are JSON. Unknown fields are an error.
+Every request carries `Authorization: Bearer <token>`, from `MODELS_TOKEN` or the file named by `MODELS_TOKEN_FILE`. Bodies are JSON. Unknown fields are an error.
 
 ## Settings: `config/models.toml`
 
@@ -76,7 +76,7 @@ Request adds `query` and `texts` (1 to 200). Response: `scores` in input order, 
 6. If the record can't be read, parsed, locked or written, every paid call returns `ledger_unavailable`. A missing file counts as an error unless `ASSAY_SPEND_INIT=yes` creates it.
 7. `release` is allowed only when the provider certainly did no billable work: the request never reached it, or it answered 400, 401, 403, 404, 413, 422 or 429 before any output.
 8. In a batch, an item costs nothing if the provider lists it with one of those statuses or as expired, or if the whole batch failed validation. An item that is simply missing, or whose result can't be read, costs its worst case.
-9. A half-written last line, left by a crash, may be cut off at startup only if it doesn't parse and every line before it does. Copy the original file beside it first and log a warning. Any other damage refuses all paid calls.
+9. A half-written last line, left by a crash, may be cut off at startup only if it starts like a line this service writes, doesn't parse, and every line before it does. Copy the original file beside it first and log a warning. Any other damage refuses all paid calls.
 
 ## Errors
 

@@ -83,4 +83,22 @@ services:
       start_period: 300s # the first start downloads the model
     mem_limit: 1g
 
+  models:
+    <<: *limits
+    build: { context: ., dockerfile: models/Dockerfile }
+    image: assay-models
+    depends_on: { secrets: { condition: service_completed_successfully } }
+    # Runs as you, so it can write the spending record.
+    user: "${ASSAY_UID:-65532}"
+    # The only service that may see a provider key. Paid calls stay off unless you turn them on.
+    environment:
+      ASSAY_MODELS_CONFIG: /config/models.toml
+      ASSAY_SPEND_DIR: /spend
+      ASSAY_PAID_CALLS: ${ASSAY_PAID_CALLS:-off}
+      MODELS_TOKEN_FILE: /secrets/models_token
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    ports: ["127.0.0.1:58090:8090"]
+    volumes: ["./config:/config:ro", "./.spend:/spend", "./.data/secrets:/secrets:ro"]
+    mem_limit: 256m
+
 volumes: { postgres: {}, qdrant: {}, seaweedfs: {}, model-cache: {} }
