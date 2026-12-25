@@ -32,6 +32,8 @@ _WORDS = {
 
 
 def _number(value: float | str | None) -> str:
+    if value is None:
+        return "-"
     return f"{value:+.4f}" if isinstance(value, float) else str(value)
 
 

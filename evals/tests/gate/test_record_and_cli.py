@@ -35,6 +35,9 @@ def test_the_record_matches_the_schema_and_explains_itself(helpers: SimpleNamesp
         check(row, "report_row")
     assert [row["group"] for row in record["rows"]] == ["all", "g", "other"]
     assert record["seed"] == 7
+    # Every look of a finished run says it is finished, not still running.
+    for look in record["looks"]:
+        assert next(r for r in look["reasons"] if r["code"] == "run_complete")["value"] == "complete"
     assert record["decision"]["config_sha256"] == config_sha256(result.run.config)
     assert [look["units"] for look in record["looks"]] == [100, 200, 300]
     codes = [r["code"] for r in record["decision"]["reasons"]]

@@ -203,7 +203,7 @@ def evaluate(run: RunInput) -> tuple[Gate, Look]:
         run.config,
         run.questions,
         # An outage is known from the start here, so no earlier look may promote either.
-        state="incomplete" if run.state == "incomplete" else "running",
+        state=run.state,
         judge=run.judge,
         hard_checks=run.hard_checks,
     )
