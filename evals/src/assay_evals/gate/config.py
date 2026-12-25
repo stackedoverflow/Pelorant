@@ -23,21 +23,21 @@ class Strict(BaseModel):
 
 class CriticalGroup(Strict):
     group: str = Field(min_length=1)
-    margin_bp: int = Field(ge=0, lt=10_000)
+    margin_bp: int = Field(ge=0, le=10_000)
 
 
 class GateConfig(Strict):
     schema_version: Literal[1]
     mode: Literal["improve", "no_worse"]
     primary_metric: str = Field(min_length=1)
-    margin_bp: int = Field(ge=0, lt=10_000)
+    margin_bp: int = Field(ge=0, le=10_000)
     critical_groups: list[CriticalGroup]
     max_units: int = Field(ge=1, le=MAX_SAFE)
     min_units: int = Field(ge=0, le=MAX_SAFE)
     look_every: int = Field(ge=1, le=MAX_SAFE)
     seed: int = Field(ge=0, le=MAX_SAFE)
     latency_budget_ms: int = Field(ge=0, le=MAX_SAFE)
-    latency_margin_bp: int = Field(ge=0, lt=10_000)
+    latency_margin_bp: int = Field(ge=0, le=10_000)
     cost_budget_nano_per_answer: int = Field(ge=0, le=MAX_SAFE)
     label_share_bp: int = Field(ge=0, le=10_000)
     hard_checks: list[str]

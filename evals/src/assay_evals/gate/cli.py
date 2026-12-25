@@ -1,6 +1,5 @@
 """`assay gate`: decide a results file, keep the lock, and write the record."""
 
-import hashlib
 import json
 from datetime import UTC, datetime
 from pathlib import Path
@@ -9,9 +8,8 @@ from typing import Annotated, Any
 import typer
 
 from assay_evals.gate.config import FinalDecision, LockError, record_final, take_lock
-from assay_evals.gate.engine import evaluate
-from assay_evals.gate.inputs import RunInput
-from assay_evals.gate.record import build_record
+from assay_evals.gate.engine import FINAL, decide
+from assay_evals.gate.inputs import GateInput
 from assay_evals.gate.rules import Decision
 from assay_evals.gate.validate import FULL, QUICK, Stale, validate
 
@@ -38,50 +36,46 @@ def _number(value: float | str | None) -> str:
 
 
 def _describe(record: dict[str, Any]) -> str:
-    decision = record["decision"]
-    lines = [f"{_WORDS[decision['decision']]} (look {decision['look']}, {decision['units']} units)"]
-    if "units_needed" in decision:
-        lines.append(
-            f"Estimate: about {decision['units_needed']} more units would settle the primary metric."
-        )
-    for reason in decision["reasons"]:
+    lines = [f"{_WORDS[record['decision']]} (look {record['look']}, {record['units']} units)"]
+    if "units_needed" in record:
+        lines.append(f"Estimate: about {record['units_needed']} more units would settle the primary metric.")
+    for reason in record["reasons"]:
         alarm = reason["code"].startswith("alarm_")
         mark = ("FIRED" if reason["met"] else "quiet") if alarm else ("met" if reason["met"] else "not met")
         where = f" [{reason['group']}]" if "group" in reason else ""
+        value = "" if reason["value"] is None else f": {_number(reason['value'])}"
         against = "" if reason["line"] is None else f" against {reason['line']:g}"
-        lines.append(f"  {mark:8} {reason['code']}{where}: {_number(reason['value'])}{against}")
+        lines.append(f"  {mark:8} {reason['code']}{where}{value}{against}")
     return "\n".join(lines)
 
 
 def gate(
-    results: Annotated[Path, typer.Argument(help="The run's results file (JSON).")],
-    record: Annotated[Path | None, typer.Option(help="Where to write the decision record.")] = None,
+    results: Annotated[Path, typer.Argument(help="A gate_input file (contracts/records.schema.json).")],
+    record: Annotated[Path | None, typer.Option(help="Where to write the gate_decision record.")] = None,
     lock: Annotated[Path | None, typer.Option(help="The configuration lock file for this run.")] = None,
 ) -> None:
-    now = datetime.now(UTC)
     try:
-        raw = results.read_bytes()
-        run = RunInput.model_validate_json(raw)
+        gate_input = GateInput.model_validate_json(results.read_bytes())
         record = record or results.with_suffix(".decision.json")
         lock = lock or results.with_suffix(".gate-lock.json")
-        # The first result locks the settings, so an empty run stays editable.
-        held = take_lock(lock, run.run_id, run.config, now) if run.results else None
-        state, look = evaluate(run)
+        held = None
+        # The first result locks the settings, so a run with none stays editable.
+        if gate_input.has_results:
+            held = take_lock(lock, gate_input.run.run_id, gate_input.config, datetime.now(UTC))
+        output = decide(gate_input)
         if held is not None:
-            if look.decision in ("promote", "roll_back", "inconclusive"):
-                final = FinalDecision(decision=look.decision, look=look.look, units=look.units)
+            if output["decision"] in FINAL:
+                final = FinalDecision(decision=output["decision"], look=output["look"], units=output["units"])
                 record_final(lock, held, final)
             elif held.final is not None:
                 raise LockError(f"This run was already decided as {held.final.decision}. Start a new run.")
-        output = build_record(state, run, look, now)
-        output["inputs_sha256"] = hashlib.sha256(raw).hexdigest()
         record.write_text(json.dumps(output, indent=1, allow_nan=False) + "\n", encoding="utf-8")
     except (OSError, ValueError, LockError) as error:
         typer.echo(f"The gate could not decide. {error}", err=True)
         raise typer.Exit(EXIT_ERROR) from error
     typer.echo(_describe(output))
     typer.echo(f"Record written to {record}")
-    raise typer.Exit(EXIT[look.decision])
+    raise typer.Exit(EXIT[output["decision"]])
 
 
 def _percent(figure: dict[str, Any]) -> str:

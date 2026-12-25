@@ -1,217 +1,188 @@
-"""The decision engine: feeds units in order, looks on schedule, and stops at a final decision."""
+"""`decide`: the gate as a pure function of `gate_input`. The same input gives the same record."""
 
 import math
-from collections.abc import Sequence
-from dataclasses import dataclass
-from typing import Literal
+from collections.abc import Mapping
+from dataclasses import asdict, dataclass
+from typing import Any
 
-from assay_evals.gate.config import GateConfig
+from assay_evals.gate.config import config_sha256
 from assay_evals.gate.estimate import units_needed
-from assay_evals.gate.inputs import HardCheck, HumanScore, Judge, Question, Result, RunInput
+from assay_evals.gate.inputs import GateInput
 from assay_evals.gate.interval import ALARM_FACTOR, Bounds, Sample
 from assay_evals.gate.metrics import metric
-from assay_evals.gate.rules import Decision, Interval, LookState, Reason, decide, reasons_for
-from assay_evals.gate.units import Delta, Unit, Units
+from assay_evals.gate.rules import Decision, Interval, LookState, Reason, Series, reasons_for, table
+from assay_evals.gate.units import Delta, Entered, enter
 
-RunState = Literal["running", "complete", "incomplete"]
 FINAL: tuple[Decision, ...] = ("promote", "roll_back", "inconclusive")
-_Key = tuple[str, str | None]
+_Key = tuple[Series, str | None]
 
 
 @dataclass(frozen=True, slots=True)
 class Look:
-    look: int
-    """1 for the first scheduled look. 0 marks a status report before any look was due."""
     units: int
-    questions: int
-    end: bool
     decision: Decision
     reasons: list[Reason]
     intervals: list[Interval]
-    units_needed: int | None
 
 
-class Gate:
-    def __init__(
-        self,
-        config: GateConfig,
-        questions: Sequence[Question],
-        *,
-        state: RunState = "running",
-        judge: Judge | None = None,
-        hard_checks: Sequence[HardCheck] = (),
-    ) -> None:
-        self.config = config
-        self.metric = metric(config.primary_metric)
-        self.units = Units(config, self.metric, questions, judge)
-        self.state: RunState = state
-        self.hard_checks = {check.check: check.state for check in hard_checks}
-        if len(self.hard_checks) != len(hard_checks):
-            raise ValueError("A hard check is reported twice.")
-        self.entered: list[Unit] = []
-        self.looks: list[Look] = []
-        self.margins = {g.group: g.margin_bp / 10_000 for g in config.critical_groups}
-        self.alarm_at = ALARM_FACTOR * (2 + len(self.margins))
-        self._bounds: dict[_Key, Bounds] = {}
+def _clip(value: float) -> float:
+    return max(-1.0, min(1.0, value))
 
-    @property
-    def final(self) -> Look | None:
-        last = self.looks[-1] if self.looks else None
-        return last if last is not None and last.decision in FINAL else None
 
-    def add_result(self, result: Result, latency_ms: int | None) -> None:
-        self.units.add_result(result, latency_ms)
-        self.advance()
-
-    def add_human(self, label: HumanScore) -> None:
-        self.units.add_human(label)
-        self.advance()
-
-    def _full(self) -> bool:
-        return len(self.entered) >= self.config.max_units
-
-    def _at_end(self) -> bool:
-        return self._full() or self.units.cursor >= len(self.units.order)
-
-    def advance(self, finished: bool = False) -> None:
-        """Take every unit whose turn has come, looking every `look_every` units."""
-        # After an outage, results that arrived early must not jump the units still missing.
-        finished = finished and self.state == "complete"
-        while self.final is None and not self._full():
-            unit = self.units.take(finished)
-            if unit is None:
-                return
-            self.entered.append(unit)
-            if len(self.entered) % self.config.look_every == 0 or self._full():
-                self._look(self._at_end())
-
-    def finish(self, state: RunState) -> Look:
-        """No more results will come, or `state` is still "running" and this is a status report."""
-        self.state = state
-        self.advance(finished=True)
-        if self.final is not None:
-            return self.final
-        count = len(self.entered)
-        # An outage ends the looking; a test set ends it only once every unit has been taken.
-        if state == "incomplete" or self._at_end():
-            if self.looks and self.looks[-1].units == count:
-                # The same data as the last look, now known to be the end of it.
-                self.looks.pop()
-            self._look(self._at_end())
-        elif not self.looks:
-            return self._evaluate(0, False, commit=False)
-        return self.looks[-1]
-
-    def _look(self, end: bool) -> None:
-        self.looks.append(self._evaluate(len(self.looks) + 1, end, commit=True))
-
-    def _interval(
-        self,
-        scope: Literal["primary", "latency", "group"],
-        group: str | None,
-        deltas: list[Delta],
-        commit: bool,
-    ) -> Interval:
-        critical = group in self.margins
-        alarmed = scope != "group" or critical
-        scale = 1.0 if scope == "latency" else self.units.scale
-        margin: float | None
-        line: float | None
-        alarm_line: float | None
-        if scope == "latency":
-            margin = self.config.latency_margin_bp / 10_000
-            line, alarm_line = None, -margin
-        elif scope == "primary":
-            margin = self.config.margin_bp / 10_000
-            line = 0.0 if self.config.mode == "improve" else -margin
-            alarm_line = line
+def _deltas(entered: Entered, units: int, key: _Key) -> list[Delta]:
+    series, group = key
+    found = []
+    for unit in entered.units[:units]:
+        if series == "group":
+            delta = unit.groups.get(group or "")
         else:
-            margin = self.margins.get(group or "")
-            line = alarm_line = None if margin is None else -margin
+            delta = unit.primary if series == "primary" else unit.latency
+        if delta is not None:
+            found.append(delta)
+    return found
 
-        previous = self._bounds.get((scope, group), Bounds())
-        sample = Sample.of([d.difference for d in deltas])
-        bounds = previous.after(sample, self.alarm_at if alarmed else None)
-        if commit:
-            self._bounds[(scope, group)] = bounds
-        mean = math.fsum(d.difference for d in deltas) / len(deltas) * scale if deltas else None
-        return Interval(
-            scope=scope,
-            group=group,
-            critical=critical,
-            units=len(deltas),
-            questions=sum(d.questions for d in deltas),
-            mean=mean,
-            lower_now=bounds.lower_now * scale,
-            upper_now=bounds.upper_now * scale,
-            lower=bounds.lower * scale,
-            upper=bounds.upper * scale,
-            alarm_upper=bounds.alarm_upper * scale if alarmed else None,
-            line=line,
-            alarm_line=alarm_line,
+
+class _Evaluation:
+    def __init__(self, gate_input: GateInput) -> None:
+        self.input = gate_input
+        self.config = gate_input.config
+        self.metric = metric(self.config.primary_metric)
+        self.entered = enter(gate_input, self.metric)
+        judged = self.metric.scored_by == "judge"
+        # An unstated judge family counts as the answer model's own.
+        other_family = gate_input.run.judge_same_family is False
+        self.may_gate = not judged or (self.config.label_share_bp > 0 and other_family)
+        self.margins = {g.group: g.margin_bp for g in self.config.critical_groups}
+        self.alarm_at = ALARM_FACTOR * (2 + len(self.margins))
+
+    def line(self, key: _Key) -> float:
+        series, group = key
+        if series == "latency":
+            margin = self.config.latency_margin_bp
+        elif series == "group":
+            margin = self.margins[group or ""]
+        else:
+            margin = 0 if self.config.mode == "improve" else self.config.margin_bp
+        return -margin / 10_000 if margin else 0.0
+
+    def scale(self, key: _Key) -> float:
+        return 1.0 if key[0] == "latency" else self.entered.scale
+
+    def fed(self, deltas: list[Delta], key: _Key) -> list[float]:
+        scale = self.scale(key)
+        return [_clip(d.value / scale) for d in deltas]
+
+    def look(self, units: int, bounds: dict[_Key, Bounds]) -> Look:
+        """Evaluate the first `units` units, carrying the running best in `bounds`."""
+        keys: list[_Key] = [("primary", None), *(("group", g) for g in self.margins), ("latency", None)]
+        intervals = []
+        for key in keys:
+            deltas = _deltas(self.entered, units, key)
+            best = bounds.get(key, Bounds()).after(Sample.of(self.fed(deltas, key)), self.alarm_at)
+            bounds[key] = best
+            scale = self.scale(key)
+            mean = _clip(math.fsum(d.value for d in deltas) / len(deltas)) if deltas else None
+            intervals.append(
+                Interval(
+                    series=key[0],
+                    group=key[1],
+                    units=len(deltas),
+                    questions=sum(d.questions for d in deltas),
+                    mean=mean,
+                    lower=_clip(best.lower * scale),
+                    upper=_clip(best.upper * scale),
+                    alarm_upper=_clip(best.alarm_upper * scale),
+                    line=self.line(key),
+                    crossed=best.inconsistent,
+                )
+            )
+        reached = units >= self.config.max_units or (
+            self.entered.used_up and units == len(self.entered.units)
         )
-
-    def deltas(self, scope: str, group: str | None = None) -> list[Delta]:
-        if scope == "primary":
-            return [u.primary for u in self.entered if u.primary is not None]
-        if scope == "latency":
-            return [u.latency for u in self.entered if u.latency is not None]
-        return [u.groups[group] for u in self.entered if group in u.groups]
-
-    def _evaluate(self, number: int, end: bool, *, commit: bool) -> Look:
-        names = sorted({*self.units.groups, *self.margins})
-        intervals = [
-            self._interval("primary", None, self.deltas("primary"), commit),
-            self._interval("latency", None, self.deltas("latency"), commit),
-            *(self._interval("group", g, self.deltas("group", g), commit) for g in names),
-        ]
-        primary = intervals[0]
         state = LookState(
             intervals=intervals,
-            hard_checks=self.hard_checks,
-            calibration=self.units.calibration,
-            unaccepted=sum(u.unaccepted for u in self.entered),
-            run_state=self.state,
-            end=end,
-            planned_units=len(self.units.order),
+            hard_checks=self.input.hard_checks,
+            scored_by=self.metric.scored_by,
+            may_gate=self.may_gate,
+            unaccepted=sum(u.unaccepted for u in self.entered.units[:units]),
+            run_state=self.input.run.state,
+            units=units,
+            limit_reached=reached,
         )
         reasons = reasons_for(self.config, state)
-        decision = decide(reasons, end)
-        # Before the first scheduled look, only a failed hard check can decide anything.
-        if not commit and decision != "roll_back":
-            decision = "hold"
-        needed = None
-        if decision in ("hold", "inconclusive") and primary.line is not None:
-            needed = units_needed(
-                [d.difference for d in self.deltas("primary")], primary.line / self.units.scale
-            )
-        return Look(
-            look=number,
-            units=len(self.entered),
-            questions=sum(len(u.questions) for u in self.entered),
-            end=end,
-            decision=decision,
-            reasons=reasons,
-            intervals=intervals,
-            units_needed=needed,
-        )
+        return Look(units, table(reasons, reached), reasons, intervals)
+
+    def looks(self) -> list[Look]:
+        """Every `look_every` units and at the end, stopping at the first final decision."""
+        total, step = len(self.entered.units), self.config.look_every
+        schedule = list(range(step, total + 1, step))
+        ended = self.input.run.state == "complete" or self.entered.used_up or total >= self.config.max_units
+        if ended and (not schedule or schedule[-1] != total):
+            schedule.append(total)
+        looks: list[Look] = []
+        bounds: dict[_Key, Bounds] = {}
+        for units in schedule:
+            looks.append(self.look(units, bounds))
+            if looks[-1].decision in FINAL:
+                break
+        return looks
 
 
-def evaluate(run: RunInput) -> tuple[Gate, Look]:
-    """Run the whole file through the gate, exactly as if its results had arrived one at a time."""
-    gate = Gate(
-        run.config,
-        run.questions,
-        # An outage is known from the start here, so no earlier look may promote either.
-        state=run.state,
-        judge=run.judge,
-        hard_checks=run.hard_checks,
-    )
-    for label in run.human_scores:
-        gate.units.add_human(label)
-    for result in run.results:
-        if result.run_id != run.run_id:
-            raise ValueError(f"Result {result.trace_id} belongs to run {result.run_id}, not {run.run_id}.")
-        gate.add_result(result, run.latency_ms.get(result.trace_id))
-    gate.advance()
-    return gate, gate.finish(run.state)
+def _reason(reason: Reason) -> dict[str, Any]:
+    out = asdict(reason)
+    if reason.group is None:
+        del out["group"]
+    return out
+
+
+def _interval(interval: Interval) -> dict[str, Any]:
+    out = asdict(interval)
+    del out["questions"]
+    if interval.group is None:
+        del out["group"]
+    return out
+
+
+def decide(gate_input: Mapping[str, Any] | GateInput) -> dict[str, Any]:
+    """Return the `gate_decision` record for a `gate_input` (contracts/records.schema.json)."""
+    if not isinstance(gate_input, GateInput):
+        gate_input = GateInput.model_validate(gate_input)
+    evaluation = _Evaluation(gate_input)
+    looks = evaluation.looks()
+    if looks:
+        last, number = looks[-1], len(looks)
+    else:
+        # No look is due yet. Only a failed hard check can act before the first one.
+        last, number = evaluation.look(len(evaluation.entered.units), {}), 0
+        if last.decision != "roll_back":
+            last = Look(last.units, "hold", last.reasons, last.intervals)
+
+    run = gate_input.run
+    record: dict[str, Any] = {
+        "decision_id": run.decision_id,
+        "run_id": run.run_id,
+        "config_sha256": config_sha256(gate_input.config),
+        "stage": run.stage,
+        "decision": last.decision,
+        "look": number,
+        "units": last.units,
+        "decided_at": run.decided_at,
+        "reasons": [_reason(r) for r in last.reasons],
+        "looks": [
+            {
+                "look": index,
+                "units": look.units,
+                "decision": look.decision,
+                "intervals": [_interval(i) for i in look.intervals],
+            }
+            for index, look in enumerate(looks, 1)
+        ],
+    }
+    met = next(r.met for r in last.reasons if r.code == "primary_above_line")
+    if last.decision in ("hold", "inconclusive") and not met:
+        key: _Key = ("primary", None)
+        values = evaluation.fed(_deltas(evaluation.entered, last.units, key), key)
+        needed = units_needed(values, evaluation.line(key) / evaluation.scale(key), last.units)
+        if needed is not None:
+            record["units_needed"] = needed
+    return record

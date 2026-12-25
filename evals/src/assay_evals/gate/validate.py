@@ -31,7 +31,15 @@ class Plan:
 QUICK = Plan("quick", 4000, 500, (300, 900, 2000, 4000), 3)
 FULL = Plan("full", 10_000, 250, (300, 900, 2000, 5000, 10_000, 20_000), 5)
 
-_SOURCES = ("interval.py", "rules.py", "engine.py", "units.py", "simulate.py", "validate.py")
+_SOURCES = (
+    "interval.py",
+    "order.py",
+    "rules.py",
+    "engine.py",
+    "units.py",
+    "simulate.py",
+    "validate.py",
+)
 
 
 def settings(plan: Plan) -> dict[str, Any]:

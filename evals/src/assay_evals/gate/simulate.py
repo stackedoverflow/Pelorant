@@ -9,15 +9,14 @@ of runs also goes through the real engine, and the two must agree.
 """
 
 import math
-from collections.abc import Iterable
 from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
 
 from assay_evals.gate.config import CriticalGroup, GateConfig
-from assay_evals.gate.engine import Gate
-from assay_evals.gate.inputs import Question, Result, Role
+from assay_evals.gate.engine import decide
 from assay_evals.gate.interval import ALARM_FACTOR, BET_COUNT, BETS, REJECT_AT
 from assay_evals.gate.order import unit_order
 from assay_evals.gate.rules import GROUP_QUESTIONS
@@ -271,55 +270,48 @@ def engine_config(scenario: Scenario, units: int, seed: int) -> GateConfig:
     )
 
 
-def engine_inputs(
-    config: GateConfig, runs: Runs, row: int
-) -> tuple[list[Question], Iterable[tuple[Result, int]]]:
-    """One simulated run as the engine would receive it."""
+def engine_input(config: GateConfig, runs: Runs, row: int) -> dict[str, Any]:
+    """One simulated run as a `gate_input`."""
     units = runs.sizes.shape[1]
     # Name the units so that the engine's hash order is the simulation's column order.
     names = unit_order(config.seed, [f"u{i:06d}" for i in range(units)])
+
+    def side(right: Ints, fast: Ints, u: int, q: int) -> dict[str, Any]:
+        return {
+            "score": float(right[row, u, q]),
+            "latency_ms": 500 if fast[row, u, q] else 1500,
+            "failed": None,
+            "human": None,
+        }
+
     questions = [
-        Question(
-            question_id=f"{names[u]}-{q}",
-            unit_id=names[u],
-            groups=["critical"] if runs.in_group[row, u] else [],
-            accepted=True,
-        )
+        {
+            "question_id": f"{names[u]}-{q}",
+            "unit_id": names[u],
+            "groups": ["critical"] if runs.in_group[row, u] else [],
+            "accepted": True,
+            "live": side(runs.live, runs.live_fast, u, q),
+            "candidate": side(runs.candidate, runs.candidate_fast, u, q),
+        }
         for u in range(units)
         for q in range(int(runs.sizes[row, u]))
     ]
-    position = {name: u for u, name in enumerate(names)}
-
-    def results() -> Iterable[tuple[Result, int]]:
-        roles: tuple[tuple[Role, Ints, Ints], ...] = (
-            ("live", runs.live, runs.live_fast),
-            ("candidate", runs.candidate, runs.candidate_fast),
-        )
-        for question in questions:
-            u, q = position[question.unit_id], int(question.question_id.rsplit("-", 1)[1])
-            for role, right, fast in roles:
-                result = Result(
-                    run_id="sim",
-                    question_id=question.question_id,
-                    unit_id=question.unit_id,
-                    order=u,
-                    release_role=role,
-                    trace_id=f"{question.question_id}-{role}",
-                    scores={"answer.correct": float(right[row, u, q])},
-                    groups=question.groups,
-                    failed=None,
-                )
-                yield result, 500 if fast[row, u, q] else 1500
-
-    return questions, results()
+    return {
+        "config": config.model_dump(mode="json"),
+        "run": {
+            "run_id": "sim",
+            "decision_id": "sim",
+            "stage": "offline",
+            "decided_at": "2026-01-01T00:00:00+00:00",
+            "state": "complete",
+            "judge_same_family": None,
+        },
+        "hard_checks": {},
+        "questions": questions,
+    }
 
 
 def through_engine(scenario: Scenario, runs: Runs, row: int, seed: int) -> tuple[str, int]:
     """The real engine's decision and units for one simulated run."""
-    config = engine_config(scenario, runs.sizes.shape[1], seed)
-    questions, results = engine_inputs(config, runs, row)
-    gate = Gate(config, questions)
-    for result, latency in results:
-        gate.add_result(result, latency)
-    look = gate.finish("complete")
-    return look.decision, look.units
+    record = decide(engine_input(engine_config(scenario, runs.sizes.shape[1], seed), runs, row))
+    return record["decision"], record["units"]
