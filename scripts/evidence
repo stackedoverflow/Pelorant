@@ -1,0 +1,18 @@
+#!/bin/bash
+# Save the real output of a package's checks to docs/evidence/<package>.md.
+# The commands come from <package's file> in scripts/evidence.d, one per line.
+set -u
+pkg=${1:?usage: scripts/evidence <package>}
+list="scripts/evidence.d/$pkg"
+[ -f "$list" ] || { echo "No checks listed for '$pkg'. Add $list with one command per line." >&2; exit 2; }
+mkdir -p docs/evidence; out="docs/evidence/$pkg.md"; failed=0
+{ echo "# Evidence: $pkg"; echo; echo "Commit \`$(git rev-parse --short HEAD)\`$(git diff --quiet HEAD || echo ' with uncommitted changes'), $(date -u +%Y-%m-%dT%H:%M:%SZ)"; } > "$out"
+while IFS= read -r cmd || [ -n "$cmd" ]; do
+  [ -z "$cmd" ] && continue; case $cmd in \#*) continue;; esac
+  echo "==> $cmd"; start=$SECONDS
+  text=$(bash -c "$cmd" 2>&1 </dev/null); code=$?
+  [ $code -eq 0 ] || failed=1
+  { echo; echo "## \`$cmd\`"; echo; echo "Exit code $code, $((SECONDS - start)) s"; echo; echo '```'; echo "$text" | tail -60; echo '```'; } >> "$out"
+  echo "    exit $code"
+done < "$list"
+echo "Saved to $out"; exit $failed
