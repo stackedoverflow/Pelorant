@@ -124,6 +124,15 @@ async def test_the_list_filters_sorts_and_pages_stubbed_models(reader: Publisher
     )
     everything = [seed, slow, dear, failed, blank]
 
+    def cut(record: dict[str, Any]) -> None:
+        # The best passage didn't fit the prompt, so its score is not the one the refusal check read.
+        first, second = record["passages"]
+        first |= {"prompt_position": None, "fate": "over_budget", "rerank_score": 1_000_000}
+        second["rerank_score"] = 5
+
+    crowded = await copy(reader.world, seed, cut, at=now - timedelta(days=5))
+    everything.append(crowded)
+
     async def ids(query: str) -> list[str]:
         page = await get(reader, org, f"/answers?{query}")
         return [r["trace_id"] for r in page["items"]]
@@ -145,7 +154,7 @@ async def test_the_list_filters_sorts_and_pages_stubbed_models(reader: Publisher
         (f"run={blank_record['run_id']}", [blank]),
         (f"session={stored['session_id']}", everything),
         (f"from={quote((now - timedelta(days=1)).isoformat())}", [seed, slow, dear]),
-        (f"to={quote((now - timedelta(days=1)).isoformat())}", [failed, blank]),
+        (f"to={quote((now - timedelta(days=1)).isoformat())}", [failed, blank, crowded]),
         ("slower_than_ms=8000", [slow]),
         ("costlier_than_nano=4999", [dear]),
         ("why=top_source", everything),
@@ -157,14 +166,17 @@ async def test_the_list_filters_sorts_and_pages_stubbed_models(reader: Publisher
 
     for sort, top in (("slowest", slow), ("costliest", dear)):
         assert (await ids(f"sort={sort}"))[0] == top
-    assert (await ids("sort=lowest_score"))[-1] == blank
+    by_score = await ids("sort=lowest_score")
+    assert (by_score[0], by_score[-1]) == (crowded, blank)
+    listed = {r["trace_id"]: r["best_score"] for r in (await get(reader, org, "/answers"))["items"]}
+    assert (listed[crowded], listed[blank]) == (5, None)
     # Page by page, every sort gives each answer once and in the order of one long page.
     for sort in ("newest", "slowest", "costliest", "lowest_score"):
         seen: list[str] = []
         cursor = ""
         while True:
             page = await get(reader, org, f"/answers?sort={sort}&limit=2{cursor}")
-            assert page["total"] == 5
+            assert page["total"] == 6
             seen += [r["trace_id"] for r in page["items"]]
             if page["next_cursor"] is None:
                 break
@@ -346,7 +358,8 @@ async def test_analytics_count_what_is_stored_stubbed_models(
 ) -> None:
     org = await reader.organisation()
     seed = await reader.ask(org, "member", LEAVE)
-    end = datetime.now(UTC).replace(minute=30, second=0, microsecond=0) + timedelta(hours=1)
+    # Ten days back, so the trace asked just now is never inside the window.
+    end = (datetime.now(UTC) - timedelta(days=10)).replace(minute=30, second=0, microsecond=0)
     ids = [
         await copy(reader.world, seed, at=end - timedelta(hours=h), total_us=ms * 1000, outcome=outcome)
         for h, ms, outcome in (
@@ -366,7 +379,6 @@ async def test_analytics_count_what_is_stored_stubbed_models(
         at=end - timedelta(hours=2),
         after=json.dumps({"live_release": org.release_id}),
     )
-    # The seed was asked just now, before `end`; the window starts after four hours ago.
     start = end - timedelta(hours=4)
     window = f"from={quote(start.isoformat())}&to={quote((end - timedelta(minutes=45)).isoformat())}&by=hour"
 
