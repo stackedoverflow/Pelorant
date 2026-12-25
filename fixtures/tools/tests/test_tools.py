@@ -128,6 +128,21 @@ def test_check_7_accepted(toy: Toy) -> None:
     assert_caught(toy, 7, "questions.dev.jsonl:1", "accepted_by")
 
 
+def test_check_8_version_not_in_force(toy: Toy) -> None:
+    toy.questions[0]["as_of"] = "2025-06-01"
+    assert [n for n, _ in toy.errors()] == [8]
+
+
+def test_check_8_old_version_after_a_newer_one(toy: Toy) -> None:
+    toy.ledger["documents"][0]["versions"].append({"version": 2, "effective_from": "2026-05-01"})
+    source = (toy.path / "docs/SM-T-1.v1.md").read_text()
+    changed = source.replace("version: 1", "version: 2").replace("2026-01-01", "2026-05-01")
+    (toy.path / "docs/SM-T-1.v2.md").write_text(changed)
+    assert [n for n, _ in toy.errors()] == [8]
+    toy.questions[0]["as_of"] = "2026-04-30"
+    assert toy.errors() == []
+
+
 def test_access_rules(toy: Toy) -> None:
     toy.questions[0]["type"] = "access_restricted"
     toy.questions[0]["key"] = {"type": "refusal", "reason": "no_access"}

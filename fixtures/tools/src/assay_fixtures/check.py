@@ -275,6 +275,27 @@ class Domain:
             elif not quoted(item["quote"], source):
                 self.report.fail(3, at, f"quote: not found in {source.path.name}")
 
+    def check_in_force(self, questions: list[tuple[str, dom.Line]]) -> None:
+        """Each cited document needs one cited version in force on the question's date.
+
+        Questions that compare versions may cite old ones too, but not only old ones.
+        """
+        for _, line in questions:
+            asked = as_date(line.data["as_of"])
+            cited: dict[str, set[Any]] = {}
+            for item in line.data["evidence"]:
+                cited.setdefault(item["doc_id"], set()).add(item["version"])
+            for doc_id, versions in cited.items():
+                known = self.documents.get(doc_id, {}).get("versions", [])
+                live = {v["version"] for v in known
+                        if asked and (start := as_date(v["effective_from"])) and start <= asked
+                        and (not (end := as_date(v.get("effective_to"))) or asked <= end)}
+                # Without an end date, the newest version that has started is the one in force.
+                live = {max(live)} if live else live
+                if known and not versions & live:
+                    self.report.fail(8, self.where(f"{line.path.name}:{line.number}", "as_of"),
+                                     f"{doc_id} v{sorted(versions)} was not in force on {line.data['as_of']}")
+
     def check_split(self, questions: list[tuple[str, dom.Line]]) -> None:
         splits: dict[str, set[str]] = {}
         for doc in self.documents.values():
@@ -341,6 +362,7 @@ class Domain:
         self.check_split(questions)
         self.check_duplicates(questions)
         self.check_unanswerable(questions)
+        self.check_in_force(questions)
 
 
 def check_domain(path: Path) -> Report:
@@ -369,6 +391,6 @@ def main(argv: list[str] | None = None) -> None:
         for _, message in sorted(report.errors):
             print(message)
         print(f"{path.parent.name}/{path.name}: "
-              + (f"{len(report.errors)} failures" if report.errors else "all 7 checks passed"))
+              + (f"{len(report.errors)} failures" if report.errors else "all 8 checks passed"))
         failed |= bool(report.errors)
     sys.exit(1 if failed else 0)
