@@ -18,6 +18,8 @@ Updated by whoever changes it. "Tested" means a command showed it.
 - Metrics: every code-scored metric, the answer-key marker and single-release intervals. Ranking metrics match `ir_measures` on 1,000 random rankings. The marker agrees with a hand marking on 30 real answers, though one of its rules was added after seeing them. Dashboard measurements, a time and cost breakdown per answer, and release comparison are built. Not yet run on real traces
 - Second gate: an independent version of the release gate that can recheck any stored decision
 
+- Secure data layer: organisations, members, roles, groups, temporary access, config with origins, audit log, sign-in, job queue and encrypted files. Every table is attacked across organisations as six kinds of user, with no leak found
+
 ## Works but untested
 
 - Batch mode in the model layer: tested only against the imitation provider

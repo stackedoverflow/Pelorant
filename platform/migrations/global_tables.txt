@@ -1,0 +1,3 @@
+# Tables that may exist without org_id and row security. One per line: schema.table  reason.
+# assay_app must hold no privilege on any of them (tests check this).
+alembic.alembic_version  Alembic's own bookkeeping; holds a revision id, no tenant data.
