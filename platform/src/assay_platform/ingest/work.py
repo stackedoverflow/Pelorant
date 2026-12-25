@@ -170,7 +170,7 @@ def main(queue: Callable[[Database], Queue] | None = None) -> int:
     settings = Settings.from_env()
     if queue is None and not hasattr(JobWorker, "session"):
         log.error(
-            "this build can't run jobs: core/jobs.py has no JobWorker.session yet (see docs/evidence/ingest.md)"
+            "this build can't run jobs yet: core/jobs.py needs JobWorker.session. Add it, then start the worker again"
         )
         return 1
 

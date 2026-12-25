@@ -118,7 +118,7 @@ async def purge_document(job: Run) -> None:
         await lock_domain(holder, org, tenant.domain_id)
         async with job.session() as conn:
             if version is None:
-                # The API can't write these: row security refuses a person both (see the evidence file).
+                # The API can't write these: row security refuses a person both.
                 await run(
                     conn,
                     "UPDATE documents SET deleted_at = coalesce(deleted_at, now()), title = '', "

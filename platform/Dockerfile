@@ -20,6 +20,7 @@ RUN uv venv /opt/venv \
 COPY platform/src/assay_platform/parse/fetch.py /tmp/fetch.py
 RUN HF_HOME=/tmp/hf /opt/venv/bin/python /tmp/fetch.py /opt/parser-models
 COPY platform/src platform/src
+COPY platform/migrations platform/migrations
 COPY evals/src evals/src
 RUN uv pip install --python /opt/venv --no-deps -e ./evals -e ./platform
 

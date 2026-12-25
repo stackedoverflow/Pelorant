@@ -39,8 +39,8 @@ MODELS_BINARY = REPO_ROOT / "target" / "debug" / "assay-models"
 
 
 class Queue(JobWorker):
-    """The queue with the one method the worker still needs from core/jobs.py (see the evidence
-    file). This is that method, word for word."""
+    """The queue with the one method the worker still needs from core/jobs.py (it is in no file
+    this work owns). This is that method, word for word."""
 
     def session(self, job: Job) -> AbstractAsyncContextManager[AsyncConnection]:
         if job.org_id is None:
