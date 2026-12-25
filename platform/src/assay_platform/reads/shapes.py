@@ -107,6 +107,11 @@ class StageTime(BaseModel):
     cost_nano: int
 
 
+LostAt = Literal[
+    "retrieval", "access", "reranking", "packing", "refusal", "generation", "failed", "cache"
+]  # records.schema.json
+
+
 class Marking(BaseModel):
     question_id: str
     expected: str

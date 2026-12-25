@@ -16,9 +16,11 @@ from . import shapes
 
 WEEK = timedelta(days=7)
 UNTUNED = -100_000_000
-# Failures are "rising" with at least this many in the week, at twice the share of the week before.
+# Failures are "rising" with at least this many in the week, at least this share of its questions and
+# twice the share of the week before.
 RISING_MIN = 5
 RISING_FACTOR = 2
+RISING_SHARE = 0.02
 # Most urgent first.
 _URGENCY: tuple[shapes.NeedCode, ...] = (
     "access_alerts", "failures_rising", "index_failed", "documents_failed", "incomplete_traces",
@@ -149,7 +151,7 @@ async def _domain(
             needs.append(("documents_processing", documents.processing, None))
     broken = week.failed + week.incomplete
     share_before = week.broken_before / week.questions_before if week.questions_before else 0
-    if broken >= RISING_MIN and broken / week.questions >= RISING_FACTOR * share_before:
+    if broken >= RISING_MIN and broken / week.questions >= max(RISING_SHARE, RISING_FACTOR * share_before):
         needs.append(("failures_rising", broken, None))
     if week.incomplete_traces:
         needs.append(("incomplete_traces", week.incomplete_traces, None))

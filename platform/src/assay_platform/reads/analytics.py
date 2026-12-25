@@ -36,6 +36,7 @@ _NEEDS: dict[str, tuple[str, ...]] = {
     "tokens.cached": ("calls",),
     "tokens.output": ("calls",),
     "rerank.changed_prompt": ("stages", "passages"),
+    "score.best": ("passages",),
 }
 _NEVER = ["why", "decisions", "prompt", "claims", "answer", "access", "experiment", "amended"]
 

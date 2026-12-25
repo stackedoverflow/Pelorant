@@ -404,14 +404,14 @@ class Publisher:
             d=org.tenant.domain,
         )
 
-    async def ask(self, org: Organisation, role: str, question: str) -> str:
+    async def ask(self, org: Organisation, role: str, question: str, **fields: str) -> str:
         """Ask the gateway as this person and wait for the stored record. Returns the trace ID."""
         token = (await self.api.sign_in(org.user(role).email))["gateway_token"]
         async with httpx.AsyncClient(timeout=60) as client:
             reply = await client.post(
                 f"{self.stack.gateway}/v1/ask",
                 headers={"Authorization": f"Bearer {token}"},
-                json={"domain_id": str(org.tenant.domain), "question": question},
+                json={"domain_id": str(org.tenant.domain), "question": question, **fields},
             )
         assert reply.status_code == 200, reply.text
         accepted = next(b for b in reply.text.split("\n\n") if b.startswith("event: accepted"))

@@ -6,7 +6,7 @@ import json
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from urllib.parse import quote
-from uuid import uuid7
+from uuid import UUID, uuid7
 
 import pytest
 from assay_platform.core.settings import REPO_ROOT
@@ -15,7 +15,7 @@ from assay_platform.reads import analytics, compare, overview
 from assay_platform.reads.why import sentences
 from jsonschema import Draft202012Validator
 
-from tests.reads_copies import copy, record_of
+from tests.reads_copies import copy, record_of, score
 from tests.reads_stack import Organisation, Publisher, manifest
 
 LEAVE = "How many weeks of parental leave do staff get?"
@@ -67,6 +67,7 @@ async def test_a_refusal_says_the_score_and_the_line_stubbed_models(reader: Publ
     strict = await reader.release(org, 2, manifest(threshold=900_000))
     await reader.switch(org, strict)
     trace_id = await reader.ask(org, "member", "How many weeks of holiday do contractors get abroad?")
+    await score(reader.world, trace_id)
     view = await get(reader, org, f"/traces/{trace_id}")
     [row] = (await get(reader, org, "/answers"))["items"]
     best = max(p["rerank_score"] for p in view["record"]["passages"] if p["prompt_position"])
@@ -110,6 +111,7 @@ async def test_a_text_that_is_gone_or_has_changed_is_null_stubbed_models(reader:
 async def test_the_list_filters_sorts_and_pages_stubbed_models(reader: Publisher) -> None:
     org = await reader.organisation()
     seed = await reader.ask(org, "member", LEAVE)
+    await score(reader.world, seed)
     now = datetime.now(UTC)
     slow = await copy(reader.world, seed, at=now - timedelta(hours=1), total_us=9_000_000)
     dear = await copy(reader.world, seed, at=now - timedelta(hours=2), cost_nano=5_000, degraded=["rerank"])
@@ -170,6 +172,11 @@ async def test_the_list_filters_sorts_and_pages_stubbed_models(reader: Publisher
     assert (by_score[0], by_score[-1]) == (crowded, blank)
     listed = {r["trace_id"]: r["best_score"] for r in (await get(reader, org, "/answers"))["items"]}
     assert (listed[crowded], listed[blank]) == (5, None)
+    # The column is what is read: a record that says otherwise changes nothing.
+    await reader.world.sql("UPDATE traces SET best_score = -7 WHERE trace_id = :t", t=slow)
+    assert (await ids("sort=lowest_score"))[0] == slow
+    assert {r["trace_id"]: r["best_score"] for r in (await get(reader, org, "/answers"))["items"]}[slow] == -7
+    await score(reader.world, slow)
     # Page by page, every sort gives each answer once and in the order of one long page.
     for sort in ("newest", "slowest", "costliest", "lowest_score"):
         seen: list[str] = []
@@ -185,12 +192,15 @@ async def test_the_list_filters_sorts_and_pages_stubbed_models(reader: Publisher
 
     headers = await reader.api.headers(org.user("org_admin"))
     first = (await get(reader, org, "/answers?limit=2"))["next_cursor"]
+    # Past what the column holds: an empty page, not a failed query.
+    past = base64.urlsafe_b64encode(json.dumps(["lowest_score", 2**40, str(uuid7())]).encode()).decode()
+    assert (await get(reader, org, f"/answers?sort=lowest_score&cursor={past}"))["items"] == []
     huge = base64.urlsafe_b64encode(json.dumps(["slowest", 10**30, str(uuid7())]).encode()).decode()
     for query in (
         f"sort=slowest&cursor={first}",
         "cursor=nonsense",
         f"sort=slowest&cursor={huge}",
-        "lost=retrieval",
+        "lost=nowhere",
         "limit=201",
         "sort=oldest",
     ):
@@ -229,7 +239,12 @@ async def test_usual_marking_experiments_and_parent_stubbed_models(reader: Publi
     # The seed and 29 copies came before. The median of the copies and one far faster answer is 14.5 s.
     assert usual["answers"] == 30
     assert usual["total_us"]["p50"] == pytest.approx(14_500_000)
-    assert usual["best_score"] is None
+    scored = max(
+        p["rerank_score"]
+        for p in (await record_of(reader.world, seed))["passages"]
+        if p["prompt_position"] is not None
+    )
+    assert usual["best_score"] == {"p50": scored, "p95": scored}
     assert usual["stages"]["auth"]["p50"] == pytest.approx(
         next(s["duration_us"] for s in (await record_of(reader.world, seed))["stages"] if s["name"] == "auth")
     )
@@ -249,6 +264,40 @@ async def test_usual_marking_experiments_and_parent_stubbed_models(reader: Publi
     marking = (await get(reader, org, f"/traces/{asked}"))["question_marking"]
     assert (marking["question_id"], marking["expected"], marking["lost_at"]) == ("hr-dev-0001", "18", None)
     assert marking["verdict"] in ("right", "wrong", "unclear")
+
+    # Where the run says it was lost.
+    run_id = uuid7()
+    await reader.world.sql(
+        "INSERT INTO eval_runs (org_id, run_id, domain_id, kind, state, test_set, test_set_version, record) "
+        "VALUES (:o, :r, :d, 'single', 'complete', 'dev', '1', '{}')",
+        o=org.tenant.org_id,
+        r=run_id,
+        d=org.tenant.domain,
+    )
+    lost = await copy(reader.world, seed, question_id="hr-dev-0001", kind="eval", run_id=str(run_id))
+    await reader.world.sql(
+        "INSERT INTO question_results (org_id, run_id, question_id, release_role, unit_id, unit_order, trace_id, "
+        "scores, groups, lost_at) VALUES (:o, :r, 'hr-dev-0001', 'live', 'u1', 0, :t, '{}', '{}', 'reranking')",
+        o=org.tenant.org_id,
+        r=run_id,
+        t=lost,
+    )
+    assert (await get(reader, org, f"/traces/{lost}"))["question_marking"]["lost_at"] == "reranking"
+    for role in ("org_admin", "reviewer"):
+        found = await get(reader, org, "/answers?lost=reranking", role)
+        assert ([r["trace_id"] for r in found["items"]], found["total"]) == ([lost], 1), role
+    assert (await get(reader, org, "/answers?lost=packing"))["total"] == 0
+    headers = await reader.api.headers(org.user("member"))
+    assert (await reader.api.call("GET", f"{org.base}/answers?lost=reranking", headers)).status_code == 403
+    # A question drawn on a document the reader can't open doesn't say where its evidence went.
+    await reader.world.sql(
+        "UPDATE test_questions SET documents = :docs WHERE org_id = :o AND question_id = 'hr-dev-0001'",
+        o=org.tenant.org_id,
+        docs=[org.documents["Salary bands"].document_id],
+    )
+    assert (await get(reader, org, "/answers?lost=reranking", "reviewer"))["total"] == 0
+    assert (await get(reader, org, f"/traces/{lost}", "reviewer"))["question_marking"] is None
+    assert (await get(reader, org, "/answers?lost=reranking"))["total"] == 1
 
     changed = [{"what": "threshold", "detail": "0.3 to 0.9"}]
     experiment = await copy(
@@ -284,6 +333,18 @@ async def test_two_releases_differ_first_in_the_release_stubbed_models(reader: P
     assert "over_budget" in fates
     assert found["passages"][0]["title"] == "Leave"
 
+    # The date and the question are named before anything they changed.
+    dated = await reader.ask(org, "member", LEAVE, as_of="2024-03-01")
+    found = await get(reader, org, f"/traces/{first}/compare?with={dated}")
+    today = (await record_of(reader.world, first))["as_of"]
+    assert found["first_difference"] == {
+        "stage": "date",
+        "sentence": f"They were asked as of different dates: {today} and 2024-03-01.",
+    }
+    other = await reader.ask(org, "member", "When are travel costs paid back?", as_of="2024-03-01")
+    found = await get(reader, org, f"/traces/{first}/compare?with={other}")
+    assert (found["same_question"], found["first_difference"]["stage"]) == (False, "question")
+
     same = await get(reader, org, f"/traces/{first}/compare?with={first}")
     assert same["first_difference"] is None
     assert all(s["same"] for s in same["stages"])
@@ -309,6 +370,8 @@ async def test_each_stage_is_named_when_it_is_the_first_to_differ_stubbed_models
     trace_id = await reader.ask(org, "member", LEAVE)
     record = await record_of(reader.world, trace_id)
     changes = [
+        ("question", _set("question_ref", "2" * 64)),
+        ("date", _set("as_of", "2019-01-01")),
         ("release", _set("used.release_id", "f" * 64)),
         ("access", _set("access.access_hash", "0" * 64)),
         ("access", _set("access.tombstone_version", 9)),
@@ -332,6 +395,19 @@ async def test_each_stage_is_named_when_it_is_the_first_to_differ_stubbed_models
         assert found is not None
         assert found.stage == stage, found.sentence
     assert compare.first_difference(record, record, str) is None
+    # A question whose text was removed can't be said to be the same, even against itself.
+    purged = record | {"question_ref": ""}
+    found = compare.first_difference(purged, purged, str)
+    assert found is not None
+    assert found.stage == "question"
+    assert "no longer stored" in found.sentence
+    # A date is named even when the passages differ too.
+    dated = json.loads(json.dumps(record))
+    for change in (_set("as_of", "2019-01-01"), _set("passages.0.dense_rank", 7)):
+        change(dated)
+    found = compare.first_difference(record, dated, str)
+    assert found is not None
+    assert found.stage == "date"
     # With every later difference present as well, the earliest one is still the one named.
     piled = json.loads(json.dumps(record))
     for stage, change in reversed(changes):
@@ -505,6 +581,18 @@ async def test_the_overview_names_what_needs_doing_stubbed_models(reader: Publis
     assert needs["content_newer_than_release"] == (1, None)
     assert mine["documents_with_problems"] == 1
 
+    # Five failures among 250 questions are 2% and still a rise. Among 251 they are not.
+    more = (
+        "INSERT INTO traces (org_id, trace_id, domain_id, user_id, kind, traffic, role, release_id, started_at, "
+        "outcome, complete, degraded, total_us, cost_nano, record) SELECT org_id, uuidv7(), domain_id, user_id, "
+        "kind, traffic, role, release_id, now(), 'answered', true, false, total_us, cost_nano, record "
+        "FROM traces, generate_series(1, :n) WHERE trace_id = :seed"
+    )
+    for added_now, rising in ((243, True), (1, False)):
+        await reader.world.sql(more, n=added_now, seed=UUID(seed))
+        mine = (await domains())[str(org.tenant.domain)]
+        assert ("failures_rising" in {n["code"] for n in mine["needs"]}) is rising, mine["last_7_days"]
+
 
 async def test_runs_show_their_report_and_questions_stubbed_models(reader: Publisher) -> None:
     org = await reader.organisation()
@@ -557,8 +645,8 @@ async def test_runs_show_their_report_and_questions_stubbed_models(reader: Publi
             q=f"q{n}",
             b=json.dumps({"text": f"Question {n}", "key": {"type": "number", "value": "18", "unit": None}}),
         )
-        for role, score in (("live", live), ("candidate", candidate)):
-            if score is not None:
+        for role, correct in (("live", live), ("candidate", candidate)):
+            if correct is not None:
                 await reader.world.sql(
                     "INSERT INTO question_results (org_id, run_id, question_id, release_role, unit_id, unit_order, "
                     "trace_id, scores, groups) VALUES (:o, :r, :q, :role, :q, :n, :t, CAST(:s AS jsonb), :g)",
@@ -568,11 +656,35 @@ async def test_runs_show_their_report_and_questions_stubbed_models(reader: Publi
                     role=role,
                     n=n,
                     t=answered[role],
-                    s=json.dumps({"answer.correct": score}),
+                    s=json.dumps({"answer.correct": correct}),
                     g=["lookup"] if n < 2 else [],
                 )
+    for question, role, where in (("q1", "candidate", "packing"), ("q0", "live", "retrieval")):
+        await reader.world.sql(
+            "UPDATE question_results SET lost_at = :w WHERE run_id = :r AND question_id = :q AND release_role = :role",
+            w=where,
+            r=run_id,
+            q=question,
+            role=role,
+        )
     found = await get(reader, org, f"/runs/{run_id}/questions")
     valid("report_questions", found)
+    assert "next_cursor" not in found
+    # What cost the candidate the answer; a loss on the live side is not the candidate's.
+    assert [q["lost_at"] for q in found["items"]] == ["packing", None, None, None]
+    lost = await get(reader, org, f"/runs/{run_id}/questions?lost=packing")
+    assert ([q["question_id"] for q in lost["items"]], lost["total"]) == (["q1"], 1)
+    assert (await get(reader, org, f"/runs/{run_id}/questions?lost=retrieval"))["items"] == []
+    paged: list[str] = []
+    cursor = ""
+    for _ in range(4):
+        page = await get(reader, org, f"/runs/{run_id}/questions?limit=2{cursor}")
+        valid("report_questions", page)
+        paged += [q["question_id"] for q in page["items"]]
+        if "next_cursor" not in page:
+            break
+        cursor = f"&cursor={page['next_cursor']}"
+    assert paged == ["q1", "q0", "q2", "q3"]
     assert [(q["question_id"], q["change"]) for q in found["items"]] == [
         ("q1", "introduced"), ("q0", "fixed"), ("q2", "still_right"), ("q3", "not_compared"),
     ]  # fmt: skip

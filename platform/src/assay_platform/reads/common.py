@@ -75,3 +75,11 @@ def release_ref(numbers: dict[str, int], release_id: str | None) -> ReleaseRef |
     if release_id is None or release_id not in numbers:
         return None
     return ReleaseRef(release_id=release_id, number=numbers[release_id])
+
+
+# Whether every document a test question draws on is one the reader may open. Row security on
+# `documents` answers for the reader, so a question never reveals what its sources would not.
+QUESTION_IS_READABLE = (
+    "NOT EXISTS (SELECT 1 FROM unnest(q.documents) x WHERE NOT EXISTS "
+    "(SELECT 1 FROM documents d WHERE d.org_id = q.org_id AND d.document_id = x))"
+)

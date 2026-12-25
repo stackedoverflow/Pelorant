@@ -26,10 +26,10 @@ REPEATS = 5
 _COPY = """
 INSERT INTO traces (org_id, trace_id, domain_id, session_id, user_id, run_id, question_id, kind, traffic,
   role, release_id, started_at, outcome, complete, degraded, total_us, first_token_us, cost_nano,
-  slowest_stage, documents, record)
+  slowest_stage, documents, best_score, record)
 SELECT t.org_id, n.id, t.domain_id, t.session_id, CASE WHEN i % 10 = 0 THEN CAST(:other AS uuid) ELSE t.user_id END,
   NULL, NULL, 'live', t.traffic, t.role, t.release_id, n.at, n.outcome, true, false, n.total, t.first_token_us,
-  n.cost, t.slowest_stage, t.documents,
+  n.cost, t.slowest_stage, t.documents, (CAST(i AS bigint) * 31337) % 1000000,
   t.record || jsonb_build_object('trace_id', n.id, 'total_us', n.total, 'cost_nano', n.cost, 'outcome', n.outcome,
     'started_at', to_char(n.at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'))
 FROM traces t, generate_series(1, :n) i,

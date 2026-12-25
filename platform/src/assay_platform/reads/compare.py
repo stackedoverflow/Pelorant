@@ -41,6 +41,19 @@ def _only(a: dict[str, Any], b: dict[str, Any]) -> str:
     return f"{len(a.keys() - b.keys())} only in the first, {len(b.keys() - a.keys())} only in the second"
 
 
+def _question(a: Record, b: Record) -> str | None:
+    refs = (a["question_ref"], b["question_ref"])
+    if "" in refs:
+        return "One question's text is no longer stored, so it can't be said whether they were the same."
+    return None if refs[0] == refs[1] else "They are answers to different questions."
+
+
+def _date(a: Record, b: Record) -> str | None:
+    if a["as_of"] == b["as_of"]:
+        return None
+    return f"They were asked as of different dates: {a['as_of']} and {b['as_of']}."
+
+
 def _release(a: Record, b: Record, names: Callable[[str], str]) -> str | None:
     first, second = a["used"]["release_id"], b["used"]["release_id"]
     if first == second:
@@ -123,6 +136,8 @@ def _answer(a: Record, b: Record) -> str | None:
 
 def first_difference(a: Record, b: Record, names: Callable[[str], str]) -> shapes.FirstDifference | None:
     checks: tuple[tuple[str, Callable[[], str | None]], ...] = (
+        ("question", lambda: _question(a, b)),
+        ("date", lambda: _date(a, b)),
         ("release", lambda: _release(a, b, names)),
         ("access", lambda: _access(a, b)),
         ("search", lambda: _search(a, b)),
@@ -266,7 +281,7 @@ async def compare(
     return shapes.TraceComparison(
         a=by_id[trace_id],
         b=by_id[other],
-        same_question=a["question_ref"] == b["question_ref"],
+        same_question=a["question_ref"] == b["question_ref"] != "",
         first_difference=first_difference(a, b, name),
         stages=[_stage_pair(a, b, s) for s in STAGES if _stage(a, s) or _stage(b, s)],
         passages=_passage_pairs(a, b, titles),

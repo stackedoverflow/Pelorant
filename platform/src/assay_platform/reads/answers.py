@@ -16,24 +16,20 @@ from sqlalchemy import text
 from assay_platform.core.context import RequestContext
 from assay_platform.core.errors import Invalid
 
-from .common import KINDS, Texts, release_numbers, release_ref
+from .common import KINDS, QUESTION_IS_READABLE, Texts, release_numbers, release_ref
 from .shapes import AnswerPage, AnswerRow
 
 SEARCH_LIMIT = 500
 Sort = Literal["newest", "slowest", "costliest", "lowest_score"]
 
-# The refusal check reads the best score among the passages that were packed.
-_BEST_SCORE = (
-    "(SELECT max((p->>'rerank_score')::int) FROM jsonb_array_elements(t.record->'passages') p "
-    "WHERE p->>'prompt_position' IS NOT NULL)"
-)
 # The column to order by, its direction, and how a cursor's value is read back.
 _SORTS: dict[str, tuple[str, str, str]] = {
     "newest": ("t.started_at", "DESC", "timestamptz"),
     "slowest": ("t.total_us", "DESC", "bigint"),
     "costliest": ("t.cost_nano", "DESC", "bigint"),
     # An answer without a score sorts after every scored one.
-    "lowest_score": (f"coalesce({_BEST_SCORE}, 2147483647)", "ASC", "bigint"),
+    # Written as traces_by_score is, so the index serves it.
+    "lowest_score": ("coalesce(t.best_score, 2147483647)", "ASC", "bigint"),
 }
 
 
@@ -54,6 +50,7 @@ class Wanted:
     slower_than_ms: int | None = None
     costlier_than_nano: int | None = None
     why: str | None = None
+    lost: str | None = None
 
 
 _CLAUSES = {
@@ -72,6 +69,12 @@ _CLAUSES = {
     "slower_than_ms": "t.total_us > CAST(:slower_than_ms AS bigint) * 1000",
     "costlier_than_nano": "t.cost_nano > :costlier_than_nano",
     "why": "t.record->'why' @> jsonb_build_array(jsonb_build_object('code', CAST(:why AS text)))",
+    # A question whose sources the reader can't open would say where its evidence is.
+    "lost": (
+        "t.trace_id IN (SELECT r.trace_id FROM question_results r JOIN test_questions q ON q.org_id = r.org_id "  # noqa: S608
+        "AND q.question_id = r.question_id WHERE r.org_id = :o AND q.domain_id = :d AND r.lost_at = :lost "
+        f"AND {QUESTION_IS_READABLE})"
+    ),
 }
 
 
@@ -115,10 +118,11 @@ async def _page_of_ids(
     after: list[Any] | None,
     limit: int,
 ) -> list[tuple[UUID, Any]]:
-    column, direction, _ = _SORTS[sort]
+    column, direction, kind_of_key = _SORTS[sort]
     if after is not None:
         beyond = "<" if direction == "DESC" else ">"
-        where += f" AND ({column} {beyond} :key OR ({column} = :key AND t.trace_id > :after_id))"
+        key = f"CAST(:key AS {kind_of_key})"
+        where += f" AND ({column} {beyond} {key} OR ({column} = {key} AND t.trace_id > :after_id))"
         values = {**values, "key": after[0], "after_id": after[1]}
     order = f"sort_key {direction}, trace_id LIMIT :n"
     select = f"SELECT t.trace_id, {column} AS sort_key FROM traces t WHERE {where}"  # noqa: S608
@@ -132,19 +136,19 @@ async def _page_of_ids(
     return [(r.trace_id, r.sort_key) for r in rows]
 
 
-_ROWS = f"""
+_ROWS = """
 SELECT t.trace_id, t.started_at, t.outcome, t.kind, t.role, t.release_id, u.name AS asked_by,
   t.degraded, t.complete, t.total_us, t.first_token_us, t.cost_nano, t.slowest_stage,
   (SELECT count(*) FROM jsonb_array_elements(t.record->'passages') p WHERE p->>'fate' = 'cited') AS sources,
   jsonb_array_length(t.record->'claims') AS claims,
   (SELECT count(*) FROM jsonb_array_elements(t.record->'claims') c
      WHERE jsonb_path_exists(c, '$.checks[*] ? (@.result == "fail")')) AS claims_failed,
-  {_BEST_SCORE} AS best_score,
+  t.best_score,
   t.record->>'cached_from' IS NOT NULL AS cached,
   t.record->>'question_ref' AS question_ref, t.record->'answer'->>'text_ref' AS answer_ref
 FROM traces t LEFT JOIN users u ON u.org_id = t.org_id AND u.user_id = t.user_id
 WHERE t.org_id = :o AND t.domain_id = :d AND t.trace_id = ANY(:ids)
-"""  # noqa: S608
+"""
 
 
 async def stored_rows(ctx: RequestContext, domain_id: UUID, ids: Sequence[UUID]) -> list[Mapping[Any, Any]]:

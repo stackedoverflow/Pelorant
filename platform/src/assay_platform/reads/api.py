@@ -8,7 +8,6 @@ from fastapi import APIRouter, Query, Response
 
 from assay_platform.core import audit
 from assay_platform.core.app import Auth, _uuid
-from assay_platform.core.errors import Invalid
 
 from . import analytics, answers, compare, models, overview, runs, shapes, trace
 from .common import Texts, answer_reader
@@ -45,7 +44,7 @@ async def read_answers(
     release: Text = None,
     degraded: bool | None = None,
     complete: bool | None = None,
-    lost: Text = None,
+    lost: shapes.LostAt | None = None,
     stage: Text = None,
     document: UUID | None = None,
     run: UUID | None = None,
@@ -60,16 +59,16 @@ async def read_answers(
     cursor: Annotated[str | None, Query(max_length=300)] = None,
     limit: Limit = 50,
 ) -> shapes.AnswerPage:
-    if lost is not None:
-        # Refused rather than ignored, so a filtered list is never read as the answer to it.
-        raise Invalid("Answers can't be filtered by where they were lost yet: runs don't record it.")
     wanted = answers.Wanted(
         outcome, kind, role, release, degraded, complete, stage, document, run, session,
-        from_, to, slower_than_ms, costlier_than_nano, why,
+        from_, to, slower_than_ms, costlier_than_nano, why, lost,
     )  # fmt: skip
     async with caller.context(org_id) as ctx:
         domain = _uuid(domain_id)
         await answer_reader(ctx, domain)
+        if lost is not None:
+            # Where evidence was lost is a result of an eval run.
+            await ctx.require_domain("eval.read", domain)
         texts = await Texts.of(ctx, caller.services.settings)
         return await answers.list_answers(
             ctx, texts, domain, wanted, q=q, sort=sort, cursor=cursor, limit=limit
@@ -167,16 +166,22 @@ async def read_run_questions(
     caller: Auth,
     group: Annotated[str, Query(max_length=200)] = "all",
     change: Literal["fixed", "introduced", "still_failing", "still_right", "not_compared"] | None = None,
-    lost: Text = None,
+    lost: shapes.LostAt | None = None,
     cursor: Annotated[str | None, Query(max_length=20)] = None,
     limit: Limit = 50,
 ) -> dict[str, Any]:
-    if lost is not None:
-        raise Invalid("Questions can't be filtered by where they were lost yet: runs don't record it.")
     async with caller.context(org_id) as ctx:
         domain = _uuid(domain_id)
         await ctx.require_domain("eval.read", domain)
         texts = await Texts.of(ctx, caller.services.settings)
         return await runs.questions(
-            ctx, texts, domain, _uuid(run_id), group=group, change=change, cursor=cursor, limit=limit
+            ctx,
+            texts,
+            domain,
+            _uuid(run_id),
+            group=group,
+            change=change,
+            lost=lost,
+            cursor=cursor,
+            limit=limit,
         )

@@ -3816,7 +3816,16 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 200,
+                  "enum": [
+                    "retrieval",
+                    "access",
+                    "reranking",
+                    "packing",
+                    "refusal",
+                    "generation",
+                    "failed",
+                    "cache"
+                  ],
                   "type": "string"
                 },
                 {
@@ -4464,7 +4473,16 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 200,
+                  "enum": [
+                    "retrieval",
+                    "access",
+                    "reranking",
+                    "packing",
+                    "refusal",
+                    "generation",
+                    "failed",
+                    "cache"
+                  ],
                   "type": "string"
                 },
                 {

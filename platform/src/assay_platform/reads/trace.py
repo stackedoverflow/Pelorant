@@ -18,7 +18,7 @@ from assay_platform.core.errors import NotFound
 from assay_platform.core.permissions import Level, authorize
 
 from . import analytics, shapes
-from .common import Texts, release_numbers, release_ref
+from .common import QUESTION_IS_READABLE, Texts, release_numbers, release_ref
 from .why import sentences
 
 log = logging.getLogger("assay.platform")
@@ -27,13 +27,6 @@ log = logging.getLogger("assay.platform")
 USUAL_MIN = 30
 USUAL_MAX = 2_000
 USUAL_RANGE = timedelta(days=30)
-
-# Whether every document a test question draws on is one the reader may open. Row security on
-# `documents` answers for the reader, so a question never reveals what its sources would not.
-QUESTION_IS_READABLE = (
-    "NOT EXISTS (SELECT 1 FROM unnest(q.documents) x WHERE NOT EXISTS "
-    "(SELECT 1 FROM documents d WHERE d.org_id = q.org_id AND d.document_id = x))"
-)
 
 
 async def stored(ctx: RequestContext, domain_id: UUID, trace_id: UUID) -> Mapping[Any, Any]:
@@ -114,12 +107,22 @@ async def _marking(
     except KeyError, ValidationError:
         log.error("a test question's key can't be read: %s", record["question_id"])
         return None
-    # Where a wrong answer was lost needs the evidence located in the text, which isn't stored.
+    # Where the run that asked it says the evidence was lost. An answer asked outside a run has none.
+    lost_at = None
+    if record["run_id"] is not None:
+        lost_at = (
+            await ctx.conn.execute(
+                text(
+                    "SELECT lost_at FROM question_results WHERE org_id = :o AND run_id = :r AND trace_id = :t LIMIT 1"
+                ),
+                {"o": ctx.org, "r": UUID(record["run_id"]), "t": UUID(record["trace_id"])},
+            )
+        ).scalar()
     return shapes.Marking(
         question_id=record["question_id"],
         expected=verdict.expected,
         verdict=verdict.verdict.value,
-        lost_at=None,
+        lost_at=lost_at,
     )
 
 
@@ -130,7 +133,9 @@ async def _usual(ctx: RequestContext, domain_id: UUID, row: Mapping[Any, Any]) -
     before = analytics.Selection(
         row["started_at"] - USUAL_RANGE, row["started_at"], row["release_id"], None, ("live",)
     )
-    records = await analytics.stored_records(ctx, domain_id, before, ("stages", "calls"), USUAL_MAX)
+    records = await analytics.stored_records(
+        ctx, domain_id, before, ("stages", "calls", "passages"), USUAL_MAX
+    )
 
     def compute() -> shapes.Usual | None:
         items = analytics.observations(records)
@@ -151,8 +156,8 @@ async def _usual(ctx: RequestContext, domain_id: UUID, row: Mapping[Any, Any]) -
             answers=len(items),
             total_us=total[None],
             cost_nano=cost[None],
-            # assay_evals.metrics has no measurement of the best score yet.
-            best_score=None,
+            # Over the answers where something was scored.
+            best_score=typical("score.best", 1).get(None),
             stages={stage: t for stage, t in typical("time.stage", 1000).items() if stage},
         )
 

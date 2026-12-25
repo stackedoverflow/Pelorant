@@ -14,8 +14,7 @@ from assay_platform.core.errors import AppError, Invalid, NotFound
 from assay_platform.core.permissions import Level, authorize
 
 from . import shapes
-from .common import Texts, release_numbers, release_ref
-from .trace import QUESTION_IS_READABLE
+from .common import QUESTION_IS_READABLE, Texts, release_numbers, release_ref
 
 _PRIMARY = "answer.correct"
 # The gate calls its first stage "offline"; the screens call it the comparison.
@@ -110,6 +109,7 @@ async def questions(
     *,
     group: str,
     change: str | None,
+    lost: str | None,
     cursor: str | None,
     limit: int,
 ) -> dict[str, Any]:
@@ -120,7 +120,7 @@ async def questions(
     # Reviewers read what their groups allow; owners and admins read every document.
     every = authorize(ctx.subject, "trace.read_all", domain_id) is Level.FULL
     sql = (
-        "SELECT r.question_id, r.release_role, r.scores, r.groups, r.failed, r.trace_id, q.body, "
+        "SELECT r.question_id, r.release_role, r.scores, r.groups, r.failed, r.lost_at, r.trace_id, q.body, "
         "t.record->>'question_ref' AS question_ref, t.record->'answer'->>'text_ref' AS answer_ref, t.outcome "
         "FROM question_results r JOIN test_questions q ON q.org_id = r.org_id AND q.domain_id = :d "
         "AND q.question_id = r.question_id "
@@ -134,14 +134,27 @@ async def questions(
     for question_id, sides in found.items():
         moved = _change(sides.get("live"), sides.get("candidate"))
         groups = next(iter(sides.values()))["groups"]
-        if (group == "all" or group in groups) and change in (None, moved):
+        if (
+            (group == "all" or group in groups)
+            and change in (None, moved)
+            and lost in (None, _lost_at(sides))
+        ):
             compared.append((_CHANGES.index(moved), question_id, moved, sides))
     compared.sort(key=lambda c: c[:2])
     start = int(cursor or 0)
     page = compared[start : start + limit]
     items = await asyncio.gather(*(_question(texts, q, moved, sides) for _, q, moved, sides in page))
     total = sum(1 for c in compared if c[2] != "not_compared")
-    return {"group": group, "total": total, "items": items}
+    out: dict[str, Any] = {"group": group, "total": total, "items": items}
+    if start + limit < len(compared):
+        out["next_cursor"] = str(start + limit)
+    return out
+
+
+def _lost_at(sides: Mapping[str, Mapping[Any, Any]]) -> str | None:
+    """The first step that cost the candidate the answer, as the run recorded it."""
+    found = sides.get("candidate")
+    return None if found is None else found["lost_at"]
 
 
 async def _side(
@@ -188,7 +201,6 @@ async def _question(
         "live": live,
         "candidate": candidate,
         "change": change,
-        # Where an answer was lost needs the evidence located in the text, which isn't stored.
-        "lost_at": None,
+        "lost_at": _lost_at(sides),
         "not_compared_because": "result_missing" if change == "not_compared" else None,
     }
