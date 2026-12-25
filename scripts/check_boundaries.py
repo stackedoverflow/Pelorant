@@ -15,7 +15,7 @@ RULES: list[tuple[str, str, tuple[str, ...]]] = [
     (
         "model provider",
         r"(?i)open_?ai|anthropic|gemini|mistral|cohere|gpt-\d|litellm|tiktoken|api\.[a-z]+\.com",
-        ("models/", "config/models.toml", "Cargo.lock", "deny.toml"),
+        ("models/", "config/models.toml", "Cargo.lock", "deny.toml", "compose.yaml"),
     ),
     ("provider key", r"OPENAI_API_KEY|key_env", ("models/", "config/models.toml", "compose.yaml")),
     (
