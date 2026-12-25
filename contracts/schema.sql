@@ -93,7 +93,7 @@ CREATE TABLE parsed_versions (                   -- normalised text lives in fil
   pages integer NOT NULL, words integer NOT NULL, problems jsonb NOT NULL DEFAULT '[]', layout_ref text,
   PRIMARY KEY (org_id, document_id, version, parser),
   FOREIGN KEY (org_id, document_id, version) REFERENCES document_versions ON DELETE CASCADE);
-CREATE TABLE chunks (                            -- chunk_id: first 32 hex of SHA-256(document_id:version:parser:chunker:ordinal)
+CREATE TABLE chunks (                            -- chunk_id: first 32 hex of SHA-256(document_id:version:parser:chunker:ordinal). spans: [{"start": 0, "end": 10}, ...]
   org_id uuid NOT NULL, chunk_id text NOT NULL, domain_id uuid NOT NULL, document_id uuid NOT NULL, version text NOT NULL,
   parser text NOT NULL, chunker text NOT NULL, ordinal integer NOT NULL, text text NOT NULL, context text NOT NULL DEFAULT '',
   spans jsonb NOT NULL, page integer, boxes jsonb NOT NULL DEFAULT '[]', tokens integer NOT NULL, content_sha256 text NOT NULL,
@@ -315,6 +315,8 @@ CREATE POLICY readable ON traces USING (org_id = assay_org() AND (SELECT assay_m
   OR EXISTS (SELECT 1 FROM assay_access() a WHERE a.domain_id = traces.domain_id AND (a.every_group OR (
        (traces.user_id = assay_user() OR assay_reviews(traces.domain_id))
        AND NOT EXISTS (SELECT 1 FROM unnest(traces.documents) x WHERE NOT EXISTS (SELECT 1 FROM documents d WHERE d.org_id = traces.org_id AND d.document_id = x)))))));
+-- Someone who loses access while their answer is written still leaves a record. Reading it back needs the policy above.
+CREATE POLICY append ON traces FOR INSERT WITH CHECK (org_id = assay_org() AND user_id = assay_user());
 CREATE POLICY tenant ON jobs USING ((org_id = assay_org() AND (SELECT assay_may_read_content())) OR (SELECT assay_system()));
 
 -- Restrictive policies are added to the ones above: both must agree before a row is written.

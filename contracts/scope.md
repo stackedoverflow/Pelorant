@@ -8,7 +8,7 @@ The server loads roles, groups and grants from Postgres on every request, so a r
 
 A request may name a domain, release or document. The server resolves the name inside the token's organisation. **If the object belongs to someone else or doesn't exist, the reply is the same 404**, with the same body and no difference a caller can use.
 
-`token_signing` holds the Ed25519 seed as 64 hex characters. Clocks may differ by 30 seconds.
+`token_signing` holds the Ed25519 seed as 64 hex characters, and only the platform reads it. `token_public` holds the public key the same way, for the gateway: a service that only checks tokens must not be able to make them. Clocks may differ by 30 seconds.
 
 **Refresh tokens** rotate on every use and only their SHA-256 is stored. A family is one sign-in and everything rotated from it. Using a rotated token again ends the whole family. A token lasts 14 days, and a family 90 days at most. A client must send only one refresh at a time.
 

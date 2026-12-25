@@ -82,7 +82,7 @@ class Problem:
     scale: float  # B; 1 unless a judge-scored metric is corrected by labels
     labelled: frozenset[str]
     units: tuple[Unit, ...]  # units that entered the gate, in order
-    exhausted: bool  # every unit of the test set has been dealt with
+    exhausted: bool  # the run has ended and every listed unit has been dealt with
 
 
 def _score(side: Json, key: str, lower_is_better: bool) -> float | None:
@@ -156,8 +156,10 @@ def prepare(data: Json) -> Problem:
     chosen = {u for u in by_unit if corrected and is_labelled(config["seed"], u, share)}
 
     units: list[Unit] = []
-    exhausted = True
-    for unit_id in unit_order(config["seed"], by_unit):
+    exhausted = state != "running"  # a running run may still be sent more questions
+    # A canary's units come as listed: its sessions can't be shuffled before they exist.
+    arrival = tuple(by_unit)
+    for unit_id in arrival if run["stage"] == "canary" else unit_order(config["seed"], by_unit):
         if len(units) == config["max_units"]:
             exhausted = False
             break

@@ -427,6 +427,17 @@
    "state": "too_few"
   }
  ],
+ "on_time": {
+  "budget_ms": 3000,
+  "margin_bp": 500,
+  "units": 200,
+  "live": 0.99,
+  "candidate": 0.97,
+  "change": -0.02,
+  "lower": -0.08368469632876668,
+  "upper": 0.03560290801017924,
+  "alarm_upper": 0.040471313106394576
+ },
  "stage_metrics": [
   {
    "stage": "retrieval",

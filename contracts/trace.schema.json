@@ -248,7 +248,7 @@
    "items": {
     "type": "string"
    },
-   "description": "Stages that should have reported and didn't"
+   "description": "Stages that should have reported and didn't. `usage` means a model call was cut off before it reported, so tokens and cost are lower than the truth"
   },
   "parent_trace_id": {
    "type": "string"
@@ -564,10 +564,12 @@
      "type": "string"
     },
     "document_id": {
-     "type": "string"
+     "type": "string",
+     "description": "Empty for `access_blocked`: the asker may not learn which document it was"
     },
     "version": {
-     "type": "string"
+     "type": "string",
+     "description": "Empty for `access_blocked`"
     },
     "text_ref": {
      "type": "string"
@@ -702,7 +704,8 @@
       "removed",
       "in_prompt",
       "cited"
-     ]
+     ],
+     "description": "`in_prompt` means packed for the prompt. After a refusal by the evidence check, `prompt` is null: nothing was sent"
     },
     "page": {
      "type": "integer"
@@ -787,7 +790,15 @@
      "type": "string"
     },
     "tokens": {
-     "type": "integer"
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "As the provider counted them. Null when the call was cut off before it reported. Never an estimate"
     },
     "evidence_tokens": {
      "type": "integer"
@@ -822,7 +833,15 @@
      ]
     },
     "tokens": {
-     "type": "integer"
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "As the provider counted them. Null when the call was cut off before it reported. Never an estimate"
     },
     "lead_missing": {
      "type": "boolean"

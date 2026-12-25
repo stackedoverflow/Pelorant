@@ -150,8 +150,9 @@ def test_results_behind_a_missing_one_wait() -> None:
 
 
 def test_no_look_yet() -> None:
-    # All 50 units are the whole test set, so this is the end and there is a look.
-    assert decide(data(better(50), state="running"))["units"] == 50
+    assert decide(data(better(50)))["units"] == 50
+    # More questions may come while it runs, so having every answer so far isn't the end.
+    assert decide(data(better(50), state="running"))["looks"] == []
     waiting = decide(data([*better(50), question(999, None, None)], state="running"))
     assert (waiting["decision"], waiting["look"], waiting["units"]) == ("hold", 0, 0)
     assert "units_needed" not in waiting

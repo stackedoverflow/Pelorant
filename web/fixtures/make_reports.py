@@ -77,7 +77,7 @@ def make(state: str, plan: dict[str, Any]) -> tuple[dict[str, Any], dict[str, An
     r = random.Random(f"{SEED}:{state}")
     total, canary = 1180, plan.get("stage") == "canary"
     kinds = [q["type"] for q in DEV]
-    questions, details = [], {}
+    questions, own_text = [], {}
     for i in range(total):
         source = DEV[i] if i < len(DEV) else None
         kind = source["type"] if source else r.choice(kinds)
@@ -104,7 +104,7 @@ def make(state: str, plan: dict[str, Any]) -> tuple[dict[str, Any], dict[str, An
             }
         )
         if source:
-            details[question_id] = (source, live, candidate)
+            own_text[question_id] = source
 
     if done := plan.get("done"):
         order = {u: n for n, u in enumerate(unit_order(SEED, [str(q["unit_id"]) for q in questions]))}
@@ -123,6 +123,9 @@ def make(state: str, plan: dict[str, Any]) -> tuple[dict[str, Any], dict[str, An
     checks = dict.fromkeys(config["hard_checks"], "pass")
     if run_state != "complete":
         checks["isolation"] = "not_run"
+    ranks = {u: n for n, u in enumerate(unit_order(SEED, [str(q["unit_id"]) for q in questions]))}
+    # A canary takes units as listed, so list them in the order the rest of this script assumes.
+    listed = sorted(questions, key=lambda q: ranks[str(q["unit_id"])])
     decision = decide(
         {
             "config": config,
@@ -132,13 +135,13 @@ def make(state: str, plan: dict[str, Any]) -> tuple[dict[str, Any], dict[str, An
                 "state": run_state, "judge_same_family": None,
             },
             "hard_checks": checks,
-            "questions": questions,
+            "questions": listed,
         }
     )  # fmt: skip
 
-    ranks = {u: n for n, u in enumerate(unit_order(SEED, [str(q["unit_id"]) for q in questions]))}
     used = [q for q in questions if q["live"] and ranks[str(q["unit_id"])] < decision["units"]]
     last = {(i["series"], i.get("group")): i for i in decision["looks"][-1]["intervals"]}
+    judged = metric == "answer.supported"  # by a judge nobody has calibrated
     rows = []
     for group in ("all", *LABELS):
         mine = [q for q in used if group == "all" or group in q["groups"]]
@@ -163,17 +166,38 @@ def make(state: str, plan: dict[str, Any]) -> tuple[dict[str, Any], dict[str, An
                 "upper": None if few else upper,
                 "alarm_upper": known["alarm_upper"] if known else None,
                 "margin_bp": 500 if critical else None,
-                "state": "too_few" if few else "better" if lower > 0 else "worse" if upper < 0
+                "state": "too_few" if few else "not_judged" if judged else "better" if lower > 0 else "worse" if upper < 0
                 else "no_worse" if critical and lower > -0.05 else "unclear",
             }
         )  # fmt: skip
 
-    now_used = {q["question_id"] for q in used}
     items = []
-    for question_id, (source, live, candidate) in details.items():
-        compared = question_id in now_used
-        kind = ("not_compared" if not compared else "introduced" if live and not candidate
-                else "fixed" if candidate and not live else "still_right" if live else "still_failing")  # fmt: skip
+    now_used = {q["question_id"] for q in used}
+
+    def change(q: dict[str, Any]) -> str:
+        if q["question_id"] not in now_used:
+            return "not_compared"
+        live, candidate = q["live"]["score"], q["candidate"]["score"]
+        return (
+            ("still_right" if candidate else "introduced")
+            if live
+            else ("fixed" if candidate else "still_failing")
+        )
+
+    # Only 240 question texts exist. The questions a reader opens first get them first, never one text twice.
+    rank = ("introduced", "still_failing", "fixed", "still_right", "not_compared")
+    texts = defaultdict(list)
+    for source in reversed(DEV):
+        texts[source["type"]].append(source)
+    for q in sorted(questions, key=lambda q: (rank.index(change(q)), q["question_id"])):
+        spare = texts[q["groups"][0]]
+        if not spare:
+            continue
+        mine = own_text.get(q["question_id"])
+        source = spare.pop(spare.index(mine) if mine in spare else -1)
+        question_id, kind = q["question_id"], change(q)
+        compared = kind != "not_compared"
+        live, candidate = (bool(q[r]["score"]) if compared else False for r in ("live", "candidate"))
         refusal = source["key"]["type"] == "refusal"
         answer = expected(source["key"])
 
@@ -202,11 +226,16 @@ def make(state: str, plan: dict[str, Any]) -> tuple[dict[str, Any], dict[str, An
                 "change": kind,
                 "lost_at": None if kind not in ("introduced", "still_failing") else "refusal" if refusal
                 else r.choice(["retrieval", "reranking", "packing", "generation"]),
+                "not_compared_because": None if compared else "not_reached",
             }
         )  # fmt: skip
-    rank = ("introduced", "still_failing", "fixed", "still_right", "not_compared")
     items.sort(key=lambda i: (rank.index(i["change"]), i["question_id"]))
     changes = Counter((q["live"]["score"], q["candidate"]["score"]) for q in used)
+
+    speed = last["latency", None]
+
+    def on_time(role: str) -> float:
+        return sum(q[role]["latency_ms"] <= BUDGET_MS for q in used) / len(used)
 
     def p95(role: str) -> float:
         times = sorted(q[role]["latency_ms"] for q in used)
@@ -234,6 +263,11 @@ def make(state: str, plan: dict[str, Any]) -> tuple[dict[str, Any], dict[str, An
         "config": config,
         "decision": decision,
         "rows": rows,
+        "on_time": {
+            "budget_ms": BUDGET_MS, "margin_bp": 500, "units": speed["units"], "live": on_time("live"),
+            "candidate": on_time("candidate"), "change": speed["mean"],
+            **{k: speed[k] for k in ("lower", "upper", "alarm_upper")},
+        },
         "stage_metrics": [
             {"stage": s, "metric": m, "k": k, "group": "all", "units": len(used), "value": v,
              "lower": max(0.0, v - 0.015), "upper": min(1.0, v + 0.012), "method": "bootstrap"}
