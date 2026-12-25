@@ -1,10 +1,10 @@
 # Evidence: metrics
 
-Commit `324d628` with uncommitted changes, 2026-12-25T13:18:51Z
+Commit `0535575` with uncommitted changes, 2026-12-25T13:37:43Z
 
 ## `uv run pytest evals/tests/metrics -n 4`
 
-Exit code 0, 2 s
+Exit code 0, 7 s
 
 ```
 /Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/metrics/.venv/lib/python3.14/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
@@ -30,10 +30,11 @@ The event loop scope for asynchronous fixtures will default to the fixture scope
 bringing up nodes...
 bringing up nodes...
 
-........................................................................ [ 35%]
-........................................................................ [ 71%]
-.........................................................                [100%]
-201 passed in 1.16s
+........................................................................ [ 25%]
+........................................................................ [ 50%]
+........................................................................ [ 76%]
+...................................................................      [100%]
+283 passed in 3.94s
 ```
 
 ## `uv run ruff check .`
@@ -49,7 +50,7 @@ All checks passed!
 Exit code 0, 0 s
 
 ```
-52 files already formatted
+71 files already formatted
 ```
 
 ## `uv run mypy evals platform`
@@ -57,7 +58,7 @@ Exit code 0, 0 s
 Exit code 0, 0 s
 
 ```
-Success: no issues found in 24 source files
+Success: no issues found in 42 source files
 ```
 
 ## `uv run python scripts/check_boundaries.py`
@@ -65,5 +66,5 @@ Success: no issues found in 24 source files
 Exit code 0, 0 s
 
 ```
-Boundaries hold in 59 files.
+Boundaries hold in 77 files.
 ```

@@ -16,8 +16,8 @@ def _load(name: str) -> list[dict[str, Any]]:
     return [json.loads(line) for line in (HERE / name).read_text().splitlines()]
 
 
-# The first file's verdicts were written before the checker; the second holds bugs found later.
-HAND_WRITTEN = _load("answer_key_cases.jsonl")
+# Verdicts in the `cases` files were written before the code they test; `regressions` holds bugs found later.
+HAND_WRITTEN = _load("answer_key_cases.jsonl") + _load("answer_key_cases_round2.jsonl")
 CASES = HAND_WRITTEN + _load("answer_key_regressions.jsonl")
 
 

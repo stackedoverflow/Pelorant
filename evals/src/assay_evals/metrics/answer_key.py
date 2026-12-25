@@ -4,6 +4,7 @@ This is a judge, so it says what it read and why, and `answer_key_cases.jsonl` t
 Anything it can't settle is `unclear`, which never counts as right.
 """
 
+import itertools
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -13,7 +14,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 
-from .quantities import DateRead, Quantity, is_negated, read_dates, read_quantities
+from .quantities import DateRead, Quantity, is_negated, is_old_value, read_dates, read_quantities
 from .records import Outcome
 from .text import clean, normalise, split_lead
 from .units import ALIASES_OF, COUNTED, UNITS, Unit, compatible
@@ -168,6 +169,9 @@ def _number(key: NumberKey, lead: str, detail: str, question: str) -> _Judged:
 
     in_lead = [q for q in read_quantities(lead, unit, money) if usable(q)]
     in_detail = [q for q in read_quantities(detail, unit, money) if usable(q)]
+    if not all(q.article for q in in_lead):
+        in_lead = [q for q in in_lead if not q.article]
+        in_detail = [q for q in in_detail if not q.article]
     read = tuple(q.text for q in in_lead)
     if in_lead and equal(in_lead[0]):
         return _Judged(RIGHT, Why.MATCH, read)
@@ -183,7 +187,13 @@ def _date(key: DateKey, lead: str, detail: str) -> _Judged:
         return [d.year, d.month, d.day][: len(want)] == want
 
     def claimed(text: str) -> list[DateRead]:
-        return [d for d in read_dates(text) if not is_negated(text, d.start)]
+        found = read_dates(text)
+        old = {
+            a.start
+            for a, b in itertools.pairwise(found)
+            if is_old_value(text, a.start, text[a.end : b.start])
+        }
+        return [d for d in found if d.start not in old and not is_negated(text, d.start)]
 
     in_lead, in_detail = claimed(lead), claimed(detail)
     read = tuple(d.text for d in in_lead)
@@ -221,14 +231,39 @@ def _id(key: IdKey, lead: str) -> _Judged:
     return _Judged(RIGHT, Why.MATCH, read)
 
 
+_NEVER_PLURALS = frozenset({"news"})
+
+
+def _plurals(phrase: str) -> set[str]:
+    """The phrase with its last word's plain plural added or removed."""
+    match = re.search(r"[a-z]+$", phrase)
+    if match is None or len(match[0]) < 3 or match[0] in _NEVER_PLURALS:
+        return {phrase}
+    head, word = phrase[: match.start()], match[0]
+    sibilant = ("ss", "us", "x", "z", "ch", "sh")
+    forms = {word}
+    if word.endswith(sibilant):
+        forms.add(word + "es")
+    elif not word.endswith("s"):
+        forms.add(word + "s")
+    elif len(word) > 3 and not word.endswith("is"):
+        forms.add(word[:-1])
+    if word.endswith("es") and word[:-2].endswith(sibilant):
+        forms.add(word[:-2])
+    return {head + form for form in forms - _NEVER_PLURALS}
+
+
 def _matches(text: str, phrases: Mapping[str, Sequence[str]]) -> list[tuple[int, str]]:
     """Positions of claimed phrases. A longer match beats a shorter one inside it."""
     spans: list[tuple[int, int, str]] = []
     for label, wordings in phrases.items():
         for wording in wordings:
             plain = normalise(wording)
-            pattern = rf"(?<![\w-])(?<!\d[.,]){re.escape(plain)}(?![\w-]|[.,]\d)"
-            spans += [(m.start(), m.end(), label) for m in re.finditer(pattern, text) if plain]
+            if not plain:
+                continue
+            for form in _plurals(plain):
+                pattern = rf"(?<![\w-])(?<!\d[.,]){re.escape(form)}(?![\w-]|[.,]\d)"
+                spans += [(m.start(), m.end(), label) for m in re.finditer(pattern, text)]
     kept = [
         (a, b, label)
         for a, b, label in spans
