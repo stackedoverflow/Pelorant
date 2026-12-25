@@ -264,7 +264,7 @@
     "score": 0.0
    },
    "change": "still_failing",
-   "lost_at": "answer"
+   "lost_at": "generation"
   },
   {
    "question_id": "fixture-0074",
@@ -286,7 +286,7 @@
     "score": 0.0
    },
    "change": "still_failing",
-   "lost_at": "answer"
+   "lost_at": "generation"
   },
   {
    "question_id": "fixture-0080",
@@ -396,7 +396,7 @@
     "score": 0.0
    },
    "change": "still_failing",
-   "lost_at": null
+   "lost_at": "refusal"
   },
   {
    "question_id": "fixture-0179",
@@ -418,7 +418,7 @@
     "score": 0.0
    },
    "change": "still_failing",
-   "lost_at": null
+   "lost_at": "refusal"
   },
   {
    "question_id": "fixture-0193",
@@ -440,7 +440,7 @@
     "score": 0.0
    },
    "change": "still_failing",
-   "lost_at": null
+   "lost_at": "refusal"
   },
   {
    "question_id": "fixture-0230",
@@ -462,7 +462,7 @@
     "score": 0.0
    },
    "change": "still_failing",
-   "lost_at": null
+   "lost_at": "refusal"
   },
   {
    "question_id": "fixture-0005",
