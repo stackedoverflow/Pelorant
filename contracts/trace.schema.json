@@ -248,7 +248,7 @@
    "items": {
     "type": "string"
    },
-   "description": "Stages that should have reported and didn't. `usage` means a model call was cut off before it reported, so tokens and cost are lower than the truth"
+   "description": "Stages that should have reported and didn't. `usage` means a model call was cut off before it reported, so tokens and cost are lower than the truth. `texts` means the question, prompt, answer or a passage could not be stored, after retrying: their reference is then an empty string"
   },
   "parent_trace_id": {
    "type": "string"

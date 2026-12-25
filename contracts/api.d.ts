@@ -146,7 +146,7 @@ export interface AnswerRow {
   outcome: Outcome; kind: string; role: "live" | "candidate" | "none"; release: ReleaseRef | null; asked_by: string | null;
   degraded: boolean; complete: boolean; total_us: number; first_token_us: number | null; cost_nano: number; slowest_stage: string | null;
   sources: number; claims: number; claims_failed: number; best_score: number | null; cached: boolean;
-  text_purged: boolean;                  // the texts are gone because a document was deleted. Otherwise a null text is one this person can't read
+  text_purged: boolean;                  // the texts are gone because a document was deleted. Otherwise it couldn't be stored (`missing` in the record holds `texts`) or this person can't read it
 }
 // What the reader may see, not only what exists: a text is null when it was purged or this person can't read it.
 export interface TraceView {
