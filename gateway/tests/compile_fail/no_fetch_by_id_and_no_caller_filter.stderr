@@ -1,0 +1,24 @@
+error[E0599]: no method named `get` found for reference `&Scoped<'_>` in the current scope
+ --> tests/compile_fail/no_fetch_by_id_and_no_caller_filter.rs:4:20
+  |
+4 |     let _ = search.get("a-point-id").await;
+  |                    ^^^ method not found in `&Scoped<'_>`
+
+error[E0061]: this method takes 3 arguments but 4 arguments were supplied
+ --> tests/compile_fail/no_fetch_by_id_and_no_caller_filter.rs:5:20
+  |
+5 |     let _ = search.dense(Vec::new(), 10, 64, "my own filter").await;
+  |                    ^^^^^                     --------------- unexpected argument #4 of type `&'static str`
+  |
+note: method defined here
+ --> src/store/vectors.rs
+  |
+  | impl Scoped<'_> {
+...
+  |     pub async fn dense(
+  |                  ^^^^^
+help: remove the extra argument
+  |
+5 -     let _ = search.dense(Vec::new(), 10, 64, "my own filter").await;
+5 +     let _ = search.dense(Vec::new(), 10, 64).await;
+  |

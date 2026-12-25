@@ -1,0 +1,5 @@
+error[E0616]: field `client` of struct `Vectors` is private
+ --> tests/compile_fail/client_is_private.rs:5:22
+  |
+5 |     let _ = &vectors.client;
+  |                      ^^^^^^ private field
