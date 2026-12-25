@@ -1,11 +1,9 @@
 """The admin API. Each handler finishes its transaction before the response is sent."""
 
-import json
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import asdict, dataclass
-from datetime import datetime
 from typing import Annotated, Any
 from uuid import UUID, uuid7
 
@@ -21,7 +19,7 @@ from assay_platform.files.store import ObjectStore, new_wrapped_key
 from . import admin, auth, config, schemas
 from .context import RequestContext, request_context
 from .db import Database
-from .errors import AppError, Invalid, NotFound, Unauthorised
+from .errors import AppError, Conflict, Invalid, NotFound, Unauthorised
 from .passwords import hash_password
 from .permissions import Level, Subject, authorize, matrix
 from .settings import Settings
@@ -369,17 +367,12 @@ _config_routes("/organisations/{org_id}/domains/{domain_id}/config", _domain_fro
 async def read_audit_log(
     org_id: str,
     caller: Auth,
-    before: datetime | None = None,
+    before: UUID | None = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
 ) -> list[schemas.AuditEntry]:
     async with caller.context(org_id) as ctx:
         rows = await admin.read_audit_log(ctx, before=before, limit=limit)
-        return [
-            schemas.AuditEntry(
-                **{**r, "detail": json.loads(r["detail"]) if isinstance(r["detail"], str) else r["detail"]}
-            )
-            for r in rows
-        ]
+        return [schemas.AuditEntry(**r) for r in rows]
 
 
 @asynccontextmanager
@@ -415,6 +408,8 @@ def build_app() -> FastAPI:
             log.error("request failed: %s sqlstate=%s", type(error).__name__, state)
             if state == "42501":  # the database refused what the service allowed: fail closed
                 return _error(403, "forbidden", "Your role doesn't allow this.")
+            if isinstance(state, str) and state.startswith("23"):  # a constraint, often a race
+                return _app_error(Conflict())
             return _error(500, "internal", "Something went wrong on our side. Try again.")
 
     @app.exception_handler(AppError)

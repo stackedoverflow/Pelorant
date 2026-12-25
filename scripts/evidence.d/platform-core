@@ -1,4 +1,4 @@
-uv run pytest platform/tests -n 4 -o addopts= -o asyncio_default_fixture_loop_scope=function --import-mode=importlib -q -p no:cacheprovider
+uv run pytest platform/tests -n 4
 uv run ruff check .
 uv run ruff format --check .
 uv run mypy evals platform

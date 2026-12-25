@@ -265,6 +265,41 @@ async def test_a_write_and_its_audit_entry_succeed_or_fail_together(
     assert await world.scalar("SELECT count(*) FROM domains WHERE org_id = :o", o=tenant.org_id) == 2
 
 
+async def test_a_constraint_clash_is_a_conflict_not_a_crash(api: Api, world: World) -> None:
+    # A deactivated account is invisible to the pre-check, so only the unique index catches it.
+    gone = (await world.tenant()).users["member"]
+    await world.sql("UPDATE users SET active = false WHERE user_id = :u", u=gone.user_id)
+    support = await api.headers(await world.user(None))
+    slug = f"s-{uuid7().hex}"
+    body = {
+        "slug": slug,
+        "name": "n",
+        "admin_email": gone.email,
+        "admin_name": "a",
+        "admin_password": PASSWORD,
+    }
+    reply = await api.call("POST", "/organisations", support, body)
+    assert reply.status_code == 409
+    assert gone.email not in reply.text
+    assert await world.scalar("SELECT count(*) FROM orgs WHERE slug = :s", s=slug) == 0
+
+
+async def test_the_audit_log_pages_without_skipping_entries(api: Api, world: World) -> None:
+    tenant = await world.tenant()
+    admin = await api.headers(tenant.users["org_admin"])
+    # One statement, so all five share a timestamp.
+    await world.sql(
+        "INSERT INTO audit_log (org_id, entry_id, action, object_kind, object_id) "
+        "SELECT :o, gen_random_uuid(), 'seed', 'org', 'x' FROM generate_series(1, 5)",
+        o=tenant.org_id,
+    )
+    url, seen, cursor = f"/organisations/{tenant.org_id}/audit-log?limit=2", [], ""
+    while page := (await api.call("GET", url + cursor, admin)).json():
+        seen += [e["entry_id"] for e in page]
+        cursor = f"&before={page[-1]['entry_id']}"
+    assert len(seen) == len(set(seen)) == 5
+
+
 async def test_the_last_admin_stays(api: Api, world: World) -> None:
     tenant = await world.tenant()
     admin = tenant.users["org_admin"]

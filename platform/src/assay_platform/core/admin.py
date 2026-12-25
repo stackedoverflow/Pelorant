@@ -5,7 +5,6 @@ audit entry in the same transaction. The database refuses the dangerous writes
 again (contracts/schema.sql, restrictive policies).
 """
 
-from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID, uuid7
 
@@ -433,12 +432,14 @@ async def create_domain(ctx: RequestContext, *, slug: str, name: str) -> UUID:
 # Audit log --------------------------------------------------------------------
 
 
-async def read_audit_log(ctx: RequestContext, *, before: datetime | None, limit: int) -> list[Row]:
+async def read_audit_log(ctx: RequestContext, *, before: UUID | None, limit: int) -> list[Row]:
+    """Newest first. `before` is the last entry already seen: several can share one timestamp."""
     await ctx.require("org.read_audit_log")
     return await _rows(
         ctx,
         "SELECT entry_id, at, actor_id, action, object_kind, object_id, detail, grant_id FROM audit_log "
-        "WHERE org_id = :o AND (CAST(:before AS timestamptz) IS NULL OR at < :before) "
+        "WHERE org_id = :o AND (CAST(:before AS uuid) IS NULL OR (at, entry_id) < "
+        "(SELECT at, entry_id FROM audit_log WHERE org_id = :o AND entry_id = :before)) "
         "ORDER BY at DESC, entry_id DESC LIMIT :limit",
         o=ctx.org,
         before=before,
