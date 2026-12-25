@@ -38,7 +38,7 @@ async fn finished(h: &Harness, id: &str) -> Value {
 #[tokio::test]
 async fn a_batch_returns_every_item_and_settles_at_batch_prices() {
     let h = Harness::new().await;
-    let body = batch("b1", &["one", "two FAKE_ITEM_FAIL", "three"]);
+    let body = batch("b1", &["one", "two FAKE_ITEM_500", "three"]);
     let (status, first) = h.post("/v1/batches", &body).await;
     assert_eq!(status, 200, "{first}");
     let id = first["batch_id"].as_str().unwrap().to_owned();
@@ -59,7 +59,7 @@ async fn a_batch_returns_every_item_and_settles_at_batch_prices() {
     let (reserved, settled, _) = h.money();
     assert_eq!(reserved.len(), 1);
     // The failed item reports no usage, so it is charged its own worst case.
-    let failed = assay_models::tokens::worst_case_chat(["two FAKE_ITEM_FAIL"].into_iter(), None)
+    let failed = assay_models::tokens::worst_case_chat(["two FAKE_ITEM_500"].into_iter(), None)
         * 63
         + 100 * 250;
     assert_eq!(settled, vec![2 * ITEM + failed]);
@@ -186,4 +186,69 @@ async fn bad_batches_are_refused_before_any_money_moves() {
     assert_eq!(code(&h.get("/v1/batches/not-an-id").await).1, "bad_request");
     assert!(h.money().0.is_empty());
     assert_eq!(h.fake.count("upload"), 0);
+}
+
+#[tokio::test]
+async fn rule_8_each_item_is_charged_by_what_the_provider_says_about_it() {
+    let h = Harness::new().await;
+    let texts = [
+        "ok",
+        "FAKE_ITEM_429",
+        "FAKE_ITEM_EXPIRED",
+        "FAKE_ITEM_MISSING",
+        "FAKE_ITEM_GARBLED",
+        "FAKE_ITEM_500",
+    ];
+    let (_, first) = h.post("/v1/batches", &batch("r8", &texts)).await;
+    let id = first["batch_id"].as_str().unwrap().to_owned();
+    finished(&h, &id).await;
+    let worst: u64 = ["FAKE_ITEM_MISSING", "FAKE_ITEM_GARBLED", "FAKE_ITEM_500"]
+        .iter()
+        .map(|t| worst(t))
+        .sum();
+    assert_eq!(h.money().1, vec![ITEM + worst]);
+    let (_, results) = h.get(&format!("/v1/batches/{id}/results")).await;
+    assert_eq!(results["results"][1]["error"]["code"], "rate_limited");
+    assert_eq!(results["results"][2]["error"]["code"], "deadline");
+}
+
+#[tokio::test]
+async fn rule_8_a_failed_validation_is_free_and_a_cancelled_batch_is_not() {
+    for (status, cost) in [
+        ("failed", 0),
+        ("cancelled", worst("FAKE_ITEM_MISSING") + ITEM),
+    ] {
+        let h = Harness::new().await;
+        h.fake.state.lock().unwrap().batch_status = status;
+        let (_, first) = h
+            .post("/v1/batches", &batch("v", &["ok", "FAKE_ITEM_MISSING"]))
+            .await;
+        let state = finished(&h, first["batch_id"].as_str().unwrap()).await;
+        assert_eq!(state["state"], "failed");
+        assert_eq!(h.get("/v1/spend").await.1["spent"], cost, "{status}");
+    }
+}
+
+#[tokio::test]
+async fn a_refused_batch_create_fails_at_once_releases_and_is_not_sent_again() {
+    for status in [400, 401, 403, 404, 413, 422, 429] {
+        let h = Harness::new().await;
+        h.fake.state.lock().unwrap().batch_create_status = Some(status);
+        let (_, first) = h.post("/v1/batches", &batch("no", &["one"])).await;
+        let id = first["batch_id"].as_str().unwrap().to_owned();
+        assert_eq!(finished(&h, &id).await["state"], "failed", "{status}");
+        tokio::time::sleep(Duration::from_millis(80)).await;
+        assert_eq!(h.fake.count("batch_create"), 1);
+        assert_eq!(h.fake.count("batch_list"), 0);
+        let (reserved, settled, released) = h.money();
+        assert_eq!(
+            (reserved.len(), settled.len(), released),
+            (1, 0, 1),
+            "{status}"
+        );
+    }
+}
+
+fn worst(text: &str) -> u64 {
+    assay_models::tokens::worst_case_chat([text].into_iter(), None) * 63 + 100 * 250
 }

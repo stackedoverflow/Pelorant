@@ -60,13 +60,32 @@ fn client() -> Result<reqwest::Client, String> {
         .map_err(|_| "cannot start the HTTP client".to_owned())
 }
 
+/// The bearer token from `MODELS_TOKEN` or from the file `MODELS_TOKEN_FILE` names.
+/// Error messages never show the value or the file's content.
+fn token(env: &HashMap<String, String>) -> Result<Secret, String> {
+    let value = match (env.get("MODELS_TOKEN"), env.get("MODELS_TOKEN_FILE")) {
+        (Some(_), Some(_)) => {
+            return Err("set MODELS_TOKEN or MODELS_TOKEN_FILE, not both".to_owned());
+        }
+        (Some(value), None) => value.clone(),
+        (None, Some(path)) => std::fs::read_to_string(path)
+            .map_err(|e| format!("cannot read the file in MODELS_TOKEN_FILE: {}", e.kind()))?,
+        (None, None) => return Err("MODELS_TOKEN or MODELS_TOKEN_FILE must be set".to_owned()),
+    };
+    let value = value.trim();
+    if value.is_empty() {
+        return Err("the models token is empty".to_owned());
+    }
+    Ok(Secret::new(value.to_owned()))
+}
+
 impl App {
     pub fn new(config: &str, env: HashMap<String, String>) -> Result<Arc<Self>, String> {
         let settings = Settings::parse(config)?;
         // Load the tokenizer tables now, not inside the first call's deadline.
         tokens::count("");
         let get = |name: &str| env.get(name).map(|v| v.trim()).filter(|v| !v.is_empty());
-        let token = get("MODELS_TOKEN").ok_or("MODELS_TOKEN is not set")?;
+        let token = token(&env)?;
         let number = |name: &str, default: u64| match get(name) {
             None => Ok(default),
             Some(v) => v
@@ -102,7 +121,7 @@ impl App {
             .map(|d| d.join("batches"));
         let batches = Batches::open(batch_dir, &ledger);
         Ok(Arc::new(Self {
-            token: Secret::new(token.to_owned()),
+            token,
             paid_calls_on: get("ASSAY_PAID_CALLS") == Some("on"),
             keys,
             ledger,
@@ -252,9 +271,9 @@ impl App {
                     return Err(meter.fail(deadline_error()));
                 }
             };
-            // Only a request that was never sent is free. Anything else may have been billed.
+            // Free only if it was never sent or was turned away. Anything else may have been billed.
             match reservation {
-                Some(r) if !error.reached => r.release(),
+                Some(r) if !error.reached || error.rejected => r.release(),
                 other => meter.charge(other),
             }
             let api = ApiError {
@@ -535,10 +554,19 @@ pub fn worst_cost(price: &Price, input: u64, output: u64) -> u64 {
 
 /// Cost from the provider's reported usage.
 pub fn cost(price: &Price, t: &Tokens) -> u64 {
-    let ordinary = t
-        .input
-        .saturating_sub(t.cached_input)
-        .saturating_sub(t.cache_write);
+    let cache = t.cached_input.saturating_add(t.cache_write);
+    // More cache tokens than prompt tokens cannot be a part of them, so charge all three.
+    let ordinary = if cache > t.input {
+        tracing::warn!(
+            input = t.input,
+            cached_input = t.cached_input,
+            cache_write = t.cache_write,
+            "cache counts are above the input count: charging them on top"
+        );
+        t.input
+    } else {
+        t.input - cache
+    };
     [
         ordinary.saturating_mul(price.input),
         t.cached_input.saturating_mul(price.cached()),
@@ -573,7 +601,7 @@ pub fn entry(call_id: Uuid, name: &str, conn: &Connection, shared: &Shared) -> E
 pub fn new_call(call_id: Uuid, conn: &Connection) -> Call {
     Call {
         call_id,
-        provider: conn.adapter.as_str().to_owned(),
+        provider: conn.provider.clone(),
         model: conn.model.clone(),
         model_reported: None,
         family: conn.family.clone(),

@@ -12,7 +12,8 @@ use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
 use super::{
-    Adapter, AdapterError, BatchPoll, BatchState, Chunk, EmbedOut, GenerateOut, Target, TokenStream,
+    Adapter, AdapterError, BatchPoll, BatchState, Chunk, EmbedOut, GenerateOut, ItemResult, Target,
+    TokenStream,
 };
 use crate::api::{Code, EmbedKind, Finish, Generate, Tokens};
 use crate::tokens;
@@ -53,6 +54,8 @@ async fn script<'a>(
         code,
         message,
         reached: true,
+        // As a real provider: a 429 is not billed, a server error may be.
+        rejected: code == Code::RateLimited,
         retryable: true,
         retry_after: None,
     };
@@ -282,13 +285,18 @@ impl Adapter for Stub {
                 .map_err(|_| AdapterError::bad_answer("bad batch line"))?;
             let id = line["custom_id"].as_str().unwrap_or_default().to_owned();
             let out = match serde_json::from_value::<Generate>(line["body"].take()) {
-                Ok(r) => self.generate(target, &r).await.map_err(|e| e.code),
-                Err(_) => Err(Code::ProviderError),
+                Ok(r) => match self.generate(target, &r).await {
+                    Ok(out) => ItemResult::Answered(out),
+                    Err(e) if e.rejected => ItemResult::Rejected(e.code),
+                    Err(_) => ItemResult::Unreadable,
+                },
+                Err(_) => ItemResult::Unreadable,
             };
             items.push((id, out));
         }
         Ok(BatchPoll::Finished {
             state: BatchState::Done,
+            nothing_ran: false,
             items,
         })
     }

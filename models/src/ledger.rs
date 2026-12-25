@@ -123,6 +123,27 @@ impl Book {
     }
 }
 
+/// Removes a half-written last line, keeping a copy of the file as it was.
+fn cut_tail(file: &File, dir: &Path, data: &[u8], keep: usize) -> Result<(), &'static str> {
+    let copy = dir.join(format!("ledger.jsonl.damaged-{}", now_ms()));
+    OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&copy)
+        .and_then(|mut out| out.write_all(data).and_then(|()| out.sync_all()))
+        .and_then(|()| File::open(dir)?.sync_all())
+        .map_err(|_| "cannot copy the damaged record")?;
+    file.set_len(keep as u64)
+        .and_then(|()| file.sync_all())
+        .map_err(|_| "cannot cut the half-written line")?;
+    tracing::warn!(
+        copy = %copy.display(),
+        bytes = data.len() - keep,
+        "cut a half-written last line from the spending record"
+    );
+    Ok(())
+}
+
 struct Store {
     file: File,
     path: PathBuf,
@@ -151,18 +172,31 @@ impl Store {
                 .and_then(|d| d.sync_all())
                 .map_err(|_| "cannot flush the spend folder")?;
         }
-        let mut text = String::new();
-        file.read_to_string(&mut text)
+        let mut data = Vec::new();
+        file.read_to_end(&mut data)
             .map_err(|_| "cannot read the record")?;
-        if !text.is_empty() && !text.ends_with('\n') {
-            return Err("the record ends in a partial line");
-        }
+        let whole = data.iter().rposition(|b| *b == b'\n').map_or(0, |i| i + 1);
         let mut book = Book::default();
-        for line in text.lines() {
-            let event: Event = serde_json::from_str(line).map_err(|_| "a line cannot be parsed")?;
+        for line in data[..whole].split_inclusive(|b| *b == b'\n') {
+            let event: Event =
+                serde_json::from_slice(line).map_err(|_| "a line cannot be parsed")?;
             if !book.apply(&event, true) {
                 return Err("the record contradicts itself");
             }
+        }
+        // Every line before the tail is good. A tail that parses is not half-written.
+        let tail = &data[whole..];
+        if !tail.is_empty() {
+            if serde_json::from_slice::<serde_json::Value>(tail).is_ok() {
+                return Err("the last line has no line ending");
+            }
+            // Only the start of one of our own lines is half-written. Anything else is
+            // damage, and cutting a file that is nothing but junk would reset the spending.
+            const START: &[u8] = br#"{"event":""#;
+            if !(tail.starts_with(START) || START.starts_with(tail)) {
+                return Err("the record ends in something that is not a half-written line");
+            }
+            cut_tail(&file, dir, &data, whole)?;
         }
         let meta = file.metadata().map_err(|_| "cannot inspect the record")?;
         Ok(Self {
@@ -330,7 +364,7 @@ impl Ledger {
                 "reported usage is above the reservation: recording the real amount"
             );
         }
-        let flush = amount > 0;
+        let flush = amount > 0 || open.amount > 0;
         let event = Event::Settle {
             id,
             at_ms: now_ms(),
@@ -341,15 +375,21 @@ impl Ledger {
     }
 
     /// Only for requests that certainly never reached the provider.
+    /// Releasing a reservation that is no longer open does nothing.
     pub fn release(&self, id: Uuid) -> Result<(), LedgerError> {
         let mut slot = self.lock();
+        let store = slot.as_ref().ok_or(LedgerError::Unavailable)?;
+        let Some(open) = store.book.open.get(&id) else {
+            return Ok(());
+        };
+        let flush = open.amount > 0;
         Self::write(
             &mut slot,
             &Event::Release {
                 id,
                 at_ms: now_ms(),
             },
-            true,
+            flush,
         )
     }
 

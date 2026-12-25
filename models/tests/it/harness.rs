@@ -34,6 +34,7 @@ tight = {TIGHT}
 huge = 2_000_000_000
 
 [connections.luna]
+provider = "openai"
 adapter = "openai"
 base_url = "{url}/v1"
 key_env = "FAKE_KEY"
@@ -48,6 +49,7 @@ price = {{ input = 100, cached_input = 10, cache_write = 125, output = 500 }}
 batch_price = {{ input = 50, cached_input = 5, cache_write = 63, output = 250 }}
 
 [connections.emb]
+provider = "openai"
 adapter = "openai"
 base_url = "{url}/v1"
 key_env = "FAKE_KEY"
@@ -59,7 +61,42 @@ max_input_tokens = 100
 dimensions = 4
 price = {{ input = 20 }}
 
+# The same settings as `luna`, but local and free: used to prove a swap is settings only.
+[connections.twin]
+provider = "local"
+adapter = "openai"
+base_url = "{url}/v1"
+model = "twin"
+family = "granite"
+hosted = false
+pinned = true
+max_input_tokens = 2_000
+max_output_tokens = 1_000
+features = ["stream", "schema", "temperature_without_reasoning", "reasoning"]
+
+[connections.local-llama]
+provider = "local"
+adapter = "openai"
+base_url = "{url}/v1"
+model = "granite-4.2-3b"
+family = "granite"
+hosted = false
+pinned = true
+features = ["stream", "schema", "temperature"]
+
+[connections.twin-emb]
+provider = "local"
+adapter = "openai"
+base_url = "{url}/v1"
+model = "twin-emb"
+family = "granite"
+hosted = false
+pinned = true
+max_input_tokens = 100
+dimensions = 4
+
 [connections.tei]
+provider = "local"
 adapter = "tei_rerank"
 base_url = "{url}"
 model = "reranker"
@@ -68,6 +105,7 @@ hosted = false
 pinned = true
 
 [connections.local]
+provider = "local"
 adapter = "openai"
 base_url = "{url}/v1"
 model = "local"
@@ -77,6 +115,7 @@ pinned = true
 features = ["stream", "temperature"]
 
 [connections.dead]
+provider = "openai"
 adapter = "openai"
 base_url = "http://127.0.0.1:1/v1"
 key_env = "FAKE_KEY"
@@ -89,6 +128,7 @@ max_output_tokens = 1_000
 price = {{ input = 100, output = 500 }}
 
 [connections.stub]
+provider = "stub"
 adapter = "stub"
 model = "stub-1"
 family = "stub"
@@ -165,6 +205,14 @@ impl Harness {
     }
 
     pub async fn with(paid: bool, change: impl FnOnce(&mut HashMap<String, String>)) -> Self {
+        Self::configured(paid, change, |c| c).await
+    }
+
+    pub async fn configured(
+        paid: bool,
+        change: impl FnOnce(&mut HashMap<String, String>),
+        settings: impl FnOnce(String) -> String,
+    ) -> Self {
         log_buffer();
         let (fake, fake_url) = fake::start().await;
         assert!(fake_url.starts_with("http://127.0.0.1:"));
@@ -172,7 +220,7 @@ impl Harness {
         fake.state.lock().unwrap().ledger_path = Some(dir.path().join("ledger.jsonl"));
         let mut env = env(dir.path(), paid);
         change(&mut env);
-        let app = App::new(&config(&fake_url), env).unwrap();
+        let app = App::new(&settings(config(&fake_url)), env).unwrap();
         app.batches.clone().spawn_poller(app.clone());
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let url = format!("http://{}", listener.local_addr().unwrap());

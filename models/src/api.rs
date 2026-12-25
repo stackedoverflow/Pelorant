@@ -223,12 +223,12 @@ pub enum Finish {
     Refused,
 }
 
-/// Token counts. `cache_write` is priced but is not part of the contract's `usage`.
+/// Token counts.
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
 pub struct Tokens {
     pub input: u64,
     pub cached_input: u64,
-    #[serde(skip)]
+    #[serde(default)]
     pub cache_write: u64,
     pub output: u64,
     pub reasoning: u64,

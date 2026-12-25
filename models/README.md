@@ -19,6 +19,7 @@ With `ASSAY_PAID_CALLS` unset, every priced connection answers `paid_calls_off`.
 | Name | Default | Meaning |
 |---|---|---|
 | `MODELS_TOKEN` | required | Bearer token callers send |
+| `MODELS_TOKEN_FILE` | none | A file holding the token, instead of `MODELS_TOKEN`. Setting both stops startup |
 | `ASSAY_MODELS_CONFIG` | `config/models.toml` | Settings file |
 | `ASSAY_MODELS_ADDR` | `0.0.0.0:8090` | Listen address |
 | `ASSAY_SPEND_DIR` | none | Spending record and batch state. Needed for paid calls and for batches |
@@ -41,8 +42,8 @@ The stub is deterministic. With a `response_schema` it returns a minimal value t
 
 - Streams send `start` (`{"call_id"}`), `delta` (`{"text"}`), then one `done` or `error`.
 - Response schemas are sent in the provider's strict mode: every property required, `additionalProperties: false`.
-- Any request that reached a provider and reported no usage is charged its full reservation, including a 429.
-- A damaged or half-written record refuses all paid calls until a person repairs it. The service never edits old lines.
+- A provider answer of 400, 401, 403, 404, 413, 422 or 429 costs nothing. A 5xx, 408, 409, timeout, broken stream or success without usage is charged the full reservation.
+- A half-written last line left by a crash is cut at startup, after copying the file to `ledger.jsonl.damaged-<time>`. Any other damage refuses all paid calls until a person repairs it.
 - Resubmitting a batch's `request_id` returns the same batch, whatever the new body says.
 - A rerank input that is too long returns `too_long` without a position: the server does not say which text it was.
 - Logs hold IDs, sizes, times, costs and codes.

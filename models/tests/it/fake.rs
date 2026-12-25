@@ -29,6 +29,8 @@ pub struct Recorded {
     pub batch_create_fails: bool,
     pub batch_hidden: bool,
     pub batch_status: &'static str,
+    /// A status to refuse batch creation with.
+    pub batch_create_status: Option<u16>,
     /// The ledger as it was when a chat request arrived.
     pub ledger_seen: Option<String>,
     pub ledger_path: Option<PathBuf>,
@@ -138,6 +140,9 @@ async fn chat(State(fake): S, headers: HeaderMap, axum::Json(body): axum::Json<V
         )
             .into_response();
     }
+    if text.contains("FAKE_ONCE_500") && fake.limited.fetch_add(1, Ordering::SeqCst) == 0 {
+        return error(500, "nope");
+    }
     if text.contains("FAKE_429_LONG") {
         return (
             [(header::RETRY_AFTER, "3600")],
@@ -145,8 +150,9 @@ async fn chat(State(fake): S, headers: HeaderMap, axum::Json(body): axum::Json<V
         )
             .into_response();
     }
-    for (marker, status) in [("FAKE_500", 500), ("FAKE_401", 401), ("FAKE_400", 400)] {
-        if text.contains(marker) {
+    let statuses = [400, 401, 403, 404, 408, 409, 413, 422, 500, 503];
+    for (marker, status) in statuses.map(|s| (format!("FAKE_{s}"), s)) {
+        if text.contains(&marker) {
             return error(status, "nope");
         }
     }
@@ -287,6 +293,9 @@ async fn create(
 ) -> Response {
     fake.log("batch_create", body.clone(), &headers);
     let mut s = fake.state.lock().unwrap();
+    if let Some(status) = s.batch_create_status {
+        return error(status, "refused");
+    }
     s.batches
         .push(body["metadata"]["assay_batch"].as_str().unwrap().to_owned());
     if s.batch_create_fails {
@@ -297,12 +306,17 @@ async fn create(
 }
 
 fn batch_object(s: &Recorded, i: usize) -> Value {
-    json!({
+    let mut batch = json!({
         "id": format!("batch-{i}"),
         "status": s.batch_status,
         "metadata": { "assay_batch": s.batches[i] },
-        "output_file_id": format!("out-{i}"),
-    })
+    });
+    // A batch that failed validation has no result files.
+    if s.batch_status != "failed" {
+        batch["output_file_id"] = json!(format!("out-{i}"));
+        batch["error_file_id"] = json!(format!("err-{i}"));
+    }
+    batch
 }
 
 async fn list(State(fake): S, headers: HeaderMap) -> Response {
@@ -319,23 +333,35 @@ async fn retrieve(State(fake): S, Path(id): Path<String>) -> Response {
     axum::Json(batch_object(&s, i)).into_response()
 }
 
-/// Answers every uploaded line, last first. An item whose text holds `FAKE_ITEM_FAIL` fails.
+/// Answers every uploaded line, last first. Words in an item choose its fate:
+/// `FAKE_ITEM_429` or `_500` (that status), `_EXPIRED` (listed in the error file),
+/// `_MISSING` (not listed) and `_GARBLED` (a success that cannot be read).
 async fn content(State(fake): S, Path(id): Path<String>) -> Response {
     let s = fake.state.lock().unwrap();
-    let i: usize = id.trim_start_matches("out-").parse().unwrap();
-    let out: Vec<String> = s.files[i]
+    let (kind, i) = id.split_once('-').unwrap();
+    let errors = kind == "err";
+    let out: Vec<String> = s.files[i.parse::<usize>().unwrap()]
         .lines()
         .rev()
-        .map(|line| {
+        .filter_map(|line| {
             let line: Value = serde_json::from_str(line).unwrap();
             let text = line["body"]["messages"].to_string();
-            let status = if text.contains("FAKE_ITEM_FAIL") {
-                500
+            let has = |m: &str| text.contains(&format!("FAKE_ITEM_{m}"));
+            let status = [429, 500].into_iter().find(|s| has(&s.to_string()));
+            if has("MISSING") || errors != (status.is_some() || has("EXPIRED")) {
+                return None;
+            }
+            let entry = if has("EXPIRED") {
+                json!({ "response": null, "error": { "code": "batch_expired" } })
+            } else if has("GARBLED") {
+                json!({ "response": { "status_code": 200, "body": RAW_BODY } })
             } else {
-                200
+                let body = completion(&text, true);
+                json!({ "response": { "status_code": status.unwrap_or(200), "body": body } })
             };
-            let response = json!({ "status_code": status, "body": completion(&text, true) });
-            json!({ "custom_id": line["custom_id"], "response": response }).to_string()
+            let mut entry = entry;
+            entry["custom_id"] = line["custom_id"].clone();
+            Some(entry.to_string())
         })
         .collect();
     out.join("\n").into_response()

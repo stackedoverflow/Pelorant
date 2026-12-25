@@ -13,7 +13,7 @@ use serde_json::{Map, Value, json};
 use tokio::sync::Mutex;
 use uuid::Uuid;
 
-use crate::adapters::{AdapterError, BatchPoll, BatchState, GenerateOut, Target};
+use crate::adapters::{AdapterError, BatchPoll, BatchState, ItemResult, Target};
 use crate::api::{ApiError, Code, Generate, Shared, Source, Usage, parse_request};
 use crate::config::{Feature, Price};
 use crate::ledger::{Ledger, LedgerError, now_ms};
@@ -357,7 +357,7 @@ impl Batches {
         let unsent = matches!(record.phase, Phase::Prepared | Phase::Uploaded(_));
         if conn.paid() && unsent && !record.reservation.is_some_and(|r| app.ledger.is_open(r)) {
             tracing::error!(batch_id = %record.id, "no open reservation: the batch is not sent");
-            return;
+            return self.fail(app, record, false).await;
         }
         let key = app.keys.get(&record.connection);
         if conn.key_env.is_some() && key.is_none() {
@@ -380,16 +380,8 @@ impl Batches {
                     match timed(adapter.batch_upload(&target, lines)).await {
                         Ok(file) => record.phase = Phase::Uploaded(file),
                         Err(e) if e.retryable || !e.reached => return,
-                        // The batch itself was never sent, so nothing can be billed.
-                        Err(_) => {
-                            if record
-                                .reservation
-                                .is_some_and(|r| app.ledger.release(r).is_err())
-                            {
-                                return;
-                            }
-                            return self.fail(app, record).await;
-                        }
+                        // The batch itself was never created, so nothing can be billed.
+                        Err(_) => return self.abandon(app, record).await,
                     }
                 }
                 Phase::Uploaded(file) => {
@@ -403,20 +395,13 @@ impl Batches {
                             record.phase = Phase::Submitted(id);
                             record.state = BatchState::Running;
                         }
+                        // A clear refusal: it does not exist. Final, and nothing is billed.
+                        Err(e) if e.rejected => return self.abandon(app, record).await,
                         // Never connected: safe to send again next time.
                         Err(e) if !e.reached => {
                             record.phase = Phase::Uploaded(file);
                             self.commit(&record).await;
                             return;
-                        }
-                        // A clear rejection. No usage is known, so the reservation is charged.
-                        Err(e)
-                            if matches!(
-                                e.code,
-                                Code::ProviderAuth | Code::RateLimited | Code::TooLong
-                            ) =>
-                        {
-                            return self.fail(app, record).await;
                         }
                         // It may exist. Look for it later; never create it again.
                         Err(_) => return,
@@ -431,7 +416,7 @@ impl Batches {
                         let age =
                             Duration::from_millis(now_ms().saturating_sub(record.submitted_ms));
                         if age > app.tunables.batch_lost_after {
-                            self.fail(app, record).await;
+                            self.fail(app, record, true).await;
                         }
                         return;
                     }
@@ -441,10 +426,13 @@ impl Batches {
                     let Ok(lines) = std::fs::read_to_string(&input_path) else {
                         return;
                     };
-                    if let Ok(BatchPoll::Finished { state, items }) =
-                        timed(adapter.batch_poll(&target, &id, &lines)).await
+                    if let Ok(BatchPoll::Finished {
+                        state,
+                        nothing_ran,
+                        items,
+                    }) = timed(adapter.batch_poll(&target, &id, &lines)).await
                     {
-                        self.finish(app, record, state, items).await;
+                        self.finish(app, record, state, !nothing_ran, items).await;
                     }
                     return;
                 }
@@ -456,32 +444,63 @@ impl Batches {
         }
     }
 
-    async fn fail(&self, app: &App, record: Record) {
-        self.finish(app, record, BatchState::Failed, Vec::new())
+    /// The provider has no such batch and never will: release the money and fail it.
+    async fn abandon(&self, app: &App, record: Record) {
+        if record
+            .reservation
+            .is_some_and(|r| app.ledger.release(r).is_err())
+        {
+            return;
+        }
+        self.fail(app, record, false).await;
+    }
+
+    async fn fail(&self, app: &App, record: Record, billable: bool) {
+        self.finish(app, record, BatchState::Failed, billable, Vec::new())
             .await;
     }
 
     /// Results, then money, then state. Repeating any of it after a crash changes nothing.
+    /// `billable` says whether an item the provider says nothing about costs its worst case.
     async fn finish(
         &self,
         app: &App,
         mut record: Record,
         state: BatchState,
-        items: Vec<(String, Result<GenerateOut, Code>)>,
+        billable: bool,
+        items: Vec<(String, ItemResult)>,
     ) {
         let Some(dir) = self.dir.clone() else { return };
         let Some(conn) = app.settings.connections.get(&record.connection) else {
             return;
         };
-        let mut found: HashMap<String, Result<GenerateOut, Code>> = items.into_iter().collect();
+        let mut found: HashMap<String, ItemResult> = HashMap::new();
+        for (id, result) in items {
+            // If an item is listed twice, an answer (which carries usage) wins.
+            if matches!(result, ItemResult::Answered(_)) || !found.contains_key(&id) {
+                found.insert(id, result);
+            }
+        }
         let mut total = 0u64;
         let mut results = Vec::with_capacity(record.items.len());
         (record.completed, record.failed) = (0, 0);
         for item in &record.items {
-            let out = found.remove(&item.id).unwrap_or(Err(Code::ProviderError));
+            let (out, unanswered) = match found.remove(&item.id) {
+                Some(ItemResult::Answered(o)) => (Ok(o), 0),
+                Some(ItemResult::Rejected(code)) => (Err(code), 0),
+                Some(ItemResult::Expired) => (Err(Code::Deadline), 0),
+                Some(ItemResult::Unreadable) => (Err(Code::ProviderError), item.worst),
+                None => (
+                    Err(Code::ProviderError),
+                    if billable { item.worst } else { 0 },
+                ),
+            };
             let usage = out.as_ref().ok().and_then(|o| o.usage);
-            // Without reported usage, the item is charged its worst case.
-            let spent = usage.map_or(item.worst, |t| cost(&record.price, &t));
+            // An answer without reported usage is charged its worst case.
+            let spent = match &out {
+                Ok(_) => usage.map_or(item.worst, |t| cost(&record.price, &t)),
+                Err(_) => unanswered,
+            };
             total = total.saturating_add(spent);
             results.push(match out {
                 Ok(o) => {

@@ -74,6 +74,8 @@ impl Price {
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Connection {
+    /// The name people see. The adapter only says which API is spoken.
+    pub provider: String,
     pub adapter: AdapterKind,
     #[serde(default)]
     pub base_url: String,
@@ -174,6 +176,9 @@ impl Settings {
                     "settings field `connections.{name}.{field}`: {why}"
                 ))
             };
+            if c.provider.is_empty() {
+                return fail("provider", "must not be empty");
+            }
             if c.model.is_empty() {
                 return fail("model", "must not be empty");
             }
@@ -256,13 +261,12 @@ mod tests {
         let s = Settings::parse(REPO).unwrap();
         assert_eq!(s.lifetime_limit, 900_000_000);
         assert!(!s.jobs.contains_key(&Job::Judge));
+        assert_eq!(s.connections["local-llama"].provider, "local");
     }
 
     #[test]
     fn a_reranker_may_have_an_input_limit() {
-        let from = "family = \"gte\"";
-        let changed = REPO.replacen(from, "family = \"gte\"\nmax_input_tokens = 512", 1);
-        let s = Settings::parse(&changed).unwrap();
+        let s = Settings::parse(REPO).unwrap();
         assert_eq!(s.connections["local-rerank"].max_input_tokens, Some(512));
     }
 
@@ -295,10 +299,12 @@ mod tests {
                 "price.input",
             ),
             (
-                "family = \"gte\"",
-                "family = \"gte\"\nsurprise = 1",
+                "family = \"minilm\"",
+                "family = \"minilm\"\nsurprise = 1",
                 "surprise",
             ),
+            ("provider = \"stub\"\n", "", "provider"),
+            ("provider = \"stub\"", "provider = \"\"", "provider"),
         ];
         for (from, to, field) in cases {
             let error = Settings::parse(&REPO.replacen(from, to, 1)).unwrap_err();

@@ -45,6 +45,8 @@ pub struct AdapterError {
     pub message: &'static str,
     /// False only when the request certainly never reached the provider.
     pub reached: bool,
+    /// The provider answered with a status that means it did no billable work.
+    pub rejected: bool,
     pub retryable: bool,
     pub retry_after: Option<Duration>,
 }
@@ -56,6 +58,7 @@ impl AdapterError {
             code: Code::ProviderError,
             message,
             reached: true,
+            rejected: false,
             retryable: false,
             retry_after: None,
         }
@@ -106,11 +109,24 @@ impl BatchState {
     }
 }
 
+/// What the provider said about one batch item. An item it never mentions has no entry.
+pub enum ItemResult {
+    Answered(GenerateOut),
+    /// Refused with a status that means no billable work.
+    Rejected(Code),
+    /// Listed as not run before the batch window closed.
+    Expired,
+    /// Failed, or its result cannot be read: it may have been billed.
+    Unreadable,
+}
+
 pub enum BatchPoll {
     Pending,
     Finished {
         state: BatchState,
-        items: Vec<(String, Result<GenerateOut, Code>)>,
+        /// The whole batch failed validation, so items without a result cost nothing.
+        nothing_ran: bool,
+        items: Vec<(String, ItemResult)>,
     },
 }
 
@@ -119,6 +135,7 @@ fn unsupported<T>() -> Result<T, AdapterError> {
         code: Code::UnsupportedOption,
         message: "this connection cannot do that",
         reached: false,
+        rejected: false,
         retryable: false,
         retry_after: None,
     })

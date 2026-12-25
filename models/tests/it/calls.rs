@@ -459,3 +459,122 @@ async fn keys_request_text_and_provider_bodies_stay_out_of_logs_and_errors() {
     let key = assay_models::adapters::Secret::new(KEY.into());
     assert_eq!(format!("{key:?}"), "");
 }
+
+#[tokio::test]
+async fn a_local_server_is_reported_as_local_not_as_the_api_it_copies() {
+    let h = Harness::new().await;
+    let (status, body) = h.post("/v1/generate", &on(ask("hi"), "local-llama")).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["call"]["provider"], "local");
+    let (_, listed) = h.get("/v1/connections").await;
+    assert_eq!(listed["connections"]["local-llama"]["provider"], "local");
+    assert_eq!(listed["connections"]["local-llama"]["adapter"], "openai");
+}
+
+/// What a caller can observe, leaving out who answered and what it cost.
+async fn suite(h: &Harness) -> Vec<Value> {
+    let requests = [
+        ask("hi"),
+        with(
+            ask("hi"),
+            json!({ "response_schema": { "type": "object" } }),
+        ),
+        with(ask("hi"), json!({ "temperature_milli": 200 })),
+        with(
+            ask("hi"),
+            json!({ "temperature_milli": 200, "reasoning": "low" }),
+        ),
+        ask("FAKE_REFUSE"),
+        ask("FAKE_429_ONCE"),
+        ask("FAKE_500"),
+        ask("FAKE_401"),
+        ask("FAKE_400"),
+        ask("FAKE_CONTEXT"),
+        with(ask("FAKE_HANG"), json!({ "deadline_ms": 150 })),
+    ];
+    let mut seen = Vec::new();
+    for request in requests {
+        let (status, body) = h.post("/v1/generate", &request).await;
+        let call = if status == 200 {
+            &body["call"]
+        } else {
+            &body["error"]["call"]
+        };
+        let outcomes: Vec<Value> = call["attempts"]
+            .as_array()
+            .map(|a| a.iter().map(|x| x["outcome"].clone()).collect())
+            .unwrap_or_default();
+        seen.push(json!([
+            status,
+            body["error"]["code"],
+            body["text"],
+            body["finish"],
+            outcomes
+        ]));
+    }
+    let streamed = stream_text(h, &with(ask("hi"), json!({ "stream": true }))).await;
+    let deltas: Vec<&str> = streamed
+        .lines()
+        .filter(|l| l.starts_with("event: ") || l.starts_with("data: {\"text\""))
+        .collect();
+    seen.push(json!(deltas));
+    let embed = json!({
+        "request_id": "e", "purpose": "live", "budget": "trial", "kind": "query",
+        "texts": ["a", "abc"],
+    });
+    let (status, body) = h.post("/v1/embed", &embed).await;
+    seen.push(json!([status, body["vectors"]]));
+    seen
+}
+
+#[tokio::test]
+async fn the_same_requests_behave_the_same_on_a_hosted_and_a_local_connection() {
+    let hosted = Harness::new().await;
+    // Only settings differ: which connection does each job. Paid calls stay off.
+    let local = Harness::configured(
+        false,
+        |_| {},
+        |c| {
+            c.replace("answer = \"luna\"", "answer = \"twin\"")
+                .replace("embed = \"emb\"", "embed = \"twin-emb\"")
+        },
+    )
+    .await;
+    assert_eq!(suite(&hosted).await, suite(&local).await);
+    assert_eq!(local.fake.body("chat")["model"], "twin");
+    assert!(local.get("/v1/spend").await.1["spent"] == 0);
+    assert!(hosted.get("/v1/spend").await.1["spent"].as_u64() > Some(0));
+}
+
+#[test]
+fn the_token_may_come_from_a_file_and_bad_setups_stop_startup() {
+    let dir = tempfile::TempDir::new().unwrap();
+    let file = dir.path().join("models_token");
+    let empty = dir.path().join("empty");
+    std::fs::write(&file, "  from-a-file-SECRET\n").unwrap();
+    std::fs::write(&empty, " \n").unwrap();
+    let start = |pairs: &[(&str, &str)]| {
+        let env = pairs
+            .iter()
+            .map(|(k, v)| ((*k).into(), (*v).into()))
+            .collect();
+        assay_models::service::App::new(&harness::config("http://127.0.0.1:1"), env)
+    };
+    let path = file.to_str().unwrap();
+    let app = start(&[("MODELS_TOKEN_FILE", path)]).unwrap();
+    assert_eq!(app.token.expose(), "from-a-file-SECRET");
+    let both: &[_] = &[("MODELS_TOKEN", "env-SECRET"), ("MODELS_TOKEN_FILE", path)];
+    for (env, expected) in [
+        (both, "not both"),
+        (&[("MODELS_TOKEN_FILE", "/no/such/file")], "cannot read"),
+        (&[("MODELS_TOKEN_FILE", empty.to_str().unwrap())], "empty"),
+        (&[("MODELS_TOKEN", "")], "empty"),
+        (&[], "must be set"),
+    ] {
+        let message = start(env).err().unwrap();
+        assert!(
+            message.contains(expected) && !message.contains("SECRET"),
+            "{message}"
+        );
+    }
+}

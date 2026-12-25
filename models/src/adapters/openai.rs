@@ -9,7 +9,8 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::{
-    Adapter, AdapterError, BatchPoll, BatchState, Chunk, EmbedOut, GenerateOut, Target, TokenStream,
+    Adapter, AdapterError, BatchPoll, BatchState, Chunk, EmbedOut, GenerateOut, ItemResult, Target,
+    TokenStream,
 };
 use crate::api::{Code, EmbedKind, Finish, Generate, Reasoning, Tokens};
 use crate::config::Feature;
@@ -33,6 +34,7 @@ pub(super) async fn send(
             code: Code::ProviderError,
             message: "the provider could not be reached or did not answer",
             reached: !unsent,
+            rejected: false,
             retryable: e.is_connect(),
             retry_after: None,
         }
@@ -71,13 +73,20 @@ pub(super) async fn send(
             transient,
         ),
     };
+    let rejected = rejects(status.as_u16());
     Err(AdapterError {
         code,
         message,
         reached: true,
+        rejected,
         retryable,
         retry_after,
     })
+}
+
+/// Statuses that mean the provider did no billable work (spending rules 7 and 8).
+fn rejects(status: u16) -> bool {
+    matches!(status, 400 | 401 | 403 | 404 | 413 | 422 | 429)
 }
 
 fn retry_after(response: &Response) -> Option<Duration> {
@@ -332,6 +341,7 @@ struct WireBatches {
 #[derive(Deserialize)]
 struct BatchResponse {
     status_code: u16,
+    #[serde(default)]
     body: Value,
 }
 
@@ -339,17 +349,30 @@ struct BatchResponse {
 struct BatchLine {
     custom_id: String,
     response: Option<BatchResponse>,
+    error: Option<Value>,
 }
 
-fn batch_item(line: &str) -> Option<(String, Result<GenerateOut, Code>)> {
+fn batch_item(line: &str) -> Option<(String, ItemResult)> {
     let line: BatchLine = serde_json::from_str(line).ok()?;
-    let out = line
-        .response
-        .filter(|r| r.status_code == 200)
-        .and_then(|r| serde_json::from_value::<Completion>(r.body).ok())
-        .and_then(|c| completion_out(c).ok())
-        .ok_or(Code::ProviderError);
-    Some((line.custom_id, out))
+    let expired = line
+        .error
+        .as_ref()
+        .is_some_and(|e| e["code"] == "batch_expired");
+    let result = match line.response {
+        Some(r) if r.status_code == 200 => serde_json::from_value::<Completion>(r.body)
+            .ok()
+            .and_then(|c| completion_out(c).ok())
+            .map_or(ItemResult::Unreadable, ItemResult::Answered),
+        Some(r) if rejects(r.status_code) => ItemResult::Rejected(match r.status_code {
+            401 | 403 => Code::ProviderAuth,
+            413 => Code::TooLong,
+            429 => Code::RateLimited,
+            _ => Code::ProviderError,
+        }),
+        None if expired => ItemResult::Expired,
+        _ => ItemResult::Unreadable,
+    };
+    Some((line.custom_id, result))
 }
 
 impl OpenAi {
@@ -512,6 +535,10 @@ impl Adapter for OpenAi {
                 .map_err(|_| AdapterError::bad_answer("the results file could not be read"))?;
             items.extend(text.lines().filter_map(batch_item));
         }
-        Ok(BatchPoll::Finished { state, items })
+        Ok(BatchPoll::Finished {
+            state,
+            nothing_ran: batch.status == "failed",
+            items,
+        })
     }
 }

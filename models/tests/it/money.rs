@@ -33,10 +33,9 @@ async fn rule_2_the_worst_case_is_reserved_and_reserved_again_for_a_retry() {
     assert_eq!(status, 200, "{body}");
     let (reserved, settled, released) = h.money();
     assert_eq!(reserved, vec![worst(text); 2]);
-    // The refused try reports no usage, so it is charged in full.
-    assert_eq!(settled, vec![worst(text), ACTUAL]);
-    assert_eq!(released, 0);
-    assert_eq!(body["call"]["cost_nano"], worst(text) + ACTUAL);
+    // The refused try was not billed, so its money came back.
+    assert_eq!((settled, released), (vec![ACTUAL], 1));
+    assert_eq!(body["call"]["cost_nano"], ACTUAL);
     assert_eq!(body["call"]["attempts"][0]["outcome"], "rate_limited");
     assert_eq!(body["call"]["attempts"][1]["outcome"], "ok");
 }
@@ -208,17 +207,7 @@ async fn rule_6_an_unusable_record_refuses_every_paid_call() {
     assert_eq!(code(&h.post("/v1/generate", &ask("hi")).await), unavailable);
     assert_eq!(h.fake.count("chat"), 1);
 
-    // Unreadable lines, a torn last line, and a lock held elsewhere.
-    for bad in [
-        "not json\n",
-        "{\"event\":\"release\"",
-        "{\"event\":\"mystery\"}\n",
-    ] {
-        let dir = tempfile::TempDir::new().unwrap();
-        std::fs::write(dir.path().join("ledger.jsonl"), bad).unwrap();
-        let ledger = open(dir.path());
-        assert!(!ledger.available(), "{bad}");
-    }
+    // A lock held elsewhere. Damaged records are covered under rule 9.
     let held = Harness::new().await;
     assert!(!open(held.dir.path()).available());
 }
@@ -228,7 +217,7 @@ fn open(dir: &std::path::Path) -> std::sync::Arc<assay_models::ledger::Ledger> {
 }
 
 #[tokio::test]
-async fn rule_7_money_is_released_only_when_nothing_was_sent() {
+async fn rule_7_money_is_released_when_nothing_was_sent() {
     let h = Harness::new().await;
     let r = h.post("/v1/generate", &on(ask("hi"), "dead")).await;
     assert_eq!(code(&r), (502, "provider_error".into()));
@@ -243,11 +232,120 @@ async fn rule_7_money_is_released_only_when_nothing_was_sent() {
     );
     let (reserved, settled, released) = h.money();
     assert_eq!((reserved.len(), settled.len(), released), (3, 0, 3));
+}
 
-    // A server error did reach the provider.
+#[tokio::test]
+async fn rule_7_a_rejection_releases_on_every_try() {
+    for marker in ["400", "401", "403", "404", "413", "422", "429_ALWAYS"] {
+        let h = Harness::new().await;
+        let (status, body) = h
+            .post("/v1/generate", &ask(&format!("FAKE_{marker}")))
+            .await;
+        assert_ne!(status, 200);
+        assert_eq!(body["error"]["call"]["cost_nano"], 0, "{marker}");
+        let (reserved, settled, released) = h.money();
+        assert_eq!((settled.len(), released), (0, reserved.len()), "{marker}");
+        assert_eq!(reserved.len(), if marker == "429_ALWAYS" { 3 } else { 1 });
+        assert_ne!(
+            body["error"]["call"]["attempts"][0]["outcome"],
+            "connect_failed"
+        );
+        assert_eq!(h.get("/v1/spend").await.1["spent"], 0);
+    }
+}
+
+#[tokio::test]
+async fn rule_4_server_errors_timeouts_and_unreadable_successes_settle_in_full() {
+    for marker in ["500", "503", "408", "409", "GARBAGE"] {
+        let h = Harness::new().await;
+        h.post("/v1/generate", &ask(&format!("FAKE_{marker}")))
+            .await;
+        let (reserved, settled, released) = h.money();
+        assert_eq!(released, 0, "{marker}");
+        assert_eq!(reserved, settled, "{marker}");
+    }
     let h = Harness::new().await;
-    h.post("/v1/generate", &ask("FAKE_500")).await;
-    let (reserved, settled, released) = h.money();
-    assert_eq!((reserved.len(), released), (3, 0));
-    assert_eq!(reserved, settled);
+    let (_, body) = h.post("/v1/generate", &ask("FAKE_ONCE_500")).await;
+    assert_eq!(body["call"]["cost_nano"], worst("FAKE_ONCE_500") + ACTUAL);
+}
+
+#[tokio::test]
+async fn cache_counts_above_the_input_are_charged_on_top() {
+    let price = assay_models::config::Price {
+        input: 100,
+        cached_input: Some(10),
+        cache_write: Some(125),
+        output: 500,
+    };
+    let tokens = assay_models::api::Tokens {
+        input: 40,
+        cached_input: 30,
+        cache_write: 20,
+        output: 1,
+        reasoning: 0,
+    };
+    harness::logs();
+    let h = Harness::new().await;
+    assert_eq!(
+        assay_models::service::cost(&price, &tokens),
+        40 * 100 + 30 * 10 + 20 * 125 + 500
+    );
+    assert!(harness::logs().contains("charging them on top"));
+    let (_, body) = h.post("/v1/generate", &ask("hi")).await;
+    assert_eq!(body["call"]["usage"]["cache_write"], 4);
+}
+
+#[test]
+fn rule_9_a_half_written_last_line_is_cut_after_copying_the_record() {
+    let line = |event: &str, id: u8| {
+        let id = format!("01a2ad2e-0000-7000-8000-0000000000{id:02}");
+        match event {
+            "reserve" => format!(
+                r#"{{"event":"reserve","id":"{id}","at_ms":1,"amount_nano":700,"call_id":"{id}","request_id":"r","purpose":"live","budget":"trial","org_id":null,"release_id":null,"connection":"c","model":"m"}}"#
+            ),
+            _ => format!(r#"{{"event":"release","id":"{id}","at_ms":1}}"#),
+        }
+    };
+    let good = line("reserve", 1) + "\n";
+    let torn = good.clone() + &line("reserve", 2)[..40];
+    let dir = tempfile::TempDir::new().unwrap();
+    std::fs::write(dir.path().join("ledger.jsonl"), &torn).unwrap();
+    {
+        let ledger = open(dir.path());
+        assert!(ledger.available());
+        assert_eq!(ledger.summary().ok().unwrap().spent, 700);
+    }
+    let read = |name: &str| std::fs::read_to_string(dir.path().join(name)).unwrap();
+    assert_eq!(read("ledger.jsonl"), good);
+    let copies: Vec<String> = std::fs::read_dir(dir.path())
+        .unwrap()
+        .map(|f| f.unwrap().file_name().into_string().unwrap())
+        .filter(|n| n.starts_with("ledger.jsonl.damaged-"))
+        .collect();
+    assert_eq!(copies.len(), 1);
+    assert_eq!(read(&copies[0]), torn);
+
+    // Damage anywhere else is left exactly as it was, and refuses.
+    let damaged = [
+        "not json\n".to_owned(),
+        "junk with no line ending".to_owned(),
+        good.clone() + "junk",
+        good.clone() + "not json\n",
+        "not json\n".to_owned() + &good,
+        "not json\n".to_owned() + "half",
+        good.clone() + &good + "half",
+        line("release", 9) + "\nhalf",
+        good.clone() + &line("release", 1),
+        "{\"event\":\"mystery\"}\n".to_owned(),
+    ];
+    for bad in damaged {
+        let dir = tempfile::TempDir::new().unwrap();
+        std::fs::write(dir.path().join("ledger.jsonl"), &bad).unwrap();
+        assert!(!open(dir.path()).available(), "{bad}");
+        assert_eq!(
+            std::fs::read_to_string(dir.path().join("ledger.jsonl")).unwrap(),
+            bad
+        );
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
 }
