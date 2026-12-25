@@ -311,15 +311,14 @@ kbd {
   z-index: 10;
   display: flex;
   justify-content: center;
+  overflow: auto;
   background: color-mix(in srgb, var(--canvas) 80%, transparent);
 }
 
 .command-modal {
   width: min(560px, calc(100vw - 32px));
-  max-height: min(480px, 80vh);
-  margin-top: 12vh;
-  align-self: flex-start;
-  overflow: hidden;
+  height: max-content;
+  margin-block: 12vh var(--space-8);
   border: 1px solid var(--control);
   border-radius: var(--radius-dialog);
   background: var(--surface);
@@ -341,9 +340,8 @@ kbd {
   display: none;
 }
 
+/* The list doesn't scroll on its own: the overlay does, so the keyboard can always reach it. */
 .command-list {
-  max-height: 360px;
-  overflow: auto;
   padding: var(--space-2);
 }
 

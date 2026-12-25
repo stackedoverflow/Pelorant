@@ -73,6 +73,7 @@ table,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+    /* Zero, not a sliver: any duration makes a theme change creep down the tree one level a frame. */
+    transition-duration: 0s !important;
   }
 }
