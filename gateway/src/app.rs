@@ -61,6 +61,8 @@ pub struct Settings {
     pub budgets: Budgets,
     /// The spending budget the model layer charges live questions to.
     pub budget: String,
+    /// And the one it charges eval runs to, so their spending is counted and capped apart.
+    pub eval_budget: String,
     /// Room for stored answers, and how long each is kept.
     pub cache_bytes: u64,
     pub cache_keep: Duration,
@@ -74,6 +76,7 @@ pub struct RequestSettings {
     pub deadline: Duration,
     pub budgets: Budgets,
     pub budget: String,
+    pub eval_budget: String,
 }
 
 pub struct App {
@@ -120,6 +123,7 @@ impl App {
                 deadline: s.deadline,
                 budgets: s.budgets,
                 budget: s.budget,
+                eval_budget: s.eval_budget,
             },
             access_blocked: AtomicU64::new(0),
         }))

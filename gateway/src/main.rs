@@ -70,6 +70,8 @@ fn settings() -> Result<Settings, String> {
         deadline: Duration::from_millis(number("ASSAY_DEADLINE_MS", 30_000)?),
         budgets: Budgets::default(),
         budget: var("ASSAY_LIVE_BUDGET").unwrap_or_else(|_| "other".to_owned()),
+        // With no such budget in the model layer's settings, a paid call for an eval is refused.
+        eval_budget: var("ASSAY_EVAL_BUDGET").unwrap_or_else(|_| "eval".to_owned()),
         cache_bytes: number("ASSAY_CACHE_BYTES", 64 * 1024 * 1024)?,
         cache_keep: Duration::from_secs(number("ASSAY_CACHE_SECONDS", 300)?),
         user_requests_per_minute: number("ASSAY_USER_REQUESTS_PER_MINUTE", 120)?,

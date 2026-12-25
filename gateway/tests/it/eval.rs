@@ -78,13 +78,16 @@ async fn an_eval_request_is_recorded_as_one_and_stands_alone_stubbed() {
             .await
             .unwrap();
     assert_eq!(stored, (Some(run), Some("q-1".to_owned())));
-    // The model layer is told it is an eval, so its cost is not counted as live.
-    let prompts = g.stub.prompts.lock().unwrap().clone();
-    let purposes: Vec<&str> = prompts
-        .iter()
-        .map(|p| p["purpose"].as_str().unwrap())
+    // Every model call says it is an eval and which budget pays, so its cost is counted and
+    // capped apart from live questions.
+    let billed = g.stub.billed.lock().unwrap().clone();
+    let expected: Vec<_> = [("live", "other"), ("eval", "eval-runs")]
+        .into_iter()
+        .flat_map(|(purpose, budget)| {
+            ["embed", "rerank", "answer"].map(|job| (job, purpose.to_owned(), budget.to_owned()))
+        })
         .collect();
-    assert_eq!(purposes, ["live", "eval"]);
+    assert_eq!(billed, expected);
     // Nor is its answer kept for anyone else, or taken from what was kept.
     let twice = ask(&g, &a, a.admin, &body(&a, run, None)).await;
     assert_eq!(twice.one("done")["cached"], false);

@@ -392,6 +392,7 @@ impl Gateway {
             deadline: Duration::from_millis(options.deadline_ms),
             budgets: options.budgets,
             budget: "other".to_owned(),
+            eval_budget: "eval-runs".to_owned(),
             cache_bytes: options.cache_bytes,
             cache_keep: options.cache_keep,
             user_requests_per_minute: options.user_requests_per_minute,

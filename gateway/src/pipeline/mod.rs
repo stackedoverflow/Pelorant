@@ -157,6 +157,9 @@ async fn recheck(app: &App, run: &mut Run, plan: &Plan, when: &'static str) -> O
         format!("{when}: {lost} used passages out of reach"),
         None,
     );
+    if let Some(d) = run.trace.decisions.last_mut() {
+        d.value = Some(lost);
+    }
     Some(lost == 0)
 }
 

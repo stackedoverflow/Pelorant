@@ -39,17 +39,18 @@ type Search = Option<Result<Vec<Hit>, SearchError>>;
 
 impl<'a> Ask<'a> {
     pub(super) fn of(app: &'a App, run: &'a Run, plan: &Plan, until: Instant) -> Self {
+        let (purpose, budget) = if run.trace.kind == "eval" {
+            ("eval", &app.settings.eval_budget)
+        } else {
+            ("live", &app.settings.budget)
+        };
         Self {
             request_id: &run.trace.trace_id,
-            purpose: if run.trace.kind == "eval" {
-                "eval"
-            } else {
-                "live"
-            },
+            purpose,
             org_id: &run.trace.org_id,
             release_id: &run.trace.used.release_id,
             local_only: plan.scope.local_models_only(),
-            budget: &app.settings.budget,
+            budget,
             deadline: until.saturating_duration_since(Instant::now()),
         }
     }
