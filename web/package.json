@@ -14,7 +14,8 @@
     "lint": "biome ci --error-on-warnings . && stylelint \"src/**/*.css\" && npm run types && node codegen/tokens.mjs --check",
     "format": "biome check --write .",
     "tokens": "node codegen/tokens.mjs",
-    "types": "tsc && tsc -p tsconfig.node.json"
+    "types": "tsc && tsc -p tsconfig.node.json",
+    "test:browser": "npm run build && playwright test"
   },
   "dependencies": {
     "@tanstack/react-query": "5.108.9",

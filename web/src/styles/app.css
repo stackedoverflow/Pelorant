@@ -1,0 +1,687 @@
+/* The frame: ink on silver. Evidence only ever sits on surface. */
+h1,
+h2,
+h3,
+h4,
+p,
+dl,
+dd,
+ol,
+ul,
+figure {
+  margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  font-stretch: var(--title);
+  font-weight: 650;
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+h2 {
+  font-size: 20px;
+  line-height: 28px;
+}
+
+h3,
+h4 {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+code {
+  font:
+    12px / 16px ui-monospace,
+    "SF Mono",
+    Menlo,
+    monospace;
+  overflow-wrap: anywhere;
+}
+
+kbd {
+  font: inherit;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+a {
+  color: var(--ink);
+}
+
+.app {
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr);
+  min-height: 100vh;
+  background: var(--surface);
+}
+
+.app[data-docked] {
+  grid-template-columns: 224px minmax(0, 1fr) 440px;
+}
+
+.rail {
+  background: var(--canvas);
+}
+
+.rail-inner {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  height: 100vh;
+  padding: var(--space-6) var(--space-4);
+}
+
+.wordmark {
+  padding: 0 var(--space-2);
+  font:
+    800 20px / 24px Archivo,
+    system-ui,
+    sans-serif;
+  /* A plain width here is folded into `font` by the minifier, and browsers reject the result. */
+  font-stretch: var(--wordmark);
+}
+
+.scope {
+  padding: 0 var(--space-2);
+}
+
+.scope dt {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+.scope dd {
+  margin-bottom: var(--space-3);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.rail nav a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-control);
+  background: var(--sunken);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.rail nav .icon {
+  display: none;
+}
+
+.rail-tools {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: auto;
+}
+
+.rail-tools .button {
+  justify-content: flex-start;
+}
+
+.rail-tools kbd {
+  margin-left: auto;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--control);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color var(--quick);
+}
+
+.button:hover {
+  border-color: var(--ink);
+}
+
+.button[data-unavailable] {
+  border: 1px dashed var(--control);
+  color: var(--ink-2);
+  cursor: default;
+}
+
+.button[data-disabled] {
+  border-color: var(--sunken);
+  color: var(--ink-3);
+  cursor: default;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--control);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.link:hover {
+  text-decoration-color: currentColor;
+}
+
+/* The page: one considered measure, with a column for notes once there is room for it. */
+.page {
+  container: page / inline-size;
+  width: 100%;
+  max-width: 1520px;
+  min-width: 0;
+  margin-inline: auto;
+  padding: var(--space-6) var(--space-8) var(--space-16);
+}
+
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  color: var(--ink-2);
+}
+
+.title strong {
+  margin-right: var(--space-2);
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-left: auto;
+}
+
+.unavailable {
+  font-size: 12px;
+}
+
+.fixture-mark {
+  min-height: 24px;
+  padding: 0 var(--space-2);
+  border: 1px dashed var(--ink-2);
+  border-radius: var(--radius-mark);
+  background: none;
+  color: var(--ink);
+  font:
+    650 12px / 16px Archivo,
+    system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+
+.verdict {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 232px;
+  grid-template-rows: auto auto 1fr;
+  column-gap: var(--space-12);
+  margin-top: var(--space-8);
+}
+
+.verdict h1 {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  font-size: 40px;
+  font-weight: 750;
+  line-height: 48px;
+}
+
+.icon {
+  flex: none;
+}
+
+.verdict[data-tone="pass"] h1 {
+  color: var(--pass);
+}
+
+.verdict[data-tone="hold"] h1 {
+  color: var(--hold);
+}
+
+.verdict[data-tone="fail"] h1 {
+  color: var(--fail);
+}
+
+.why {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  max-width: 68ch;
+  font-size: 16px;
+  line-height: 26px;
+}
+
+.next {
+  max-width: 76ch;
+  margin-top: var(--space-4);
+  color: var(--ink-2);
+}
+
+.next h2 {
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.facts {
+  grid-column: 2;
+  grid-row: 2 / span 2;
+  align-self: start;
+}
+
+.facts dt {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+.facts dd {
+  margin-bottom: var(--space-2);
+}
+
+/* With room, why and what would change it sit side by side, so the plot starts higher. */
+@container page (min-width: 960px) {
+  .verdict {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) 232px;
+    grid-template-rows: auto auto;
+  }
+
+  .next {
+    margin-top: 0;
+  }
+
+  .facts {
+    grid-column: 3;
+    grid-row: 2;
+  }
+}
+
+.inspector-body h2:focus {
+  outline: none;
+}
+
+.section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: var(--space-12);
+  scroll-margin-top: var(--space-4);
+}
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.note {
+  max-width: 80ch;
+  margin-top: var(--space-1);
+  color: var(--ink-2);
+}
+
+.section-body {
+  min-width: 0;
+  margin-top: var(--space-4);
+}
+
+/* Short sections share a row where both fit. */
+.duo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: var(--space-12);
+}
+
+@container page (min-width: 1040px) {
+  .duo-answers {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .duo-checks {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+}
+
+.duo > .section {
+  align-content: start;
+}
+
+@container page (min-width: 1360px) {
+  .page > .section {
+    grid-template-columns: minmax(0, 1fr) 232px;
+    grid-template-rows: auto 1fr;
+    column-gap: var(--space-12);
+  }
+
+  .page > .section > .section-head,
+  .page > .section > .section-body {
+    grid-column: 1;
+  }
+
+  .page > .section > .note {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+    margin-top: var(--space-4);
+  }
+}
+
+/* The one planned moment: the verdict arrives and the intervals settle onto it, once. */
+.app:not([data-landed]) .verdict h1 {
+  animation: land var(--panel) ease-out;
+}
+
+.app:not([data-landed]) #evidence .iv {
+  animation: settle var(--panel) ease-out var(--quick) backwards;
+}
+
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: scaleX(1.8);
+  }
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  overflow: auto;
+  background: color-mix(in srgb, var(--canvas) 80%, transparent);
+}
+
+.command-modal {
+  width: min(560px, calc(100vw - 32px));
+  height: max-content;
+  margin-block: 12vh var(--space-8);
+  border: 1px solid var(--control);
+  border-radius: var(--radius-dialog);
+  background: var(--surface);
+  box-shadow: 0 16px 48px color-mix(in srgb, var(--ink) 20%, transparent);
+}
+
+.command-modal input {
+  width: 100%;
+  padding: var(--space-4);
+  border: 0;
+  border-bottom: 1px solid var(--control);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+
+.command-modal input[type="search"]::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* The list doesn't scroll on its own: the overlay does, so the keyboard can always reach it. */
+.command-list {
+  padding: var(--space-2);
+}
+
+.command-list header {
+  padding: var(--space-3) var(--space-2) var(--space-1);
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+.command-list [role="menuitem"],
+.popover [role^="menuitem"] {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-control);
+  outline: none;
+  cursor: pointer;
+}
+
+.command-list [role="menuitem"][data-focused],
+.popover [role^="menuitem"][data-focused] {
+  background: var(--sunken);
+}
+
+.popover {
+  min-width: 180px;
+  padding: var(--space-1);
+  border: 1px solid var(--control);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--ink) 16%, transparent);
+  overflow: auto;
+}
+
+.tick-mark {
+  flex: none;
+  width: 20px;
+}
+
+.problem {
+  max-width: 560px;
+  padding: var(--space-16) var(--space-6);
+}
+
+.problem p {
+  margin: var(--space-3) 0 var(--space-4);
+}
+
+.print-only {
+  display: none;
+}
+
+/* The rail keeps its marks. */
+@media (max-width: 1199px) {
+  .app {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+
+  .rail-inner {
+    align-items: center;
+    padding: var(--space-4) var(--space-2);
+  }
+
+  .wordmark {
+    padding: 0;
+  }
+
+  .scope,
+  .rail-tools kbd {
+    display: none;
+  }
+
+  /* Hidden from sight only, so the marks keep their names. */
+  .wordmark span,
+  .rail nav span,
+  .rail-tools span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .rail nav .icon {
+    display: block;
+  }
+
+  .rail-tools .button {
+    justify-content: center;
+    width: 40px;
+    min-height: 40px;
+    padding: 0;
+  }
+}
+
+@media (max-width: 1023px) {
+  .app {
+    display: block;
+  }
+
+  .rail-inner {
+    position: static;
+    flex-direction: row;
+    gap: var(--space-3);
+    height: auto;
+    padding: var(--space-1) var(--space-4);
+  }
+
+  .wordmark span {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+
+  .rail nav {
+    display: none;
+  }
+
+  .rail-tools {
+    flex-direction: row;
+    margin: 0 0 0 auto;
+  }
+
+  .rail-tools .button {
+    width: 44px;
+    min-height: 44px;
+    border-color: transparent;
+  }
+}
+
+@media (max-width: 640px) {
+  .page {
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-3) var(--space-4) var(--space-12);
+  }
+
+  .title {
+    font-size: 12px;
+  }
+
+  .title strong {
+    display: none;
+  }
+
+  .actions .unavailable,
+  .actions [data-unavailable] {
+    display: none;
+  }
+
+  .button,
+  .fixture-mark {
+    min-height: 44px;
+  }
+
+  /* Verdict, then the plot. What would change it and the facts follow the evidence. */
+  .verdict {
+    display: contents;
+  }
+
+  .verdict h1 {
+    order: 1;
+    margin: var(--space-4) 0 var(--space-2);
+    font-size: 28px;
+    line-height: 32px;
+  }
+
+  .why {
+    order: 1;
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  #evidence {
+    order: 2;
+    display: flex;
+    flex-direction: column;
+    margin-top: var(--space-4);
+  }
+
+  #evidence h2 {
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  #evidence .section-head {
+    display: contents;
+  }
+
+  #evidence .section-head .button {
+    order: 1;
+    align-self: flex-start;
+    min-height: 44px;
+    margin-top: var(--space-3);
+  }
+
+  #evidence .section-body {
+    margin-top: var(--space-2);
+  }
+
+  #evidence .note {
+    order: 1;
+    margin-top: var(--space-3);
+  }
+
+  .next {
+    order: 3;
+    margin-top: var(--space-8);
+  }
+
+  .facts {
+    order: 4;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: var(--space-1) var(--space-3);
+    margin-top: var(--space-4);
+  }
+
+  .facts dd {
+    margin: 0;
+  }
+
+  .section,
+  .duo {
+    order: 5;
+    margin-top: var(--space-12);
+  }
+}

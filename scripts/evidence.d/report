@@ -1,0 +1,8 @@
+# The release report. Run from the repo root after `npm ci` in web/.
+cd web && npm run lint
+cd web && npm test
+cd web && npm run build
+# Each browser file is run on its own, to stay about a minute with the heavy lock held.
+cd web && ../scripts/heavy npx playwright test report.spec.ts
+cd web && ../scripts/heavy npx playwright test edge.spec.ts
+cd web && ../scripts/heavy npx playwright test axe.spec.ts

@@ -10,7 +10,7 @@ Updated by whoever changes it. "Tested" means a command showed it.
 - Signal maintenance: 20 fictional documents (27 PDFs) and 400 draft questions pass their checks. No person has accepted any question
 - HR policy: 20 fictional documents (29 PDFs) and 1,180 draft questions (900 sealed) pass their checks. I read 55 random sealed questions against the policies and found no wrong key. No person has accepted any question, and at least 10 "unanswerable" ones are borderline (listed in `docs/questions-to-review.md`)
 - Reranker (ms-marco-MiniLM-L6-v2) answers in Docker. Its quality on our documents is not measured
-- Web project builds. Colour tokens are generated from the spec and pass contrast in four themes. There are no screens yet
+- Release report: the first screen, showing seven example reports marked as made-up data. It covers the verdict, every group, changed answers, stages, history with replay, conditions and the full record, down to one question. Tested in Chromium at four widths, in light, dark and high contrast, by keyboard, by automatic accessibility checks and in print. On this Mac the built page shows its main content in 0.14 s and opens a row in under 0.1 s
 
 - Model layer: answers, streaming and embeddings work with OpenAI, and reranking works locally. 44 tests cover the spending limit, crashes and errors against an imitation provider. Paid calls are off by default
 - Model trial: results in `docs/models.md`. $0.0094 spent
@@ -30,6 +30,8 @@ Updated by whoever changes it. "Tested" means a command showed it.
 - Swapping to a local answer model: the same tests pass on both kinds of connection, but no real local model has been run
 
 - Judge-scored gating: unit tests and the two-gate comparison cover it, but no simulation has measured its false promotion rate. Don't let a judge's scores promote anything before that
+
+- Release report: not tried with a real screen reader, a touch device, Firefox or Safari. It reads example files, not a server
 
 ## Not built
 

@@ -1,0 +1,780 @@
+/* Tables */
+.compact {
+  width: 100%;
+  max-width: 880px;
+  border-collapse: collapse;
+}
+
+.compact caption {
+  padding-bottom: var(--space-2);
+  font-weight: 650;
+  text-align: left;
+}
+
+.compact th,
+.compact td {
+  padding: var(--space-2) var(--space-3) var(--space-2) 0;
+  border-bottom: 1px solid var(--sunken);
+  font-weight: 400;
+  text-align: right;
+  vertical-align: baseline;
+}
+
+.compact thead th {
+  border-bottom-color: var(--ink);
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+.compact thead th:first-child,
+.compact th[scope="row"] {
+  text-align: left;
+}
+
+.compact .word {
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.path-name {
+  display: block;
+  color: var(--ink-3);
+}
+
+[data-state="pass"] .word {
+  color: var(--pass);
+}
+
+[data-state="fail"] .word {
+  color: var(--fail);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-8) var(--space-12);
+  align-items: start;
+}
+
+/* Statements stay on one line: the longer table gets the wider column. */
+@container page (min-width: 1040px) {
+  .pair {
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  }
+}
+
+.pair > div {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.conditions th[scope="row"] {
+  width: 100%;
+}
+
+.conditions td:first-child {
+  text-align: left;
+}
+
+.conditions td {
+  white-space: nowrap;
+}
+
+.conditions .limit {
+  color: var(--ink-3);
+}
+
+.conditions .is-good .word {
+  color: var(--pass);
+}
+
+.conditions .is-bad .word {
+  color: var(--fail);
+}
+
+.conditions .is-wait .word {
+  color: var(--hold);
+}
+
+.conditions tr[data-linked] {
+  background: var(--canvas);
+}
+
+.stages {
+  max-width: none;
+}
+
+.stages th,
+.stages td {
+  vertical-align: middle;
+}
+
+.stages .stage-plot {
+  width: 46%;
+  padding-right: var(--space-6);
+  text-align: left;
+}
+
+/* One line per release on a shared scale, the older above the newer. */
+.whisker,
+.move {
+  position: relative;
+  display: block;
+  height: 12px;
+}
+
+/* The distance between the releases, drawn solid so a changed stage stands out. */
+.move {
+  height: 6px;
+}
+
+.move span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--ink);
+  print-color-adjust: exact;
+}
+
+.whisker-line,
+.whisker-at {
+  position: absolute;
+  top: 50%;
+}
+
+.whisker-line {
+  height: 8px;
+  border-inline: 1px solid var(--ink-3);
+  background: var(--sunken);
+  translate: 0 -50%;
+  print-color-adjust: exact;
+}
+
+.whisker-at {
+  display: flex;
+  translate: -50% -50%;
+}
+
+.range {
+  display: block;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.stages .change {
+  color: var(--ink-3);
+}
+
+.stages [data-moved] .change {
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 750;
+}
+
+/* What changed, answer by answer */
+.lede {
+  margin-bottom: var(--space-3);
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.share-bar {
+  display: flex;
+  gap: 2px;
+  height: 20px;
+}
+
+.share-bar span {
+  flex-basis: 2px;
+}
+
+[data-change="introduced"] {
+  border: 3px solid var(--fail);
+  print-color-adjust: exact;
+}
+
+[data-change="still_failing"] {
+  background: var(--control);
+  print-color-adjust: exact;
+}
+
+[data-change="fixed"] {
+  background: var(--pass);
+  print-color-adjust: exact;
+}
+
+[data-change="still_right"] {
+  border: 1px solid var(--control);
+  background: var(--sunken);
+  print-color-adjust: exact;
+}
+
+/* An uncalibrated judge's marks carry no colour of success or failure. */
+[data-judged="false"] [data-change="introduced"] {
+  border-color: var(--ink-2);
+}
+
+[data-judged="false"] [data-change="fixed"] {
+  background: var(--ink-2);
+}
+
+.share-keys {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.share-keys button {
+  display: grid;
+  grid-template-columns: 14px auto;
+  align-items: center;
+  justify-content: start;
+  column-gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2) 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.share-keys button[data-hovered] {
+  background: var(--canvas);
+}
+
+.share-keys strong {
+  font-size: 28px;
+  font-stretch: var(--title);
+  line-height: 32px;
+}
+
+.share-keys button > span:last-child {
+  grid-column: 2;
+  text-decoration: underline;
+  text-decoration-color: var(--control);
+  text-underline-offset: 3px;
+}
+
+.swatch {
+  width: 14px;
+  height: 14px;
+}
+
+.measured {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: var(--space-6) var(--space-8);
+}
+
+.measured h3 {
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--ink);
+}
+
+.measured dl > div {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--sunken);
+}
+
+.measured dt {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+.measured dd {
+  min-width: 0;
+}
+
+/* The table view of the plot */
+.table-scroll {
+  overflow-x: auto;
+}
+
+.data {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.data th,
+.data td {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--sunken);
+  font-stretch: var(--table);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.data th {
+  border-bottom-color: var(--ink);
+  font-size: 12px;
+}
+
+.data .is-text {
+  text-align: left;
+}
+
+.data tbody tr {
+  cursor: pointer;
+}
+
+.data tr[data-hovered] {
+  background: var(--canvas);
+}
+
+/* The questions behind a row */
+.inspector {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: auto;
+  border-left: 1px solid var(--control);
+  background: var(--surface);
+}
+
+.sheet {
+  width: min(520px, 100%);
+  min-height: 100%;
+  height: max-content;
+  margin-left: auto;
+  border-left: 1px solid var(--control);
+  background: var(--surface);
+}
+
+.inspector-body {
+  padding: var(--space-4) var(--space-6) var(--space-12);
+}
+
+.inspector-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.path {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: 0;
+  color: var(--ink-2);
+  font-size: 12px;
+  list-style: none;
+}
+
+.path li + li::before {
+  margin-right: var(--space-2);
+  content: "/";
+}
+
+.group-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: var(--space-2) 0 var(--space-6);
+  color: var(--ink-2);
+}
+
+.tally {
+  margin-bottom: var(--space-6);
+}
+
+.tally [role="radiogroup"] {
+  display: grid;
+  margin-top: var(--space-2);
+}
+
+.tally button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px 32px;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 32px;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tally button[data-hovered] {
+  background: var(--canvas);
+}
+
+.tally button[data-selected] {
+  background: var(--sunken);
+  font-weight: 650;
+}
+
+.tally .bar {
+  height: 6px;
+  background: var(--ink);
+}
+
+.tally .figures {
+  text-align: right;
+}
+
+.coverage {
+  margin-bottom: var(--space-3);
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+.questions header {
+  display: flex;
+  justify-content: space-between;
+  padding: var(--space-4) 0 var(--space-1);
+  border-bottom: 1px solid var(--ink);
+  font-weight: 650;
+}
+
+.questions [role="option"] {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--sunken);
+  cursor: pointer;
+}
+
+.questions [role="option"][data-hovered] {
+  background: var(--canvas);
+}
+
+.q-lost {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+.question {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.question > h3 {
+  font-size: 20px;
+  line-height: 28px;
+}
+
+.eyebrow,
+.expected dt,
+.trace {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+.expected dd {
+  font-weight: 650;
+}
+
+.answers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.answer {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--control);
+}
+
+.answer h4 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.answer-verdict {
+  font-weight: 650;
+}
+
+.is-right {
+  color: var(--pass);
+}
+
+.is-wrong,
+.is-failed {
+  color: var(--fail);
+}
+
+.lost {
+  color: var(--fail);
+  font-size: 16px;
+  font-weight: 650;
+}
+
+/* A point per stage: solid where it got through, a red square where it was lost, open after. */
+.stage-line {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  padding: 0;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+  list-style: none;
+}
+
+.stage-line li {
+  position: relative;
+  padding-top: 24px;
+}
+
+.stage-line li::before {
+  position: absolute;
+  z-index: 1;
+  top: 3px;
+  left: calc(50% - 5px);
+  border: 5px solid var(--ink);
+  border-radius: 50%;
+  content: "";
+  print-color-adjust: exact;
+}
+
+.stage-line li + li::after {
+  position: absolute;
+  top: 7px;
+  right: 50%;
+  width: 100%;
+  border-top: 2px solid var(--ink);
+  content: "";
+}
+
+.stage-line [data-state="lost"] {
+  color: var(--fail);
+  font-weight: 650;
+}
+
+.stage-line [data-state="lost"]::before {
+  top: 1px;
+  left: calc(50% - 7px);
+  border-width: 7px;
+  border-color: var(--fail);
+  border-radius: var(--radius-mark);
+}
+
+.stage-line [data-state="after"] {
+  color: var(--ink-3);
+}
+
+.stage-line [data-state="after"]::before {
+  border: 2px solid var(--control);
+  border-width: 2px;
+  width: 10px;
+  height: 10px;
+  background: var(--surface);
+}
+
+.stage-line [data-state="after"]::after {
+  border-top: 2px dashed var(--control);
+}
+
+.question[data-judged="false"] .lost,
+.question[data-judged="false"] [data-state="lost"] {
+  color: var(--ink);
+}
+
+.question[data-judged="false"] [data-state="lost"]::before {
+  border-color: var(--ink);
+}
+
+.steps {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-6);
+}
+
+@media (max-width: 640px) {
+  .sheet {
+    width: 100%;
+    border: 0;
+  }
+
+  .inspector-body {
+    padding-inline: var(--space-4);
+  }
+
+  .answers {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stage-line {
+    font-size: 12px;
+    hyphens: auto;
+  }
+
+  .share-keys {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .compact th,
+  .compact td {
+    padding-right: var(--space-2);
+  }
+
+  .compact th:last-child,
+  .compact td:last-child {
+    padding-right: 0;
+  }
+
+  .compact {
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  /* A condition reads as a short block: result and name, then its value against its line. */
+  .conditions tr {
+    display: grid;
+    grid-template-columns: 72px auto minmax(0, 1fr);
+    column-gap: var(--space-2);
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--sunken);
+  }
+
+  .conditions th[scope="row"],
+  .conditions td {
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+
+  .conditions th[scope="row"] {
+    grid-column: 2 / -1;
+    width: auto;
+  }
+
+  .conditions td:nth-child(3) {
+    grid-column: 2;
+  }
+
+  .compact .path-name,
+  .stages .stage-plot,
+  .stages .range {
+    display: none;
+  }
+}
+
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  @page fixture {
+    @bottom-right {
+      font:
+        9pt Archivo,
+        sans-serif;
+      content: "Fixture data. Not a measured result.";
+    }
+  }
+
+  .app[data-fixture] {
+    page: fixture;
+  }
+
+  .app,
+  .app[data-docked] {
+    display: block;
+  }
+
+  .rail,
+  .actions,
+  .hint,
+  .section-head .button,
+  .replay-row,
+  .history-chart figcaption .link,
+  .inspector {
+    display: none;
+  }
+
+  .page {
+    max-width: none;
+    padding: 0;
+  }
+
+  .section {
+    margin-top: var(--space-8);
+  }
+
+  .section-head,
+  .note {
+    break-after: avoid;
+  }
+
+  .row,
+  tr,
+  .history-chart,
+  .measured > div {
+    break-inside: avoid;
+  }
+
+  .measured {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+
+  .measured dl > div {
+    display: block;
+  }
+
+  .stages .stage-plot {
+    width: 32%;
+  }
+
+  .print-only {
+    display: block;
+    margin-top: var(--space-6);
+    font-weight: 650;
+  }
+}
+
+/* With room to spare, a value and its range share a line and the record runs two across. */
+@container page (min-width: 1040px) {
+  .stages .range {
+    display: inline;
+    margin-left: var(--space-2);
+  }
+
+  .measured {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr);
+  }
+
+  .measured > :last-child dl {
+    columns: 2;
+    column-gap: var(--space-6);
+  }
+
+  .measured dl > div {
+    break-inside: avoid;
+  }
+}
+
+@media print {
+  .stages .range {
+    display: block;
+    margin-left: 0;
+  }
+
+  .measured > :last-child dl {
+    columns: auto;
+  }
+}

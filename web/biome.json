@@ -2,7 +2,17 @@
   "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
   "root": true,
   "files": {
-    "includes": ["**", "!dist", "!node_modules", "!codegen/node_modules", "!public", "!fixtures/report"]
+    "includes": [
+      "**",
+      "!dist",
+      "!node_modules",
+      "!codegen/node_modules",
+      "!public",
+      "!fixtures/report",
+      "!test-results",
+      "!playwright-report",
+      "!screenshots"
+    ]
   },
   "formatter": {
     "indentStyle": "space",
@@ -19,6 +29,10 @@
     }
   },
   "overrides": [
+    {
+      "includes": ["src/styles/app.css", "src/styles/evidence.css", "src/styles/report.css"],
+      "linter": { "rules": { "style": { "noDescendingSpecificity": "off" } } }
+    },
     {
       "includes": ["src/styles/base.css"],
       "linter": {

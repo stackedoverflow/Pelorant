@@ -35,6 +35,7 @@
   --quick: 120ms;
   --panel: 200ms;
   --title: 112%;
+  --wordmark: 125%;
   --reading: 100%;
   --table: 88%;
 }
@@ -68,11 +69,22 @@ table,
   font-variant-numeric: tabular-nums;
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    /* Zero, not a sliver: any duration makes a theme change creep down the tree one level a frame. */
+    transition-duration: 0s !important;
   }
 }
