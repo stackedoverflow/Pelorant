@@ -15,7 +15,7 @@ Run on 25 December 2026 on the HR tuning questions, which no person has accepted
 | Large + MiniLM reranker | 0.930 | 0.941 | 0.907 | 0.26 s |
 
 - **Embedding: `text-embedding-3-small`.** The large model costs 6.5 times more. Its difference was too small to tell apart from zero on every measure (top 5: -0.6 points, 95% interval -3.1 to +1.9).
-- **Reranker: not settled.** Neither one improved these results. MiniLM slightly lowered evidence in the top 8 (-2.5 points, interval -5.3 to -0.1). This is one small, clean collection. We test again in phase 2 with keyword search and the maintenance tables, and drop reranking if it still doesn't help.
+- **Reranker: always part of the pipeline, model not settled.** Neither one improved these results, but this test can't say much about reranking in general. MiniLM slightly lowered evidence in the top 8 (-2.5 points, interval -5.3 to -0.1). This is one small, tidy collection where the right passage was usually near the top already. Large, messy or table-heavy collections leave a reranker more to fix. So every domain reranks by default, its own evals choose the model and depth, and each trace shows what reranking moved. We compare models again in phase 2 with keyword search and the maintenance tables.
 
 ## Answers
 

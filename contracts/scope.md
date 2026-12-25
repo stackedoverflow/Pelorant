@@ -12,9 +12,12 @@ A request may name a domain, release or document. The server resolves the name i
 
 - `assay_owner` runs migrations. Services connect as `assay_app`: no superuser, no `BYPASSRLS`, owns nothing.
 - Each tenant table has `org_id uuid NOT NULL`, row security enabled **and forced**, and a policy on `org_id = nullif(current_setting('assay.org', true), '')::uuid` for reading and writing.
-- Set `assay.org`, `assay.user` and `assay.grant` with `set_config(name, value, true)` inside the transaction. Never for the whole connection.
+- `schema.sql` holds the tables and policies. `assay_owner` needs `BYPASSRLS`, because the access functions read the access tables as their owner. **Never test isolation as `assay_owner`:** it sees everything.
+- Set `assay.org` and `assay.user` (and in jobs `assay.system` and `assay.groups`) with `set_config(name, value, true)` inside the transaction. Never for the whole connection.
 - Primary, unique and foreign keys on tenant tables include `org_id`.
 - Content tables (documents, questions, answers, traces, labels) also refuse a platform admin unless a grant for that organisation exists, is not expired and is not revoked. The policy itself checks this against the database clock.
+- Services check `permissions.json` first. The database refuses the dangerous writes again: only an organisation admin changes people, roles, groups and grants, and only a domain's owner or an organisation admin changes its documents, releases and traffic.
+- `assay.system` is set only by job workers and eval runs. The gateway never sets it.
 - Tables without `org_id` are listed with a reason in `platform/migrations/global_tables.txt`. Any other table without a policy fails the tests.
 
 ## Qdrant
@@ -35,4 +38,4 @@ A request may name a domain, release or document. The server resolves the name i
 
 ## Tombstones
 
-`tombstones(org_id, document_id, version?, reason, created_at)`. Each organisation has a `tombstone_version`, raised in the same transaction. Read it at the start of a request, and again before the first token and at the end. If a cited or packed document was removed in between, stop with `access_removed`.
+See `tombstones` in `schema.sql`. Each organisation has a `tombstone_version`, raised in the same transaction. Read it at the start of a request, and again before the first token and at the end. If a cited or packed document was removed in between, stop with `access_removed`.
