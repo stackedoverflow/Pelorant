@@ -148,7 +148,9 @@ export default function History(props: HistoryProps) {
   const looks = report.decision?.looks ?? [];
   const shown = looks[look - 1];
   if (!shown) return <p>No looks were recorded, so there is nothing to show yet.</p>;
-  const sentence = `Look ${look} of ${looks.length}, at ${count(shown.units)} units. The gate said: ${THEN[shown.decision]}.`;
+  const decided = look === looks.length && shown.decision !== "hold";
+  const spare = (report.config?.max_units ?? shown.units) - shown.units;
+  const sentence = `Look ${look} of ${looks.length}, at ${count(shown.units)} units. The gate said: ${THEN[shown.decision]}${decided && spare > 0 ? `, with ${count(spare)} units to spare` : ""}.`;
   return (
     <>
       {looks.length > 1 ? (

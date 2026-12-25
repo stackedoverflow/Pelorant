@@ -119,6 +119,13 @@ export function verdict(report: Report): Verdict {
       } else if (key === ALL) causes.push([`Quality fell overall. ${bound}`]);
       else causes.push([link(key), ` got worse by ${pts(i.mean ?? 0)}. ${bound}`]);
     }
+    const unshown = open.filter((r) => r.group && !alarmFired(report, r.group));
+    if (judged && unshown.length) {
+      causes.push([
+        ...list(unshown.map((r) => link(r.group ?? ""))),
+        ` ${unshown.length === 1 ? "is" : "are"} also not shown to be inside the margin.`,
+      ]);
+    }
     // A gain elsewhere must not read as if it offsets the alarm.
     if (judged && primary && (primary.mean ?? 0) > 0 && !alarmFired(report, ALL)) {
       causes.push([`All questions rose by ${pts(primary.mean ?? 0)}. That doesn't offset it.`]);

@@ -369,6 +369,10 @@
   color: var(--fail);
 }
 
+.alarm-note {
+  display: none;
+}
+
 .c-standing {
   font-size: 12px;
   font-weight: 650;
@@ -456,7 +460,7 @@
   }
 
   /* Fewer ticks fit: every other label goes. */
-  .ruler .tick:nth-of-type(even) {
+  .ruler .tick[data-minor] {
     visibility: hidden;
   }
 
@@ -546,6 +550,15 @@
 
   .row[data-weight="headline"] .c-change strong {
     font-size: 20px;
+  }
+
+  /* No room beside the interval, so the alarm's bound moves under the row's name. */
+  .row .alarm {
+    display: none;
+  }
+
+  .alarm-note {
+    display: inline;
   }
 
   /* A large dot would hide a narrow interval. */

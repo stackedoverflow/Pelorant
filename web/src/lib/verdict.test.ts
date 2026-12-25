@@ -92,6 +92,10 @@ describe("claims", () => {
     expect(sentences(STATES.running[0])).toContain("only 980 more");
   });
 
+  it("does not leave an uncleared group unmentioned in a rejection", () => {
+    expect(sentences(STATES.rejected[0])).toContain("No access is also not shown to be inside the margin.");
+  });
+
   it("says which hard check is still to run", () => {
     expect(sentences(STATES.running[0])).toContain("The tenant isolation check hasn't run.");
   });

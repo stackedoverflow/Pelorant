@@ -86,6 +86,9 @@ function Line({ row, scale }: { row: PlotRow; scale: Scale }) {
       <span className="c-n figures">{row.questions === null ? "" : count(row.questions)}</span>
       <span className="c-standing" data-standing={state ?? undefined}>
         {state ? STANDING[state] : ""}
+        {row.alarm !== null && row.line !== null && (
+          <span className="alarm-note">, bound {against(row.alarm, row.line)}</span>
+        )}
       </span>
     </>
   );

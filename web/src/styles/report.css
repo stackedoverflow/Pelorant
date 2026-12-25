@@ -536,7 +536,41 @@
   .compact th,
   .compact td {
     padding-right: var(--space-2);
-    overflow-wrap: anywhere;
+  }
+
+  .compact th:last-child,
+  .compact td:last-child {
+    padding-right: 0;
+  }
+
+  .compact {
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  /* A condition reads as a short block: result and name, then its value against its line. */
+  .conditions tr {
+    display: grid;
+    grid-template-columns: 72px auto minmax(0, 1fr);
+    column-gap: var(--space-2);
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--sunken);
+  }
+
+  .conditions th[scope="row"],
+  .conditions td {
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+
+  .conditions th[scope="row"] {
+    grid-column: 2 / -1;
+    width: auto;
+  }
+
+  .conditions td:nth-child(3) {
+    grid-column: 2;
   }
 
   .compact .path-name,
@@ -575,6 +609,7 @@
   .actions,
   .section-head .button,
   .looks-track,
+  .looks label,
   .chooser,
   .inspector {
     display: none;
@@ -603,6 +638,11 @@
 
   .panels {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .measured {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-4);
   }
 
   .print-only {

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Button } from "react-aria-components/Button";
 import { Plot } from "../evidence/Plot";
 import { Stages } from "../evidence/Stages";
@@ -10,6 +10,7 @@ import type { Change, Questions, Report } from "../lib/types";
 import { verdict as buildVerdict, plain } from "../lib/verdict";
 import { metricName, releases } from "../lib/words";
 import type { Command } from "../ui/CommandMenu";
+import { later } from "../ui/later";
 import { PickMenu } from "../ui/PickMenu";
 import { Section } from "../ui/Section";
 import { ChangedAnswers } from "./Changes";
@@ -19,15 +20,11 @@ import type { Selection } from "./selection";
 import { Verdict } from "./Verdict";
 import { Why } from "./Why";
 
-// Loaded when first needed, and fetched ahead in idle time so the first click doesn't wait.
-const loadPanel = () => import("./Questions");
-const loadCommands = () => import("../ui/CommandMenu");
-const loadTable = () => import("../evidence/TableView");
-const loadHistory = () => import("../evidence/History");
-const History = lazy(loadHistory);
-const QuestionPanel = lazy(loadPanel);
-const CommandMenu = lazy(loadCommands);
-const TableView = lazy(loadTable);
+// Loaded apart from the main script, and fetched ahead in idle time so a click doesn't wait.
+const History = later(() => import("../evidence/History"));
+const QuestionPanel = later(() => import("./Questions"));
+const CommandMenu = later(() => import("../ui/CommandMenu"));
+const TableView = later(() => import("../evidence/TableView"));
 
 export interface Search extends Partial<Selection> {
   view?: "table";
@@ -142,7 +139,9 @@ export function ReportScreen({
 
   useEffect(() => {
     const idle = window.requestIdleCallback ?? ((run: () => void) => setTimeout(run, 500));
-    idle(() => void Promise.all([loadPanel(), loadCommands(), loadTable()]));
+    idle(() => {
+      for (const part of [QuestionPanel, CommandMenu, TableView]) part.preload();
+    });
   }, []);
 
   useEffect(() => {
