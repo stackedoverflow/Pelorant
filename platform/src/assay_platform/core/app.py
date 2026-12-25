@@ -102,7 +102,8 @@ async def health(services: Svc) -> schemas.Health:
 
 @public.post("/auth/sign-in")
 async def sign_in(body: schemas.SignIn, request: Request, services: Svc) -> schemas.Tokens:
-    # The connection's address, not a header a caller can write.
+    # The peer's address. uvicorn replaces it with X-Forwarded-For when the peer is a trusted
+    # proxy (127.0.0.1 unless configured), so a deployment must set that list to match.
     address = request.client.host if request.client else None
     pair = await auth.sign_in(
         services.db, services.keys, services.limiter, body.email, body.password, address
