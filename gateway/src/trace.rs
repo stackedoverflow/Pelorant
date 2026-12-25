@@ -182,7 +182,8 @@ pub struct Decision {
 #[derive(Serialize, Clone)]
 pub struct Prompt {
     pub text_ref: String,
-    pub tokens: u64,
+    /// As the provider counted them; `None` when it never said.
+    pub tokens: Option<u64>,
     pub evidence_tokens: u64,
     pub passage_order: Vec<String>,
 }
@@ -191,7 +192,7 @@ pub struct Prompt {
 pub struct AnswerRecord {
     pub text_ref: String,
     pub finish: &'static str,
-    pub tokens: u64,
+    pub tokens: Option<u64>,
     pub lead_missing: bool,
 }
 
@@ -303,6 +304,10 @@ pub struct Titles {
     /// Why the run stopped early, or why it refused.
     pub stopped: Option<&'static str>,
     pub refused_because: Option<&'static str>,
+    /// What each degraded stage used instead, in plain words.
+    pub instead: Vec<(&'static str, &'static str)>,
+    /// The end check did not finish, so the answer was withdrawn without knowing.
+    pub unconfirmed: bool,
 }
 
 fn values<const N: usize>(pairs: [(&str, Value); N]) -> Map<String, Value> {
@@ -344,9 +349,10 @@ impl Trace {
                     );
                 }
                 Some("refused_by_model") => add("refused_by_model", Map::new()),
-                Some("refused_degraded") => {}
+                Some("refused_degraded") => add("refused_degraded", Map::new()),
                 _ => add("refused_nothing_found", Map::new()),
             },
+            Outcome::AccessRemoved if titles.unconfirmed => add("access_unconfirmed", Map::new()),
             Outcome::AccessRemoved => add("access_removed", Map::new()),
             Outcome::Incomplete | Outcome::Error => {
                 let reason = titles.stopped.unwrap_or("internal");
@@ -430,8 +436,11 @@ impl Trace {
         if invented > 0 {
             add("invented_source", values([("count", count(invented))]));
         }
-        for stage in &self.degraded {
-            add("degraded", values([("stage", (*stage).into())]));
+        for (stage, instead) in &titles.instead {
+            add(
+                "degraded",
+                values([("stage", (*stage).into()), ("instead", (*instead).into())]),
+            );
         }
         if let Some(slow) = self.stages.iter().max_by_key(|s| s.duration_us) {
             add(
@@ -499,6 +508,15 @@ impl Trace {
             }
             if let Some(p) = &mut self.prompt {
                 p.text_ref.clear();
+            }
+            // Details and reasons can quote the withdrawn answer, down to single numbers.
+            for check in self.claims.iter_mut().flat_map(|c| &mut c.checks) {
+                check.detail = None;
+            }
+            for d in &mut self.decisions {
+                if d.code == "citation_dropped" {
+                    d.reason = "a passage that was not in the prompt".to_owned();
+                }
             }
             self.why
                 .retain(|w| !matches!(w.code, "top_source" | "old_version_used"));

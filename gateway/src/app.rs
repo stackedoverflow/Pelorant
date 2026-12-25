@@ -4,7 +4,7 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicU64;
 use std::time::Duration;
 
-use crate::auth::{TokenKey, Verifier};
+use crate::auth::Verifier;
 use crate::files::Files;
 use crate::model::ModelClient;
 use crate::store::Vectors;
@@ -52,7 +52,8 @@ pub struct Settings {
     pub master_key: Vec<u8>,
     pub models_url: String,
     pub models_token: String,
-    pub token_key: TokenKey,
+    /// The platform's Ed25519 public key.
+    pub token_public: Vec<u8>,
     pub deadline: Duration,
     pub budgets: Budgets,
     /// The spending budget the model layer charges live questions to.
@@ -94,7 +95,7 @@ impl App {
             db,
             vectors: Vectors::connect(&s.qdrant_url, &s.qdrant_key, s.budgets.search)?,
             models: ModelClient::new(&s.models_url, &s.models_token)?,
-            verifier: Verifier::new(s.token_key)?,
+            verifier: Verifier::new(&s.token_public)?,
             settings: RequestSettings {
                 deadline: s.deadline,
                 budgets: s.budgets,

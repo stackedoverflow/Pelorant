@@ -8,7 +8,7 @@ use assay_gateway::files::object_key;
 use futures_util::StreamExt;
 use serde_json::{Value, json};
 
-use crate::harness::{Gateway, Options, parse_events, passage, stage, why};
+use crate::harness::{Gateway, Options, parse_events, passage, patient, stage, why};
 use crate::stub::{Script, Step, answer};
 use crate::world::{self, Doc, doc};
 
@@ -312,13 +312,15 @@ async fn a_stopped_reranker_gives_fused_order_marked_degraded_stubbed() {
     let reply = g.ask(&strict, strict.member, QUESTION).await;
     assert_eq!(reply.outcome(), "refused");
     assert_eq!(reply.all("delta").count(), 0);
+    let trace = g.trace(reply.trace_id()).await;
+    assert!(why(&trace, "refused_degraded").is_some());
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_slow_reranker_is_cut_off_at_its_budget_stubbed() {
     let budgets = Budgets {
         rerank: Duration::from_millis(200),
-        ..Budgets::default()
+        ..patient()
     };
     let g = Gateway::with(Options {
         budgets,
@@ -338,6 +340,7 @@ async fn a_slow_reranker_is_cut_off_at_its_budget_stubbed() {
     let rerank = stage(&trace, "rerank");
     assert_eq!(rerank["status"], "timed_out");
     assert_eq!(rerank["budget_ms"], 200);
+    assert_eq!(trace["missing"], json!(["usage"]));
     assert!(rerank["duration_us"].as_u64().unwrap() < 700_000);
     assert_eq!(trace["degraded"], json!(["rerank"]));
 }
@@ -391,7 +394,7 @@ fn length_of_end_check(trace: &Value) -> u64 {
 async fn a_slow_embedding_leaves_keyword_search_stubbed() {
     let budgets = Budgets {
         embed: Duration::from_millis(200),
-        ..Budgets::default()
+        ..patient()
     };
     let g = Gateway::with(Options {
         budgets,
@@ -460,6 +463,7 @@ async fn no_stage_outlives_the_request_deadline_stubbed() {
         let trace = g.trace(reply.trace_id()).await;
         within_deadline(&trace);
         assert_eq!(trace["outcome"], expected, "{}", reply.body);
+        assert_eq!(trace["missing"], json!(["usage"]), "a call was cut off");
         // A call still outstanding when the request is cut off counts up to that moment.
         assert!(upstream(&trace) > 400_000, "{}", upstream(&trace));
         if expected == "error" {
@@ -572,6 +576,7 @@ async fn a_disconnect_cancels_upstream_work_and_is_recorded_stubbed() {
     assert_eq!(trace["outcome"], "incomplete");
     let reason = &why(&trace, "stopped_early").unwrap()["values"]["reason"];
     assert_eq!(reason, "client_disconnected");
+    assert_eq!(trace["missing"], json!(["usage"]));
     assert_eq!(
         stage(&trace, "generate")["error_code"],
         "client_disconnected"
@@ -598,4 +603,92 @@ async fn bad_requests_are_refused_without_echoing_them_stubbed() {
     // 4,000 characters is allowed, however many bytes they take.
     let long = json!({ "domain_id": a.domain_id, "question": "é".repeat(4_000) });
     assert_eq!(g.post(&token, &long).await.status, 200);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_reply_from_a_model_the_release_does_not_pin_is_not_used_stubbed() {
+    let g = Gateway::start().await;
+    let a = g.organisation(&three()).await;
+    // Another provider, another model, and another revision of the same model.
+    for wrong in [
+        ("other", "stub-rerank"),
+        ("stub", "stub-rerank-large"),
+        ("stub", "stub-rerank@2"),
+        ("stub", "stub-rerank@"),
+    ] {
+        g.stub.set(Script {
+            rerank_reports: Some(wrong),
+            // Would put Charlie first if these scores were believed.
+            rerank_scores: vec![("Charlie", 999_999)],
+            ..Script::default()
+        });
+        let reply = g.ask(&a, a.member, QUESTION).await;
+        assert_eq!(reply.one("done")["degraded"], true, "{wrong:?}");
+        let trace = g.trace(reply.trace_id()).await;
+        assert_eq!(stage(&trace, "rerank")["error_code"], "model_mismatch");
+        for p in trace["passages"].as_array().unwrap() {
+            assert!(p["rerank_score"].is_null() && p["rerank_rank"].is_null());
+            assert_eq!(p["prompt_position"], p["fused_rank"]);
+        }
+        let used = json!({ "stage": "rerank", "instead": "the order before reranking" });
+        assert_eq!(why(&trace, "degraded").unwrap()["values"], used);
+    }
+    for wrong in [
+        ("other", "stub-embed"),
+        ("stub", "stub-embed-large"),
+        ("stub", "stub-embed@2"),
+    ] {
+        g.stub.set(Script {
+            embed_reports: Some(wrong),
+            ..Script::default()
+        });
+        let reply = g.ask(&a, a.member, QUESTION).await;
+        let trace = g.trace(reply.trace_id()).await;
+        assert_eq!(stage(&trace, "embed")["error_code"], "model_mismatch");
+        assert_eq!(stage(&trace, "dense")["skip_reason"], "no_vector");
+        let used = json!({ "stage": "embed", "instead": "keyword search only" });
+        assert_eq!(why(&trace, "degraded").unwrap()["values"], used);
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn tokens_nobody_counted_are_not_recorded_as_counts_stubbed() {
+    let g = Gateway::start().await;
+    let a = g.organisation(&[leave()]).await;
+    let asked = |script| {
+        g.stub.set(script);
+        async {
+            let reply = g.ask(&a, a.member, QUESTION).await;
+            g.trace(reply.trace_id()).await
+        }
+    };
+    let counted = asked(Script::default()).await;
+    assert_eq!(counted["prompt"]["tokens"], 11);
+    assert_eq!(counted["answer"]["tokens"], 7);
+    assert_eq!(counted["missing"], json!([]));
+
+    // The stream broke before the call said anything.
+    let cut = vec![Step::Delta("18 weeks [1]. ".into()), Step::Cut];
+    let broken = asked(steps(cut)).await;
+    assert!(broken["prompt"]["tokens"].is_null() && broken["answer"]["tokens"].is_null());
+    assert_eq!(broken["missing"], json!(["usage"]));
+    assert_eq!(broken["complete"], false);
+
+    // A provider that answered without counting: no counts, though nothing was cut off.
+    let guessed = asked(Script {
+        usage_source: "estimate",
+        ..Script::default()
+    })
+    .await;
+    assert!(guessed["prompt"]["tokens"].is_null() && guessed["answer"]["tokens"].is_null());
+    assert_eq!(guessed["missing"], json!([]));
+
+    // Refused by the model layer before anything was sent, so nothing is unaccounted for.
+    let refused = asked(Script {
+        generate_error: Some("paid_calls_off"),
+        ..Script::default()
+    })
+    .await;
+    assert!(refused["prompt"]["tokens"].is_null());
+    assert_eq!(refused["missing"], json!([]));
 }

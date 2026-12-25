@@ -66,7 +66,7 @@ fn share(run: &Run, budget: Duration) -> Duration {
 }
 
 /// Records that a stage fell back, so the answer is marked degraded.
-fn fell_back(run: &mut Run, stage: StageName, status: Status, to: &str) {
+fn fell_back(run: &mut Run, stage: StageName, status: Status, to: &'static str) {
     if status == Status::TimedOut {
         run.decide(
             "stage_timeout",
@@ -82,6 +82,7 @@ fn fell_back(run: &mut Run, stage: StageName, status: Status, to: &str) {
         Some(stage),
     );
     run.trace.degraded.push(stage.as_str());
+    run.titles.instead.push((stage.as_str(), to));
 }
 
 fn fail(run: &mut Run, code: &'static str) {
@@ -118,6 +119,7 @@ pub async fn retrieve(app: &App, run: &mut Run, plan: &Plan) -> Option<Vec<Found
             let started = Instant::now();
             // Until both branches are done, one of them always has a call outstanding.
             let searching = run.call_starts();
+            run.model_sent();
             let ask = Ask::of(app, run, plan, embed_until);
             let pinned = &plan.manifest.embedding;
             let sparse = &plan.manifest.sparse;
@@ -143,16 +145,23 @@ pub async fn retrieve(app: &App, run: &mut Run, plan: &Plan) -> Option<Vec<Found
                         Status::Failed,
                         "model_mismatch".to_owned(),
                         Some(Box::new(call)),
+                        false,
                     )),
-                    Ok(Err(ModelError { code, call })) => {
+                    Ok(Err(ModelError {
+                        code,
+                        call,
+                        unreported,
+                    })) => {
                         let status = if code == "deadline" {
                             Status::TimedOut
                         } else {
                             Status::Failed
                         };
-                        Err((status, code, call))
+                        // A failed call that only has an estimate was cut off.
+                        let unreported = unreported || call.as_ref().is_some_and(|c| c.estimated());
+                        Err((status, code, call, unreported))
                     }
-                    Err(_) => Err((Status::TimedOut, "deadline".to_owned(), None)),
+                    Err(_) => Err((Status::TimedOut, "deadline".to_owned(), None, true)),
                 };
                 match embedded {
                     Ok((vector, call)) => {
@@ -181,6 +190,7 @@ pub async fn retrieve(app: &App, run: &mut Run, plan: &Plan) -> Option<Vec<Found
                 tokio::join!(by_meaning, by_words);
             run.call_over(searching);
 
+            run.model_heard(matches!(&embedded, Err((.., true))));
             let embed_ok = embedded.is_ok();
             let end = match &embedded {
                 Ok(call) => {
@@ -191,7 +201,7 @@ pub async fn retrieve(app: &App, run: &mut Run, plan: &Plan) -> Option<Vec<Found
                     run.trace.calls.push(record);
                     end
                 }
-                Err((status, code, call)) => {
+                Err((status, code, call, _)) => {
                     if let Some(call) = call {
                         run.trace.calls.push(call.record("embed"));
                     }
@@ -224,7 +234,7 @@ pub async fn retrieve(app: &App, run: &mut Run, plan: &Plan) -> Option<Vec<Found
             run.close_at(StageName::Keyword, started, keyword_at, end)
                 .await;
             if status != Status::Ok {
-                fell_back(run, StageName::Keyword, status, "dense search only");
+                fell_back(run, StageName::Keyword, status, "meaning search only");
             }
             let dense = dense.and_then(Result::ok);
             let keyword = keyword.and_then(Result::ok);
@@ -264,15 +274,8 @@ async fn fuse_and_load(
     for (rank, item) in (1u32..).zip(&fused) {
         let by = |hits: &[Hit]| hits.iter().find(|h| h.chunk_id == item.chunk_id).cloned();
         let (d, k) = (by(&dense), by(&keyword));
-        let (document_id, version) = d
-            .as_ref()
-            .or(k.as_ref())
-            .map(|h| (h.document_id.clone(), h.version.clone()))
-            .unwrap_or_default();
         run.trace.passages.push(Passage {
             chunk_id: item.chunk_id.clone(),
-            document_id,
-            version,
             dense_rank: item.dense_rank,
             dense_score: d.map(|h| h.score),
             keyword_rank: item.keyword_rank,
@@ -308,24 +311,24 @@ async fn fuse_and_load(
         return None;
     };
     let mut found = Vec::new();
-    let (mut blocked, mut removed) = (0, 0);
+    let (mut blocked, mut removed) = (Vec::new(), 0);
     for (at, passage) in run.trace.passages.iter_mut().enumerate() {
         let Some(chunk) = chunks.remove(&passage.chunk_id) else {
             passage.fate = Fate::AccessBlocked;
-            blocked += 1;
+            blocked.push(passage.chunk_id.clone());
             continue;
         };
         let tombstoned = plan.scope.tombstones().iter().any(|t| {
             t.document_id == chunk.document_id
                 && t.version.as_ref().is_none_or(|v| *v == chunk.version)
         });
+        passage.document_id = chunk.document_id.to_string();
+        passage.version = chunk.version.clone();
         if tombstoned {
             passage.fate = Fate::Removed;
             removed += 1;
             continue;
         }
-        passage.document_id = chunk.document_id.to_string();
-        passage.version = chunk.version.clone();
         passage.text_ref = sha256_hex(chunk.text.as_bytes());
         passage.spans = chunk
             .spans
@@ -347,13 +350,14 @@ async fn fuse_and_load(
         });
         found.push(Found { at, chunk });
     }
-    if blocked > 0 {
+    if !blocked.is_empty() {
         // The vector filter and row security should always agree.
         app.access_blocked
-            .fetch_add(blocked as u64, Ordering::SeqCst);
+            .fetch_add(blocked.len() as u64, Ordering::SeqCst);
+        // The record can't name the document, so the chunk IDs here are how to find it.
         tracing::error!(
             trace_id = run.trace.trace_id,
-            blocked,
+            chunk_ids = blocked.join(","),
             "row security refused passages the search returned"
         );
     }
@@ -361,7 +365,7 @@ async fn fuse_and_load(
         "groups": plan.scope.groups().len(),
         "tombstones": plan.scope.tombstones().len(),
     }));
-    end.dropped = vec![("access_blocked", blocked), ("removed", removed)];
+    end.dropped = vec![("access_blocked", blocked.len()), ("removed", removed)];
     run.close(StageName::AccessFilter, end).await;
     Some(found)
 }
@@ -529,9 +533,15 @@ async fn rerank(app: &App, run: &mut Run, plan: &Plan, found: &mut [Found]) -> b
         .collect();
     let texts: Vec<&str> = texts.iter().map(String::as_str).collect();
     let call = run.call_starts();
+    run.model_sent();
     let ask = Ask::of(app, run, plan, until);
     let outcome = timeout_at(until, app.models.rerank(&ask, &plan.question, &texts)).await;
     run.call_over(call);
+    run.model_heard(match &outcome {
+        Ok(Ok(_)) => false,
+        Ok(Err(e)) => e.unreported || e.call.as_ref().is_some_and(|c| c.estimated()),
+        Err(_) => true,
+    });
     let settings = json!({ "model": pinned.model, "keep": pinned.keep });
     let failed = match outcome {
         Ok(Ok((scores, call))) if call.is(&pinned.provider, &pinned.model, &pinned.revision) => {
@@ -584,6 +594,6 @@ async fn rerank(app: &App, run: &mut Run, plan: &Plan, found: &mut [Found]) -> b
     end.in_count = Some(sent);
     end.out_count = Some(found.len().min(pinned.keep));
     run.close(StageName::Rerank, end).await;
-    fell_back(run, StageName::Rerank, status, "fused order");
+    fell_back(run, StageName::Rerank, status, "the order before reranking");
     false
 }

@@ -56,6 +56,11 @@ impl Call {
         }
     }
 
+    /// The provider never gave a count; the figures are the model layer's guess.
+    pub fn estimated(&self) -> bool {
+        self.usage.source != "provider"
+    }
+
     /// Whether this is the model the release pins. A revision may be part of the model name.
     pub fn is(&self, provider: &str, model: &str, revision: &str) -> bool {
         self.provider == provider
@@ -64,7 +69,9 @@ impl Call {
                     .model
                     .strip_prefix(model)
                     .and_then(|r| r.strip_prefix('@'))
-                    .is_some_and(|r| revision.starts_with(r) || r.starts_with(revision)))
+                    .is_some_and(|r| {
+                        !r.is_empty() && (revision.starts_with(r) || r.starts_with(revision))
+                    }))
     }
 }
 
@@ -73,13 +80,17 @@ pub struct ModelError {
     /// The model layer's error code, or `unreachable`, or `bad_reply`.
     pub code: String,
     pub call: Option<Box<Call>>,
+    /// The request may have reached a provider and nothing said what it used.
+    pub unreported: bool,
 }
 
 impl ModelError {
+    /// The reply was lost or unreadable, so what the call did is unknown.
     fn new(code: &str) -> Self {
         Self {
             code: code.to_owned(),
             call: None,
+            unreported: true,
         }
     }
 }
@@ -100,6 +111,9 @@ impl From<ErrorBody> for ModelError {
         Self {
             code: b.error.code,
             call: b.error.call,
+            // The layer attaches `call` whenever it tried a provider, so without one it
+            // refused before sending anything.
+            unreported: false,
         }
     }
 }
@@ -163,7 +177,11 @@ impl ModelClient {
             .json(body)
             .send()
             .await
-            .map_err(|_| ModelError::new("unreachable"))?;
+            .map_err(|e| ModelError {
+                // A connection never made sent nothing.
+                unreported: !e.is_connect(),
+                ..ModelError::new("unreachable")
+            })?;
         if response.status().is_success() {
             return Ok(response);
         }

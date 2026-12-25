@@ -73,7 +73,10 @@ pub struct Run {
     pub packed_chunks: Vec<String>,
     pub answer: Option<answer::Answer>,
     pub finish: &'static str,
-    pub answer_tokens: u64,
+    pub answer_tokens: Option<u64>,
+    /// Model calls sent and not yet heard from, and whether any ended without saying its usage.
+    awaiting: u32,
+    usage_unknown: bool,
     pub shown: bool,
     /// Every call to a model, Qdrant, Postgres or file storage: when it left and when it was
     /// over. No end means it was still outstanding.
@@ -99,7 +102,9 @@ impl Run {
             packed_chunks: Vec::new(),
             answer: None,
             finish: "broken",
-            answer_tokens: 0,
+            answer_tokens: None,
+            awaiting: 0,
+            usage_unknown: false,
             shown: false,
             calls: Vec::new(),
             open: Vec::new(),
@@ -118,6 +123,16 @@ impl Run {
         if let Some((_, end @ None)) = self.calls.get_mut(call) {
             *end = Some(Instant::now());
         }
+    }
+
+    pub fn model_sent(&mut self) {
+        self.awaiting += 1;
+    }
+
+    /// `unreported` is a call that ended without saying what it used.
+    pub fn model_heard(&mut self, unreported: bool) {
+        self.awaiting = self.awaiting.saturating_sub(1);
+        self.usage_unknown |= unreported;
     }
 
     /// Adds a wait that has already ended.
@@ -378,6 +393,10 @@ impl Run {
         }
         let order = |s: &Stage| StageName::ALL.iter().position(|n| *n == s.name);
         self.trace.stages.sort_by_key(order);
+        // A call still out, or one that never said what it used, leaves the cost too low.
+        if self.awaiting > 0 || self.usage_unknown {
+            self.trace.missing.push("usage");
+        }
         self.trace.complete = self.trace.missing.is_empty();
         self.trace.cost_nano = self.trace.calls.iter().map(|c| c.cost_nano).sum();
         let over = Instant::now();

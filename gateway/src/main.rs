@@ -2,7 +2,6 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use assay_gateway::app::{App, Budgets, Settings};
-use assay_gateway::auth::TokenKey;
 use assay_gateway::canonical::unhex;
 use assay_gateway::http;
 use tracing_subscriber::EnvFilter;
@@ -44,11 +43,6 @@ fn key(name: &str) -> Result<Vec<u8>, String> {
 }
 
 fn settings() -> Result<Settings, String> {
-    let token_key = if var("ASSAY_TOKEN_PUBLIC_KEY_FILE").is_ok() {
-        TokenKey::Public(key("ASSAY_TOKEN_PUBLIC_KEY_FILE")?)
-    } else {
-        TokenKey::Seed(key("ASSAY_TOKEN_SEED_FILE")?)
-    };
     let deadline = match var("ASSAY_DEADLINE_MS") {
         Ok(v) => v
             .parse()
@@ -73,7 +67,7 @@ fn settings() -> Result<Settings, String> {
         master_key: key("ASSAY_OBJECT_MASTER_KEY_FILE")?,
         models_url: var("ASSAY_MODELS_URL")?,
         models_token: file("MODELS_TOKEN_FILE")?,
-        token_key,
+        token_public: key("ASSAY_TOKEN_PUBLIC_KEY_FILE")?,
         deadline: Duration::from_millis(deadline),
         budgets: Budgets::default(),
         budget: var("ASSAY_LIVE_BUDGET").unwrap_or_else(|_| "other".to_owned()),

@@ -5,7 +5,6 @@
 
 use std::time::Duration;
 
-use aws_lc_rs::signature::{Ed25519KeyPair, KeyPair};
 use jsonwebtoken::{Algorithm, DecodingKey, Validation, decode, decode_header};
 use serde::Deserialize;
 use uuid::Uuid;
@@ -110,31 +109,19 @@ impl VerifiedScope {
     }
 }
 
-/// Where the platform's public key comes from.
-pub enum TokenKey {
-    /// The raw 32 bytes of the Ed25519 public key.
-    Public(Vec<u8>),
-    /// The 32-byte signing seed the local stack generates; only the public half is kept.
-    Seed(Vec<u8>),
-}
-
 pub struct Verifier {
     key: DecodingKey,
 }
 
 impl Verifier {
-    pub fn new(key: TokenKey) -> Result<Self, String> {
-        let public = match key {
-            TokenKey::Public(bytes) if bytes.len() == 32 => bytes,
-            TokenKey::Public(_) => return Err("the token public key must be 32 bytes".into()),
-            TokenKey::Seed(seed) => Ed25519KeyPair::from_seed_unchecked(&seed)
-                .map_err(|_| "the token signing seed must be 32 bytes".to_owned())?
-                .public_key()
-                .as_ref()
-                .to_vec(),
-        };
+    /// `public` is the raw 32 bytes of the platform's Ed25519 public key. The signing key never
+    /// comes here: a service that only checks tokens must not be able to make them.
+    pub fn new(public: &[u8]) -> Result<Self, String> {
+        if public.len() != 32 {
+            return Err("the token public key must be 32 bytes".into());
+        }
         Ok(Self {
-            key: DecodingKey::from_ed_der(&public),
+            key: DecodingKey::from_ed_der(public),
         })
     }
 

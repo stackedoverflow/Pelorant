@@ -7,7 +7,7 @@ use assay_gateway::store::{IndexRef, Sparse};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use crate::harness::{Gateway, LOGS, Signer, claims, passage, stage, why};
+use crate::harness::{Gateway, LOGS, Options, Signer, claims, passage, stage, why};
 use crate::stub::vector;
 use crate::world::{self, Doc, INDEX, Org, doc};
 
@@ -22,7 +22,7 @@ async fn found(g: &Gateway, org: &Org, user: Uuid, as_of: i64) -> Option<Vec<(St
     let scope = g
         .app
         .verifier
-        .scope(&g.app.db, &who, org.domain_id, Duration::from_secs(5))
+        .scope(&g.app.db, &who, org.domain_id, Duration::from_secs(60))
         .await
         .unwrap();
     let index = IndexRef {
@@ -132,7 +132,7 @@ async fn the_search_filter_keeps_tenants_access_dates_and_deletions_apart() {
     );
     // Another index of the same domain holds nothing for this release.
     let who = g.app.verifier.identify(&g.token(&a, a.member)).unwrap();
-    let limit = Duration::from_secs(5);
+    let limit = Duration::from_secs(60);
     let scope = g
         .app
         .verifier
@@ -393,7 +393,14 @@ async fn row_security_blocks_what_the_vector_filter_lets_through_stubbed() {
     let trace = g.trace(reply.trace_id()).await;
     let blocked = passage(&trace, &hidden).unwrap();
     assert_eq!(blocked["fate"], "access_blocked");
-    assert_eq!(blocked["text_ref"], "");
+    for unsaid in ["text_ref", "document_id", "version"] {
+        assert_eq!(blocked[unsaid], "", "{unsaid}");
+    }
+    assert!(!trace.to_string().contains(&document.to_string()));
+    // An operator can still find it from the alert.
+    let logs = String::from_utf8(LOGS.lock().unwrap().clone()).unwrap();
+    let alert = |l: &str| l.contains("row security refused") && l.contains(&hidden);
+    assert!(logs.lines().any(alert));
     assert_eq!(
         why(&trace, "hidden_by_access").unwrap()["values"]["count"],
         1
@@ -445,4 +452,43 @@ async fn a_trace_that_cannot_be_written_is_counted_and_shown_by_readiness_stubbe
     let logs = String::from_utf8(LOGS.lock().unwrap().clone()).unwrap();
     let said = |l: &str| l.contains("could not be written") && l.contains(reply.trace_id());
     assert!(logs.lines().any(said));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn nobody_continues_another_persons_session_stubbed() {
+    let g = Gateway::start().await;
+    let a = g.organisation(&[doc("Leave", LEAVE)]).await;
+    let first = g.ask(&a, a.member, QUESTION).await;
+    let theirs = first.one("accepted")["session_id"].clone();
+    let body = |session: &Value| json!({ "domain_id": a.domain_id, "question": QUESTION, "session_id": session });
+    // An admin reads every session under row security, so only the query's own user condition
+    // stops them continuing one.
+    let admin = g.token(&a, a.admin);
+    let real = g.post(&admin, &body(&theirs)).await;
+    let missing = g.post(&admin, &body(&json!(Uuid::now_v7()))).await;
+    assert_eq!((real.status, &real.body), (missing.status, &missing.body));
+    assert_eq!(real.status, 404);
+    // Its owner still can.
+    let own = g.post(&g.token(&a, a.member), &body(&theirs)).await;
+    assert_eq!(own.one("accepted")["session_id"], theirs);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn no_pooled_connection_keeps_a_callers_tenant_or_user_stubbed() {
+    // One connection, so the one checked is certainly one the request used.
+    let g = Gateway::with(Options {
+        database_connections: 1,
+        ..Options::default()
+    })
+    .await;
+    let a = g.organisation(&[doc("Leave", LEAVE)]).await;
+    let reply = g.ask(&a, a.member, QUESTION).await;
+    assert_eq!(reply.outcome(), "answered");
+    g.trace(reply.trace_id()).await;
+    g.settled().await;
+    let left = g.app.db.leftover_scope().await.unwrap();
+    assert!(!left.is_empty(), "there is a connection to look at");
+    for settings in left {
+        assert_eq!(settings, (String::new(), String::new()));
+    }
 }

@@ -2,8 +2,11 @@
 
 use std::collections::HashMap;
 use std::sync::Arc;
+use std::sync::atomic::Ordering;
 use std::time::Duration;
 
+use assay_gateway::canonical::sha256_hex;
+use assay_gateway::files::object_key;
 use assay_gateway::retrieval;
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -71,6 +74,11 @@ fn scrubbed(trace: &Value, a: &Org) {
             trace[field].is_null() || trace[field]["text_ref"] == "",
             "{field}"
         );
+    }
+    for claim in trace["claims"].as_array().unwrap() {
+        for check in claim["checks"].as_array().unwrap() {
+            assert!(check.get("detail").is_none(), "{check}");
+        }
     }
 }
 
@@ -280,4 +288,82 @@ async fn the_real_model_layer_with_stub_connections_answers_stubbed() {
     assert_eq!(trace["calls"].as_array().unwrap().len(), 3);
     assert_eq!(trace["calls"][2]["model_reported"], "stub-1");
     assert!(trace["calls"][2]["output_tokens"].as_u64().unwrap() > 0);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn someone_deactivated_mid_answer_still_leaves_a_record_without_the_text_stubbed() {
+    let g = Gateway::start().await;
+    let a = org(&g).await;
+    // The number is in no source, so the check's detail would quote it from the answer. It is
+    // long so that it can't turn up by chance inside a hex ID.
+    g.stub
+        .set(paused(&["407129318 weeks [1][7]. "], &["More [1]."]));
+    let user = a.member;
+    let change = format!(
+        "UPDATE users SET active = false WHERE user_id = '{user}'; \
+         DELETE FROM auth_sessions WHERE user_id = '{user}'; \
+         DELETE FROM group_members WHERE user_id = '{user}'; \
+         DELETE FROM role_assignments WHERE user_id = '{user}'"
+    );
+    let reply = during(&g, &a, user, change).await;
+    assert!(reply.all("delta").count() > 0, "text was already on screen");
+    assert_eq!(reply.outcome(), "access_removed", "{}", reply.body);
+
+    let trace = g.trace(reply.trace_id()).await;
+    scrubbed(&trace, &a);
+    assert_eq!(trace["user_id"], user.to_string());
+    let record = trace.to_string();
+    for derived in ["407129318", "Parental leave", "passage 7"] {
+        assert!(
+            !record.contains(derived),
+            "{derived} is still in the record"
+        );
+    }
+    g.settled().await;
+    let counters = &g.app.writer.counters;
+    assert_eq!(counters.failed.load(Ordering::SeqCst), 0);
+    assert_eq!(counters.failed_files.load(Ordering::SeqCst), 0);
+    assert!(counters.healthy());
+    // The question is the asker's own and is kept; nothing from the document is stored.
+    let org_id = a.org_id.to_string();
+    let wrapped = g.files.wrap_data_key(&org_id, &[7; 32]).unwrap();
+    let key = g.files.data_key(&org_id, &wrapped).unwrap();
+    let stored = |text: &str| object_key(&org_id, "artifact", &sha256_hex(text.as_bytes()));
+    assert!(g.files.get(&key, &stored(QUESTION)).await.is_ok());
+    let passage = "Parental leave is 18 weeks for all staff.";
+    assert!(g.files.get(&key, &stored(passage)).await.is_err());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_answer_whose_last_check_cannot_run_is_withdrawn_as_unconfirmed_stubbed() {
+    let g = Gateway::start().await;
+    let a = org(&g).await;
+    g.stub.set(paused(&["18 weeks [1]. "], &["More [1]."]));
+    let body = json!({ "domain_id": a.domain_id, "question": QUESTION });
+    let token = g.token(&a, a.member);
+    let request = async { read(g.send(&token, &body).await).await };
+    let block = async {
+        g.stub.paused.notified().await;
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        // Holds the tombstone list, which the end check reads, until after the answer ends.
+        let mut lock = g.owner.begin().await.unwrap();
+        sqlx::query("LOCK TABLE tombstones IN ACCESS EXCLUSIVE MODE")
+            .execute(&mut *lock)
+            .await
+            .unwrap();
+        g.stub.resume.notify_one();
+        tokio::time::sleep(Duration::from_secs(2)).await;
+        lock.rollback().await.unwrap();
+    };
+    let (reply, ()) = tokio::join!(request, block);
+    assert_eq!(reply.outcome(), "access_removed", "{}", reply.body);
+    let codes: Vec<&str> = reply.one("done")["why"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|w| w["code"].as_str().unwrap())
+        .collect();
+    assert!(codes.contains(&"access_unconfirmed"), "{codes:?}");
+    assert!(!codes.contains(&"access_removed"), "{codes:?}");
+    g.trace(reply.trace_id()).await;
 }

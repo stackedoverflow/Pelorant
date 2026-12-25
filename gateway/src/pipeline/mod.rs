@@ -162,7 +162,10 @@ async fn steps(app: &App, run: &mut Run, plan: &Plan) {
     if !used(run).is_empty() && run.trace.outcome != Outcome::AccessRemoved {
         match recheck(app, run, plan, "at the end").await {
             Some(true) => {}
-            _ => run.trace.outcome = Outcome::AccessRemoved,
+            found => {
+                run.titles.unconfirmed = found.is_none();
+                run.trace.outcome = Outcome::AccessRemoved;
+            }
         }
     }
 }

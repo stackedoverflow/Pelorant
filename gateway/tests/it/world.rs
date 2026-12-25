@@ -311,7 +311,7 @@ pub async fn add_document(s: &Services<'_>, org: &mut Org, d: &Doc) {
         .bind(org.domain_id)
         .bind(document_id)
         .bind(&d.text)
-        .bind(sqlx::types::Json(json!([[0, length]])))
+        .bind(sqlx::types::Json(json!([{ "start": 0, "end": length }])))
         .bind(i32::try_from(d.text.split_whitespace().count()).unwrap())
         .bind(sha256_hex(d.text.as_bytes()))
         .execute(s.owner)

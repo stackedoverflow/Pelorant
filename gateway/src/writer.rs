@@ -1,9 +1,9 @@
 //! Writes traces after the answer has gone, so recording never delays it. A record that can't
 //! be written is logged with its ID, counted and shown by readiness: never dropped quietly.
 
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::time::Duration;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::{Duration, Instant};
 
 use tokio::sync::{Semaphore, mpsc};
 use uuid::Uuid;
@@ -16,6 +16,9 @@ use crate::trace::Trace;
 const QUEUE: usize = 1024;
 const AT_ONCE: usize = 8;
 const TRIES: u32 = 3;
+/// How long a lost record keeps readiness failing. It passes on its own, so a gateway that is
+/// sent no traffic while unready still comes back.
+const UNHEALTHY_FOR: Duration = Duration::from_secs(30);
 
 /// A piece of text the record refers to by hash.
 pub struct Blob {
@@ -40,12 +43,28 @@ pub struct Counters {
     /// Text files that could not be stored; their record was still written.
     pub failed_files: AtomicU64,
     pub pending: AtomicU64,
-    last_failed: AtomicBool,
+    last_failed: Mutex<Option<Instant>>,
 }
 
 impl Counters {
     pub fn healthy(&self) -> bool {
-        !self.last_failed.load(Ordering::Relaxed)
+        self.healthy_at(Instant::now())
+    }
+
+    fn healthy_at(&self, now: Instant) -> bool {
+        let last = self
+            .last_failed
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        last.is_none_or(|at| now.saturating_duration_since(at) >= UNHEALTHY_FOR)
+    }
+
+    fn failed_at(&self, at: Instant) {
+        self.failed.fetch_add(1, Ordering::SeqCst);
+        *self
+            .last_failed
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = Some(at);
     }
 }
 
@@ -100,8 +119,7 @@ impl Writer {
 }
 
 fn lost(counters: &Counters, trace_id: &str, why: &str) {
-    counters.failed.fetch_add(1, Ordering::SeqCst);
-    counters.last_failed.store(true, Ordering::Relaxed);
+    counters.failed_at(Instant::now());
     tracing::error!(trace_id, why, "a trace could not be written");
 }
 
@@ -111,7 +129,6 @@ async fn write(db: &Db, files: &Files, counters: &Counters, mut job: Job) {
         match once(db, files, counters, &mut job).await {
             Ok(()) => {
                 counters.written.fetch_add(1, Ordering::SeqCst);
-                counters.last_failed.store(false, Ordering::Relaxed);
                 return;
             }
             Err(why) if attempt == TRIES => lost(counters, &trace_id, why),
@@ -177,4 +194,20 @@ async fn once(
     db.insert_trace(job.org, job.user, &job.trace)
         .await
         .map_err(|_| "the database refused the record")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_lost_record_fails_readiness_for_thirty_seconds_and_no_longer() {
+        let counters = Counters::default();
+        let lost = Instant::now();
+        assert!(counters.healthy_at(lost));
+        counters.failed_at(lost);
+        assert!(!counters.healthy_at(lost + Duration::from_secs(29)));
+        assert!(counters.healthy_at(lost + Duration::from_secs(30)));
+        assert_eq!(counters.failed.load(Ordering::SeqCst), 1, "the count stays");
+    }
 }

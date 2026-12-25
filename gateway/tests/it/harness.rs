@@ -16,7 +16,6 @@ use sqlx::{AssertSqlSafe, Connection, PgConnection};
 use uuid::Uuid;
 
 use assay_gateway::app::{App, Budgets, Settings};
-use assay_gateway::auth::TokenKey;
 use assay_gateway::files::Files;
 use assay_gateway::http;
 
@@ -200,7 +199,24 @@ pub fn qdrant() -> Qdrant {
         .unwrap()
 }
 
+/// Limits far above anything a healthy call takes, so a busy machine can't turn a test of
+/// behaviour into a test of speed. Tests of a limit set that limit themselves.
+pub fn patient() -> Budgets {
+    let long = Duration::from_secs(60);
+    Budgets {
+        scope: long,
+        release: long,
+        embed: long,
+        search: long,
+        load: long,
+        rerank: long,
+        generate: long,
+    }
+}
+
 pub struct Options {
+    /// The stack is shared, and Postgres has few connections.
+    pub database_connections: u32,
     pub deadline_ms: u64,
     pub budgets: Budgets,
     /// Use this model layer in place of the scripted stub.
@@ -210,8 +226,9 @@ pub struct Options {
 impl Default for Options {
     fn default() -> Self {
         Self {
-            deadline_ms: 20_000,
-            budgets: Budgets::default(),
+            database_connections: 4,
+            deadline_ms: 180_000,
+            budgets: patient(),
             models: None,
         }
     }
@@ -322,8 +339,7 @@ impl Gateway {
         let app = App::start(Settings {
             database_url: format!("postgres://assay_app@{PG}/{database}"),
             database_password: secret("postgres_app"),
-            // The stack is shared, and Postgres has few connections.
-            database_connections: 4,
+            database_connections: options.database_connections,
             qdrant_url: QDRANT.to_owned(),
             qdrant_key: secret("qdrant_key"),
             files_url: S3.to_owned(),
@@ -333,7 +349,7 @@ impl Gateway {
             master_key: MASTER_KEY.to_vec(),
             models_url,
             models_token,
-            token_key: TokenKey::Public(signer.public.clone()),
+            token_public: signer.public.clone(),
             deadline: Duration::from_millis(options.deadline_ms),
             budgets: options.budgets,
             budget: "other".to_owned(),
@@ -410,7 +426,7 @@ impl Gateway {
         let start = Instant::now();
         while self.app.writer.counters.pending.load(Ordering::SeqCst) > 0 {
             assert!(
-                start.elapsed() < Duration::from_secs(20),
+                start.elapsed() < Duration::from_secs(60),
                 "traces were not written"
             );
             tokio::time::sleep(Duration::from_millis(10)).await;
@@ -431,7 +447,7 @@ impl Gateway {
                 break found.0;
             }
             assert!(
-                start.elapsed() < Duration::from_secs(10),
+                start.elapsed() < Duration::from_secs(60),
                 "no trace for {trace_id}"
             );
             tokio::time::sleep(Duration::from_millis(10)).await;
@@ -483,11 +499,13 @@ pub fn valid_trace(record: &Value) {
         errors.is_empty(),
         "the trace breaks its contract: {errors:#?}"
     );
-    assert_eq!(
-        record["complete"], true,
-        "incomplete: {}",
-        record["missing"]
+    // The one thing a record may lack is what a cut-off model call never said.
+    let missing = &record["missing"];
+    assert!(
+        *missing == json!([]) || *missing == json!(["usage"]),
+        "incomplete: {missing}"
     );
+    assert_eq!(record["complete"], *missing == json!([]));
     assert_eq!(record["stages"].as_array().unwrap().len(), 13);
 }
 

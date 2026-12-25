@@ -106,11 +106,11 @@ pub struct Chunk {
     pub superseded: bool,
 }
 
-/// Spans are stored as `[start, end]` pairs or `{start, end}` objects.
+/// `chunks.spans` is `[{"start": 0, "end": 10}, ...]` (`contracts/schema.sql`).
 fn spans(value: &serde_json::Value) -> Vec<(u64, u64)> {
     let pair = |s: &serde_json::Value| {
-        let start = s.get("start").or_else(|| s.get(0))?.as_u64()?;
-        let end = s.get("end").or_else(|| s.get(1))?.as_u64()?;
+        let start = s.get("start")?.as_u64()?;
+        let end = s.get("end")?.as_u64()?;
         Some((start, end))
     };
     value
@@ -126,7 +126,9 @@ impl Db {
             .password(password);
         let pool = PgPoolOptions::new()
             .max_connections(size)
-            .acquire_timeout(Duration::from_secs(3))
+            // Each request stage has its own, shorter limit. This one only stops the trace
+            // writer from waiting for ever on a full pool.
+            .acquire_timeout(Duration::from_secs(30))
             .connect_with(options)
             .await?;
         // Row security is the second access check; a role that skips it would remove it silently.
@@ -143,6 +145,26 @@ impl Db {
 
     pub async fn close(&self) {
         self.pool.close().await;
+    }
+
+    /// The tenant settings left on every idle connection, which must all be empty: they are
+    /// set for one transaction only. Kept public so a test can prove that.
+    pub async fn leftover_scope(&self) -> Result<Vec<(String, String)>, DbError> {
+        let mut held = Vec::new();
+        while let Some(connection) = self.pool.try_acquire() {
+            held.push(connection);
+        }
+        let mut found = Vec::new();
+        for connection in &mut held {
+            let row = sqlx::query(
+                "SELECT coalesce(current_setting('assay.org', true), ''), \
+                 coalesce(current_setting('assay.user', true), '')",
+            )
+            .fetch_one(&mut **connection)
+            .await?;
+            found.push((row.try_get(0)?, row.try_get(1)?));
+        }
+        Ok(found)
     }
 
     pub async fn healthy(&self) -> bool {

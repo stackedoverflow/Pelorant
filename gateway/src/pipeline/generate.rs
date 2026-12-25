@@ -115,7 +115,7 @@ pub async fn answer(app: &App, run: &mut Run, plan: &Plan, selection: Selection)
     run.trace.prompt = Some(Prompt {
         text_ref: sha256_hex(prompt_text.as_bytes()),
         // Replaced by the provider's count once it reports one.
-        tokens: evidence,
+        tokens: None,
         evidence_tokens: evidence,
         passage_order: run.packed_chunks.clone(),
     });
@@ -135,13 +135,21 @@ pub async fn answer(app: &App, run: &mut Run, plan: &Plan, selection: Selection)
     ));
     // Outstanding from here until the reply ends, however long it streams.
     let generating = run.call_starts();
+    run.model_sent();
+    // Until the reply says otherwise: cancelling it, or losing it, leaves the usage unknown.
+    let mut unreported = true;
     let ask = Ask::of(app, run, plan, until);
     let opened = timeout_at(until, app.models.generate(&ask, body)).await;
     let mut checked = false;
     let mut call = None;
     let ended = match opened {
         Err(_) => Ended::Failed(Status::TimedOut, "deadline".to_owned()),
-        Ok(Err(ModelError { code, call: c })) => {
+        Ok(Err(ModelError {
+            code,
+            call: c,
+            unreported: lost,
+        })) => {
+            unreported = lost;
             call = c.map(|c| *c);
             Ended::Failed(Status::Failed, code)
         }
@@ -170,6 +178,7 @@ pub async fn answer(app: &App, run: &mut Run, plan: &Plan, selection: Selection)
                     )
                 }
                 Some(Err(e)) => {
+                    unreported = e.unreported;
                     call = e.call.map(|c| *c);
                     let status = if e.code == "deadline" {
                         Status::TimedOut
@@ -196,13 +205,21 @@ pub async fn answer(app: &App, run: &mut Run, plan: &Plan, selection: Selection)
     let mut end = End::ok(sources.len(), usize::from(run.shown)).with(json!({
         "model": m.model, "reasoning": m.reasoning, "max_output_tokens": m.max_output_tokens,
     }));
+    // A failed call that only has an estimate was cut off.
+    let failed = !matches!(ended, Ended::Finished(_));
+    run.model_heard(match &call {
+        Some(c) => failed && c.estimated(),
+        None => unreported,
+    });
     if let Some(call) = call {
         let record = call.record("answer");
+        // The record never holds an estimate as a count.
+        let counted = !call.estimated();
         end.cost_nano = record.cost_nano;
         end.retries = Some(record.attempts.saturating_sub(1));
-        run.answer_tokens = record.output_tokens;
+        run.answer_tokens = counted.then_some(record.output_tokens);
         if let Some(p) = &mut run.trace.prompt {
-            p.tokens = record.input_tokens;
+            p.tokens = counted.then_some(record.input_tokens);
         }
         run.trace.used.model_reported = record.model_reported.clone();
         run.trace.used.pinned = call.pinned;
@@ -218,6 +235,9 @@ pub async fn answer(app: &App, run: &mut Run, plan: &Plan, selection: Selection)
                 Some(StageName::Generate),
             );
             run.trace.degraded.push(StageName::Generate.as_str());
+            run.titles
+                .instead
+                .push((StageName::Generate.as_str(), "another model"));
         }
         run.trace.calls.push(record);
     }

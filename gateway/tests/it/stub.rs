@@ -39,6 +39,11 @@ pub struct Script {
     pub rerank_scores: Vec<(&'static str, u32)>,
     pub rerank_default: u32,
     pub generate_error: Option<&'static str>,
+    /// The provider and model a reply claims, when they aren't the release's.
+    pub embed_reports: Option<(&'static str, &'static str)>,
+    pub rerank_reports: Option<(&'static str, &'static str)>,
+    /// `provider`, or `estimate` as the model layer says when the provider never counted.
+    pub usage_source: &'static str,
 }
 
 impl Default for Script {
@@ -52,6 +57,9 @@ impl Default for Script {
             rerank_scores: Vec::new(),
             rerank_default: 900_000,
             generate_error: None,
+            embed_reports: None,
+            rerank_reports: None,
+            usage_source: "provider",
         }
     }
 }
@@ -89,11 +97,15 @@ pub fn vector(text: &str) -> Vec<f32> {
     v
 }
 
-fn call(job: &str) -> Value {
+fn call(job: &str, script: &Script, reports: Option<(&str, &str)>) -> Value {
+    let (provider, model) = reports.map_or_else(
+        || ("stub", format!("stub-{job}")),
+        |(provider, model)| (provider, model.to_owned()),
+    );
     json!({
-        "call_id": uuid::Uuid::now_v7(), "provider": "stub", "model": format!("stub-{job}"),
+        "call_id": uuid::Uuid::now_v7(), "provider": provider, "model": model,
         "model_reported": format!("stub-{job}"), "family": "stub", "pinned": true, "hosted": false,
-        "usage": { "input": 11, "cached_input": 0, "cache_write": 0, "output": 7, "reasoning": 0, "source": "estimate" },
+        "usage": { "input": 11, "cached_input": 0, "cache_write": 0, "output": 7, "reasoning": 0, "source": script.usage_source },
         "cost_nano": 0, "attempts": [{ "started_at": "2026-12-25T00:00:00Z", "ms": 1, "outcome": "ok" }],
         "timing": { "queued_ms": 0, "total_ms": 1 },
     })
@@ -139,7 +151,7 @@ async fn embed(State(stub): State<Arc<Stub>>, Json(body): Json<Value>) -> Respon
         .iter()
         .map(|t| vector(t.as_str().unwrap()))
         .collect();
-    Json(json!({ "vectors": vectors, "dimensions": DIMENSIONS, "call": call("embed") }))
+    Json(json!({ "vectors": vectors, "dimensions": DIMENSIONS, "call": call("embed", &script, script.embed_reports) }))
         .into_response()
 }
 
@@ -159,7 +171,8 @@ async fn rerank(State(stub): State<Arc<Stub>>, Json(body): Json<Value>) -> Respo
             found.map_or(script.rerank_default, |f| f.1)
         })
         .collect();
-    Json(json!({ "scores": scores, "call": call("rerank") })).into_response()
+    Json(json!({ "scores": scores, "call": call("rerank", &script, script.rerank_reports) }))
+        .into_response()
 }
 
 fn event(name: &str, data: Value) -> Bytes {
@@ -173,6 +186,7 @@ async fn generate(State(stub): State<Arc<Stub>>, Json(body): Json<Value>) -> Res
         return error(code);
     }
     let (sender, receiver) = mpsc::channel::<Bytes>(8);
+    let done = call("answer", &script, None);
     tokio::spawn(async move {
         let _ = sender
             .send(event("start", json!({ "call_id": "stub" })))
@@ -182,7 +196,7 @@ async fn generate(State(stub): State<Arc<Stub>>, Json(body): Json<Value>) -> Res
                 Step::Delta(text) => event("delta", json!({ "text": text })),
                 Step::Done(finish) => event(
                     "done",
-                    json!({ "text": "", "finish": finish, "call": call("answer") }),
+                    json!({ "text": "", "finish": finish, "call": done.clone() }),
                 ),
                 Step::Error(code) => event(
                     "error",
