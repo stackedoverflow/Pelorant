@@ -3,12 +3,11 @@ import { Header, ListBox, ListBoxItem, ListBoxSection } from "react-aria-compone
 import { ToggleButton } from "react-aria-components/ToggleButton";
 import { ToggleButtonGroup } from "react-aria-components/ToggleButtonGroup";
 import { count, interval, measure, NOT_MEASURED, percent, points } from "../lib/format";
-import { LATENCY, type PlotRow } from "../lib/series";
+import { LATENCY, notJudged, type PlotRow } from "../lib/series";
 import type { Change, Question, Questions, Report, Side } from "../lib/types";
-import { CHANGE, LOST, type LostKey, lostKey, NOT_COMPARED, releases } from "../lib/words";
+import { changeName, LOST, type LostKey, lostKey, NOT_COMPARED, releases } from "../lib/words";
 import Inspector, { type Crumb } from "../ui/Inspector";
 import { ReleaseMark } from "../ui/marks";
-import { changeCounts } from "./Changes";
 import { listed, ORDER, type Selection } from "./selection";
 
 export interface PanelProps {
@@ -27,6 +26,13 @@ const SIDE = {
   failed: "✕ Failed",
   not_run: "Not run",
 };
+const MARK = {
+  right: "Marked right",
+  wrong: "Marked wrong",
+  unclear: "Marked unclear",
+  failed: "Request failed",
+  not_run: "Not run",
+};
 const STAGES = ["Search", "Access rules", "Reranking", "Prompt", "Deciding to answer", "Writing"];
 const STAGE_OF: Partial<Record<LostKey, number>> = {
   retrieval: 0,
@@ -38,13 +44,25 @@ const STAGE_OF: Partial<Record<LostKey, number>> = {
   generation: 5,
 };
 
-function Answer({ of, name, side }: { of: "live" | "candidate"; name: string; side: Side }) {
+function Answer({
+  of,
+  name,
+  side,
+  judged,
+}: {
+  of: "live" | "candidate";
+  name: string;
+  side: Side;
+  judged: boolean;
+}) {
   return (
     <div className="answer">
       <h4>
         <ReleaseMark of={of} /> {name}
       </h4>
-      <p className={`answer-verdict is-${side.verdict}`}>{SIDE[side.verdict]}</p>
+      <p className={`answer-verdict${judged ? ` is-${side.verdict}` : ""}`}>
+        {(judged ? SIDE : MARK)[side.verdict]}
+      </p>
       <p className="read">{side.read || NOT_MEASURED}</p>
       <p className="trace">
         Trace <code>{side.trace_id ?? "not recorded"}</code>
@@ -55,25 +73,26 @@ function Answer({ of, name, side }: { of: "live" | "candidate"; name: string; si
 
 function Detail({ report, question }: { report: Report; question: Question }) {
   const key = lostKey(question);
+  const judged = !notJudged(report);
   const at = key === null ? undefined : STAGE_OF[key];
   const { Live, Next, next } = releases(report);
   const groups = question.groups.map((g) => report.rows.find((r) => r.group === g)?.label ?? g);
   return (
-    <article className="question">
-      <p className="eyebrow">{[CHANGE[question.change], ...groups].join(" · ")}</p>
+    <article className="question" data-judged={judged}>
+      <p className="eyebrow">{[changeName(question.change, judged), ...groups].join(" · ")}</p>
       <h3>{question.question}</h3>
       <dl className="expected">
         <dt>Expected</dt>
         <dd>{question.expected}</dd>
       </dl>
       <div className="answers">
-        <Answer of="live" name={Live} side={question.live} />
-        <Answer of="candidate" name={Next} side={question.candidate} />
+        <Answer of="live" name={Live} side={question.live} judged={judged} />
+        <Answer of="candidate" name={Next} side={question.candidate} judged={judged} />
       </div>
       {question.not_compared_because && <p>{NOT_COMPARED[question.not_compared_because]}</p>}
       {key !== null && (
         <>
-          <h4>Where {next} lost it</h4>
+          <h4>{judged ? `Where ${next} lost it` : "Where the judge's wrong mark points"}</h4>
           <p className="lost">{LOST[key]}</p>
           {at !== undefined && (
             <ol className="stage-line">
@@ -81,7 +100,7 @@ function Detail({ report, question }: { report: Report; question: Question }) {
                 <li key={name} data-state={i < at ? "passed" : i === at ? "lost" : "after"}>
                   {name}
                   <span className="sr-only">
-                    {i < at ? ", passed" : i === at ? ", lost here" : ", after the loss"}
+                    {i < at ? ", passed" : i === at ? ", stopped here" : ", after that"}
                   </span>
                 </li>
               ))}
@@ -103,13 +122,14 @@ function List({ report, questions, row, selection, onSelect }: PanelProps) {
     if (key) tally.set(key, (tally.get(key) ?? 0) + 1);
   }
   const lost = [...tally].sort((a, b) => b[1] - a[1]);
-  const counted = selection.row === "all" ? changeCounts(report).total : row.questions;
+  const judged = !notJudged(report);
+  const counted = row.questions;
 
   return (
     <>
       {lost.length > 0 && (
         <div className="tally">
-          <h3 id="tally">Where did it go wrong?</h3>
+          <h3 id="tally">{judged ? "Where did it go wrong?" : "Where do the judge's wrong marks point?"}</h3>
           <ToggleButtonGroup
             aria-labelledby="tally"
             selectionMode="single"
@@ -131,19 +151,19 @@ function List({ report, questions, row, selection, onSelect }: PanelProps) {
       <p className="coverage">
         {counted === null || compared >= counted
           ? `${count(compared)} compared questions.`
-          : `The record lists ${count(compared)} of the ${count(counted)} compared questions, including every newly broken one.`}
+          : `The record lists ${count(compared)} of the ${count(counted)} compared questions, including every ${judged ? "newly broken one" : "one marked down"}.`}
         {skipped > 0 && ` ${count(skipped)} more were not compared.`}
       </p>
       {selection.change && (
         <p className="coverage">
-          Showing {CHANGE[selection.change].toLowerCase()} only.{" "}
+          Showing “{changeName(selection.change, judged).toLowerCase()}” only.{" "}
           <Button className="link" onPress={() => onSelect({ row: selection.row })}>
             Show all
           </Button>
         </p>
       )}
       <ListBox
-        aria-label="Questions, newly broken first"
+        aria-label={`Questions, ${changeName("introduced", judged).toLowerCase()} first`}
         className="questions"
         onAction={(key) => onSelect({ ...selection, q: String(key) })}
         renderEmptyState={() => <p>No questions to show.</p>}
@@ -153,7 +173,7 @@ function List({ report, questions, row, selection, onSelect }: PanelProps) {
           return group.length === 0 ? null : (
             <ListBoxSection key={change} id={change}>
               <Header>
-                {CHANGE[change]} <span className="figures">{count(group.length)}</span>
+                {changeName(change, judged)} <span className="figures">{count(group.length)}</span>
               </Header>
               {group.map((q) => {
                 const key = lostKey(q);

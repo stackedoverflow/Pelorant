@@ -8,9 +8,10 @@ import running from "../../fixtures/report/running.json";
 import stopped from "../../fixtures/report/stopped.json";
 import { condition } from "./conditions";
 import { against, points } from "./format";
+import { plotRows, standingWord } from "./series";
 import type { Report } from "./types";
 import { plain, verdict } from "./verdict";
-import { lostKey, releases } from "./words";
+import { changeName, lostKey, releases } from "./words";
 
 const load = (value: unknown) => structuredClone(value) as Report;
 const STATES = {
@@ -155,6 +156,51 @@ describe("wording", () => {
   it("tells the two kinds of refusal failure apart", () => {
     expect(lostKey({ lost_at: "refusal", expected: "Decline to answer" })).toBe("answered");
     expect(lostKey({ lost_at: "refusal", expected: "14 days" })).toBe("declined");
+  });
+});
+
+const words = (report: Report) => (report.decision?.reasons ?? []).map((r) => condition(r, report));
+
+describe("truth", () => {
+  it("never states an uncalibrated judge's marks as facts", () => {
+    for (const change of ["introduced", "still_failing", "fixed", "still_right"] as const) {
+      expect(changeName(change, false)).not.toMatch(/fixed|broke|still right$/i);
+      expect(changeName(change, false)).toMatch(/^Marked/);
+    }
+    const judged = words(STATES.not_calibrated[0]).filter((c) => /got worse|lower bound/.test(c.statement));
+    expect(judged.map((c) => c.word)).toEqual(judged.map(() => "Not judged"));
+  });
+
+  it("says nothing has failed while a run is still running", () => {
+    const report = STATES.running[0];
+    const unmet = words(report).filter((c) => c.kind === "promote" && c.word !== "Met");
+    expect(unmet.length).toBeGreaterThan(0);
+    for (const c of unmet) expect([c.word, c.tone]).toEqual(["Not yet", "wait"]);
+    expect(plotRows(report).gated.map(standingWord)).toContain("Not cleared yet");
+  });
+
+  it("keeps red for a finished run's failure", () => {
+    expect(words(STATES.rejected[0]).map((c) => c.tone)).toContain("bad");
+    expect(words(STATES.stopped[0]).map((c) => c.tone)).not.toContain("bad");
+    expect(plotRows(STATES.stopped[0]).gated.map(standingWord)).toContain("Not cleared");
+  });
+
+  it("finds the closest call even when it is the main score", () => {
+    const report = load(ready);
+    const main = report.decision?.looks.at(-1)?.intervals.find((i) => i.series === "primary");
+    if (!main) throw new Error("fixture has a primary interval");
+    main.lower = 0.001;
+    const next = plain(verdict(report).next);
+    expect(next).toContain("The closest call was all questions");
+    expect(next).toContain("0.1 points above zero");
+    expect(next).not.toContain("0.0 margin");
+  });
+
+  it("counts every compared question once, from the record", () => {
+    for (const [report] of Object.values(STATES)) {
+      const total = Object.values(report.questions_changed).reduce((a, b) => a + b, 0);
+      expect(total).toBe(report.rows.find((r) => r.group === "all")?.questions);
+    }
   });
 });
 

@@ -1,21 +1,22 @@
-import { Suspense } from "react";
-import { later } from "./later";
+import { useEffect, useState } from "react";
+import { Button } from "react-aria-components/Button";
 import type { PickMenuProps } from "./PickMenuList";
 
-// The list and its overlay machinery arrive just after first paint. Until then the button waits.
-const List = later(() => import("./PickMenuList"));
+// The list and its overlay machinery arrive just after first paint.
+let Ready: typeof import("./PickMenuList").default | undefined;
+const load = () => import("./PickMenuList").then((module) => (Ready = module.default));
 
+/** A button that opens a short list. A press before the list arrives opens it on arrival. */
 export function PickMenu(props: PickMenuProps) {
-  const { label, className = "button" } = props;
+  const [List, setList] = useState(() => Ready);
+  const [wanted, setWanted] = useState(false);
+  useEffect(() => {
+    if (!List) void load().then((loaded) => setList(() => loaded));
+  }, [List]);
+  if (List) return <List {...props} defaultOpen={wanted} />;
   return (
-    <Suspense
-      fallback={
-        <button type="button" className={className} disabled>
-          {label}
-        </button>
-      }
-    >
-      <List {...props} />
-    </Suspense>
+    <Button className={props.className ?? "button"} onPress={() => setWanted(true)}>
+      {props.label}
+    </Button>
   );
 }

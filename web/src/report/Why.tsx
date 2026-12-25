@@ -1,7 +1,7 @@
 import { type Condition, condition } from "../lib/conditions";
 import type { Report } from "../lib/types";
 
-const ICON = { good: "✓", bad: "✕", quiet: "–" };
+const ICON = { good: "✓", bad: "✕", wait: "○", quiet: "–" };
 
 export function Why({
   report,

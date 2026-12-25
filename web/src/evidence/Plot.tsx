@@ -1,7 +1,7 @@
 import { GridList, GridListItem } from "react-aria-components/GridList";
 import { against, count, interval, percent, points } from "../lib/format";
 import type { Scale } from "../lib/scale";
-import { type PlotRow, STANDING, standing } from "../lib/series";
+import { type PlotRow, standing, standingWord } from "../lib/series";
 import { Interval, pct, ReleaseMark } from "../ui/marks";
 import { Ruler } from "../ui/Ruler";
 
@@ -36,12 +36,9 @@ export function describe(row: PlotRow, names: PlotProps["names"]): string {
     parts.push(`${names.live} ${percent(row.live)}, ${names.next} ${percent(row.candidate)}`);
   if (row.questions !== null) parts.push(`${count(row.questions)} questions`);
   const state = standing(row);
-  if (state)
-    parts.push(
-      { clears: "cleared its line", misses: "not cleared", alarm: "alarm fired", not_judged: "not judged" }[
-        state
-      ],
-    );
+  if (state === "clears") parts.push("cleared its line");
+  else if (state === "alarm") parts.push("alarm fired");
+  else if (state) parts.push(standingWord(row).toLowerCase());
   return parts.join(", ");
 }
 
@@ -85,7 +82,7 @@ function Line({ row, scale }: { row: PlotRow; scale: Scale }) {
       </span>
       <span className="c-n figures">{row.questions === null ? "" : count(row.questions)}</span>
       <span className="c-standing" data-standing={state ?? undefined}>
-        {state ? STANDING[state] : ""}
+        {standingWord(row)}
         {row.alarm !== null && row.line !== null && (
           <span className="alarm-note">, bound {against(row.alarm, row.line)}</span>
         )}

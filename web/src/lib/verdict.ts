@@ -27,6 +27,12 @@ const list = (items: Part[]): Part[] =>
 const pts = (value: number) =>
   `${points(Math.abs(value)).replace("+", "")} ${Math.abs(value) === 0.01 ? "point" : "points"}`;
 
+/** A distance that never rounds to nothing. */
+const gap = (i: Interval) => {
+  const text = against(i.lower - i.line, 0).replace("+", "");
+  return `${text} ${Number(text) === 1 ? "point" : "points"}`;
+};
+
 /** Every sentence here is assembled from the record. None claims more than a bound supports. */
 export function verdict(report: Report): Verdict {
   const { decision, config, run } = report;
@@ -72,7 +78,8 @@ export function verdict(report: Report): Verdict {
       config.mode === "improve"
         ? `The whole 95% interval for the change is above zero: ${interval(primary?.lower ?? 0, primary?.upper ?? 0)} pt.`
         : `Quality held: the lower bound, ${points(primary?.lower ?? null)} pt, is inside the margin.`;
-    const closest = groups
+    // Every bound that decides is compared with its own line, the main score included.
+    const closest = [ALL, ...groups]
       .map((key) => ({ key, i: atLook(last, key) }))
       .filter((g): g is { key: string; i: Interval } => g.i !== undefined)
       .sort((a, b) => a.i.lower - a.i.line - (b.i.lower - b.i.line))[0];
@@ -93,7 +100,9 @@ export function verdict(report: Report): Verdict {
           ? [
               "The closest call was ",
               link(closest.key),
-              `: its lower bound, ${against(closest.i.lower, closest.i.line)} pt, is ${pts(closest.i.lower - closest.i.line)} inside the ${points(closest.i.line)} margin. `,
+              `: its lower bound, ${against(closest.i.lower, closest.i.line)} pt, is ${gap(closest.i)} ${
+                closest.i.line === 0 ? "above zero" : `inside the ${points(closest.i.line)} margin`
+              }. `,
             ]
           : []),
         "Only a hard check that fails later can now reverse this.",

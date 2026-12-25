@@ -1,5 +1,5 @@
 import { against, count, points } from "./format";
-import { ALL, LATENCY, notJudged, seriesName } from "./series";
+import { ALL, isRunning, LATENCY, notJudged, seriesName } from "./series";
 import type { Reason, Report } from "./types";
 import { checkName } from "./words";
 
@@ -12,7 +12,8 @@ export interface Condition {
   value: string;
   line: string;
   word: string;
-  tone: "good" | "bad" | "quiet";
+  /** `wait` is not met in a run that hasn't finished: nothing has failed yet. */
+  tone: "good" | "bad" | "wait" | "quiet";
 }
 
 export function condition(reason: Reason, report: Report): Condition {
@@ -25,6 +26,8 @@ export function condition(reason: Reason, report: Report): Condition {
   const floor = line === null ? "" : `at least ${count(line)}`;
   const above = line === null ? "" : `above ${points(line)}`;
   const base = { id: `${code}:${group ?? ""}` };
+  const unfinished = report.run.state !== "complete";
+  const failedCheck = code === "hard_check" && reason.value === "fail";
   const needed = (
     statement: string,
     value: string,
@@ -37,8 +40,8 @@ export function condition(reason: Reason, report: Report): Condition {
     statement,
     value,
     line: limit,
-    word: met ? "Met" : "Not met",
-    tone: met ? "good" : "bad",
+    word: met ? "Met" : isRunning(report) && !failedCheck ? "Not yet" : "Not met",
+    tone: met ? "good" : unfinished && !failedCheck ? "wait" : "bad",
   });
   // A bound on an uncalibrated judge's scores is in the record, but it is neither met nor missed.
   const judgedBound = (statement: string, series: string): Condition => {
@@ -52,7 +55,8 @@ export function condition(reason: Reason, report: Report): Condition {
     statement,
     value: bound,
     line: line === null ? "" : `below ${points(line)}`,
-    word: met ? "Fired" : "Quiet",
+    // Silence from an uncalibrated judge's scores is no more a result than a pass would be.
+    word: met ? "Fired" : series !== LATENCY && notJudged(report) ? "Not judged" : "Quiet",
     tone: met ? "bad" : "quiet",
   });
 

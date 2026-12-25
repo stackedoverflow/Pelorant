@@ -38,6 +38,20 @@ export function alarmFired(report: Report, key: string): boolean {
 /** A judge that may not decide gave these scores, so nothing on screen may claim a result from them. */
 export const notJudged = (report: Report) => report.rows.some((r) => r.state === "not_judged");
 
+export const isRunning = ({ run }: Report) => run.state === "running" || run.state === "queued";
+
+/** The series to look at first: the one whose alarm fired, else the first still short of its line. */
+export function decidingSeries(report: Report): string {
+  const keys = gatedKeys(report);
+  const fired = keys.find((key) => alarmFired(report, key));
+  if (fired) return fired;
+  if (report.decision?.decision === "promote" || notJudged(report)) return ALL;
+  const open = report.decision?.reasons.find(
+    (r) => (r.code === "primary_above_line" || r.code === "group_above_line") && !r.met,
+  );
+  return open?.group && keys.includes(open.group) ? open.group : ALL;
+}
+
 /** One line of the plot, whether it comes from a report row, a look or both. */
 export interface PlotRow {
   key: string;
@@ -46,6 +60,8 @@ export interface PlotRow {
   /** How much the row matters: the headline, a series the gate acts on, or context. */
   weight: "headline" | "decides" | "context";
   judged: boolean;
+  /** Results are still arriving, so a line not yet cleared may still be. */
+  running: boolean;
   questions: number | null;
   live: number | null;
   candidate: number | null;
@@ -85,6 +101,7 @@ export function plotRows(report: Report, look?: number): { gated: PlotRow[]; con
       critical: row.critical,
       weight: row.group === ALL ? "headline" : gated.has(row.group) ? "decides" : "context",
       judged: !notJudged(report),
+      running: isRunning(report),
       questions: final(row.questions),
       live: final(row.live),
       candidate: final(row.candidate),
@@ -112,6 +129,7 @@ export function plotRows(report: Report, look?: number): { gated: PlotRow[]; con
       critical: false,
       weight: "decides",
       judged: true,
+      running: isRunning(report),
       questions: null,
       live: replay ? null : (speed?.live ?? null),
       candidate: replay ? null : (speed?.candidate ?? null),
@@ -139,9 +157,10 @@ export function standing(row: PlotRow): Standing {
   return row.lower > row.line ? "clears" : "misses";
 }
 
-export const STANDING = {
-  clears: "✓ Cleared",
-  misses: "Not cleared",
-  alarm: "✕ Alarm",
-  not_judged: "Not judged",
-};
+const STANDING = { clears: "✓ Cleared", misses: "Not cleared", alarm: "✕ Alarm", not_judged: "Not judged" };
+
+export function standingWord(row: PlotRow): string {
+  const state = standing(row);
+  if (state === null) return "";
+  return state === "misses" && row.running ? "Not cleared yet" : STANDING[state];
+}

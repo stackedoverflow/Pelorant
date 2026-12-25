@@ -179,14 +179,15 @@ test("opens each part of the changed-answers bar", async ({ page }) => {
   await expect(page).not.toHaveURL(/change=/);
 });
 
-test("shows one history chart at a time on a phone, chosen by name", async ({ page }) => {
+test("shows one history chart, chosen by series", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, "/reports/rejected");
-  const charts = page.locator("[data-panel]");
-  await expect(charts.filter({ visible: true })).toHaveCount(1);
-  await expect(charts.filter({ visible: true })).toHaveAttribute("data-panel", "all");
-  await page.getByRole("radio", { name: "Speed" }).click();
-  await expect(charts.filter({ visible: true })).toHaveAttribute("data-panel", "latency");
+  const chart = page.locator("[data-panel]");
+  // The series that decided the rejection comes first.
+  await expect(chart).toHaveAttribute("data-panel", "unanswerable");
+  await expect(chart).toContainText("Alarm fired, 500 units");
+  await page.getByRole("radio", { name: /^Answered within/ }).click();
+  await expect(chart).toHaveAttribute("data-panel", "latency");
 });
 
 test("opens a group named in the verdict, and calls releases by number", async ({ page }) => {
@@ -204,4 +205,48 @@ test("keeps both releases' shares when the panel is docked and in print", async 
   await expect(row(page, "lookup").getByText("82.1%")).toBeVisible();
   await page.emulateMedia({ media: "print" });
   await expect(row(page, "lookup").getByText("62.6%")).toBeVisible();
+});
+
+test("does not call an uncalibrated judge's marks fixed, broken or right", async ({ page }) => {
+  await open(page, "/reports/not_calibrated");
+  await expect(page.locator("#answers")).toContainText("An uncalibrated judge marked 98 up and 35 down");
+  await expect(page.locator("#answers")).not.toContainText(/fixed|newly broke/i);
+  await expect(page.locator("#stages")).toContainText("An uncalibrated judge's marks");
+  await page.getByRole("button", { name: /35 Marked down/ }).click();
+  await panel(page).getByRole("option").first().click();
+  await expect(panel(page)).toContainText("Marked wrong");
+  await expect(panel(page)).not.toContainText(/✓|✕|lost it|newly broken/i);
+});
+
+test("shows both releases at each stage", async ({ page }) => {
+  await open(page, "/reports/ready");
+  const stage = page.getByRole("row", { name: /Evidence reached the prompt/ });
+  await expect(stage).toContainText("86.0%");
+  await expect(stage).toContainText("93.0%");
+  await expect(stage).toContainText("+7.0");
+  await expect(page.getByRole("heading", { name: "Which stage changed?" })).toBeVisible();
+});
+
+test("opens Export on a press made before its menu has loaded", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(/PickMenuList.*\.js$/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await open(page, "/reports/ready");
+  const button = page.getByRole("button", { name: "Export" });
+  await expect(button).toBeEnabled();
+  await button.click();
+  release();
+  await expect(page.getByRole("menuitem", { name: /JSON/ })).toBeVisible();
+});
+
+test("leaves interaction hints out of print", async ({ page }) => {
+  await open(page, "/reports/ready");
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByText("Each count opens its questions.")).toBeHidden();
+  await expect(page.getByText(/move the slider to replay/)).toBeHidden();
 });

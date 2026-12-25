@@ -27,6 +27,16 @@ export const CHANGE: Record<Change, string> = {
   not_compared: "Not compared",
 };
 
+/** An uncalibrated judge's marks are not results, so they are never called fixed or broken. */
+export const MARKED: Record<Change, string> = {
+  introduced: "Marked down",
+  still_failing: "Marked wrong for both",
+  fixed: "Marked up",
+  still_right: "Marked right for both",
+  not_compared: "Not compared",
+};
+export const changeName = (change: Change, judged: boolean) => (judged ? CHANGE : MARKED)[change];
+
 export const NOT_COMPARED = {
   not_reached: "The gate decided, or the run stopped, before reaching it.",
   result_missing: "Only one release has a result for it.",

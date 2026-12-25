@@ -2,20 +2,17 @@ import { Label, Slider, SliderThumb, SliderTrack } from "react-aria-components/S
 import { ToggleButton } from "react-aria-components/ToggleButton";
 import { ToggleButtonGroup } from "react-aria-components/ToggleButtonGroup";
 import { count, interval, points } from "../lib/format";
-import type { Scale } from "../lib/scale";
-import { atLook, LATENCY, seriesName } from "../lib/series";
-import type { Report } from "../lib/types";
+import { type Scale, scaleFor } from "../lib/scale";
+import { alarmFired, atLook, isRunning, LATENCY, notJudged, seriesName } from "../lib/series";
+import type { Interval, Report } from "../lib/types";
 import { pct } from "../ui/marks";
 
 export interface HistoryProps {
   report: Report;
   keys: string[];
-  /** Covers every bound at every look, so nothing is ever cut off. */
-  scale: Scale;
   /** The look being shown, from 1. */
   look: number;
   linked: string | undefined;
-  /** The one series a narrow screen shows. */
   chosen: string;
   onChoose: (key: string) => void;
   onLook: (look: number) => void;
@@ -31,68 +28,116 @@ const THEN = {
   inconclusive: "stop, inconclusive",
 };
 
-function Panel({ id, ...props }: HistoryProps & { id: string }) {
-  const { report, scale, look, linked, chosen, onPreview, onLook, onHover, onOpen } = props;
-  const decision = report.decision;
-  const max = report.config?.max_units ?? decision?.units ?? 1;
-  const looks = (decision?.looks ?? []).flatMap((l) => {
-    const i = atLook(l, id);
+type Point = Interval & { look: number; units: number };
+
+/** Each series keeps its own scale, which holds every bound at every look. */
+function series(report: Report, key: string) {
+  const points: Point[] = (report.decision?.looks ?? []).flatMap((l) => {
+    const i = atLook(l, key);
     return i ? [{ ...i, look: l.look, units: l.units }] : [];
   });
+  return {
+    points,
+    scale: scaleFor(
+      points.flatMap((p) => [p.lower, p.upper, p.line]),
+      7,
+    ),
+  };
+}
+
+function outcome(report: Report, key: string, looks: Point[]): string {
+  const alarmed = looks.find((p) => p.alarm_upper < p.line);
+  if (alarmed && alarmFired(report, key)) return `Alarm fired at ${count(alarmed.units)} units`;
+  if (key === LATENCY) return "Its alarm stayed quiet";
+  if (notJudged(report)) return "Not judged";
+  const cleared = looks.find((p) => p.lower > p.line);
+  if (cleared) return `First cleared at ${count(cleared.units)} units`;
+  return isRunning(report) ? "Not cleared yet" : "Did not clear its line";
+}
+
+/** What happened at the last look, named where it happened. */
+function event(report: Report, key: string, units: number): string {
+  const at = `${count(units)} units`;
+  const decision = report.decision?.decision;
+  if (alarmFired(report, key)) return `Alarm fired, ${at}`;
+  if (isRunning(report)) return `Latest look, ${at}`;
+  if (decision === "promote") return `Promoted at ${at}`;
+  if (decision === "roll_back") return `Rolled back at ${at}`;
+  if (decision === "inconclusive") return `Ended inconclusive at ${at}`;
+  return `Stopped at ${at}`;
+}
+
+/** A thumbnail of one series: each look's interval against zero. */
+function Preview({ points, scale }: { points: Point[]; scale: Scale }) {
+  const last = points.at(-1)?.units ?? 1;
+  const at = (p: Point) => 3 + (p.units / last) * 94;
+  return (
+    <svg className="preview" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <line className="preview-zero" x1="0" x2="100" y1={100 - scale.x(0)} y2={100 - scale.x(0)} />
+      <polygon
+        points={[
+          ...points.map((p) => `${at(p)},${100 - scale.x(p.upper)}`),
+          ...[...points].reverse().map((p) => `${at(p)},${100 - scale.x(p.lower)}`),
+        ].join(" ")}
+      />
+      {points.map((p) => {
+        const x = at(p);
+        return <line key={p.look} x1={x} x2={x} y1={100 - scale.x(p.upper)} y2={100 - scale.x(p.lower)} />;
+      })}
+    </svg>
+  );
+}
+
+function Chart(props: HistoryProps) {
+  const { report, chosen, look, onPreview, onLook } = props;
+  const { points: looks, scale } = series(report, chosen);
+  const final = looks.at(-1);
+  if (!final) return <p>This series has no looks.</p>;
+  const max = Math.max(report.config?.max_units ?? 0, final.units);
   const x = (units: number) => (units / max) * 100;
   // Height runs downwards, so better is at the top.
   const y = (value: number) => 100 - scale.x(value);
-  const line = looks.at(-1)?.line ?? 0;
-  const current = looks.find((p) => p.look === look);
-  const alarmed = looks.find((p) => p.alarm_upper < p.line);
-  const cleared = id === LATENCY ? undefined : looks.find((p) => p.lower > p.line);
-  const final = decision && decision.decision !== "hold" ? decision : undefined;
-  const event = alarmed
-    ? `Alarm fired at ${count(alarmed.units)} units`
-    : id === LATENCY
-      ? "Its alarm stayed quiet"
-      : report.rows.some((r) => r.state === "not_judged")
-        ? "Not judged"
-        : cleared
-          ? `First cleared its line at ${count(cleared.units)} units`
-          : final
-            ? "Did not clear its line"
-            : "Has not cleared its line yet";
-  const edge = (pick: (p: (typeof looks)[number]) => number) =>
-    looks.map((p) => `${x(p.units)},${y(pick(p))}`);
+  const step = [50, 100, 200, 250, 500, 1000, 2000, 5000].find((s) => max / s <= 6) ?? 10000;
+  const ticks = Array.from({ length: Math.floor(max / step) + 1 }, (_, i) => i * step);
+  if (max - (ticks.at(-1) ?? 0) > step * 0.6) ticks.push(max);
+  const decided = report.decision?.decision !== "hold";
+  const spare = max - final.units;
+  const running = isRunning(report);
+  const beyond = decided ? "not needed" : running ? "still to come" : "not run";
+  const late = x(final.units) > 55;
+  const edge = (pick: (p: Point) => number) => looks.map((p) => `${x(p.units)},${y(pick(p))}`);
 
   return (
-    <figure
-      className="panel"
-      data-chosen={chosen === id || undefined}
-      data-linked={linked === id || undefined}
-      data-panel={id}
-      onPointerEnter={() => onHover(id)}
-      onPointerLeave={() => {
-        onHover(undefined);
-        onPreview(undefined);
-      }}
-    >
-      <figcaption>
-        <button type="button" className="link" onClick={() => onOpen(id)}>
-          {seriesName(id, report)}
-        </button>
-        <span className="figures">
-          {current
-            ? `${points(current.mean)} pt, ${interval(current.lower, current.upper)}`
-            : "Not measured at this look"}
-        </span>
-      </figcaption>
+    <>
       <div className="chart figures" aria-hidden="true">
+        <span className="y-title">Change, pt</span>
+        <div className="marker">
+          <span style={late ? { right: pct(100 - x(final.units)) } : { left: pct(x(final.units)) }}>
+            {event(report, chosen, final.units)}
+          </span>
+        </div>
         <div className="y-axis">
-          {[scale.max, 0, scale.min].map((v) => (
-            <span key={v} style={{ top: pct(y(v)) }}>
-              {points(v, 0)}
+          {scale.ticks.map((tick) => (
+            <span key={tick} style={{ top: pct(y(tick)) }}>
+              {points(tick, 0)}
             </span>
           ))}
         </div>
-        <div className="field">
+        <div className="field" data-unjudged={notJudged(report) && chosen !== LATENCY ? true : undefined}>
+          {spare > 0 && (
+            <span className="unused" style={{ left: pct(x(final.units)) }}>
+              {/* Words sit on whichever half the reference lines leave free. */}
+              <span data-at={y(0) > 50 ? "top" : "bottom"}>
+                {decided && looks.length === 1 && <strong>Decided on the first look. </strong>}
+                {running ? "Up to " : ""}
+                {count(spare)} units {beyond}
+              </span>
+            </span>
+          )}
           <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
+            {scale.ticks.map((tick) => (
+              <line key={tick} className="grid" x1="0" x2="100" y1={y(tick)} y2={y(tick)} />
+            ))}
             {looks.length > 1 && (
               <polygon
                 className="envelope"
@@ -101,8 +146,8 @@ function Panel({ id, ...props }: HistoryProps & { id: string }) {
             )}
           </svg>
           <span className="level zero-level" style={{ top: pct(y(0)) }} />
-          {line !== 0 && <span className="level margin-level" style={{ top: pct(y(line)) }} />}
-          {final && <span className="decided-at" style={{ left: pct(x(final.units)) }} />}
+          {final.line !== 0 && <span className="level margin-level" style={{ top: pct(y(final.line)) }} />}
+          <span className="decided-at" style={{ left: pct(x(final.units)) }} />
           {looks.map((p) => (
             <span
               key={p.look}
@@ -125,45 +170,77 @@ function Panel({ id, ...props }: HistoryProps & { id: string }) {
                 className="hit"
                 style={{ left: pct(from), width: pct(Math.max(0, to - from)) }}
                 onPointerEnter={() => onPreview(p.look)}
+                onPointerLeave={() => onPreview(undefined)}
                 onPointerDown={() => onLook(p.look)}
               />
             );
           })}
         </div>
-        <div className="x-axis">
-          <span>0</span>
-          <span>{count(max)} units</span>
+        <div className="line-label">
+          {final.line !== 0 && (
+            <span style={{ top: pct(y(final.line)) }}>
+              <i>Margin </i>
+              {points(final.line)}
+            </span>
+          )}
         </div>
+        <div className="x-axis">
+          {ticks.map((tick) => (
+            <span key={tick} style={{ left: pct(x(tick)) }} data-edge={x(tick) > 96 ? "end" : undefined}>
+              {count(tick)}
+            </span>
+          ))}
+        </div>
+        <span className="x-title">Units</span>
       </div>
-      <p>{event}</p>
       <p className="sr-only">
         {looks.map((p) => `At ${p.units} units, ${interval(p.lower, p.upper)}.`).join(" ")}
       </p>
-    </figure>
+      {looks.length > 1 && <Replay {...props} looks={looks} max={max} />}
+    </>
+  );
+}
+
+/** The thumb sits under the look it shows, on the same axis as the chart. */
+function Replay({ report, look, onLook, looks, max }: HistoryProps & { looks: Point[]; max: number }) {
+  const first = looks[0]?.units ?? 0;
+  const last = looks.at(-1)?.units ?? 0;
+  const at = looks.find((p) => p.look === look)?.units ?? last;
+  return (
+    <div className="replay-row">
+      <Slider
+        className="looks"
+        minValue={1}
+        maxValue={report.decision?.looks.length ?? 1}
+        value={look}
+        onChange={onLook}
+      >
+        <Label className="sr-only">Look shown</Label>
+        <SliderTrack
+          className="looks-track"
+          style={{ marginLeft: pct((first / max) * 100), width: pct(((last - first) / max) * 100) }}
+        >
+          <SliderThumb
+            className="looks-thumb"
+            style={{ left: pct(((at - first) / (last - first)) * 100) }}
+            aria-valuetext={`Look ${look}, at ${count(at)} units`}
+          />
+        </SliderTrack>
+      </Slider>
+    </div>
   );
 }
 
 export default function History(props: HistoryProps) {
-  const { report, keys, look, chosen, onChoose, onLook } = props;
+  const { report, keys, look, chosen, linked, onChoose, onHover, onOpen } = props;
   const looks = report.decision?.looks ?? [];
   const shown = looks[look - 1];
   if (!shown) return <p>No looks were recorded, so there is nothing to show yet.</p>;
-  const decided = look === looks.length && shown.decision !== "hold";
   const spare = (report.config?.max_units ?? shown.units) - shown.units;
-  const sentence = `Look ${look} of ${looks.length}, at ${count(shown.units)} units. The gate said: ${THEN[shown.decision]}${decided && spare > 0 ? `, with ${count(spare)} units to spare` : ""}.`;
+  const decided = look === looks.length && shown.decision !== "hold" && spare > 0;
+  const own = atLook(looks[look - 1], chosen);
   return (
     <>
-      {looks.length > 1 ? (
-        <Slider className="looks" minValue={1} maxValue={looks.length} value={look} onChange={onLook}>
-          <Label>Look shown</Label>
-          <SliderTrack className="looks-track">
-            <SliderThumb className="looks-thumb" aria-valuetext={sentence} />
-          </SliderTrack>
-          <span className="figures">{sentence}</span>
-        </Slider>
-      ) : (
-        <p className="looks figures">{sentence}</p>
-      )}
       <ToggleButtonGroup
         className="chooser"
         aria-label="Series shown"
@@ -172,17 +249,45 @@ export default function History(props: HistoryProps) {
         selectedKeys={[chosen]}
         onSelectionChange={(picked) => onChoose(String([...picked][0]))}
       >
-        {keys.map((key) => (
-          <ToggleButton key={key} id={key}>
-            {key === LATENCY ? "Speed" : seriesName(key, report)}
-          </ToggleButton>
-        ))}
+        {keys.map((key) => {
+          const { points: own, scale } = series(report, key);
+          const now = own.find((p) => p.look === look);
+          return (
+            <ToggleButton
+              key={key}
+              id={key}
+              data-linked={linked === key || undefined}
+              onHoverStart={() => onHover(key)}
+              onHoverEnd={() => onHover(undefined)}
+            >
+              <span className="choice-name">{seriesName(key, report)}</span>
+              <Preview points={own} scale={scale} />
+              <span className="figures choice-value">{now ? `${points(now.mean)} pt` : "Not measured"}</span>
+              <span className="choice-outcome">{outcome(report, key, own)}</span>
+            </ToggleButton>
+          );
+        })}
       </ToggleButtonGroup>
-      <div className="panels" style={{ "--panels": Math.min(keys.length, 4) } as React.CSSProperties}>
-        {keys.map((key) => (
-          <Panel key={key} id={key} {...props} />
-        ))}
-      </div>
+      <figure className="history-chart" data-panel={chosen}>
+        <figcaption>
+          <span>
+            Look {look} of {looks.length}, at {count(shown.units)} units. The gate said:{" "}
+            {THEN[shown.decision]}
+            {decided ? `, with ${count(spare)} units to spare` : ""}.{" "}
+            {own ? (
+              <strong>
+                {points(own.mean)} pt, 95% interval {interval(own.lower, own.upper)}.
+              </strong>
+            ) : (
+              "This series is not measured at this look."
+            )}
+          </span>
+          <button type="button" className="link" onClick={() => onOpen(chosen)}>
+            Open the questions behind {seriesName(chosen, report)}
+          </button>
+        </figcaption>
+        <Chart {...props} />
+      </figure>
     </>
   );
 }

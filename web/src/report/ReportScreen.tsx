@@ -5,7 +5,7 @@ import { Stages } from "../evidence/Stages";
 import { REPORTS } from "../lib/data";
 import { count } from "../lib/format";
 import { scaleFor } from "../lib/scale";
-import { ALL, gatedKeys, plotRows } from "../lib/series";
+import { ALL, decidingSeries, gatedKeys, notJudged, plotRows } from "../lib/series";
 import type { Change, Questions, Report } from "../lib/types";
 import { verdict as buildVerdict, plain } from "../lib/verdict";
 import { metricName, releases } from "../lib/words";
@@ -85,7 +85,7 @@ export function ReportScreen({
   const rows = useMemo(() => plotRows(report, replaying ? look : undefined), [report, look, replaying]);
   const everyRow = [...rows.gated, ...rows.context];
 
-  // Both rulers come from the whole record, so replaying moves the marks and never the ruler.
+  // The ruler comes from the whole record, so replaying moves the marks and never the ruler.
   const scale = useMemo(() => {
     const final = plotRows(report);
     return scaleFor(
@@ -94,21 +94,13 @@ export function ReportScreen({
         .filter((v) => v !== null),
     );
   }, [report]);
-  const historyScale = useMemo(
-    () =>
-      scaleFor(
-        looks.flatMap((l) => l.intervals.flatMap((i) => [i.lower, i.upper, i.line])),
-        5,
-      ),
-    [looks],
-  );
 
   const verdict = buildVerdict(report);
   const names = releases(report);
   const selected = search.row ? everyRow.find((r) => r.key === search.row) : undefined;
   const table = search.view === "table";
   const keys = looks.length ? gatedKeys(report) : [];
-  const chosenSeries = series ?? keys.find((k) => k === search.row) ?? ALL;
+  const chosenSeries = series ?? keys.find((k) => k === search.row) ?? decidingSeries(report);
 
   const select = useCallback(
     (next: Selection | undefined) => {
@@ -325,13 +317,37 @@ export function ReportScreen({
           )}
         </Section>
 
+        <div className="duo duo-answers">
+          <Section
+            id="answers"
+            title={
+              notJudged(report) ? "Which answers did the judge mark differently?" : "Which answers changed?"
+            }
+            note={<p className="hint">Each count opens its questions.</p>}
+          >
+            <ChangedAnswers report={report} onOpen={openChange} />
+          </Section>
+
+          <Section id="settings" title={`What is different in ${names.next}?`}>
+            <Settings report={report} />
+          </Section>
+        </div>
+
+        <Section
+          id="stages"
+          title="Which stage changed?"
+          note={<p>Each release on its own, with ordinary 95% intervals. These are not gate results.</p>}
+        >
+          <Stages report={report} />
+        </Section>
+
         <Section
           id="history"
           title="When could the decision be made?"
           note={
             <p>
-              One chart for each series the gate acts on, on one scale. The gate may stop at any look. Move
-              the slider to replay the evidence above.
+              The gate may stop at any look. Each series has its own scale.{" "}
+              <span className="hint">Choose one, and move the slider to replay the evidence above.</span>
             </p>
           }
         >
@@ -339,7 +355,6 @@ export function ReportScreen({
             <History
               report={report}
               keys={keys}
-              scale={historyScale}
               look={look}
               linked={hoverRow ?? search.row}
               chosen={chosenSeries}
@@ -352,10 +367,6 @@ export function ReportScreen({
           </Suspense>
         </Section>
 
-        <Section id="answers" title="Which answers changed?" note={<p>Each count opens its questions.</p>}>
-          <ChangedAnswers report={report} onOpen={openChange} />
-        </Section>
-
         <Section
           id="why"
           title="Was every condition met?"
@@ -364,25 +375,15 @@ export function ReportScreen({
           <Why report={report} linked={hoverRow ?? search.row} onHover={setHoverRow} />
         </Section>
 
-        <Section id="settings" title={`What is different in ${names.next}?`}>
-          <Settings report={report} />
-        </Section>
+        <div className="duo duo-checks">
+          <Section id="checks" title="Did the hard checks pass?" note={<p>One failure blocks a release.</p>}>
+            <Checks report={report} />
+          </Section>
 
-        <Section id="checks" title="Did the hard checks pass?" note={<p>One failure blocks a release.</p>}>
-          <Checks report={report} />
-        </Section>
-
-        <Section id="cost" title="Is it slower or more expensive?">
-          <Cost report={report} />
-        </Section>
-
-        <Section
-          id="stages"
-          title={`How does ${names.next} do at each stage?`}
-          note={<p>One release on its own, with ordinary 95% intervals. These are not gate results.</p>}
-        >
-          <Stages report={report} />
-        </Section>
+          <Section id="cost" title="Is it slower or more expensive?">
+            <Cost report={report} />
+          </Section>
+        </div>
 
         <Section id="measured" title="How was this measured?">
           <Measured report={report} />

@@ -142,7 +142,7 @@ export interface StageMetric {
 }
 
 export interface Report {
-  stage_metrics: StageMetric[];
+  stage_metrics: { live: StageMetric[]; candidate: StageMetric[] };
   on_time: OnTime | null;
   run: EvalRun;
   config: GateConfig | null;
@@ -150,7 +150,7 @@ export interface Report {
   rows: Row[];
   manifest_changes: { path: string; before: string | null; after: string | null }[];
   hard_checks: HardCheck[];
-  questions_changed: { fixed: number; introduced: number; still_failing: number };
+  questions_changed: { fixed: number; introduced: number; still_failing: number; still_right: number };
   speed_cost: SpeedCost[];
   judge: {
     name: string;

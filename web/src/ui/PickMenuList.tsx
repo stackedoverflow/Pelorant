@@ -10,6 +10,7 @@ export interface PickMenuProps {
   /** The current choices. */
   selected?: string[];
   onPick: (id: string) => void;
+  defaultOpen?: boolean;
 }
 
 export default function PickMenuList({
@@ -18,9 +19,10 @@ export default function PickMenuList({
   items,
   selected,
   onPick,
+  defaultOpen = false,
 }: PickMenuProps) {
   return (
-    <MenuTrigger>
+    <MenuTrigger defaultOpen={defaultOpen}>
       <Button className={className}>{label}</Button>
       <Popover className="popover" placement="bottom end">
         <Menu onAction={(key) => onPick(String(key))}>

@@ -329,7 +329,7 @@ a {
 .section {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  margin-top: var(--space-16);
+  margin-top: var(--space-12);
   scroll-margin-top: var(--space-4);
 }
 
@@ -352,19 +352,40 @@ a {
   margin-top: var(--space-4);
 }
 
+/* Short sections share a row where both fit. */
+.duo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: var(--space-12);
+}
+
+@container page (min-width: 1040px) {
+  .duo-answers {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .duo-checks {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+}
+
+.duo > .section {
+  align-content: start;
+}
+
 @container page (min-width: 1360px) {
-  .section {
+  .page > .section {
     grid-template-columns: minmax(0, 1fr) 232px;
     grid-template-rows: auto 1fr;
     column-gap: var(--space-12);
   }
 
-  .section-head,
-  .section-body {
+  .page > .section > .section-head,
+  .page > .section > .section-body {
     grid-column: 1;
   }
 
-  .note {
+  .page > .section > .note {
     grid-column: 2;
     grid-row: 2;
     align-self: start;
@@ -657,7 +678,8 @@ a {
     margin: 0;
   }
 
-  .section {
+  .section,
+  .duo {
     order: 5;
     margin-top: var(--space-12);
   }

@@ -1,5 +1,5 @@
 import { against, count, NOT_MEASURED, percent, points } from "../lib/format";
-import { type PlotRow, STANDING, standing } from "../lib/series";
+import { type PlotRow, standingWord } from "../lib/series";
 import { DataTable, type Field } from "../ui/DataTable";
 
 const bound = (value: number | null, line: number | null) =>
@@ -29,8 +29,8 @@ export default function TableView({
       name: "Result",
       text: true,
       value: (r) => {
-        const state = standing(r);
-        if (state) return STANDING[state];
+        const word = standingWord(r);
+        if (word) return word;
         return r.tooFew ? "Too few to judge" : r.weight === "context" ? "Context only" : "No alarm";
       },
     },

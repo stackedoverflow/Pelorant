@@ -51,9 +51,16 @@
 
 .pair {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-8) var(--space-12);
   align-items: start;
+}
+
+/* Statements stay on one line: the longer table gets the wider column. */
+@container page (min-width: 1040px) {
+  .pair {
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  }
 }
 
 .pair > div {
@@ -85,6 +92,10 @@
   color: var(--fail);
 }
 
+.conditions .is-wait .word {
+  color: var(--hold);
+}
+
 .conditions tr[data-linked] {
   background: var(--canvas);
 }
@@ -93,16 +104,73 @@
   max-width: none;
 }
 
-.stages .stage-plot {
-  width: 30%;
+.stages th,
+.stages td {
   vertical-align: middle;
 }
 
-.share {
+.stages .stage-plot {
+  width: 46%;
+  padding-right: var(--space-6);
+  text-align: left;
+}
+
+/* One line per release on a shared scale, the older above the newer. */
+.whisker,
+.move {
+  position: relative;
   display: block;
+  height: 12px;
+}
+
+/* The distance between the releases, drawn solid so a changed stage stands out. */
+.move {
   height: 6px;
-  background: var(--ink-3);
+}
+
+.move span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--ink);
   print-color-adjust: exact;
+}
+
+.whisker-line,
+.whisker-at {
+  position: absolute;
+  top: 50%;
+}
+
+.whisker-line {
+  height: 8px;
+  border-inline: 1px solid var(--ink-3);
+  background: var(--sunken);
+  translate: 0 -50%;
+  print-color-adjust: exact;
+}
+
+.whisker-at {
+  display: flex;
+  translate: -50% -50%;
+}
+
+.range {
+  display: block;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.stages .change {
+  color: var(--ink-3);
+}
+
+.stages [data-moved] .change {
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 750;
 }
 
 /* What changed, answer by answer */
@@ -141,6 +209,15 @@
   border: 1px solid var(--control);
   background: var(--sunken);
   print-color-adjust: exact;
+}
+
+/* An uncalibrated judge's marks carry no colour of success or failure. */
+[data-judged="false"] [data-change="introduced"] {
+  border-color: var(--ink-2);
+}
+
+[data-judged="false"] [data-change="fixed"] {
+  background: var(--ink-2);
 }
 
 .share-keys {
@@ -203,6 +280,9 @@
 }
 
 .measured dl > div {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: var(--space-3);
   padding: var(--space-2) 0;
   border-bottom: 1px solid var(--sunken);
 }
@@ -210,6 +290,10 @@
 .measured dt {
   color: var(--ink-3);
   font-size: 12px;
+}
+
+.measured dd {
+  min-width: 0;
 }
 
 /* The table view of the plot */
@@ -502,6 +586,15 @@
   border-top: 2px dashed var(--control);
 }
 
+.question[data-judged="false"] .lost,
+.question[data-judged="false"] [data-state="lost"] {
+  color: var(--ink);
+}
+
+.question[data-judged="false"] [data-state="lost"]::before {
+  border-color: var(--ink);
+}
+
 .steps {
   display: flex;
   align-items: center;
@@ -574,10 +667,8 @@
   }
 
   .compact .path-name,
-  .stages th:nth-child(3),
   .stages .stage-plot,
-  .stages th:nth-child(5),
-  .stages td:nth-child(5) {
+  .stages .range {
     display: none;
   }
 }
@@ -607,10 +698,10 @@
 
   .rail,
   .actions,
+  .hint,
   .section-head .button,
-  .looks-track,
-  .looks label,
-  .chooser,
+  .replay-row,
+  .history-chart figcaption .link,
   .inspector {
     display: none;
   }
@@ -631,18 +722,22 @@
 
   .row,
   tr,
-  .panel,
+  .history-chart,
   .measured > div {
     break-inside: avoid;
-  }
-
-  .panels {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .measured {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--space-4);
+  }
+
+  .measured dl > div {
+    display: block;
+  }
+
+  .stages .stage-plot {
+    width: 32%;
   }
 
   .print-only {
