@@ -7,7 +7,7 @@ from uuid import uuid4
 import pytest
 from assay_platform.core.settings import REPO_ROOT
 from assay_platform.ingest.chunk import chunk, sent_text, uncovered
-from assay_platform.ingest.purge import forget
+from assay_platform.ingest.purge import DELETED_TITLE, forget
 from assay_platform.parse import run
 from assay_platform.parse.run import ParseFailed, parse
 from assay_platform.parse.sniff import Refused, sniff
@@ -220,6 +220,20 @@ def test_a_passage_that_was_found_but_not_sent_loses_its_text_too() -> None:
     # The question and the other document's words are not this document's.
     assert (record["question_ref"], record["passages"][1]["text_ref"]) == ("q", "b")  # type: ignore[index]
     assert not forget(record, gone, None, "now"), "a second pass finds nothing"
+
+
+def test_only_a_title_another_document_still_has_stays_in_the_sentences() -> None:
+    gone = uuid4()
+    record = {
+        "question_ref": "q",
+        "passages": [{"document_id": str(gone), "version": "1", "text_ref": "a", "prompt_position": 1}],
+        "why": [
+            {"code": "top_source", "values": {"title": "Old name of the deleted one"}},
+            {"code": "old_version_used", "values": {"title": "Travel", "version": "1"}},
+        ],
+    }
+    assert forget(record, gone, None, "now", frozenset({"Travel"}))
+    assert [w["values"]["title"] for w in record["why"]] == [DELETED_TITLE, "Travel"]  # type: ignore[index]
 
 
 # The lint rule -------------------------------------------------------------------

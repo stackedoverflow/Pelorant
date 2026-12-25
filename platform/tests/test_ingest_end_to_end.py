@@ -163,6 +163,11 @@ async def test_an_uploaded_document_is_answered_from_and_then_gone_for_good_stub
     at_once = await gateway.ask(domain, "How many weeks is parental leave, again?")
     assert marker not in at_once.lower(), at_once
     assert str(document_id) not in at_once, at_once
+    logs.append(run_worker(settings, stub_models, crash="store:keeps-trace-texts").stderr)
+    assert "left_trace_files" in logs[-1], "a file still there is not deleted"
+    [deletion] = await domain.get("/deletions")
+    assert deletion["purged_at"] is None
+    await world.sql("UPDATE jobs SET run_after = now() WHERE org_id = :o", o=domain.tenant.org_id)
     logs.append(run_worker(settings, stub_models).stderr)
 
     [deletion] = await domain.get("/deletions")
@@ -180,6 +185,7 @@ async def test_an_uploaded_document_is_answered_from_and_then_gone_for_good_stub
         "SELECT record FROM traces WHERE org_id = :o ORDER BY started_at LIMIT 1", o=domain.tenant.org_id
     )
     assert record["amended"][0]["reason"] == "document_deleted"
+    assert {w["values"]["title"] for w in record["why"] if "title" in w["values"]} == {"a deleted document"}
     logs += [gateway.log.read_text(), stub_models.log.read_text(), caplog.text]
     assert all(marker not in said.lower() for said in logs), "a log quotes the document"
     # The same ID can be used for a new document.

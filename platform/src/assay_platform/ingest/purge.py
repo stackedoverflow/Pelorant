@@ -196,7 +196,17 @@ def of_document(passage: dict[str, Any], document_id: UUID, version: str | None)
     return passage["document_id"] == str(document_id) and (version is None or passage["version"] == version)
 
 
-def forget(record: dict[str, Any], document_id: UUID, version: str | None, at: str) -> bool:
+# What a sentence such as "the strongest passage came from <title>" says once the title is gone.
+DELETED_TITLE = "a deleted document"
+
+
+def forget(
+    record: dict[str, Any],
+    document_id: UUID,
+    version: str | None,
+    at: str,
+    kept: frozenset[str] = frozenset(),
+) -> bool:
     """Take the document's text out of a record, whether or not it reached the prompt.
     True if anything changed."""
     hit = in_prompt(record, document_id, version) and bool(references(record))
@@ -209,10 +219,12 @@ def forget(record: dict[str, Any], document_id: UUID, version: str | None, at: s
         passage["text_ref"], passage["matched_words"] = "", []
     if hit:
         scrub(record, at)
-        # Sentences such as "the strongest passage came from <title>" name it too.
+        # Only a title another document still has is kept: the deleted one may have had
+        # other titles before, which nothing remembers.
         for why in record.get("why", []):
-            if "title" in why.get("values", {}):
-                why["values"]["title"] = ""
+            values = why.get("values", {})
+            if "title" in values and values["title"] not in kept:
+                values["title"] = DELETED_TITLE
     elif mine:
         record.setdefault("amended", []).append(
             {"at": at, "reason": "document_deleted", "removed": "text_purged"}
@@ -248,14 +260,31 @@ async def _scrub_traces(job: Run, tombstone_id: UUID, document_id: UUID, version
         )
     await _record(job, tombstone_id, "traces_scrubbed", len(hit))
     # Files first: if this stops half way, the records still say which files to remove.
-    for ref in refs - {r.x for r in shared}:
-        for kind in ("prompt", "artifact"):
-            await job.files.delete(f"org/{job.tenant.org_id}/{kind}/{ref}")
+    gone = {
+        f"org/{job.tenant.org_id}/{kind}/{ref}"
+        for ref in refs - {r.x for r in shared}
+        for kind in ("prompt", "artifact")
+    }
+    for key in sorted(gone):
+        await job.files.delete(key)
+    # Look again while the records still name them. A store that can't answer raises, and one
+    # that kept a file fails the job: neither counts as deleted.
+    for kind in ("prompt", "artifact"):
+        if gone.intersection(await _keys(job.services.store, job.tenant.org_id, kind)):
+            raise JobFailed("left_trace_files")
     at = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     ids = sorted(t.trace_id for t in hit)
     async with job.session() as conn:
+        # A deleted version leaves its document, and so its title, in place.
+        titles = {
+            r.document_id: r.title
+            for r in await run(conn, "SELECT document_id, title FROM documents WHERE title <> ''")
+            if version is not None or r.document_id != document_id
+        }
         for trace in traces:
-            if forget(trace.record, document_id, version, at):
+            used = {UUID(p["document_id"]) for p in trace.record.get("passages", []) if p["document_id"]}
+            kept = frozenset(titles[d] for d in used if d in titles)
+            if forget(trace.record, document_id, version, at, kept):
                 await run(
                     conn,
                     "UPDATE traces SET record = CAST(:r AS jsonb) WHERE trace_id = :t",

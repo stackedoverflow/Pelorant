@@ -16,6 +16,7 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from assay_platform.core.db import Database
+from assay_platform.files.store import OrgFiles
 from assay_platform.ingest import parsing, work
 from assay_platform.ingest.models import ModelLayer
 from assay_platform.releases import build
@@ -81,6 +82,14 @@ def crash_at(point: str) -> None:
         around(ModelLayer, "embed", before=second)
     elif point == "index:built":
         around(Queue, "complete", before=kind("index.build"))
+    elif point == "store:keeps-trace-texts":  # not a crash: the store says yes and keeps the file
+        real = OrgFiles.delete
+
+        async def keep(files: OrgFiles, key: str) -> None:
+            if key.split("/")[2] not in ("prompt", "artifact"):
+                await real(files, key)
+
+        OrgFiles.delete = keep  # type: ignore[method-assign,assignment]
     elif point.startswith("purge:"):
         stage = point.removeprefix("purge:")
         if stage == "done":
