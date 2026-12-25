@@ -65,7 +65,8 @@ async def list_organisations(ctx: RequestContext) -> list[Row]:
 
 async def organisation_health(ctx: RequestContext) -> list[Row]:
     """Numbers for every organisation, without a grant: counts and totals, never names of content."""
-    ctx.require_platform_admin()
+    if not ctx.platform_admin:
+        raise Forbidden
     await ctx.require("org.read_health")
     await ctx.require("org.read_spend", aggregate=True)
     return await _rows(
@@ -433,8 +434,8 @@ _DOMAIN = "domain_id, slug, name, created_at"
 async def list_domains(ctx: RequestContext) -> list[Row]:
     """The domains the caller may see. Anyone in the organisation may ask; the list is filtered."""
     if ctx.platform_admin:
-        # "aggregate": numbers only, and the schema gives the service no way to count them yet.
-        raise Forbidden
+        # Without a grant they get numbers only, from `organisation_health`.
+        await ctx.require("domain.read")
     rows = await _rows(ctx, f"SELECT {_DOMAIN} FROM domains WHERE org_id = :o ORDER BY slug", o=ctx.org)  # noqa: S608
     return [r for r in rows if authorize(ctx.subject, "domain.read", r["domain_id"]) is not Level.NO]
 
@@ -472,7 +473,7 @@ async def read_audit_log(ctx: RequestContext, *, before: UUID | None, limit: int
 
 async def read_platform_audit_log(ctx: RequestContext, *, before: UUID | None, limit: int) -> list[Row]:
     """Entries that belong to no organisation."""
-    ctx.require_platform_admin()
+    await ctx.require("platform.read_audit_log")
     return await _audit_page(ctx, None, before, limit)
 
 

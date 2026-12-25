@@ -39,18 +39,13 @@ class RequestContext:
             raise NotFound
         return self.org_id
 
-    def require_platform_admin(self) -> None:
-        """For platform-wide settings and records, which contracts/permissions.json has no action for."""
-        if not self.platform_admin:
-            raise Forbidden
-
     async def require(self, action: str, domain_id: UUID | None = None, *, aggregate: bool = False) -> Level:
         """Allow the action or raise. `aggregate=True` marks a caller that returns numbers only."""
         level = authorize(self.subject, action, domain_id)
         allowed = level in (Level.FULL, Level.READABLE) or (aggregate and level is Level.AGGREGATE)
         if not allowed:
             raise Forbidden
-        if self.grant_id is not None and matrix().actions[action]["platform_admin"] == "grant":
+        if self.grant_id is not None and matrix().actions[action]["platform_admin"].startswith("grant"):
             await self._log_grant_use(action)
         return level
 

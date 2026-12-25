@@ -9,7 +9,7 @@ from uuid import UUID
 
 from .settings import Settings
 
-_VALUES = {"no", "yes", "own_domains", "readable", "grant", "aggregate"}
+_VALUES = {"no", "yes", "own_domains", "readable", "grant", "aggregate", "grant_or_aggregate"}
 RoleAssignment = tuple[str, UUID | None]
 
 
@@ -62,6 +62,8 @@ def authorize(subject: Subject, action: str, domain_id: UUID | None = None) -> L
         value = row["platform_admin"]
         if value == "grant":
             return Level.FULL if subject.has_grant else Level.NEEDS_GRANT
+        if value == "grant_or_aggregate":
+            return Level.FULL if subject.has_grant else Level.AGGREGATE
         return {"yes": Level.FULL, "aggregate": Level.AGGREGATE}.get(value, Level.NO)
     best = Level.NO
     for role, role_domain in subject.roles:

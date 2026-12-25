@@ -24,6 +24,8 @@ def expected(role: str, action: str, *, own_domain: bool, grant: bool = False) -
         return Level.FULL if grant else Level.NEEDS_GRANT
     if value == "aggregate":
         return Level.AGGREGATE
+    if value == "grant_or_aggregate":
+        return Level.FULL if grant else Level.AGGREGATE
     if value == "own_domains":
         return Level.FULL if own_domain else Level.NO
     if value == "readable":
@@ -283,6 +285,12 @@ async def test_every_endpoint_asks_the_one_function_first(
         response = await api.call(endpoint.method, path, who, body)
         assert response.status_code < 300, (endpoint.method, path, response.text)
         assert endpoint.action in asked, f"{endpoint.method} {path} didn't check {endpoint.action}"
+    for method, path, body in PLATFORM_ONLY[:4]:
+        asked.clear()
+        assert (await api.call(method, path, platform, body)).status_code < 300, path
+        assert [a for a in asked if a.startswith("platform.")], (
+            f"{method} {path} asked for no platform action"
+        )
     asked.clear()
     assert (await api.call("GET", "/organisations", headers)).status_code == 200
     assert asked == ["org.read_health"]
@@ -295,10 +303,11 @@ async def test_the_domain_list_holds_only_what_the_caller_may_read(
     tenant = await world.tenant()
     headers = await api.headers(await actor_user(world, tenant, actor))
     response = await api.call("GET", f"/organisations/{tenant.org_id}/domains", headers)
-    if actor not in ORG_ROLES:
-        assert response.status_code == 403  # "aggregate": no list of domains, grant or not
+    if actor == "platform_admin":
+        assert response.status_code == 403  # numbers only, until the organisation grants access
         return
-    visible = {str(tenant.domain)} | ({str(tenant.other_domain)} if actor == "org_admin" else set())
+    everything = actor in ("org_admin", "granted_admin")
+    visible = {str(tenant.domain)} | ({str(tenant.other_domain)} if everything else set())
     assert {d["domain_id"] for d in response.json()} == visible
 
 

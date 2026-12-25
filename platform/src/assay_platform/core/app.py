@@ -142,7 +142,7 @@ async def change_password(body: schemas.PasswordChange, caller: Auth) -> None:
 @router.get("/platform/config")
 async def read_platform_config(caller: Auth) -> list[schemas.ConfigValue]:
     async with caller.context() as ctx:
-        ctx.require_platform_admin()
+        await ctx.require("platform.manage_defaults")
         return await _resolved(ctx, None, None)
 
 
@@ -151,7 +151,7 @@ async def set_platform_config(
     key: str, body: schemas.ConfigChange, caller: Auth
 ) -> list[schemas.ConfigValue]:
     async with caller.context() as ctx:
-        ctx.require_platform_admin()
+        await ctx.require("platform.manage_defaults")
         await config.set_value(
             ctx.conn, org_id=None, domain_id=None, key=key, value=body.value, actor_id=ctx.user_id
         )
@@ -161,7 +161,7 @@ async def set_platform_config(
 @router.delete("/platform/config/{key}")
 async def clear_platform_config(key: str, caller: Auth) -> list[schemas.ConfigValue]:
     async with caller.context() as ctx:
-        ctx.require_platform_admin()
+        await ctx.require("platform.manage_defaults")
         await config.clear_value(ctx.conn, org_id=None, domain_id=None, key=key, actor_id=ctx.user_id)
         return await _resolved(ctx, None, None)
 
