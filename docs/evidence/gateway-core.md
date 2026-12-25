@@ -1,10 +1,10 @@
 # Evidence: gateway-core
 
-Commit `5bfde66`, 2026-12-25T13:49:09Z
+Commit `460a859` with uncommitted changes, 2026-12-25T13:52:08Z
 
 ## `cargo fmt --all --check`
 
-Exit code 0, 1 s
+Exit code 0, 0 s
 
 ```
 
@@ -12,85 +12,78 @@ Exit code 0, 1 s
 
 ## `cargo clippy --workspace --all-targets -j 6 -- -D warnings`
 
-Exit code 0, 5 s
+Exit code 0, 2 s
 
 ```
-    Checking tower-http v0.6.11
-    Checking sqlx-core v0.9.1
-    Checking rusty-s3 v0.12.0
-    Checking reqwest v0.13.5
-    Checking assay-models v0.1.0 (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/gateway-core/models)
-    Checking sqlx-postgres v0.9.1
-    Checking sqlx v0.9.1
     Checking assay-gateway v0.1.0 (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/gateway-core/gateway)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.59s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.34s
 ```
 
 ## `cargo test --workspace -j 6`
 
-Exit code 0, 59 s
+Exit code 101, 25 s
 
 ```
 
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/it/main.rs (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/target/debug/build/assay-models/f0f147848595b782/out/it-f0f147848595b782)
+test [0m[1mtests/compile_fail/client_is_private.rs[0m ... [0m[32mok
+[0mtest [0m[1mtests/compile_fail/no_fetch_by_id_and_no_caller_filter.rs[0m ... [0m[32mok
+[0mtest [0m[1mtests/compile_fail/scope_cannot_be_built.rs[0m ... [0m[32mok
+[0mtest [0m[1mtests/compile_fail/search_needs_a_verified_scope.rs[0m ... [0m[32mok
+[0m
 
-running 40 tests
-test calls::a_local_server_is_reported_as_local_not_as_the_api_it_copies ... ok
-test batch::bad_batches_are_refused_before_any_money_moves ... ok
-test calls::error_bad_request ... ok
-test calls::a_caller_that_leaves_cancels_the_provider_call_and_pays_the_worst_case ... ok
-test calls::embeddings_keep_order_and_check_dimensions ... ok
-test calls::error_local_only_violation_and_not_configured ... ok
-test calls::error_unauthorised_and_healthz_is_open ... ok
-test calls::error_too_long_names_the_position_and_nothing_is_cut ... ok
-test batch::a_batch_returns_every_item_and_settles_at_batch_prices ... ok
-test calls::error_unsupported_option ... ok
-test batch::rule_8_each_item_is_charged_by_what_the_provider_says_about_it ... ok
-test batch::a_submit_that_never_appears_is_given_up_at_full_cost ... ok
-test calls::rerank_returns_millionths_in_input_order ... ok
-test calls::the_provider_request_is_exactly_what_was_asked ... ok
-test batch::an_unconfirmed_submit_is_found_again_and_never_sent_twice ... ok
-test calls::the_token_may_come_from_a_file_and_bad_setups_stop_startup ... ok
-test money::cache_counts_above_the_input_are_charged_on_top ... ok
-test calls::error_rate_limited_provider_error_and_provider_auth ... ok
-test money::rule_1_paid_connections_are_refused_unless_paid_calls_are_on ... ok
-test calls::streams_send_start_deltas_and_one_done ... ok
-test money::rule_2_the_worst_case_is_reserved_and_reserved_again_for_a_retry ... ok
-test calls::the_stub_answers_every_job_and_follows_its_markers ... ok
-test calls::keys_request_text_and_provider_bodies_stay_out_of_logs_and_errors ... ok
-test batch::an_expired_batch_says_so_and_a_stub_batch_needs_no_provider ... ok
-test batch::rule_8_a_failed_validation_is_free_and_a_cancelled_batch_is_not ... ok
-test money::rule_4_settles_from_reported_usage_and_counts_reasoning_as_output ... ok
-test money::rule_4_usage_above_the_reservation_is_recorded_as_reported ... ok
-test money::rule_3_budget_and_lifetime_limits_are_enforced ... ok
-test money::rule_5_the_reservation_is_on_disk_before_the_provider_is_called ... ok
-test money::rule_4_missing_usage_timeouts_and_broken_streams_settle_in_full ... ok
-test money::rule_3_two_hundred_parallel_calls_cannot_pass_a_budget_that_fits_ten ... ok
-test money::rule_6_an_unusable_record_refuses_every_paid_call ... ok
-test money::rule_7_money_is_released_when_nothing_was_sent ... ok
-test money::rule_9_a_half_written_last_line_is_cut_after_copying_the_record ... ok
-test money::rule_7_a_rejection_releases_on_every_try ... ok
-test money::rule_4_server_errors_timeouts_and_unreadable_successes_settle_in_full ... ok
-test calls::the_same_requests_behave_the_same_on_a_hosted_and_a_local_connection ... ok
-test batch::a_refused_batch_create_fails_at_once_releases_and_is_not_sent_again ... ok
-test process::money_reserved_before_a_crash_counts_as_spent ... ok
-test process::a_batch_survives_a_restart_and_is_paid_once ... ok
+test a_caller_cannot_make_or_bypass_a_verified_scope ... ok
+test isolation::signing_out_ends_access_at_once_stubbed ... FAILED
+test isolation::row_security_blocks_what_the_vector_filter_lets_through_stubbed ... ok
+test isolation::only_a_current_ed25519_token_for_this_service_is_accepted_stubbed ... ok
+test isolation::a_trace_that_cannot_be_written_is_counted_and_shown_by_readiness_stubbed ... ok
+test isolation::logs_carry_the_trace_id_and_no_question_or_document_text_stubbed ... ok
+test isolation::a_group_removed_between_questions_applies_to_the_next_one_stubbed ... ok
+test isolation::keyword_scores_do_not_move_when_another_tenant_adds_documents ... ok
+test isolation::one_tenants_answer_and_record_hold_nothing_of_another_stubbed ... ok
+test isolation::another_tenants_objects_look_exactly_like_missing_ones_stubbed ... ok
+test isolation::the_search_filter_keeps_tenants_access_dates_and_deletions_apart ... ok
+test lifecycle::a_release_that_does_not_match_its_id_is_not_used_stubbed ... ok
+test lifecycle::naming_a_release_is_for_owners_and_marks_an_experiment_stubbed ... ok
+test lifecycle::canary_sessions_keep_their_side_until_the_experiment_ends_stubbed ... ok
+test lifecycle::a_source_removed_before_the_first_token_is_never_answered_from_stubbed ... ok
+test outcomes::a_disconnect_cancels_upstream_work_and_is_recorded_stubbed ... ok
+test lifecycle::a_release_change_mid_request_does_not_mix_releases_stubbed ... ok
+test outcomes::a_full_prompt_leaves_passages_out_and_says_so_stubbed ... ok
+test lifecycle::the_real_model_layer_with_stub_connections_answers_stubbed ... ok
+test lifecycle::a_tombstone_during_the_answer_withdraws_it_stubbed ... ok
+test outcomes::an_answer_streams_in_order_and_is_fully_explained_stubbed ... ok
+test outcomes::a_slow_embedding_leaves_keyword_search_stubbed ... ok
+test outcomes::both_searches_failing_is_an_error_with_a_record_stubbed ... ok
+test outcomes::a_slow_reranker_is_cut_off_at_its_budget_stubbed ... ok
+test overhead::measure_the_gateways_own_time_stubbed ... ignored, a measurement, run by hand in a release build
+test outcomes::bad_requests_are_refused_without_echoing_them_stubbed ... ok
+test outcomes::a_low_score_refuses_without_calling_the_model_stubbed ... ok
+test outcomes::broken_long_and_failed_generation_each_end_as_the_contract_says_stubbed ... ok
+test outcomes::invented_sources_and_unsupported_numbers_are_caught_stubbed ... ok
+test outcomes::a_stopped_reranker_gives_fused_order_marked_degraded_stubbed ... ok
+test outcomes::the_refusal_signal_is_never_shown_stubbed ... ok
+test outcomes::searches_running_side_by_side_are_waited_for_once_stubbed ... ok
+test outcomes::the_reranker_decides_the_order_and_what_is_cut_stubbed ... ok
+test outcomes::no_stage_outlives_the_request_deadline_stubbed ... ok
 
-test result: ok. 40 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.08s
+failures:
 
-   Doc-tests assay_gateway
+---- isolation::signing_out_ends_access_at_once_stubbed stdout ----
 
-running 0 tests
+thread 'isolation::signing_out_ends_access_at_once_stubbed' (6379495) panicked at gateway/tests/it/isolation.rs:315:5:
+assertion `left == right` failed
+  left: 401
+ right: 200
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-   Doc-tests assay_models
+failures:
+    isolation::signing_out_ends_access_at_once_stubbed
 
-running 0 tests
+test result: FAILED. 39 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 18.82s
 
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+error: test failed, to rerun pass `-p assay-gateway --test it`
 ```
 
 ## `cargo deny check`
@@ -165,34 +158,26 @@ advisories ok, bans ok, licenses ok, sources ok
 Exit code 0, 1 s
 
 ```
-Boundaries hold in 113 files.
+Boundaries hold in 147 files.
 ```
 
 ## `scripts/heavy cargo test --release -p assay-gateway -j 6 --test it -- --ignored --nocapture`
 
-Exit code 0, 93 s
+Exit code 0, 91 s
 
 ```
-heavy: waiting for process 95606
-   Compiling url v2.5.9
-   Compiling sqlx-core v0.9.1
-   Compiling tower-http v0.6.11
-   Compiling rusty-s3 v0.12.0
-   Compiling reqwest v0.13.5
-   Compiling assay-models v0.1.0 (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/gateway-core/models)
-   Compiling sqlx-postgres v0.9.1
-   Compiling sqlx v0.9.1
+heavy: waiting for process 98430
    Compiling assay-gateway v0.1.0 (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/gateway-core/gateway)
-    Finished `release` profile [optimized] target(s) in 1m 23s
+    Finished `release` profile [optimized] target(s) in 1m 16s
      Running tests/it/main.rs (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/target/release/build/assay-gateway/04f7441083c67ce9/out/it-04f7441083c67ce9)
 
 running 1 test
 15 passages found, 8 packed
 200 requests one after another
-client, request to last byte: p50 8.11 ms, p95 8.69 ms, max 12.18 ms
-trace total_us: p50 7.95 ms, p95 8.51 ms, max 12.01 ms
-gateway own time, total_us - upstream_wait_us: p50 0.20 ms, p95 0.22 ms, max 0.25 ms
+client, request to last byte: p50 13.07 ms, p95 16.67 ms, max 24.78 ms
+trace total_us: p50 12.78 ms, p95 16.36 ms, max 24.48 ms
+gateway own time, total_us - upstream_wait_us: p50 0.45 ms, p95 0.51 ms, max 0.67 ms
 test overhead::measure_the_gateways_own_time_stubbed ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 40 filtered out; finished in 7.39s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 40 filtered out; finished in 12.40s
 ```
