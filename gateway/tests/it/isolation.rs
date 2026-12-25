@@ -88,6 +88,17 @@ async fn the_search_filter_keeps_tenants_access_dates_and_deletions_apart() {
     ))
     .await;
     let chunk = |org: &Org, title| org.chunk(title).to_owned();
+    // Another tenant's point that wrongly lists A's group: only the tenant condition keeps it out.
+    let (stray, document) = (chunk(&b, "Leave"), b.document("Leave"));
+    world::index_point(
+        &g.services(),
+        &b,
+        document,
+        &stray,
+        &[a.groups[0]],
+        &docs[0],
+    )
+    .await;
 
     assert_eq!(
         ids(found(&g, &a, a.member, TODAY).await),
@@ -102,6 +113,15 @@ async fn the_search_filter_keeps_tenants_access_dates_and_deletions_apart() {
         ids(found(&g, &a, a.member, 19_900).await),
         sorted(vec![chunk(&a, "Leave"), chunk(&a, "Expired")]),
     );
+    world::index_point(
+        &g.services(),
+        &b,
+        document,
+        &stray,
+        &[b.groups[0]],
+        &docs[0],
+    )
+    .await;
     assert_eq!(
         ids(found(&g, &b, b.member, TODAY).await),
         sorted(vec![
@@ -109,6 +129,27 @@ async fn the_search_filter_keeps_tenants_access_dates_and_deletions_apart() {
             chunk(&b, "Withdrawn"),
             chunk(&b, "Old version")
         ]),
+    );
+    // Another index of the same domain holds nothing for this release.
+    let who = g.app.verifier.identify(&g.token(&a, a.member)).unwrap();
+    let limit = Duration::from_secs(5);
+    let scope = g
+        .app
+        .verifier
+        .scope(&g.app.db, &who, a.domain_id, limit)
+        .await
+        .unwrap();
+    let other = IndexRef {
+        collection: g.collection.clone(),
+        index_id: "another-index".to_owned(),
+    };
+    let search = g.app.vectors.scoped(&scope, &other, TODAY).unwrap();
+    assert!(
+        search
+            .dense(vector(QUESTION), 50, 64)
+            .await
+            .unwrap()
+            .is_empty()
     );
     // No group, no search.
     g.sql(format!(
