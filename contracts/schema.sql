@@ -39,6 +39,7 @@ CREATE UNIQUE INDEX users_email ON users (lower(email));
 
 CREATE TABLE auth_sessions (                     -- refresh tokens; only the hash is stored
   org_id uuid, auth_session_id uuid PRIMARY KEY, user_id uuid NOT NULL REFERENCES users,
+  family_id uuid NOT NULL, family_started_at timestamptz NOT NULL,  -- one sign-in and every token rotated from it
   token_sha256 text NOT NULL UNIQUE, expires_at timestamptz NOT NULL, revoked_at timestamptz);
 
 CREATE TABLE domains (
@@ -173,10 +174,11 @@ CREATE TABLE judge_verdicts (
   at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (org_id, trace_id, metric, judge_version), FOREIGN KEY (org_id, trace_id) REFERENCES traces ON DELETE CASCADE);
 
 CREATE TABLE jobs (                              -- claimed with FOR UPDATE SKIP LOCKED; payload holds IDs only
-  job_id uuid PRIMARY KEY, org_id uuid REFERENCES orgs, kind text NOT NULL, payload jsonb NOT NULL, dedupe_key text UNIQUE,
+  job_id uuid PRIMARY KEY, org_id uuid REFERENCES orgs, kind text NOT NULL, payload jsonb NOT NULL, dedupe_key text,
   state text NOT NULL DEFAULT 'queued' CHECK (state IN ('queued','running','done','failed','cancelled')), progress jsonb NOT NULL DEFAULT '{}',
   attempts integer NOT NULL DEFAULT 0, max_attempts integer NOT NULL DEFAULT 3, run_after timestamptz NOT NULL DEFAULT now(),
   leased_until timestamptz, error text, created_at timestamptz NOT NULL DEFAULT now(), finished_at timestamptz);
+CREATE UNIQUE INDEX jobs_once ON jobs (org_id, dedupe_key) NULLS NOT DISTINCT WHERE dedupe_key IS NOT NULL;
 CREATE INDEX jobs_ready ON jobs (run_after) WHERE state = 'queued';
 
 -- Who may see what ----------------------------------------------------------
@@ -230,10 +232,35 @@ END $$;
 CREATE FUNCTION assay_set_own_password(new_hash text) RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = public, pg_temp AS
 $$ UPDATE users SET password_hash = new_hash WHERE user_id = assay_user() AND active $$;
 
+-- Signs a person out everywhere: themselves, or an organisation admin for someone in their organisation.
+CREATE FUNCTION assay_end_sessions(target uuid) RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE ended integer;
+BEGIN
+  IF target IS DISTINCT FROM assay_user() AND NOT (assay_org_admin() AND EXISTS (SELECT 1 FROM users u WHERE u.user_id = target AND u.org_id = assay_org()))
+    THEN RAISE EXCEPTION 'not allowed' USING ERRCODE = '42501'; END IF;
+  DELETE FROM auth_sessions WHERE user_id = target;
+  GET DIAGNOSTICS ended = ROW_COUNT;
+  RETURN ended;
+END $$;
+
+-- Numbers only, for platform admins without a grant ("aggregate" in permissions.json). Never names, titles or text.
+CREATE FUNCTION assay_org_totals() RETURNS TABLE (org_id uuid, members bigint, domains bigint, documents bigint, bytes numeric,
+  questions_30d bigint, failed_30d bigint, cost_nano_30d numeric, last_question_at timestamptz)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+  SELECT o.org_id, (SELECT count(*) FROM users u WHERE u.org_id = o.org_id AND u.active), (SELECT count(*) FROM domains d WHERE d.org_id = o.org_id),
+    (SELECT count(*) FROM documents d WHERE d.org_id = o.org_id AND d.deleted_at IS NULL),
+    (SELECT coalesce(sum(v.bytes), 0) FROM document_versions v WHERE v.org_id = o.org_id), t.asked, t.failed, t.cost, t.latest
+  FROM orgs o CROSS JOIN LATERAL (SELECT count(*) AS asked, count(*) FILTER (WHERE x.outcome = 'error') AS failed, coalesce(sum(x.cost_nano), 0) AS cost,
+    max(x.started_at) AS latest FROM traces x WHERE x.org_id = o.org_id AND x.kind = 'live' AND x.started_at > now() - interval '30 days') t
+  WHERE assay_platform_admin() $$;
+-- An organisation admin may see who holds access to their organisation.
+CREATE FUNCTION assay_grant_holders() RETURNS TABLE (admin_id uuid, name text) LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS
+$$ SELECT DISTINCT u.user_id, u.name FROM access_grants g JOIN users u ON u.user_id = g.admin_id WHERE g.org_id = assay_org() AND assay_org_admin() $$;
+
 -- Signing in happens before an organisation is known.
-CREATE FUNCTION assay_refresh_lookup(token_hash text) RETURNS TABLE (auth_session_id uuid, user_id uuid, org_id uuid, expires_at timestamptz, revoked_at timestamptz)
+CREATE FUNCTION assay_refresh_lookup(token_hash text) RETURNS TABLE (auth_session_id uuid, user_id uuid, org_id uuid, family_id uuid, family_started_at timestamptz, expires_at timestamptz, revoked_at timestamptz)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS
-$$ SELECT s.auth_session_id, s.user_id, u.org_id, s.expires_at, s.revoked_at FROM auth_sessions s JOIN users u ON u.user_id = s.user_id
+$$ SELECT s.auth_session_id, s.user_id, u.org_id, s.family_id, s.family_started_at, s.expires_at, s.revoked_at FROM auth_sessions s JOIN users u ON u.user_id = s.user_id
    WHERE s.token_sha256 = token_hash AND u.active $$;
 CREATE FUNCTION assay_sign_in_lookup(address text) RETURNS TABLE (user_id uuid, org_id uuid, password_hash text)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS
@@ -265,12 +292,15 @@ END $$;
 
 CREATE POLICY tenant ON orgs USING (org_id = assay_org() OR (SELECT assay_platform_admin())) WITH CHECK (org_id = assay_org());
 CREATE POLICY tenant ON users USING ((org_id = assay_org() AND (SELECT assay_may_read_content())) OR user_id = assay_user()) WITH CHECK (org_id = assay_org());
-CREATE POLICY own ON auth_sessions USING (user_id = assay_user());
+CREATE POLICY own ON auth_sessions USING (user_id = assay_user())
+  WITH CHECK (user_id = assay_user() AND org_id IS NOT DISTINCT FROM (SELECT u.org_id FROM users u WHERE u.user_id = assay_user()));
 CREATE POLICY tenant ON access_grants USING (org_id = assay_org() AND ((SELECT assay_may_read_content()) OR admin_id = assay_user())) WITH CHECK (org_id = assay_org() AND (SELECT assay_member()));
-CREATE POLICY readable ON audit_log FOR SELECT USING (org_id = assay_org() AND (SELECT assay_may_read_content()));
+CREATE POLICY readable ON audit_log FOR SELECT USING ((org_id = assay_org() AND (SELECT assay_may_read_content())) OR (org_id IS NULL AND (SELECT assay_platform_admin())));
 CREATE POLICY append ON audit_log FOR INSERT WITH CHECK (org_id IS NOT DISTINCT FROM assay_org());
-CREATE POLICY readable ON config_values FOR SELECT USING (org_id IS NULL OR org_id = assay_org());
-CREATE POLICY writable ON config_values USING (org_id = assay_org() AND (SELECT assay_may_read_content()));
+-- Platform defaults hold no tenant data, so any signed-in person or job reads them. Only platform admins change them.
+CREATE POLICY readable ON config_values FOR SELECT USING ((org_id IS NULL AND (assay_user() IS NOT NULL OR (SELECT assay_system())))
+  OR (org_id = assay_org() AND (SELECT assay_may_read_content())));
+CREATE POLICY writable ON config_values USING ((org_id = assay_org() AND (SELECT assay_may_read_content())) OR (org_id IS NULL AND (SELECT assay_platform_admin())));
 -- A deleted document disappears at once for people and for evals that answer as a group. Other jobs still see it, to purge it.
 CREATE FUNCTION assay_purging() RETURNS boolean LANGUAGE sql STABLE AS
 $$ SELECT assay_system() AND nullif(current_setting('assay.groups', true), '') IS NULL $$;
@@ -285,7 +315,7 @@ CREATE POLICY readable ON traces USING (org_id = assay_org() AND (SELECT assay_m
   OR EXISTS (SELECT 1 FROM assay_access() a WHERE a.domain_id = traces.domain_id AND (a.every_group OR (
        (traces.user_id = assay_user() OR assay_reviews(traces.domain_id))
        AND NOT EXISTS (SELECT 1 FROM unnest(traces.documents) x WHERE NOT EXISTS (SELECT 1 FROM documents d WHERE d.org_id = traces.org_id AND d.document_id = x)))))));
-CREATE POLICY tenant ON jobs USING (org_id IS NOT DISTINCT FROM assay_org() OR (SELECT assay_system()));
+CREATE POLICY tenant ON jobs USING ((org_id = assay_org() AND (SELECT assay_may_read_content())) OR (SELECT assay_system()));
 
 -- Restrictive policies are added to the ones above: both must agree before a row is written.
 DO $$
@@ -294,14 +324,14 @@ BEGIN
   FOREACH c IN ARRAY ARRAY['INSERT','UPDATE','DELETE'] LOOP
     FOREACH t IN ARRAY ARRAY['orgs','users','role_assignments','groups','group_members','access_grants','domains','prompts',
       'documents','document_versions','parsed_versions','chunks','indexes','releases','domain_traffic','traffic_history','tombstones',
-      'eval_runs','sealed_looks','question_results','gate_decisions','config_values','test_questions'] LOOP
+      'eval_runs','sealed_looks','question_results','gate_decisions','config_values','test_questions','jobs'] LOOP
       test := CASE
         WHEN t IN ('orgs','users','role_assignments','groups','group_members','access_grants','domains') THEN '(SELECT assay_org_admin())'
         WHEN t IN ('document_versions','parsed_versions') THEN format('EXISTS (SELECT 1 FROM documents d WHERE d.org_id = %1$I.org_id AND d.document_id = %1$I.document_id AND assay_manages(d.domain_id))', t)
         WHEN t IN ('sealed_looks','chunks','documents','indexes','releases','domain_traffic','traffic_history','tombstones','eval_runs') THEN 'assay_manages(domain_id)'
         WHEN t = 'test_questions' THEN 'assay_manages(domain_id) OR assay_reviews(domain_id)'
         WHEN t IN ('question_results','gate_decisions') THEN '(SELECT assay_system())'
-        WHEN t = 'config_values' THEN 'CASE WHEN domain_id IS NULL THEN (SELECT assay_org_admin()) ELSE assay_manages(domain_id) END'
+        WHEN t = 'config_values' THEN 'CASE WHEN org_id IS NULL THEN (SELECT assay_platform_admin()) WHEN domain_id IS NULL THEN (SELECT assay_org_admin()) ELSE assay_manages(domain_id) END'
         ELSE '(SELECT assay_org_admin()) OR EXISTS (SELECT 1 FROM role_assignments r WHERE r.org_id = assay_org() AND r.user_id = assay_user() AND r.role = ''domain_owner'')' END;
       EXECUTE format('CREATE POLICY %I ON %I AS RESTRICTIVE FOR %s ', 'guard_' || lower(c), t, c)
         || CASE c WHEN 'INSERT' THEN 'WITH CHECK (' || test || ')' ELSE 'USING (' || test || ')' END;
@@ -317,5 +347,8 @@ REVOKE UPDATE, DELETE ON releases FROM assay_app; GRANT UPDATE (amended_at, note
 -- Nobody reads a password hash except through assay_sign_in_lookup.
 REVOKE SELECT, UPDATE ON users FROM assay_app;
 GRANT SELECT (user_id, org_id, email, name, platform_admin, active, created_at), UPDATE (email, name, active) ON users TO assay_app;
+-- The database sets a grant's start, so nobody can stretch the 7-day limit. A grant only ever changes by being revoked.
+REVOKE INSERT, UPDATE, DELETE ON access_grants FROM assay_app;
+GRANT INSERT (org_id, grant_id, admin_id, granted_by, reason, expires_at), UPDATE (revoked_at) ON access_grants TO assay_app;
 REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO assay_app;
