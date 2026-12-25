@@ -1,0 +1,20 @@
+#!/bin/sh
+# Run one heavy job at a time across all git worktrees (16 GB machine).
+# The lock sits in the shared .git folder and is freed when its owner is gone.
+set -u
+lock="$(cd "$(git rev-parse --git-common-dir)" && pwd)/assay-heavy.lock"
+waited=0
+until mkdir "$lock" 2>/dev/null; do
+  owner=$(cat "$lock/pid" 2>/dev/null || echo "")
+  if [ -n "$owner" ] && ! kill -0 "$owner" 2>/dev/null; then
+    # Rename first, so only one waiter can clear a dead owner's lock.
+    mv "$lock" "$lock.stale.$$" 2>/dev/null && rm -rf "$lock.stale.$$"
+    continue
+  fi
+  [ $((waited % 30)) -eq 0 ] && echo "heavy: waiting for process ${owner:-unknown}" >&2
+  sleep 1; waited=$((waited + 1))
+done
+echo $$ > "$lock/pid"
+trap 'rm -rf "$lock"' EXIT
+trap 'exit 130' INT TERM
+"$@"

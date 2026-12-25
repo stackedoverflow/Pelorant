@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "answer-key",
+  "title": "Typed answer key. Everything except `text` is checked by code.",
+  "oneOf": [
+    {"type": "object", "additionalProperties": false, "required": ["type", "value"], "properties": {
+      "type": {"const": "number"},
+      "value": {"type": "string", "pattern": "^-?[0-9]+(\\.[0-9]+)?$", "description": "Decimal text, never a JSON decimal"},
+      "unit": {"type": "string", "description": "Singular and lower case: week, day, percent, newton metre, usd"},
+      "scale": {"enum": ["one", "thousand", "million", "billion"]},
+      "tolerance": {"type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?$"}}},
+    {"type": "object", "additionalProperties": false, "required": ["type", "value"], "properties": {
+      "type": {"const": "date"}, "value": {"type": "string", "pattern": "^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$"}}},
+    {"type": "object", "additionalProperties": false, "required": ["type", "value"], "properties": {
+      "type": {"const": "id"}, "value": {"type": "string", "minLength": 1, "description": "Part number, form number or code, matched exactly apart from case and spacing"}}},
+    {"type": "object", "additionalProperties": false, "required": ["type", "value", "options"], "properties": {
+      "type": {"const": "choice"}, "value": {"type": "string"},
+      "options": {"type": "object", "minProperties": 2, "description": "Each option and the phrasings that mean it", "additionalProperties": {"type": "array", "minItems": 1, "items": {"type": "string"}}}}},
+    {"type": "object", "additionalProperties": false, "required": ["type", "items", "ordered"], "properties": {
+      "type": {"const": "list"}, "ordered": {"type": "boolean"},
+      "items": {"type": "array", "minItems": 2, "items": {"type": "array", "minItems": 1, "items": {"type": "string"}, "description": "Accepted phrasings of one item"}}}},
+    {"type": "object", "additionalProperties": false, "required": ["type", "reason"], "properties": {
+      "type": {"const": "refusal"}, "reason": {"enum": ["not_in_sources", "no_access"]}}},
+    {"type": "object", "additionalProperties": false, "required": ["type", "facts"], "properties": {
+      "type": {"const": "text"}, "facts": {"type": "array", "minItems": 1, "items": {"type": "string"}}}}
+  ]
+}

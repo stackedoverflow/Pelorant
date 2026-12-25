@@ -1,0 +1,98 @@
+{
+  "accept": [
+    {
+      "name": "key order",
+      "input": {
+        "b": 1,
+        "a": 2,
+        "aa": 3,
+        "A": 4
+      },
+      "canonical": "{\"A\":4,\"a\":2,\"aa\":3,\"b\":1}",
+      "sha256": "9c0f43adde6d436733e8bc3f11edbe1ec08de15dbc823e44031254212cf3b83a"
+    },
+    {
+      "name": "nested",
+      "input": {
+        "z": [
+          3,
+          2,
+          1
+        ],
+        "a": {
+          "d": true,
+          "c": null
+        }
+      },
+      "canonical": "{\"a\":{\"c\":null,\"d\":true},\"z\":[3,2,1]}",
+      "sha256": "bd03515dbf75fc45383199d17b43ca9247a0128972369e7001dcaa36631f4201"
+    },
+    {
+      "name": "accents stay as written in NFC",
+      "input": {
+        "name": "Caf\u00e9"
+      },
+      "canonical": "{\"name\":\"Caf\u00e9\"}",
+      "sha256": "659906f125d844f7081786e4a1cba739414e49a9b9061d80ce09c691b5f56602"
+    },
+    {
+      "name": "escapes",
+      "input": {
+        "s": "line\nquote\"back\\slash\u0001/"
+      },
+      "canonical": "{\"s\":\"line\\nquote\\\"back\\\\slash\\u0001/\"}",
+      "sha256": "4fae7847a757cf834bee60ae3d1e1c8a3749174457c1b5d01ec0a0b933f8e6c3"
+    },
+    {
+      "name": "emoji key sorts by UTF-16",
+      "input": {
+        "\ud83d\ude00": 1,
+        "\ufb01": 2,
+        "z": 3
+      },
+      "canonical": "{\"z\":3,\"\ud83d\ude00\":1,\"\ufb01\":2}",
+      "sha256": "4b6d2968110f019ab5911bfaad09b68adcd903707333e9ac8d352a24c5a08a5c"
+    },
+    {
+      "name": "largest whole number",
+      "input": {
+        "n": 9007199254740991,
+        "m": -9007199254740991
+      },
+      "canonical": "{\"m\":-9007199254740991,\"n\":9007199254740991}",
+      "sha256": "3f54c80abdfbc38f08ed5654622eea6e7d7e58cbac36cf5a0670c8aeb054703d"
+    },
+    {
+      "name": "empty",
+      "input": {},
+      "canonical": "{}",
+      "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "name": "decomposed accent is normalised first",
+      "input": {
+        "name": "Cafe\u0301"
+      },
+      "canonical": "{\"name\":\"Caf\u00e9\"}",
+      "sha256": "659906f125d844f7081786e4a1cba739414e49a9b9061d80ce09c691b5f56602"
+    }
+  ],
+  "reject": [
+    {
+      "name": "decimal",
+      "json": "{\"w\": 0.5}"
+    },
+    {
+      "name": "whole number written as decimal",
+      "json": "{\"w\": 1.0}"
+    },
+    {
+      "name": "too large",
+      "json": "{\"n\": 9007199254740992}"
+    },
+    {
+      "name": "duplicate key",
+      "json": "{\"a\": 1, \"a\": 2}"
+    }
+  ]
+}

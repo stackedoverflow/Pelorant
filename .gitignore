@@ -5,3 +5,20 @@
 
 # macOS
 .DS_Store
+
+# Real spending record. Never delete: make reset must keep it
+.spend/
+
+# Builds and local data
+target/
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.pyc
+.data/
+test-results/
+playwright-report/
+
+.worktrees/
+fixtures/build/

@@ -1,0 +1,87 @@
+# Which model does which job. Prices are nano-dollars per token ($0.10 per million = 100).
+# Prices checked on 2026-12-25: https://developers.openai.com/api/docs/pricing
+
+[jobs]
+answer = "openai-luna"
+draft = "openai-luna"
+embed = "openai-embed-small"
+rerank = "local-rerank"
+# judge is left out on purpose: it must come from a different family than `answer`
+
+[spend]
+lifetime_limit = 900_000_000 # $0.90
+
+[budgets] # shares of the lifetime limit
+trial = 20_000_000
+embeddings = 100_000_000
+demo-comparisons = 380_000_000
+planted-faults = 60_000_000
+replay = 50_000_000
+other = 90_000_000
+
+[connections.openai-luna]
+adapter = "openai"
+base_url = "https://api.openai.com/v1"
+key_env = "OPENAI_API_KEY"
+model = "gpt-6-luna"
+family = "openai-gpt"
+hosted = true
+pinned = false
+max_input_tokens = 100_000 # far below the 272K point where prices rise
+max_output_tokens = 1_000
+features = ["stream", "schema", "temperature_without_reasoning", "reasoning", "batch"]
+price = { input = 100, cached_input = 10, cache_write = 125, output = 500 }
+batch_price = { input = 50, cached_input = 5, cache_write = 63, output = 250 }
+
+[connections.openai-embed-small]
+adapter = "openai"
+base_url = "https://api.openai.com/v1"
+key_env = "OPENAI_API_KEY"
+model = "text-embedding-3-small"
+family = "openai-embedding"
+hosted = true
+pinned = false
+max_input_tokens = 8_192
+dimensions = 1_536
+price = { input = 20 }
+
+[connections.openai-embed-large]
+adapter = "openai"
+base_url = "https://api.openai.com/v1"
+key_env = "OPENAI_API_KEY"
+model = "text-embedding-3-large"
+family = "openai-embedding"
+hosted = true
+pinned = false
+max_input_tokens = 8_192
+dimensions = 1_536 # shortened, so it can stand in for the small model in the planted fault
+price = { input = 130 }
+
+[connections.local-rerank]
+adapter = "tei_rerank"
+base_url = "http://rerank:80"
+model = "Alibaba-NLP/gte-reranker-modernbert-base@f7481e605550"
+family = "gte"
+hosted = false
+pinned = true
+
+# Any server that copies OpenAI's API works with the same adapter. Used to prove a swap.
+[connections.local-llama]
+adapter = "openai"
+base_url = "http://llama:8080/v1"
+model = "granite-4.2-3b@c40945d71cd9"
+family = "granite"
+hosted = false
+pinned = true
+max_input_tokens = 6_000
+max_output_tokens = 1_000
+features = ["stream", "schema", "temperature"]
+
+[connections.stub]
+adapter = "stub"
+model = "stub-1"
+family = "stub"
+hosted = false
+pinned = true
+features = ["stream", "schema", "temperature", "reasoning", "batch"]
+dimensions = 1_536
