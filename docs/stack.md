@@ -39,6 +39,7 @@ Containers need Docker with Compose. This Mac uses OrbStack, which is not open s
 | [Postgres](https://github.com/postgres/postgres) | 19.0 | 2026-11-19 | PostgreSQL | 2026-12-25 | Metadata, labels, audit log, job queue | `postgres:19.0` |
 | [Qdrant](https://github.com/qdrant/qdrant) | 1.21.0 | 2026-12-21 | Apache-2.0 | 2026-12-25 | Dense and keyword search | `qdrant/qdrant:v1.21.0` |
 | [SeaweedFS](https://github.com/seaweedfs/seaweedfs) | 4.59 | 2026-12-21 | Apache-2.0 | 2026-12-25 | S3-compatible file storage | `chrislusf/seaweedfs:4.59` |
+| [caddy](https://github.com/caddyserver/caddy) | 2.11.9 | 2026-11-05 | Apache-2.0 | 2026-12-24 | Serves the web app, and puts both APIs behind one address |
 | [text-embeddings-inference](https://github.com/huggingface/text-embeddings-inference) | 1.10.1 | 2026-12-02 | Apache-2.0 | 2026-12-08 | Reranking | `cpu-arm64-1.10.1` or `cpu-1.10.1` |
 | [llama.cpp](https://github.com/ggml-org/llama.cpp) | 1.2.0 | 2026-12-16 | MIT | 2026-12-25 | Optional local models | `server-v1.2.0` |
 | [vLLM](https://github.com/vllm-project/vllm) | 0.35.0 | 2026-12-08 | Apache-2.0 | 2026-12-25 | Optional, NVIDIA GPU only, untested here | `vllm/vllm-openai:v0.35.0` |

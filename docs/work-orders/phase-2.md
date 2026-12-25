@@ -1,0 +1,95 @@
+# Phase 2 work orders
+
+One path that works end to end: sign in, upload a document, publish a release, ask a question, open the trace and see exactly why the answer came out as it did. The plan is `docs/build-plan.md`; this page says who builds what.
+
+## Rules for every order
+
+- Read `CLAUDE.md`, your sections of `SPEC.md`, and every contract named in your order before writing code.
+- Edit only the paths you own. If a contract looks wrong, stop and report it. Don't work around it.
+- Look up current documentation for every library call you aren't sure of. Pinned versions are in `docs/stack.md`.
+- Tests use real Postgres, Qdrant and SeaweedFS. Only the model layer may be the stub, and those test names say so. Tests make their own organisations and clean up after themselves, because the stack is shared with other workers.
+- No paid calls. Never set `ASSAY_PAID_CALLS`, never read `.env`, never touch `.spend/`. The local reranker is free to use.
+- Never type a measured number into code, a screen or a document. It comes from a recorded run, or it reads "Not measured".
+- Prove your tests can fail: break the code in at least eight places that matter, one at a time, and record which test caught each. Restore the code each time.
+- Run test files side by side (`-n 4`) where they are independent. Prefix release builds and browser runs with `scripts/heavy`.
+- Aim for at most 3,000 new lines. Prefer less code. No unused options, no layers with one user.
+- Finish with `make evidence PKG=<name>`, commit to your branch, and report: what works, what doesn't, what you didn't test, and every contract question. Never push. Don't start other agents.
+
+## A. Ingestion, releases and deletion (`work/ingest`)
+
+**Owns** `platform/src/assay_platform/{ingest,parse,releases,store}/`, `platform/Dockerfile`, the `platform` and `worker` services in `compose.yaml`, their tests, `docs/evidence/ingest.md`. May add its router and command to `core/app.py` and `core/cli.py`, one line each.
+
+**Read** SPEC 3, 4.1 to 4.3 and 6; `releases.md`, `scope.md`, `positions.md`, `canonical-json.md`, `model-layer.md`, `schema.sql`; Documents, Jobs and Releases in `api.d.ts`.
+
+**Build**
+1. Every endpoint under Documents, Jobs and Releases in `api.d.ts`.
+2. `assay-platform work`: a worker that claims parse, index and purge jobs.
+3. Parsing with Docling, and the plain-text parser beside it for comparison. Run it in a separate process with a time and a memory limit, no network, and models fetched ahead of time. Hidden text, empty pages, scanned pages and low agreement become `problems` a person can act on.
+4. Chunking that keeps headings and table headers as `context`, never cuts inside a table row, and proves no text was lost.
+5. Embedding in batches through the model layer, with stored vectors. Then Qdrant, with the text sent to its built-in BM25 the same way `gateway/` sends questions. Read `gateway/src/store/` so both sides match.
+6. Manifests, promotion, rolling back, and deletion with its check.
+7. A lint rule, with a test, that Qdrant can only be used inside `store/`, and that every call there takes a scope.
+
+**Done when** a worker killed with `kill -9` at each stage finishes on restart with no duplicate and no second embedding call; a deleted document with a unique marker is found nowhere in a database dump, Qdrant, stored files (decrypted) or logs; and a document uploaded through the API is answered from by the real gateway with the stub model layer.
+
+## B. Session, answers, traces, analytics and runs (`work/read-api`)
+
+**Owns** `platform/src/assay_platform/reads/`, `platform/src/assay_platform/core/`, their tests, `docs/evidence/read-api.md`.
+
+**Read** SPEC 4.6, 4.7, 4.10 and 6; `trace.schema.json`, `why-codes.json`, `records.schema.json`, `permissions.json`, `scope.md`; Session, Overview, Answers and traces, Analytics, Runs and reports, Models in `api.d.ts`.
+
+**Build**
+1. Every endpoint in those sections. Session cookies exactly as described there, with tests for a request from another site and for a stolen cookie.
+2. The numbers come from `evals/src/assay_evals/metrics/`. Don't compute any statistic twice. If something is missing there, report it.
+3. `why` sentences filled by code from `why-codes.json`. An unknown code shows its code, never an empty line.
+4. Trace comparison that names the first place two answers went different ways: release, access, search, reranking, packing, refusal check, answer.
+5. A check that the running API returns exactly the shapes in `api.d.ts`. Generate or compare types from the OpenAPI file, and make the check fail on a planted difference.
+6. Access: someone who can't read one passage's document can't read the trace. Every endpoint is attacked across tenants and across groups.
+
+**Done when** all of that passes on traces written by the real gateway, and a page of answers and one day of analytics are timed on 100,000 stored traces, with the numbers recorded.
+
+## C. Finish the query path (`work/gateway-2`)
+
+**Owns** `gateway/`, its evidence file `docs/evidence/gateway-query-path.md`.
+
+**Read** SPEC 4.3 to 4.5, 4.8 to 4.10; `query-events.md` (eval requests and `cached` are new), `retrieval.md`, `releases.md`, `scope.md`, `trace.schema.json`.
+
+**Build**
+1. Eval requests, as `query-events.md` says. Test that `as_groups` can only narrow access.
+2. The answer cache: in memory, bounded in bytes and time. A hit still checks access and tombstones, writes its own trace with `cached_from`, and costs nothing. Raising `tombstone_version` or promoting a release makes old entries unreachable.
+3. Telemetry through OpenTelemetry with OpenInference names: IDs, timings, counts, scores and costs, and never any text. Off unless an address is set. A slow or missing collector must never slow an answer.
+4. A limit on requests per person and per organisation, with 429 and `Retry-After`.
+5. Release swaps while questions run: each answer uses one release from start to end.
+6. Load at a fixed request rate against the stub model layer, saved as a run file. Report Assay's own time apart from the time spent waiting for others.
+
+**Done when** a swap under load drops nothing and mixes nothing, access removed in the middle of an answer ends in `access_removed`, and each degraded path has a test.
+
+## D. The app, asking, and the trace (`work/web-app`)
+
+**Owns** `web/`, the `web` service in `compose.yaml` (Caddy 2.11.9: the built site, `/api` to the platform, `/v1` to the gateway without buffering), `docs/evidence/web-app.md`.
+
+**Read** SPEC 5 in full, 4.10; `docs/design.md`; `api.d.ts`, `query-events.md`, `why-codes.json`, `answer-format.md`.
+
+**Build**
+1. **The frame.** Sign-in, organisation and domain switcher, the rail, breadcrumbs that name real things, ⌘K over real objects. Screens that don't exist yet aren't in the rail. Load each screen's code only when it is opened.
+2. **Reports list** at `/d/<domain>/reports`: each run is one row with its verdict, the main reason in words, and the change with its interval drawn on one shared scale. The report opens from it and leads back to it. The seven example reports stay reachable for development, marked as example data, and never mix with real ones.
+3. **Ask.** The answer streams in. Sources sit beside it, and hovering or focusing a claim marks its passage. Refusals show the nearest passages and say why. Every state in `query-events.md` has its own designed form. "Why this answer" opens the trace.
+4. **The trace.** The deepest screen, and the one this product is judged on. It opens with the sentence: what happened and why. Below it:
+   - the answer, each claim tied to its passage and its checks
+   - the passages' journey: one line per passage from meaning search and keyword search, through fusion and reranking, into the prompt and the citation. You see at once what reranking moved, what was dropped, and at which step
+   - the refusal check: each passage's score on one axis, with the threshold as the zero line
+   - time: every stage on one axis, parallel stages overlapping, waiting for others told apart from our own time, unexplained time shown as such
+   - every decision with its inputs, what was used (release, models, prompt, settings), cost per call, the exact prompt, and the raw record
+   - selecting a passage marks it everywhere at once: journey, scores, prompt and answer
+   - incomplete and degraded traces say what is missing. A purged text says so
+5. **Compare two traces** side by side, opening on the first difference.
+
+**Style** follows the finished report exactly: same tokens, same grid, same plot marks. Build with recorded example responses that follow `api.d.ts`, kept in `web/fixtures/api/`, used only by tests and the development server.
+
+**Done when** the steps in `docs/design.md` "Before calling a screen done" pass for each screen at 1440, 1920, 1024 and 390, in light, dark and high contrast; keyboard only; no script file over 500 kB; no accessibility violations.
+
+## Second wave, after A to D are merged
+
+- **E. Documents, Releases, Answers, Analytics and Overview screens** (`web/`)
+- **F. Eval runs and judges** (`evals/run/`, `evals/judge/`)
+- **G. Isolation and load tests** (`tests/isolation/`, `tests/load/`)

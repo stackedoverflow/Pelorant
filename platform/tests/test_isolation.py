@@ -41,6 +41,7 @@ SEED = [
     "INSERT INTO parsed_versions (org_id, document_id, version, parser, text_ref, pages, words) VALUES (:o, :doc, '1', 'p', 'r', 1, 1)",
     "INSERT INTO chunks (org_id, chunk_id, domain_id, document_id, version, parser, chunker, ordinal, text, spans, tokens, content_sha256) VALUES (:o, :sha, :d, :doc, '1', 'p', 'c', 0, 'body', '[]', 1, :sha)",
     "INSERT INTO tombstones (org_id, tombstone_id, domain_id, document_id, reason) VALUES (:o, :x, :d, :doc, 'r')",
+    "INSERT INTO embeddings (org_id, domain_id, model, input_sha256, vector, tokens) VALUES (:o, :d, 'm', 'h', '\\x00', 1)",
     "INSERT INTO indexes (org_id, domain_id, index_id, collection, state) VALUES (:o, :d, 'i', 'c', 'ready')",
     "INSERT INTO releases (org_id, domain_id, release_id, config_id, index_id, number, manifest) VALUES (:o, :d, 'r', 'c', 'i', 1, '{}')",
     "INSERT INTO prompts (org_id, prompt_id, sha256, body) VALUES (:o, 'p', :sha, 'b')",

@@ -101,7 +101,11 @@ CREATE TABLE chunks (                            -- chunk_id: first 32 hex of SH
 CREATE INDEX chunks_by_document ON chunks (org_id, document_id, version);
 CREATE TABLE tombstones (                        -- version null: the whole document
   org_id uuid NOT NULL REFERENCES orgs, tombstone_id uuid NOT NULL, domain_id uuid NOT NULL, document_id uuid NOT NULL, version text,
-  reason text NOT NULL, created_by uuid, created_at timestamptz NOT NULL DEFAULT now(), purged_at timestamptz, PRIMARY KEY (org_id, tombstone_id));
+  reason text NOT NULL, created_by uuid, created_at timestamptz NOT NULL DEFAULT now(), purged_at timestamptz, removed jsonb, PRIMARY KEY (org_id, tombstone_id));
+CREATE TABLE embeddings (                        -- vectors already paid for, see releases.md. vector: little-endian 32-bit floats
+  org_id uuid NOT NULL, domain_id uuid NOT NULL, model text NOT NULL, input_sha256 text NOT NULL, vector bytea NOT NULL,
+  tokens integer NOT NULL, created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (org_id, domain_id, model, input_sha256),
+  FOREIGN KEY (org_id, domain_id) REFERENCES domains);
 
 -- Releases ------------------------------------------------------------------
 
@@ -125,7 +129,7 @@ CREATE TABLE domain_traffic (                    -- one row per domain: what ser
 CREATE TABLE traffic_history (
   org_id uuid NOT NULL, domain_id uuid NOT NULL, change_id uuid NOT NULL, at timestamptz NOT NULL DEFAULT now(), actor_id uuid,
   change text NOT NULL CHECK (change IN ('promote','roll_back','start_canary','change_share','stop_canary','shadow')), before jsonb NOT NULL, after jsonb NOT NULL,
-  decision_id uuid, PRIMARY KEY (org_id, change_id), FOREIGN KEY (org_id, domain_id) REFERENCES domains);
+  decision_id uuid, reason text, PRIMARY KEY (org_id, change_id), FOREIGN KEY (org_id, domain_id) REFERENCES domains);
 CREATE TABLE sessions (                          -- a conversation. Its bucket and release are fixed at the first question
   org_id uuid NOT NULL, session_id uuid NOT NULL, domain_id uuid NOT NULL, user_id uuid, experiment_id uuid, bucket integer,
   release_id text NOT NULL, role text NOT NULL CHECK (role IN ('live','candidate')), left_experiment_at timestamptz,
@@ -285,7 +289,7 @@ BEGIN
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t); EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', t);
     EXECUTE format('CREATE POLICY tenant ON %1$I USING (org_id = assay_org() AND EXISTS (SELECT 1 FROM traces x WHERE x.org_id = %1$I.org_id AND x.trace_id = %1$I.trace_id))', t);
   END LOOP;
-  FOREACH t IN ARRAY ARRAY['orgs','users','auth_sessions','access_grants','audit_log','config_values','documents','sessions','traces','jobs'] LOOP
+  FOREACH t IN ARRAY ARRAY['orgs','users','auth_sessions','access_grants','audit_log','config_values','documents','sessions','traces','jobs','embeddings'] LOOP
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t); EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', t);
   END LOOP;
 END $$;
@@ -317,6 +321,8 @@ CREATE POLICY readable ON traces USING (org_id = assay_org() AND (SELECT assay_m
        AND NOT EXISTS (SELECT 1 FROM unnest(traces.documents) x WHERE NOT EXISTS (SELECT 1 FROM documents d WHERE d.org_id = traces.org_id AND d.document_id = x)))))));
 -- Someone who loses access while their answer is written still leaves a record. Reading it back needs the policy above.
 CREATE POLICY append ON traces FOR INSERT WITH CHECK (org_id = assay_org() AND user_id = assay_user());
+-- Vectors can be turned back into rough text, so only jobs and the people who run the domain reach them.
+CREATE POLICY managed ON embeddings USING (org_id = assay_org() AND (SELECT assay_may_read_content()) AND assay_manages(domain_id));
 CREATE POLICY tenant ON jobs USING ((org_id = assay_org() AND (SELECT assay_may_read_content())) OR (SELECT assay_system()));
 
 -- Restrictive policies are added to the ones above: both must agree before a row is written.
