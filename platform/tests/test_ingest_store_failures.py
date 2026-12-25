@@ -48,6 +48,7 @@ async def test_an_original_that_cannot_be_stored_leaves_no_document_stubbed(
 async def test_a_parse_that_cannot_reach_the_store_is_not_ready_and_is_retried_stubbed(
     operation: str, domain: Domain, services: Services, monkeypatch: pytest.MonkeyPatch, world: World
 ) -> None:
+    await drain(services)  # earlier tests' jobs, so that the next one claimed is ours
     document_id = await domain.add("leave.md", "# Leave\n\nEighteen weeks.\n")
     refuse(
         services.store.client,
@@ -61,7 +62,8 @@ async def test_a_parse_that_cannot_reach_the_store_is_not_ready_and_is_retried_s
         assert (
             await world.scalar(f"SELECT count(*) FROM {table} WHERE org_id = :o", o=domain.tenant.org_id) == 0  # noqa: S608
         )
-    assert await world.scalar("SELECT state FROM jobs WHERE org_id = :o", o=domain.tenant.org_id) == "queued"
+    job = "SELECT state || ' ' || attempts || ' ' || coalesce(error, '') FROM jobs WHERE org_id = :o AND kind = :k"
+    assert await world.scalar(job, o=domain.tenant.org_id, k="document.parse") == "queued 1 internal"
     monkeypatch.undo()
     await world.sql("UPDATE jobs SET run_after = now() WHERE org_id = :o", o=domain.tenant.org_id)
     await drain(services)
@@ -85,6 +87,8 @@ async def test_a_purge_that_cannot_reach_the_store_is_not_finished_stubbed(
 
         monkeypatch.setattr(services.store.client, "get_paginator", broken)
     assert await run_one(services)
+    job = "SELECT state || ' ' || attempts || ' ' || coalesce(error, '') FROM jobs WHERE org_id = :o AND kind = :k"
+    assert await world.scalar(job, o=domain.tenant.org_id, k="document.purge") == "queued 1 internal"
     [deletion] = await domain.get("/deletions")
     assert (deletion["purged_at"], deletion["removed"]) == (None, None)
     monkeypatch.undo()
