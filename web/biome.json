@@ -20,6 +20,10 @@
   },
   "overrides": [
     {
+      "includes": ["src/styles/app.css", "src/styles/evidence.css"],
+      "linter": { "rules": { "style": { "noDescendingSpecificity": "off" } } }
+    },
+    {
       "includes": ["src/styles/base.css"],
       "linter": {
         "rules": {
