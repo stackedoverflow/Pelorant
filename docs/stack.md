@@ -133,7 +133,8 @@ Set in config and reached only through our model layer, so each can be swapped.
 | [gpt-6-luna](https://developers.openai.com/api/docs/models/gpt-6-luna) | Answers, draft test questions | OpenAI | $0.10 in, $0.50 out | No shutdown date found |
 | [text-embedding-3-small](https://developers.openai.com/api/docs/guides/embeddings) | Embedding | OpenAI | $0.02 | 1,536 numbers per vector. OpenAI's newest embedding generation |
 | [text-embedding-3-large](https://developers.openai.com/api/docs/guides/embeddings) | Compared in phase 0 | OpenAI | $0.13 | 3,072 numbers per vector |
-| [gte-reranker-modernbert-base](https://huggingface.co/Alibaba-NLP/gte-reranker-modernbert-base) | Reranking | Docker, local | Free | Apache-2.0, commit `f7481e605550`. The maker's newer one is about 14 times larger |
+| [ms-marco-MiniLM-L6-v2](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2) | Reranking, default for now | Docker, local | Free | Apache-2.0, commit `233902d25c44`. Reads at most 512 tokens |
+| [gte-reranker-modernbert-base](https://huggingface.co/Alibaba-NLP/gte-reranker-modernbert-base) | Reranking, being compared | Docker, local | Free | Apache-2.0, commit `f7481e605550`. Slower on this Mac, and needs its memory limit lowered to start |
 | Not chosen yet | Judge | | | Must be from a different family than the answer model |
 | [Granite 4.2 3B](https://huggingface.co/ibm-granite/granite-4.2-3b-GGUF) | Proves a local swap works | Docker, local | Free | Apache-2.0, commit `c40945d71cd9` |
 | [docling-layout-heron](https://huggingface.co/docling-project/docling-layout-heron), [docling-models](https://huggingface.co/docling-project/docling-models) | Reading pages and tables | Local | Free | Apache-2.0 and CDLA-Permissive-2.0 |

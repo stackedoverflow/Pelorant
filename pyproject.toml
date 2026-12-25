@@ -28,7 +28,8 @@ extend-exclude = ["contracts/golden", "fixtures", ".worktrees"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "S", "ANN", "ASYNC", "RUF", "PT", "SIM", "TID", "DTZ"]
-ignore = ["E501"]
+# S311: our random numbers must be repeatable from a recorded seed. Secrets use `secrets`.
+ignore = ["E501", "S311"]
 
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S101", "S105", "S106", "S311", "ANN"]
