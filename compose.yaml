@@ -101,4 +101,36 @@ services:
     volumes: ["./config:/config:ro", "./.spend:/spend", "./.data/secrets:/secrets:ro"]
     mem_limit: 256m
 
+  gateway:
+    <<: *limits
+    build: { context: ., dockerfile: gateway/Dockerfile }
+    image: assay-gateway
+    depends_on:
+      secrets: { condition: service_completed_successfully }
+      postgres: { condition: service_healthy }
+      qdrant: { condition: service_healthy }
+      seaweedfs: { condition: service_healthy }
+      models: { condition: service_started }
+    # It checks tokens with the public key and never sees the key that signs them.
+    environment:
+      ASSAY_DATABASE_URL: postgres://assay_app@postgres:5432/assay
+      ASSAY_DATABASE_PASSWORD_FILE: /secrets/postgres_app
+      ASSAY_QDRANT_URL: http://qdrant:6334
+      ASSAY_QDRANT_KEY_FILE: /secrets/qdrant_key
+      ASSAY_S3_URL: http://seaweedfs:8333
+      ASSAY_S3_ACCESS_FILE: /secrets/s3_access
+      ASSAY_S3_SECRET_FILE: /secrets/s3_secret
+      ASSAY_OBJECT_MASTER_KEY_FILE: /secrets/object_master_key
+      ASSAY_MODELS_URL: http://models:8090
+      MODELS_TOKEN_FILE: /secrets/models_token
+      ASSAY_TOKEN_PUBLIC_KEY_FILE: /secrets/token_public
+    ports: ["127.0.0.1:58088:8080"]
+    volumes: ["./.data/secrets/gateway:/secrets:ro"]
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/assay-gateway", "healthcheck"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    mem_limit: 256m
+
 volumes: { postgres: {}, qdrant: {}, seaweedfs: {}, model-cache: {} }
