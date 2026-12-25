@@ -37,6 +37,7 @@
 - An index becomes `ready` only after counting: the points in Qdrant must equal the chunks expected.
 - `embedding.revision`, `reranker.revision` and `generation.revision` come from the model layer's own answer, never from the caller.
 - A domain without a tuned refusal threshold uses -100000000, which never refuses on score, and every screen that shows the release says "Refusal threshold not tuned".
+- `traffic_history.before` and `after` hold `live_release`, `candidate_release`, `share_bp` and `shadow_bp`, named as in `domain_traffic`.
 - **Promotion** writes `domain_traffic` and `traffic_history` in one transaction and locks the domain's traffic row, so two people can't both win. It is allowed in three cases:
   - it is the domain's first live release
   - `decision_id` names the newest decision of a run comparing exactly the release live now with this one, and it says `promote`
@@ -46,7 +47,7 @@
 ## Deletion
 
 1. In one transaction: write the tombstone, set `deleted_at` when the whole document goes, raise the organisation's `tombstone_version`, and queue the purge. From that moment no answer can use it.
-2. The purge removes, in this order: Qdrant points, chunks and parsed text, stored embeddings that no remaining chunk uses, files that nothing else refers to, and the question, prompt and answer texts of every trace that had the document in its prompt. In those traces it blanks `matched_words` and `claims[].checks[].detail`, and adds `text_purged` to `amended`.
+2. The purge removes, in this order: Qdrant points, chunks and parsed text, stored embeddings that no remaining chunk uses, files that nothing else refers to, and the question, prompt and answer texts of every trace that had the document in its prompt. In those traces it blanks `matched_words` and `claims[].checks[].detail`, replaces the document's title wherever it appears in `why`, and adds `text_purged` to `amended`.
 3. Then it checks: it looks for the document in each of those places again and stores the counts in `tombstones.removed`. If anything is left, the job fails and says where by code.
 - The document row stays, with its title replaced by an empty string, so old records still resolve.
 - Existing releases that listed the document get `amended_at`. Their scores no longer describe what they serve, and every screen says so.
