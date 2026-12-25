@@ -97,7 +97,7 @@ pub async fn answer(app: &App, run: &mut Run, plan: &Plan, selection: Selection)
         return true;
     }
     let m = &plan.manifest.generation;
-    let keep_back = RECHECK.min(run.deadline.saturating_duration_since(run.t0) / 10);
+    let keep_back = RECHECK.min(run.deadline.saturating_duration_since(run.t0) / 4);
     let until = run.open(StageName::Generate, app.settings.budgets.generate);
     let until = until.min(run.deadline - keep_back);
     let messages = prompt::messages(
