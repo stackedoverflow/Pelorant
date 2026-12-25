@@ -190,6 +190,8 @@ async fn ask(
     )?;
     let (events, receiver) = mpsc::channel(256);
     let mut run = Run::new(t0, deadline, trace, events.clone());
+    run.waited(authed, scoped);
+    run.waited(scoped, resolved_at);
     run.trace.as_of = as_of.format(day_format).map_err(|_| Refused("internal"))?;
     run.trace.question_ref = sha256_hex(question.as_bytes());
     run.blobs.push(Blob {

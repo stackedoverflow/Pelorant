@@ -113,6 +113,7 @@ async fn recheck(app: &App, run: &mut Run, plan: &Plan, when: &'static str) -> O
     let used = used(run);
     let until = run.deadline.min(Instant::now() + RECHECK);
     let scope = &plan.scope;
+    let call = run.call_starts();
     let asked = app
         .db
         .still_readable(scope.org_id(), scope.user_id(), scope.domain_id(), &used);
@@ -120,6 +121,7 @@ async fn recheck(app: &App, run: &mut Run, plan: &Plan, when: &'static str) -> O
         .await
         .ok()
         .and_then(Result::ok);
+    run.call_over(call);
     let Some(readable) = readable else {
         run.decide(
             "access_recheck",
@@ -158,10 +160,7 @@ async fn steps(app: &App, run: &mut Run, plan: &Plan) {
     }
     // The end check: whatever was shown must still be the caller's to see.
     if !used(run).is_empty() && run.trace.outcome != Outcome::AccessRemoved {
-        let asked = Instant::now();
-        let still = recheck(app, run, plan, "at the end").await;
-        run.end_check = asked.elapsed();
-        match still {
+        match recheck(app, run, plan, "at the end").await {
             Some(true) => {}
             _ => run.trace.outcome = Outcome::AccessRemoved,
         }

@@ -133,10 +133,10 @@ pub async fn answer(app: &App, run: &mut Run, plan: &Plan, selection: Selection)
     run.answer = Some(Answer::new(
         u32::try_from(sources.len()).unwrap_or(u32::MAX),
     ));
-    run.wait_begins();
+    // Outstanding from here until the reply ends, however long it streams.
+    let generating = run.call_starts();
     let ask = Ask::of(app, run, plan, until);
     let opened = timeout_at(until, app.models.generate(&ask, body)).await;
-    run.wait_ends();
     let mut checked = false;
     let mut call = None;
     let ended = match opened {
@@ -146,9 +146,10 @@ pub async fn answer(app: &App, run: &mut Run, plan: &Plan, selection: Selection)
             Ended::Failed(Status::Failed, code)
         }
         Ok(Ok(mut stream)) => loop {
-            run.wait_begins();
             let next = timeout_at(until, stream.next()).await;
-            run.wait_ends();
+            if !matches!(next, Ok(Some(Ok(Generated::Delta(_))))) {
+                run.call_over(generating);
+            }
             let next = match next {
                 Ok(next) => next,
                 Err(_) => break Ended::Failed(Status::TimedOut, "deadline".to_owned()),
@@ -180,10 +181,7 @@ pub async fn answer(app: &App, run: &mut Run, plan: &Plan, selection: Selection)
                 None => break Ended::Failed(Status::Failed, "broken_stream".to_owned()),
             };
             if !out.is_empty() && !checked {
-                run.wait_begins();
-                let may = may_start(app, run, plan).await;
-                run.wait_ends();
-                if !may {
+                if !may_start(app, run, plan).await {
                     break Ended::Withheld;
                 }
                 checked = true;
@@ -194,6 +192,7 @@ pub async fn answer(app: &App, run: &mut Run, plan: &Plan, selection: Selection)
             }
         },
     };
+    run.call_over(generating);
     let mut end = End::ok(sources.len(), usize::from(run.shown)).with(json!({
         "model": m.model, "reasoning": m.reasoning, "max_output_tokens": m.max_output_tokens,
     }));

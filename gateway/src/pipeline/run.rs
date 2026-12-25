@@ -75,11 +75,9 @@ pub struct Run {
     pub finish: &'static str,
     pub answer_tokens: u64,
     pub shown: bool,
-    /// Time generation spent waiting on the model layer and database, and the current wait.
-    waited: Duration,
-    waiting_since: Option<Instant>,
-    /// The last access check, which no stage of its own covers.
-    pub end_check: Duration,
+    /// Every call to a model, Qdrant, Postgres or file storage: when it left and when it was
+    /// over. No end means it was still outstanding.
+    calls: Vec<(Instant, Option<Instant>)>,
     open: Vec<(StageName, Instant, Option<u64>)>,
     events: mpsc::Sender<Event>,
     seq: u64,
@@ -103,23 +101,28 @@ impl Run {
             finish: "broken",
             answer_tokens: 0,
             shown: false,
-            waited: Duration::ZERO,
-            waiting_since: None,
-            end_check: Duration::ZERO,
+            calls: Vec::new(),
             open: Vec::new(),
             events,
             seq: 0,
         }
     }
 
-    pub fn wait_begins(&mut self) {
-        self.waiting_since = Some(Instant::now());
+    /// Notes that a call has left, returning what to hand to [`Run::call_over`].
+    pub fn call_starts(&mut self) -> usize {
+        self.calls.push((Instant::now(), None));
+        self.calls.len() - 1
     }
 
-    pub fn wait_ends(&mut self) {
-        if let Some(since) = self.waiting_since.take() {
-            self.waited += since.elapsed();
+    pub fn call_over(&mut self, call: usize) {
+        if let Some((_, end @ None)) = self.calls.get_mut(call) {
+            *end = Some(Instant::now());
         }
+    }
+
+    /// Adds a wait that has already ended.
+    pub fn waited(&mut self, start: Instant, end: Instant) {
+        self.calls.push((start, Some(end)));
     }
 
     /// Opens a stage and returns the moment it must have finished by.
@@ -155,21 +158,6 @@ impl Run {
         let budget_ms = self.open.iter().find(|o| o.0 == name).and_then(|o| o.2);
         self.open.retain(|o| o.0 != name);
         let duration_us = micros(stop.saturating_duration_since(start));
-        // `time.gateway` is total time less these waits (`contracts/metrics.json`).
-        let wait_us = match name {
-            _ if end.status == Status::Skipped => 0,
-            StageName::Scope
-            | StageName::Release
-            | StageName::AccessFilter
-            | StageName::Embed
-            | StageName::Dense
-            | StageName::Keyword
-            | StageName::Rerank => duration_us,
-            StageName::Generate => micros(self.waited).min(duration_us),
-            _ => 0,
-        };
-        let mut settings = end.settings.unwrap_or_else(|| json!({}));
-        settings["wait_us"] = wait_us.into();
         let stage = Stage {
             name,
             status: end.status,
@@ -190,7 +178,7 @@ impl Run {
             cost_nano: end.cost_nano,
             error_code: end.error_code,
             skip_reason: end.skip_reason,
-            settings: Some(settings),
+            settings: end.settings,
             retries: end.retries,
         };
         self.trace.stages.push(stage.clone());
@@ -333,7 +321,6 @@ impl Run {
             }
         }
         let now = Instant::now();
-        self.wait_ends();
         for (name, start, _) in self.open.clone() {
             let status = if stopped == Some("deadline") {
                 Status::TimedOut
@@ -389,21 +376,14 @@ impl Run {
                 self.record(name, now, now, End::skipped("not_reached"));
             }
         }
-        let end_check = micros(self.end_check);
-        if let Some(s) = self
-            .trace
-            .stages
-            .iter_mut()
-            .find(|s| s.name == StageName::Citations)
-            && let Some(settings) = &mut s.settings
-        {
-            settings["wait_us"] = end_check.into();
-        }
         let order = |s: &Stage| StageName::ALL.iter().position(|n| *n == s.name);
         self.trace.stages.sort_by_key(order);
         self.trace.complete = self.trace.missing.is_empty();
         self.trace.cost_nano = self.trace.calls.iter().map(|c| c.cost_nano).sum();
-        self.trace.total_us = micros(self.t0.elapsed());
+        let over = Instant::now();
+        self.trace.total_us = micros(over.saturating_duration_since(self.t0));
+        let calls = self.calls.iter().map(|&(a, b)| (a, b.unwrap_or(over)));
+        self.trace.upstream_wait_us = Some(micros(union(calls.collect())));
         self.trace.explain(&self.titles);
     }
 
@@ -449,5 +429,34 @@ pub fn message(code: &str) -> &'static str {
         "models_unavailable" => "A model service did not respond. Try again shortly.",
         "deadline" => "The answer took too long. Ask again.",
         _ => "Something went wrong on our side. Try again; quote the trace ID if it repeats.",
+    }
+}
+
+/// Time covered by at least one of the intervals, so calls made side by side count once.
+fn union(mut intervals: Vec<(Instant, Instant)>) -> Duration {
+    intervals.sort_unstable();
+    let mut total = Duration::ZERO;
+    let mut covered: Option<Instant> = None;
+    for (start, end) in intervals {
+        let from = covered.map_or(start, |c| c.max(start));
+        total += end.saturating_duration_since(from);
+        covered = Some(covered.map_or(end, |c| c.max(end)));
+    }
+    total
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn calls_made_side_by_side_are_counted_once() {
+        let t0 = Instant::now();
+        let at = |ms| t0 + Duration::from_millis(ms);
+        // Overlapping, nested, touching and separate calls, out of order.
+        let calls = [(40, 50), (0, 10), (5, 20), (6, 8), (20, 25), (45, 47)];
+        let calls = calls.iter().map(|&(a, b)| (at(a), at(b))).collect();
+        assert_eq!(union(calls), Duration::from_millis(35));
+        assert_eq!(union(Vec::new()), Duration::ZERO);
     }
 }

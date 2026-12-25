@@ -116,6 +116,8 @@ pub async fn retrieve(app: &App, run: &mut Run, plan: &Plan) -> Option<Vec<Found
             let keyword_until = run.open(StageName::Keyword, app.settings.budgets.search);
             run.open(StageName::Dense, app.settings.budgets.search);
             let started = Instant::now();
+            // Until both branches are done, one of them always has a call outstanding.
+            let searching = run.call_starts();
             let ask = Ask::of(app, run, plan, embed_until);
             let pinned = &plan.manifest.embedding;
             let sparse = &plan.manifest.sparse;
@@ -177,6 +179,7 @@ pub async fn retrieve(app: &App, run: &mut Run, plan: &Plan) -> Option<Vec<Found
             };
             let ((embedded, embedded_at, dense, dense_at), (keyword, keyword_at)) =
                 tokio::join!(by_meaning, by_words);
+            run.call_over(searching);
 
             let embed_ok = embedded.is_ok();
             let end = match &embedded {
@@ -289,7 +292,10 @@ async fn fuse_and_load(
     let loaded = if wanted.is_empty() {
         Ok(Ok(Default::default()))
     } else {
-        timeout_at(until, app.db.chunks(&plan.scope, &wanted)).await
+        let call = run.call_starts();
+        let loaded = timeout_at(until, app.db.chunks(&plan.scope, &wanted)).await;
+        run.call_over(call);
+        loaded
     };
     // Without the second check nothing may be shown.
     let Ok(Ok(mut chunks)) = loaded else {
@@ -522,8 +528,10 @@ async fn rerank(app: &App, run: &mut Run, plan: &Plan, found: &mut [Found]) -> b
         })
         .collect();
     let texts: Vec<&str> = texts.iter().map(String::as_str).collect();
+    let call = run.call_starts();
     let ask = Ask::of(app, run, plan, until);
     let outcome = timeout_at(until, app.models.rerank(&ask, &plan.question, &texts)).await;
+    run.call_over(call);
     let settings = json!({ "model": pinned.model, "keep": pinned.keep });
     let failed = match outcome {
         Ok(Ok((scores, call))) if call.is(&pinned.provider, &pinned.model, &pinned.revision) => {

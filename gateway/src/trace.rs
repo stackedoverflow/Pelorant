@@ -277,6 +277,7 @@ pub struct Trace {
     pub access: Access,
     pub deadline_ms: u64,
     pub total_us: u64,
+    pub upstream_wait_us: Option<u64>,
     pub first_token_us: Option<u64>,
     pub cost_nano: u64,
     pub outcome: Outcome,

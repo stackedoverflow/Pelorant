@@ -45,8 +45,11 @@ fn within_deadline(trace: &Value) {
     }
 }
 
-fn waited(trace: &Value, name: &str) -> u64 {
-    stage(trace, name)["settings"]["wait_us"].as_u64().unwrap()
+/// Time waiting for a model, Qdrant, Postgres or files; what is left is the gateway's own.
+fn upstream(trace: &Value) -> u64 {
+    let waited = trace["upstream_wait_us"].as_u64().unwrap();
+    assert!(waited <= trace["total_us"].as_u64().unwrap(), "{waited}");
+    waited
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -127,34 +130,7 @@ async fn an_answer_streams_in_order_and_is_fully_explained_stubbed() {
         .unwrap();
     assert_eq!(decision["value"], 900_000);
     assert_eq!(decision["line"], 500_000);
-    // Waits are recorded so the gateway's own time can be worked out.
-    for name in [
-        "scope",
-        "release",
-        "embed",
-        "dense",
-        "keyword",
-        "access_filter",
-        "rerank",
-    ] {
-        assert_eq!(
-            waited(&trace, name),
-            stage(&trace, name)["duration_us"],
-            "{name}"
-        );
-    }
-    assert!(waited(&trace, "generate") > 0);
-    assert!(
-        waited(&trace, "generate") <= stage(&trace, "generate")["duration_us"].as_u64().unwrap()
-    );
-    assert!(
-        waited(&trace, "citations") > 0,
-        "the last access check is a database wait"
-    );
-    assert_eq!(
-        waited(&trace, "fusion") + waited(&trace, "pack") + waited(&trace, "auth"),
-        0
-    );
+    assert!(upstream(&trace) > 0);
     within_deadline(&trace);
 
     // The record's references resolve to encrypted files holding the text.
@@ -367,6 +343,51 @@ async fn a_slow_reranker_is_cut_off_at_its_budget_stubbed() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn searches_running_side_by_side_are_waited_for_once_stubbed() {
+    let g = Gateway::start().await;
+    let a = g.organisation(&[leave()]).await;
+    g.stub.set(Script {
+        embed_delay_ms: 300,
+        rerank_delay_ms: 100,
+        ..Script::default()
+    });
+    let reply = g.ask(&a, a.member, QUESTION).await;
+    let trace = g.trace(reply.trace_id()).await;
+    let start = |name| stage(&trace, name)["start_us"].as_u64().unwrap();
+    let length = |name| stage(&trace, name)["duration_us"].as_u64().unwrap();
+    let end = |name| start(name) + length(name);
+    // Keyword search ran while the question was still being embedded.
+    assert!(end("keyword") < end("embed"), "not side by side");
+    // Every call is inside one of these stages, apart from the last access check.
+    let apart = ["scope", "release", "access_filter", "rerank", "generate"];
+    let one_after_another: u64 = apart.iter().map(|n| length(n)).sum();
+    let searching = end("dense").max(end("keyword")) - start("embed");
+    let waited = upstream(&trace);
+    assert!(waited >= 400_000, "both slow calls: {waited}");
+    let last_check = length_of_end_check(&trace);
+    assert!(
+        waited <= searching + one_after_another + last_check,
+        "{waited} counts side by side calls twice",
+    );
+    assert!(
+        trace["total_us"].as_u64().unwrap() - waited < 200_000,
+        "the gateway's own time"
+    );
+}
+
+/// An upper bound on the access check at the end, which has no stage: whatever no stage covers.
+fn length_of_end_check(trace: &Value) -> u64 {
+    let stages = trace["stages"].as_array().unwrap();
+    let last = stages
+        .iter()
+        .filter(|s| s["name"] != "citations")
+        .map(|s| s["start_us"].as_u64().unwrap() + s["duration_us"].as_u64().unwrap())
+        .max()
+        .unwrap();
+    trace["total_us"].as_u64().unwrap() - last
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_slow_embedding_leaves_keyword_search_stubbed() {
     let budgets = Budgets {
         embed: Duration::from_millis(200),
@@ -439,6 +460,8 @@ async fn no_stage_outlives_the_request_deadline_stubbed() {
         let trace = g.trace(reply.trace_id()).await;
         within_deadline(&trace);
         assert_eq!(trace["outcome"], expected, "{}", reply.body);
+        // A call still outstanding when the request is cut off counts up to that moment.
+        assert!(upstream(&trace) > 400_000, "{}", upstream(&trace));
         if expected == "error" {
             assert_eq!(reply.one("error")["code"], "deadline");
             assert_eq!(trace["error_code"], "deadline");
