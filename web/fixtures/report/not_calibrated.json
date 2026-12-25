@@ -927,74 +927,144 @@
   "upper": 0.019295638322614328,
   "alarm_upper": 0.020645832878281645
  },
- "stage_metrics": [
-  {
-   "stage": "retrieval",
-   "metric": "retrieval.recall_at_k",
-   "k": 10,
-   "group": "all",
-   "units": 1180,
-   "value": 0.96,
-   "lower": 0.945,
-   "upper": 0.972,
-   "method": "bootstrap"
-  },
-  {
-   "stage": "reranking",
-   "metric": "rerank.promoted",
-   "k": null,
-   "group": "all",
-   "units": 1180,
-   "value": 0.04,
-   "lower": 0.025,
-   "upper": 0.052000000000000005,
-   "method": "bootstrap"
-  },
-  {
-   "stage": "context",
-   "metric": "context.evidence_recall",
-   "k": null,
-   "group": "all",
-   "units": 1180,
-   "value": 0.93,
-   "lower": 0.915,
-   "upper": 0.9420000000000001,
-   "method": "bootstrap"
-  },
-  {
-   "stage": "answer",
-   "metric": "answer.correct",
-   "k": null,
-   "group": "all",
-   "units": 1180,
-   "value": 0.9008474576271186,
-   "lower": 0.8858474576271186,
-   "upper": 0.9128474576271186,
-   "method": "bootstrap"
-  },
-  {
-   "stage": "citations",
-   "metric": "citation.recall",
-   "k": null,
-   "group": "all",
-   "units": 1180,
-   "value": 0.97,
-   "lower": 0.955,
-   "upper": 0.982,
-   "method": "bootstrap"
-  },
-  {
-   "stage": "trace",
-   "metric": "trace.complete",
-   "k": null,
-   "group": "all",
-   "units": 1180,
-   "value": 1.0,
-   "lower": 0.985,
-   "upper": 1.0,
-   "method": "bootstrap"
-  }
- ],
+ "stage_metrics": {
+  "live": [
+   {
+    "stage": "retrieval",
+    "metric": "retrieval.recall_at_k",
+    "k": 10,
+    "group": "all",
+    "units": 1180,
+    "value": 0.96,
+    "lower": 0.945,
+    "upper": 0.972,
+    "method": "bootstrap"
+   },
+   {
+    "stage": "reranking",
+    "metric": "rerank.promoted",
+    "k": null,
+    "group": "all",
+    "units": 1180,
+    "value": 0.04,
+    "lower": 0.025,
+    "upper": 0.052000000000000005,
+    "method": "bootstrap"
+   },
+   {
+    "stage": "context",
+    "metric": "context.evidence_recall",
+    "k": null,
+    "group": "all",
+    "units": 1180,
+    "value": 0.86,
+    "lower": 0.845,
+    "upper": 0.872,
+    "method": "bootstrap"
+   },
+   {
+    "stage": "answer",
+    "metric": "answer.supported",
+    "k": null,
+    "group": "all",
+    "units": 1180,
+    "value": 0.847457627118644,
+    "lower": 0.832457627118644,
+    "upper": 0.859457627118644,
+    "method": "bootstrap"
+   },
+   {
+    "stage": "citations",
+    "metric": "citation.recall",
+    "k": null,
+    "group": "all",
+    "units": 1180,
+    "value": 0.95,
+    "lower": 0.9349999999999999,
+    "upper": 0.962,
+    "method": "bootstrap"
+   },
+   {
+    "stage": "trace",
+    "metric": "trace.complete",
+    "k": null,
+    "group": "all",
+    "units": 1180,
+    "value": 1.0,
+    "lower": 0.985,
+    "upper": 1.0,
+    "method": "bootstrap"
+   }
+  ],
+  "candidate": [
+   {
+    "stage": "retrieval",
+    "metric": "retrieval.recall_at_k",
+    "k": 10,
+    "group": "all",
+    "units": 1180,
+    "value": 0.96,
+    "lower": 0.945,
+    "upper": 0.972,
+    "method": "bootstrap"
+   },
+   {
+    "stage": "reranking",
+    "metric": "rerank.promoted",
+    "k": null,
+    "group": "all",
+    "units": 1180,
+    "value": 0.04,
+    "lower": 0.025,
+    "upper": 0.052000000000000005,
+    "method": "bootstrap"
+   },
+   {
+    "stage": "context",
+    "metric": "context.evidence_recall",
+    "k": null,
+    "group": "all",
+    "units": 1180,
+    "value": 0.93,
+    "lower": 0.915,
+    "upper": 0.9420000000000001,
+    "method": "bootstrap"
+   },
+   {
+    "stage": "answer",
+    "metric": "answer.supported",
+    "k": null,
+    "group": "all",
+    "units": 1180,
+    "value": 0.9008474576271186,
+    "lower": 0.8858474576271186,
+    "upper": 0.9128474576271186,
+    "method": "bootstrap"
+   },
+   {
+    "stage": "citations",
+    "metric": "citation.recall",
+    "k": null,
+    "group": "all",
+    "units": 1180,
+    "value": 0.97,
+    "lower": 0.955,
+    "upper": 0.982,
+    "method": "bootstrap"
+   },
+   {
+    "stage": "trace",
+    "metric": "trace.complete",
+    "k": null,
+    "group": "all",
+    "units": 1180,
+    "value": 1.0,
+    "lower": 0.985,
+    "upper": 1.0,
+    "method": "bootstrap"
+   }
+  ]
+ },
  "manifest_changes": [
   {
    "path": "reranker.keep",
@@ -1035,7 +1105,8 @@
  "questions_changed": {
   "fixed": 98,
   "introduced": 35,
-  "still_failing": 82
+  "still_failing": 82,
+  "still_right": 965
  },
  "speed_cost": [
   {

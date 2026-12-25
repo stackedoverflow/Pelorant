@@ -241,9 +241,11 @@ def make(state: str, plan: dict[str, Any]) -> tuple[dict[str, Any], dict[str, An
         times = sorted(q[role]["latency_ms"] for q in used)
         return float(times[int(0.95 * (len(times) - 1))])
 
-    stages = [("retrieval", "retrieval.recall_at_k", 10, 0.96), ("reranking", "rerank.promoted", None, 0.04),
-              ("context", "context.evidence_recall", None, 0.93), ("answer", "answer.correct", None, rows[0]["candidate"]),
-              ("citations", "citation.recall", None, 0.97), ("trace", "trace.complete", None, 1.0)]  # fmt: skip
+    # Live, then candidate. More passages kept means more evidence reaches the prompt.
+    stages = [("retrieval", "retrieval.recall_at_k", 10, 0.96, 0.96), ("reranking", "rerank.promoted", None, 0.04, 0.04),
+              ("context", "context.evidence_recall", None, 0.86, 0.93),
+              ("answer", metric, None, rows[0]["live"], rows[0]["candidate"]),
+              ("citations", "citation.recall", None, 0.95, 0.97), ("trace", "trace.complete", None, 1.0, 1.0)]  # fmt: skip
     report = {
         "names": {"organisation": "Halden Rail", "domain": "HR policy", "live": "12", "candidate": "13"},
         "updated_at": "2026-12-25T09:30:00Z",
@@ -268,11 +270,14 @@ def make(state: str, plan: dict[str, Any]) -> tuple[dict[str, Any], dict[str, An
             "candidate": on_time("candidate"), "change": speed["mean"],
             **{k: speed[k] for k in ("lower", "upper", "alarm_upper")},
         },
-        "stage_metrics": [
-            {"stage": s, "metric": m, "k": k, "group": "all", "units": len(used), "value": v,
-             "lower": max(0.0, v - 0.015), "upper": min(1.0, v + 0.012), "method": "bootstrap"}
-            for s, m, k, v in stages
-        ],
+        "stage_metrics": {
+            role: [
+                {"stage": s, "metric": m, "k": k, "group": "all", "units": len(used), "value": v[n],
+                 "lower": max(0.0, v[n] - 0.015), "upper": min(1.0, v[n] + 0.012), "method": "bootstrap"}
+                for s, m, k, *v in stages
+            ]
+            for n, role in enumerate(("live", "candidate"))
+        },
         "manifest_changes": [
             {"path": "reranker.keep", "before": "6", "after": "10"},
             {"path": "token_budget", "before": "2400", "after": "3200"},
@@ -283,7 +288,8 @@ def make(state: str, plan: dict[str, Any]) -> tuple[dict[str, Any], dict[str, An
             for c, s in checks.items()
         ],
         "questions_changed": {
-            "fixed": changes[0.0, 1.0], "introduced": changes[1.0, 0.0], "still_failing": changes[0.0, 0.0]
+            "fixed": changes[0.0, 1.0], "introduced": changes[1.0, 0.0], "still_failing": changes[0.0, 0.0],
+            "still_right": changes[1.0, 1.0],
         },
         "speed_cost": [
             {"measure": "Time to the full answer, 95th percentile", "unit": "ms", "live": p95("live"),
