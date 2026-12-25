@@ -1,6 +1,6 @@
 # Gate rules
 
-Reasoning is in `docs/statistics.md`. Test vectors are in `golden/gate.json` and `golden/order.json`.
+Reasoning is in `docs/statistics.md`. Test vectors are in `golden/gate.json` and `golden/order.json` (the order, and each unit's label bucket).
 
 ## Values
 
@@ -44,7 +44,7 @@ Alarms are the primary metric, latency, and each critical group: K in total, so 
 
 ## Decision at each look
 
-Look after every `look_every` units (default 100), and at the end: the run finished, the test set is used up, or `max_units` is reached. Check in this order; the first match wins.
+Look after every `look_every` units (default 100), and at the end: the run is `complete` or `incomplete`, the test set is used up, or `max_units` is reached. The end always gets a look, even with no units in. Check in this order; the first match wins.
 
 | Order | If | Decision |
 |---|---|---|
@@ -73,10 +73,12 @@ A crossed interval means the data doesn't fit the method's assumptions, so it bl
 
 ## Judge-scored metrics
 
-For each unit, F is the judge's difference. People label a random share p of units. A unit is chosen when the first 8 bytes of SHA-256(`label:<seed>:<unit_id>`), as an unsigned big-endian number modulo 10,000, are below `label_share_bp`, and p = `label_share_bp` / 10,000. Each unit is chosen independently. Picking a fixed number of units instead would make later choices depend on earlier ones, which breaks the bound. Labels on other units are ignored. D is their difference.
+For each unit, F is the judge's difference. People label a random share p of units. A unit is chosen when the first 8 bytes of SHA-256(`label:<seed>:<unit_id>`), as an unsigned big-endian number modulo 10,000, are below `label_share_bp`, and p = `label_share_bp` / 10,000. Each unit is chosen independently. Picking a fixed number of units instead would make later choices depend on earlier ones, which breaks the bound. Labels on other units are ignored.
+
+With `label_share_bp` 0 there is no correction: B is 1 and the judge's raw differences are used, for information only. A failed answer needs no human score, because it already takes the worst value. D is their difference.
 
 - `Z = F` when unlabelled, `Z = F + (D - F) / p` when labelled
-- Z lies within `B = 2 / p - 1`. Feed `Z / B` to the gate, and divide the margin by B too. Multiply interval ends by B for the record, then clip them to -1 and 1.
+- Z lies within `B = 2 / p - 1`. Feed `Z / B` to the gate, and divide the margin by B too. Multiply interval ends by B for the record, then clip them to -1 and 1, also where they appear in reasons. Decisions compare the values before clipping.
 - A unit waits until its label arrives.
 
 ## Single-release numbers
@@ -91,21 +93,21 @@ Metrics about one release are not gate results and use an ordinary interval, lab
 
 Every decision lists all conditions with `code`, `met`, `value`, `line`, `group`. Codes: `primary_above_line`, `group_above_line`, `group_size`, `min_units`, `hard_check`, `metric_calibrated`, `questions_accepted`, `alarm_primary`, `alarm_group`, `alarm_latency`, `max_sample`, `run_complete`, `interval_consistent`.
 
-`met` says whether the code's own statement is true. For the conditions, true is good. For `alarm_*` it means the alarm fired, and for `max_sample` that the limit was reached.
+`met` says whether the code's own statement is true. For the conditions, true is good. For `alarm_*` it means the alarm fired, and for `max_sample` that `max_units` or the end of the test set was reached. Reasons come in the order of the table below, groups in the config's order, and `value` and `line` are written as null when they don't apply. With no look yet, they describe an empty gate.
 
 | Code | `value` | `line` | `group` |
 |---|---|---|---|
-| `primary_above_line`, `group_above_line` | `lower` | the line | the group |
-| `alarm_primary`, `alarm_group`, `alarm_latency` | `alarm_upper` | the line | the group |
-| `group_size` | questions so far | 30 | the group |
-| `min_units`, `max_sample` | units so far | the setting | |
+| `primary_above_line`, then for each group `group_above_line` and `group_size` | `lower`; for `group_size`, questions so far | the line; for `group_size`, 30 | the group |
+| `min_units` | units so far | the setting | |
 | `hard_check` | `pass`, `fail` or `not_run` | null | the check's name |
 | `metric_calibrated` | `code` or `judge` | null | |
 | `questions_accepted` | unaccepted questions used | 0 | |
+| `alarm_primary`, `alarm_group`, `alarm_latency` | `alarm_upper` | the line | the group |
+| `max_sample` | units so far | `max_units` | |
 | `run_complete`, `interval_consistent` | null | null | |
 
-When the result is `hold` or `inconclusive` and `primary_above_line` isn't met, add `units_needed`, an estimate of how many more units would meet it if the data keeps its current mean and spread. Take each bet's average log growth per unit, g[i], at the line. Find the smallest total N where the mean over i of exp(N * g[i]) is at least 40. The estimate is N minus the units so far, at least 1. Leave it out when the current mean is at or below the line, or when it would pass 1,000,000.
+When the result is `hold` or `inconclusive` and `primary_above_line` isn't met, add `units_needed`, an estimate of how many more units would meet it if the data keeps its current mean and spread. Take each bet's average log growth per unit, g[i], at the line. Find the smallest total N where the mean over i of exp(N * g[i]) is at least 40. The estimate is N minus the units that have entered, at least 1. Leave it out when the current mean is at or below the line, or when the estimate would pass 1,000,000.
 
 ## Input and history
 
-`gate_input` in `records.schema.json` is what the gate reads. The same input always gives the same record, so anyone can check a past decision. `looks` in `gate_decision` keeps every look with every interval, which is how the report shows the evidence building up.
+`gate_input` in `records.schema.json` is what the gate reads. The same input always gives the same record, so anyone can check a past decision. `looks` in `gate_decision` keeps every look with every interval (primary, groups in the config's order, latency), which is how the report shows the evidence building up.
