@@ -2,7 +2,7 @@
 
 `POST /v1/ask` on the gateway. Body: `domain_id`, `question` (1 to 4,000 characters), optional `session_id`, optional `as_of` (date, default today), optional `release_id`. Naming a release needs the action `question.ask_as_release` and marks the request `experiment`.
 
-**Eval requests** add `eval`: `{run_id, question_id, role, as_groups?}`. This also needs `question.ask_as_release`, and `release_id`. The run must exist in this domain and be `running`. The trace then has `kind` = `eval`, `traffic` = `simulated`, and the run, question and role given. `as_groups` lists access groups: the answer uses only what both the caller and those groups can read. It can narrow access, never widen it. An eval request always starts its own session and never uses the answer cache.
+**Eval requests** add `eval`: `{run_id, question_id, role, as_groups?}`. This also needs `question.ask_as_release`, and `release_id`. The run must exist in this domain and be `running`. The trace then has `kind` = `eval`, `traffic` = `simulated`, and the run, question and role given. `as_groups` lists access groups: the answer uses only what both the caller and those groups can read. It can narrow access, never widen it. An eval request always starts its own session and never uses the answer cache. Its model calls carry `purpose` = `eval`, and the budget named by `ASSAY_EVAL_BUDGET`.
 
 The response is server-sent events. Each has `event`, and `data` with `seq` (from 1, no gaps) and its own fields.
 
