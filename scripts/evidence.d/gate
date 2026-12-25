@@ -1,4 +1,4 @@
-uv run pytest evals/tests/gate
+uv run pytest evals/tests/gate evals/tests/gate_check evals/tests/test_gates_agree.py -n 3
 uv run ruff check .
 uv run ruff format --check .
 uv run mypy evals platform
