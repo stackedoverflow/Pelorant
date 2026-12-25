@@ -1,0 +1,105 @@
+//! The parts of a running gateway and where they are configured.
+
+use std::sync::Arc;
+use std::sync::atomic::AtomicU64;
+use std::time::Duration;
+
+use crate::auth::{TokenKey, Verifier};
+use crate::files::Files;
+use crate::model::ModelClient;
+use crate::store::Vectors;
+use crate::store::db::Db;
+use crate::writer::Writer;
+
+/// Time allowed per stage. No stage also outlives the request deadline.
+#[derive(Debug, Clone)]
+pub struct Budgets {
+    pub scope: Duration,
+    pub release: Duration,
+    pub embed: Duration,
+    pub search: Duration,
+    pub load: Duration,
+    pub rerank: Duration,
+    pub generate: Duration,
+}
+
+impl Default for Budgets {
+    fn default() -> Self {
+        let ms = Duration::from_millis;
+        Self {
+            scope: ms(2_000),
+            release: ms(2_000),
+            embed: ms(5_000),
+            search: ms(3_000),
+            load: ms(2_000),
+            rerank: ms(3_000),
+            generate: ms(60_000),
+        }
+    }
+}
+
+pub struct Settings {
+    /// Postgres URL without the password, naming the `assay_app` role.
+    pub database_url: String,
+    pub database_password: String,
+    pub qdrant_url: String,
+    pub qdrant_key: String,
+    pub files_url: String,
+    pub files_bucket: String,
+    pub files_access: String,
+    pub files_secret: String,
+    pub master_key: Vec<u8>,
+    pub models_url: String,
+    pub models_token: String,
+    pub token_key: TokenKey,
+    pub deadline: Duration,
+    pub budgets: Budgets,
+    /// The spending budget the model layer charges live questions to.
+    pub budget: String,
+}
+
+pub struct RequestSettings {
+    pub deadline: Duration,
+    pub budgets: Budgets,
+    pub budget: String,
+}
+
+pub struct App {
+    pub db: Db,
+    pub vectors: Vectors,
+    pub models: ModelClient,
+    pub verifier: Verifier,
+    pub writer: Writer,
+    pub settings: RequestSettings,
+    /// Passages the vector filter returned and row security refused. Should stay 0.
+    pub access_blocked: AtomicU64,
+}
+
+impl App {
+    pub async fn start(s: Settings) -> Result<Arc<Self>, String> {
+        let db = Db::connect(&s.database_url, &s.database_password, 16)
+            .await
+            .map_err(|_| "cannot use the database: it must be reachable and the role must not bypass row security")?;
+        let files = Files::new(
+            &s.files_url,
+            &s.files_bucket,
+            &s.files_access,
+            &s.files_secret,
+            &s.master_key,
+        )
+        .map_err(|_| "the file storage settings are not valid")?;
+        Ok(Arc::new(Self {
+            writer: Writer::start(db.clone(), Arc::new(files)),
+            db,
+            vectors: Vectors::connect(&s.qdrant_url, &s.qdrant_key, s.budgets.search)?,
+            models: ModelClient::new(&s.models_url, &s.models_token)?,
+            verifier: Verifier::new(s.token_key)?,
+            settings: RequestSettings {
+                deadline: s.deadline,
+                budgets: s.budgets,
+                budget: s.budget,
+            },
+            access_blocked: AtomicU64::new(0),
+        }))
+    }
+}

@@ -1,0 +1,469 @@
+//! Postgres, as `assay_app`: every query runs in a transaction that names the organisation and
+//! user, so row security applies. `set_config(.., true)` ends with the transaction, so a pooled
+//! connection can never carry one caller's settings to the next.
+
+use std::collections::{HashMap, HashSet};
+use std::str::FromStr;
+use std::time::Duration;
+
+use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
+use sqlx::types::Json;
+use sqlx::{PgPool, Postgres, Row, Transaction};
+use uuid::Uuid;
+
+use crate::auth::VerifiedScope;
+use crate::retrieval;
+
+#[derive(Debug)]
+pub enum DbError {
+    Query(sqlx::Error),
+    Settings,
+}
+
+impl From<sqlx::Error> for DbError {
+    fn from(e: sqlx::Error) -> Self {
+        // The code says what went wrong without repeating any row's content.
+        let code = e
+            .as_database_error()
+            .and_then(|d| d.code().map(|c| c.into_owned()));
+        tracing::warn!(
+            code = code.as_deref().unwrap_or("none"),
+            "database query failed"
+        );
+        Self::Query(e)
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct Db {
+    pool: PgPool,
+}
+
+/// A session as stored at its first question.
+pub struct Session {
+    pub session_id: Uuid,
+    pub release_id: String,
+    pub role: String,
+    pub experiment_id: Option<Uuid>,
+    pub bucket: Option<i32>,
+}
+
+pub struct Traffic {
+    pub live: Option<String>,
+    pub candidate: Option<String>,
+    pub experiment_id: Option<Uuid>,
+    pub share_bp: i32,
+}
+
+pub struct Release {
+    pub release_id: String,
+    pub config_id: String,
+    pub index_id: String,
+    pub number: i32,
+    pub manifest: serde_json::Value,
+    pub collection: String,
+    pub prompt_body: String,
+}
+
+#[derive(Debug)]
+pub enum ResolveError {
+    /// The session, or a named release, is not the caller's or does not exist.
+    NotFound,
+    NoRelease,
+    Db,
+}
+
+impl From<sqlx::Error> for ResolveError {
+    fn from(e: sqlx::Error) -> Self {
+        let _ = DbError::from(e);
+        Self::Db
+    }
+}
+
+pub struct Resolved {
+    pub session: Session,
+    pub release: Release,
+    /// `live`, `candidate`, or `none` for a named release that is neither.
+    pub role: &'static str,
+    /// Why this release was chosen, in words for the trace.
+    pub reason: &'static str,
+    pub rolled_back: bool,
+    pub new_session: bool,
+}
+
+/// A passage read under row security.
+pub struct Chunk {
+    pub chunk_id: String,
+    pub document_id: Uuid,
+    pub version: String,
+    pub title: String,
+    pub text: String,
+    pub context: String,
+    pub spans: Vec<(u64, u64)>,
+    pub page: Option<i32>,
+    pub boxes: Vec<Vec<i64>>,
+    pub tokens: u64,
+    pub superseded: bool,
+}
+
+/// Spans are stored as `[start, end]` pairs or `{start, end}` objects.
+fn spans(value: &serde_json::Value) -> Vec<(u64, u64)> {
+    let pair = |s: &serde_json::Value| {
+        let start = s.get("start").or_else(|| s.get(0))?.as_u64()?;
+        let end = s.get("end").or_else(|| s.get(1))?.as_u64()?;
+        Some((start, end))
+    };
+    value
+        .as_array()
+        .map(|a| a.iter().filter_map(pair).collect())
+        .unwrap_or_default()
+}
+
+impl Db {
+    pub async fn connect(url: &str, password: &str, size: u32) -> Result<Self, DbError> {
+        let options = PgConnectOptions::from_str(url)
+            .map_err(|_| DbError::Settings)?
+            .password(password);
+        let pool = PgPoolOptions::new()
+            .max_connections(size)
+            .acquire_timeout(Duration::from_secs(3))
+            .connect_with(options)
+            .await?;
+        // Row security is the second access check; a role that skips it would remove it silently.
+        let bypasses: bool = sqlx::query_scalar(
+            "SELECT rolsuper OR rolbypassrls FROM pg_roles WHERE rolname = current_user",
+        )
+        .fetch_one(&pool)
+        .await?;
+        if bypasses {
+            return Err(DbError::Settings);
+        }
+        Ok(Self { pool })
+    }
+
+    pub async fn close(&self) {
+        self.pool.close().await;
+    }
+
+    pub async fn healthy(&self) -> bool {
+        sqlx::query("SELECT 1").execute(&self.pool).await.is_ok()
+    }
+
+    pub(crate) async fn begin(
+        &self,
+        org: Uuid,
+        user: Uuid,
+    ) -> Result<Transaction<'static, Postgres>, DbError> {
+        let mut tx = self.pool.begin().await?;
+        sqlx::query("SELECT set_config('assay.org', $1, true), set_config('assay.user', $2, true)")
+            .bind(org.to_string())
+            .bind(user.to_string())
+            .execute(&mut *tx)
+            .await?;
+        Ok(tx)
+    }
+
+    /// Reads the domain's traffic once and settles the session and release from that one view,
+    /// so a release change in the middle of a request cannot mix two releases.
+    pub async fn resolve(
+        &self,
+        scope: &VerifiedScope,
+        session_id: Option<Uuid>,
+        named: Option<&str>,
+    ) -> Result<Resolved, ResolveError> {
+        let mut tx = self
+            .begin(scope.org_id(), scope.user_id())
+            .await
+            .map_err(|_| ResolveError::Db)?;
+        let traffic = sqlx::query(
+            "SELECT live_release, candidate_release, experiment_id, share_bp FROM domain_traffic \
+             WHERE domain_id = $1",
+        )
+        .bind(scope.domain_id())
+        .fetch_optional(&mut *tx)
+        .await?;
+        let traffic = match traffic {
+            Some(r) => Traffic {
+                live: r.try_get(0)?,
+                candidate: r.try_get(1)?,
+                experiment_id: r.try_get(2)?,
+                share_bp: r.try_get(3)?,
+            },
+            None => return Err(ResolveError::NoRelease),
+        };
+        let mut rolled_back = false;
+        let mut new_session = false;
+        let (session, reason) = match session_id {
+            Some(id) => {
+                let row = sqlx::query(
+                    "SELECT release_id, role, experiment_id, bucket FROM sessions \
+                     WHERE session_id = $1 AND domain_id = $2 AND user_id = $3",
+                )
+                .bind(id)
+                .bind(scope.domain_id())
+                .bind(scope.user_id())
+                .fetch_optional(&mut *tx)
+                .await?
+                .ok_or(ResolveError::NotFound)?;
+                let mut session = Session {
+                    session_id: id,
+                    release_id: row.try_get(0)?,
+                    role: row.try_get(1)?,
+                    experiment_id: row.try_get(2)?,
+                    bucket: row.try_get(3)?,
+                };
+                let mut reason = "the release fixed at this session's first question";
+                let running = traffic.share_bp > 0
+                    && session.experiment_id == traffic.experiment_id
+                    && traffic.candidate.as_deref() == Some(&session.release_id);
+                if session.role == "candidate" && !running {
+                    // The experiment stopped: move to live and leave the comparison.
+                    session.release_id = traffic.live.clone().ok_or(ResolveError::NoRelease)?;
+                    session.role = "live".to_owned();
+                    rolled_back = true;
+                    reason = "the experiment ended, so the session moved to the live release";
+                    sqlx::query(
+                        "UPDATE sessions SET release_id = $2, role = 'live', \
+                         left_experiment_at = now() WHERE session_id = $1",
+                    )
+                    .bind(id)
+                    .bind(&session.release_id)
+                    .execute(&mut *tx)
+                    .await?;
+                }
+                (session, reason)
+            }
+            None => {
+                new_session = true;
+                let id = Uuid::now_v7();
+                let live = traffic.live.clone().ok_or(ResolveError::NoRelease)?;
+                let experiment = traffic
+                    .experiment_id
+                    .filter(|_| traffic.share_bp > 0 && traffic.candidate.is_some());
+                let bucket = experiment
+                    .map(|e| retrieval::bucket(&e.to_string(), &id.to_string()))
+                    .and_then(|b| i32::try_from(b).ok());
+                let candidate = bucket.is_some_and(|b| b < traffic.share_bp);
+                let (release_id, role, reason) = match (candidate, &traffic.candidate) {
+                    (true, Some(c)) => (c.clone(), "candidate", "canary bucket under the share"),
+                    _ => (live, "live", "the live release"),
+                };
+                sqlx::query(
+                    "INSERT INTO sessions (org_id, session_id, domain_id, user_id, \
+                     experiment_id, bucket, release_id, role) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)",
+                )
+                .bind(scope.org_id())
+                .bind(id)
+                .bind(scope.domain_id())
+                .bind(scope.user_id())
+                .bind(experiment)
+                .bind(bucket)
+                .bind(&release_id)
+                .bind(role)
+                .execute(&mut *tx)
+                .await?;
+                let session = Session {
+                    session_id: id,
+                    release_id,
+                    role: role.to_owned(),
+                    experiment_id: experiment,
+                    bucket,
+                };
+                (session, reason)
+            }
+        };
+        let mut role = if session.role == "candidate" {
+            "candidate"
+        } else {
+            "live"
+        };
+        let mut reason = reason;
+        let wanted = match named {
+            Some(id) => {
+                reason = "named by the request";
+                role = if traffic.candidate.as_deref() == Some(id) {
+                    "candidate"
+                } else if traffic.live.as_deref() == Some(id) {
+                    "live"
+                } else {
+                    "none"
+                };
+                id.to_owned()
+            }
+            None => session.release_id.clone(),
+        };
+        let row = sqlx::query(
+            "SELECT r.release_id, r.config_id, r.index_id, r.number, r.manifest, i.collection, \
+                    p.body \
+             FROM releases r \
+             JOIN indexes i ON i.org_id = r.org_id AND i.domain_id = r.domain_id \
+                  AND i.index_id = r.index_id AND i.state = 'ready' \
+             JOIN prompts p ON p.org_id = r.org_id AND p.prompt_id = r.manifest->'prompt'->>'prompt_id' \
+             WHERE r.domain_id = $1 AND r.release_id = $2",
+        )
+        .bind(scope.domain_id())
+        .bind(&wanted)
+        .fetch_optional(&mut *tx)
+        .await?;
+        let Some(row) = row else {
+            return Err(if named.is_some() {
+                ResolveError::NotFound
+            } else {
+                ResolveError::NoRelease
+            });
+        };
+        let release = Release {
+            release_id: row.try_get(0)?,
+            config_id: row.try_get(1)?,
+            index_id: row.try_get(2)?,
+            number: row.try_get(3)?,
+            manifest: row.try_get::<Json<serde_json::Value>, _>(4)?.0,
+            collection: row.try_get(5)?,
+            prompt_body: row.try_get(6)?,
+        };
+        tx.commit().await?;
+        Ok(Resolved {
+            session,
+            release,
+            role,
+            reason,
+            rolled_back,
+            new_session,
+        })
+    }
+
+    /// The second access check: row security decides which of the found passages may be read.
+    pub async fn chunks(
+        &self,
+        scope: &VerifiedScope,
+        ids: &[String],
+    ) -> Result<HashMap<String, Chunk>, DbError> {
+        let mut tx = self.begin(scope.org_id(), scope.user_id()).await?;
+        let rows = sqlx::query(
+            "SELECT c.chunk_id, c.document_id, c.version, d.title, c.text, c.context, c.spans, \
+                    c.page, c.boxes, c.tokens, \
+                    EXISTS (SELECT 1 FROM document_versions n, document_versions o \
+                        WHERE o.org_id = c.org_id AND o.document_id = c.document_id \
+                          AND o.version = c.version AND n.org_id = c.org_id \
+                          AND n.document_id = c.document_id AND n.effective_from > o.effective_from) \
+             FROM chunks c \
+             JOIN documents d ON d.org_id = c.org_id AND d.document_id = c.document_id \
+             WHERE c.domain_id = $1 AND c.chunk_id = ANY($2) AND d.deleted_at IS NULL",
+        )
+        .bind(scope.domain_id())
+        .bind(ids)
+        .fetch_all(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        let mut out = HashMap::new();
+        for row in rows {
+            let boxes: Json<serde_json::Value> = row.try_get(8)?;
+            let chunk = Chunk {
+                chunk_id: row.try_get(0)?,
+                document_id: row.try_get(1)?,
+                version: row.try_get(2)?,
+                title: row.try_get(3)?,
+                text: row.try_get(4)?,
+                context: row.try_get(5)?,
+                spans: spans(&row.try_get::<Json<serde_json::Value>, _>(6)?.0),
+                page: row.try_get(7)?,
+                boxes: serde_json::from_value(boxes.0).unwrap_or_default(),
+                tokens: u64::try_from(row.try_get::<i32, _>(9)?).unwrap_or(0),
+                superseded: row.try_get(10)?,
+            };
+            out.insert(chunk.chunk_id.clone(), chunk);
+        }
+        Ok(out)
+    }
+
+    /// Which of `documents` the caller can still read and none of whose used versions is
+    /// tombstoned, asked again from the database so removals made mid-answer count.
+    pub async fn still_readable(
+        &self,
+        org: Uuid,
+        user: Uuid,
+        domain: Uuid,
+        used: &[(Uuid, String)],
+    ) -> Result<HashSet<String>, DbError> {
+        let ids: Vec<Uuid> = used.iter().map(|u| u.0).collect();
+        let versions: Vec<String> = used.iter().map(|u| u.1.clone()).collect();
+        let mut tx = self.begin(org, user).await?;
+        let rows: Vec<Uuid> = sqlx::query_scalar(
+            "SELECT u.id FROM unnest($1::uuid[], $2::text[]) AS u(id, version) \
+             JOIN documents d ON d.document_id = u.id AND d.domain_id = $3 AND d.deleted_at IS NULL \
+             WHERE NOT EXISTS (SELECT 1 FROM tombstones t WHERE t.document_id = u.id \
+                               AND (t.version IS NULL OR t.version = u.version))",
+        )
+        .bind(&ids)
+        .bind(&versions)
+        .bind(domain)
+        .fetch_all(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        let mut readable: HashSet<String> = rows.iter().map(Uuid::to_string).collect();
+        // One lost version is enough to lose the document.
+        for id in &ids {
+            let held = used.iter().filter(|u| u.0 == *id).count();
+            if rows.iter().filter(|r| *r == id).count() < held {
+                readable.remove(&id.to_string());
+            }
+        }
+        Ok(readable)
+    }
+
+    pub async fn data_key(&self, org: Uuid, user: Uuid) -> Result<Vec<u8>, DbError> {
+        let mut tx = self.begin(org, user).await?;
+        let key: Vec<u8> =
+            sqlx::query_scalar("SELECT data_key_wrapped FROM orgs WHERE org_id = $1")
+                .bind(org)
+                .fetch_one(&mut *tx)
+                .await?;
+        tx.commit().await?;
+        Ok(key)
+    }
+
+    pub async fn insert_trace(
+        &self,
+        org: Uuid,
+        user: Uuid,
+        t: &crate::trace::Trace,
+    ) -> Result<(), DbError> {
+        let id = |s: &str| s.parse::<Uuid>().map_err(|_| DbError::Settings);
+        let documents: Vec<Uuid> = t
+            .documents()
+            .iter()
+            .filter_map(|d| d.parse().ok())
+            .collect();
+        let big = |n: u64| i64::try_from(n).unwrap_or(i64::MAX);
+        let mut tx = self.begin(org, user).await?;
+        sqlx::query(
+            "INSERT INTO traces (org_id, trace_id, domain_id, session_id, user_id, kind, traffic, \
+             role, release_id, started_at, outcome, complete, degraded, total_us, first_token_us, \
+             cost_nano, slowest_stage, documents, record) VALUES \
+             ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::timestamptz,$11,$12,$13,$14,$15,$16,$17,$18,$19)",
+        )
+        .bind(org)
+        .bind(id(&t.trace_id)?)
+        .bind(id(&t.domain_id)?)
+        .bind(id(&t.session_id)?)
+        .bind(user)
+        .bind(t.kind)
+        .bind(t.traffic)
+        .bind(t.role)
+        .bind(&t.used.release_id)
+        .bind(&t.started_at)
+        .bind(t.outcome.as_str())
+        .bind(t.complete)
+        .bind(!t.degraded.is_empty())
+        .bind(big(t.total_us))
+        .bind(t.first_token_us.map(big))
+        .bind(big(t.cost_nano))
+        .bind(t.slowest_stage())
+        .bind(&documents)
+        .bind(Json(t))
+        .execute(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        Ok(())
+    }
+}
