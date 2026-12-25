@@ -223,6 +223,7 @@ async fn run(g: &std::sync::Arc<Gateway>, a: &std::sync::Arc<Org>, rate: u64, ki
         "release_differs_between_stream_and_record": mixed,
         "requests_with_no_stored_trace": missing,
         "traces_failed_to_write": g.app.writer.counters.failed.load(Ordering::SeqCst) - failed_before,
+        "files_failed_to_store": g.app.writer.counters.failed_files.load(Ordering::SeqCst),
         "trace_queue_drain_ms": drained.as_millis() as u64,
         "load_average_before": load_before,
         "load_average_after": sysctl("vm.loadavg"),

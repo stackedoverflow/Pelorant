@@ -1,7 +1,7 @@
 //! Writes traces after the answer has gone, so recording never delays it. A record that can't
 //! be written is logged with its ID, counted and shown by readiness: never dropped quietly.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
@@ -142,13 +142,16 @@ type Stored = Cache<String, ()>;
 
 async fn write(db: &Db, files: &Files, stored: &Stored, counters: &Counters, mut job: Job) {
     let trace_id = job.trace.trace_id.clone();
+    // Files already sent, so a later try sends only what is still missing.
+    let mut sent = HashSet::new();
     for attempt in 1..=TRIES {
-        match once(db, files, stored, counters, &mut job).await {
+        let last = attempt == TRIES;
+        match once(db, files, stored, counters, &mut job, &mut sent, last).await {
             Ok(()) => {
                 counters.written.fetch_add(1, Ordering::SeqCst);
                 return;
             }
-            Err(why) if attempt == TRIES => lost(counters, &trace_id, why),
+            Err(why) if last => lost(counters, &trace_id, why),
             Err(why) => {
                 tracing::warn!(trace_id, why, attempt, "retrying a trace write");
                 tokio::time::sleep(Duration::from_millis(100 * u64::from(attempt))).await;
@@ -157,12 +160,102 @@ async fn write(db: &Db, files: &Files, stored: &Stored, counters: &Counters, mut
     }
 }
 
+/// The kind of file a text is stored as.
+fn file_kind(blob: &Blob) -> &'static str {
+    if blob.kind == "prompt" {
+        "prompt"
+    } else {
+        "artifact"
+    }
+}
+
+/// Sends the texts not yet in storage. Returns those still missing, each as its kind and hash.
+async fn upload(
+    files: &Files,
+    stored: &Stored,
+    org: &str,
+    wrapped: &[u8],
+    blobs: &[Blob],
+    sent: &mut HashSet<String>,
+) -> Vec<(&'static str, String)> {
+    let key = files.data_key(org, wrapped).ok();
+    // One file per distinct text.
+    let wanted: BTreeMap<String, (&Blob, String, Option<String>)> = blobs
+        .iter()
+        .map(|blob| {
+            let hash = sha256_hex(blob.text.as_bytes());
+            let name = object_key(org, file_kind(blob), &hash);
+            let seen = blob.document.as_ref().map(|d| format!("{d}/{name}"));
+            (name, (blob, hash, seen))
+        })
+        .filter(|(name, (_, _, seen))| {
+            !sent.contains(name) && !seen.as_ref().is_some_and(|k| stored.contains_key(k))
+        })
+        .collect();
+    let Some(key) = key else {
+        tracing::error!("the organisation's key does not open");
+        return wanted
+            .into_values()
+            .map(|(blob, hash, _)| (file_kind(blob), hash))
+            .collect();
+    };
+    // Several at a time: one after another, the files of a record took longer than requests
+    // arrived, and records were lost to a full queue.
+    let uploads: Vec<_> = wanted
+        .iter()
+        .map(|(name, what)| {
+            let put = files.put(&key, name, what.0.text.as_bytes());
+            async move { (put.await, name, what) }
+        })
+        .collect();
+    let mut puts = futures_util::stream::iter(uploads).buffer_unordered(FILES_AT_ONCE);
+    let mut missing = Vec::new();
+    while let Some((put, name, (blob, hash, seen))) = puts.next().await {
+        if put.is_ok() {
+            sent.insert(name.clone());
+            if let Some(seen) = seen {
+                stored.insert(seen.clone(), ());
+            }
+        } else {
+            missing.push((file_kind(blob), hash.clone()));
+        }
+    }
+    missing
+}
+
+/// Says on the record which texts it could not keep, instead of pointing at files that aren't
+/// there.
+fn without(trace: &mut Trace, missing: &[(&'static str, String)]) {
+    let gone = |kind: &str, reference: &mut String| {
+        if missing
+            .iter()
+            .any(|(k, hash)| *k == kind && hash == reference)
+        {
+            reference.clear();
+        }
+    };
+    gone("artifact", &mut trace.question_ref);
+    for p in &mut trace.passages {
+        gone("artifact", &mut p.text_ref);
+    }
+    if let Some(p) = &mut trace.prompt {
+        gone("prompt", &mut p.text_ref);
+    }
+    if let Some(a) = &mut trace.answer {
+        gone("artifact", &mut a.text_ref);
+    }
+    trace.missing.push("texts");
+    trace.complete = false;
+}
+
 async fn once(
     db: &Db,
     files: &Files,
     stored: &Stored,
     counters: &Counters,
     job: &mut Job,
+    sent: &mut HashSet<String>,
+    last: bool,
 ) -> Result<(), &'static str> {
     let wrapped = db
         .data_key(job.org, job.user)
@@ -186,51 +279,25 @@ async fn once(
         });
     }
     let org = job.org.to_string();
-    match files.data_key(&org, &wrapped) {
-        Ok(key) => {
-            // One file per distinct text, several at a time: one after another, the files of a
-            // record took longer than requests arrived, and records were lost to a full queue.
-            let named: BTreeMap<String, (&str, Option<String>)> = job
-                .blobs
-                .iter()
-                .map(|blob| {
-                    let kind = if blob.kind == "prompt" {
-                        "prompt"
-                    } else {
-                        "artifact"
-                    };
-                    let name = object_key(&org, kind, &sha256_hex(blob.text.as_bytes()));
-                    let seen = blob.document.as_ref().map(|d| format!("{d}/{name}"));
-                    (name, (blob.text.as_str(), seen))
-                })
-                .filter(|(_, (_, seen))| !seen.as_ref().is_some_and(|k| stored.contains_key(k)))
-                .collect();
-            let uploads: Vec<_> = named
-                .iter()
-                .map(|(name, (text, seen))| {
-                    let put = files.put(&key, name, text.as_bytes());
-                    async move { (put.await, seen) }
-                })
-                .collect();
-            let mut puts = futures_util::stream::iter(uploads).buffer_unordered(FILES_AT_ONCE);
-            while let Some((put, seen)) = puts.next().await {
-                if put.is_err() {
-                    counters.failed_files.fetch_add(1, Ordering::SeqCst);
-                    tracing::error!(trace_id = job.trace.trace_id, "a trace file was not stored");
-                } else if let Some(seen) = seen {
-                    stored.insert(seen.clone(), ());
-                }
-            }
+    let missing = upload(files, stored, &org, &wrapped, &job.blobs, sent).await;
+    // Who may read the record follows from the texts it used, stored or not.
+    let documents = job.trace.documents();
+    let mut record = job.trace.clone();
+    if !missing.is_empty() {
+        if !last {
+            return Err("a text could not be stored");
         }
-        Err(_) => {
-            counters.failed_files.fetch_add(1, Ordering::SeqCst);
-            tracing::error!(
-                trace_id = job.trace.trace_id,
-                "the organisation's key does not open"
-            );
-        }
+        counters
+            .failed_files
+            .fetch_add(missing.len() as u64, Ordering::SeqCst);
+        tracing::error!(
+            trace_id = record.trace_id,
+            files = missing.len(),
+            "texts could not be stored; the record says so"
+        );
+        without(&mut record, &missing);
     }
-    db.insert_trace(job.org, job.user, &job.trace)
+    db.insert_trace(job.org, job.user, &record, &documents)
         .await
         .map_err(|_| "the database refused the record")
 }

@@ -504,13 +504,10 @@ impl Db {
         org: Uuid,
         user: Uuid,
         t: &crate::trace::Trace,
+        documents: &[String],
     ) -> Result<(), DbError> {
         let id = |s: &str| s.parse::<Uuid>().map_err(|_| DbError::Settings);
-        let documents: Vec<Uuid> = t
-            .documents()
-            .iter()
-            .filter_map(|d| d.parse().ok())
-            .collect();
+        let documents: Vec<Uuid> = documents.iter().filter_map(|d| d.parse().ok()).collect();
         let big = |n: u64| i64::try_from(n).unwrap_or(i64::MAX);
         let mut tx = self.begin(org, user).await?;
         sqlx::query(

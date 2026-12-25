@@ -8,7 +8,7 @@ use axum::Router;
 use axum::body::Bytes;
 use axum::extract::State;
 use axum::routing::post;
-use serde_json::{Value, json};
+use serde_json::json;
 use uuid::Uuid;
 
 use crate::harness::{Gateway, Options, secret};
@@ -151,13 +151,10 @@ async fn a_slow_or_missing_collector_does_not_slow_an_answer_stubbed() {
         while start.elapsed() < Duration::from_secs(7) {
             let asked = Instant::now();
             let reply = g.ask(&a, a.member, "How long is parental leave?").await;
+            // The reply alone: writing the record is not part of answering.
+            let taken = asked.elapsed();
             assert_eq!(reply.outcome(), "answered");
-            let trace: Value = g.trace(reply.trace_id()).await;
-            assert!(
-                asked.elapsed() < Duration::from_secs(3),
-                "{url}: {:?}, {trace}",
-                asked.elapsed()
-            );
+            assert!(taken < Duration::from_secs(3), "{url}: {taken:?}");
             tokio::time::sleep(Duration::from_millis(100)).await;
         }
     }

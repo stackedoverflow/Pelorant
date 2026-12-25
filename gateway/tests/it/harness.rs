@@ -111,6 +111,8 @@ static BUCKET: LazyLock<String> =
     LazyLock::new(|| format!("test-gateway-{}", Uuid::now_v7().simple()));
 static USERS: LazyLock<tokio::sync::Mutex<usize>> = LazyLock::new(Default::default);
 
+pub const FILES: &str = S3;
+
 fn files(bucket: &str) -> Files {
     Files::new(
         S3,
@@ -233,6 +235,8 @@ pub struct Options {
     pub user_requests_per_minute: u32,
     pub org_requests_per_minute: u32,
     pub telemetry_url: Option<String>,
+    /// Where the gateway sends files, when not straight to the file store.
+    pub files_url: Option<String>,
     /// Let the platform make the database and hold the keys, in place of the fixtures.
     pub platform: Option<Platform>,
 }
@@ -249,6 +253,7 @@ impl Default for Options {
             user_requests_per_minute: 100_000,
             org_requests_per_minute: 100_000,
             telemetry_url: None,
+            files_url: None,
             platform: None,
         }
     }
@@ -376,7 +381,7 @@ impl Gateway {
             database_connections: options.database_connections,
             qdrant_url: QDRANT.to_owned(),
             qdrant_key: secret("qdrant_key"),
-            files_url: S3.to_owned(),
+            files_url: options.files_url.unwrap_or_else(|| S3.to_owned()),
             files_bucket: bucket.clone(),
             files_access: secret("s3_access"),
             files_secret: secret("s3_secret"),

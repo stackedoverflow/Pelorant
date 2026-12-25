@@ -14,6 +14,7 @@ mod lifecycle;
 mod load;
 mod outcomes;
 mod overhead;
+mod storage;
 mod stub;
 mod telemetry;
 mod traffic;
