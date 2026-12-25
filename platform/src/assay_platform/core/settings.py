@@ -18,6 +18,7 @@ class Settings:
     db_name: str = "assay"
     s3_endpoint: str = "http://127.0.0.1:58333"
     s3_bucket: str = "assay"
+    models_url: str = "http://127.0.0.1:58090"
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -30,6 +31,7 @@ class Settings:
             db_name=env.get("ASSAY_DB_NAME", cls.db_name),
             s3_endpoint=env.get("ASSAY_S3_ENDPOINT", cls.s3_endpoint),
             s3_bucket=env.get("ASSAY_S3_BUCKET", cls.s3_bucket),
+            models_url=env.get("ASSAY_MODELS_URL", cls.models_url),
         )
 
     def secret(self, name: str) -> str:

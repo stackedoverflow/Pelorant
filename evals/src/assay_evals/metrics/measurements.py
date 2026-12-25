@@ -22,7 +22,7 @@ NO_DATA = "no traces with this value"
 NO_CHECK = "no answer in this selection was marked by code"
 GATEWAY_NOT_RECORDED = "these traces don't record time spent waiting for other services"
 
-Unit = Literal["ms", "nano_dollars", "tokens", "count", "share"]
+Unit = Literal["ms", "nano_dollars", "tokens", "count", "share", "score"]
 Better = Literal["lower", "higher"] | None
 
 
@@ -54,6 +54,8 @@ MEASUREMENTS: dict[str, Spec] = {
     "rerank.changed_prompt": Spec("share", ("share",)),
     "cache.hit": Spec("share", ("share",)),
     "check.unclear": Spec("share", ("share",), "lower"),
+    # The highest rerank score among the passages packed, in the record's millionths.
+    "score.best": Spec("score", ("p50", "p95")),
 }
 
 
@@ -170,6 +172,13 @@ def _read(name: str, item: Observation, stage: str | None) -> float | None:
             if effect is None or not effect.replay_matches:
                 return None
             return float(bool(effect.moved_in or effect.moved_out))
+        case "score.best":
+            scores = [
+                p.rerank_score
+                for p in trace.passages
+                if p.prompt_position is not None and p.rerank_score is not None
+            ]
+            return max(scores, default=None)
         case "check.unclear":
             return None if item.verdict is None else float(item.verdict.verdict is VerdictKind.UNCLEAR)
         case _:
