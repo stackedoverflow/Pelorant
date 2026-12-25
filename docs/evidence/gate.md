@@ -1,24 +1,40 @@
 # Evidence: gate
 
-Commit `8811b2f`, 2026-12-25T13:44:56Z
+Commit `e81d87f` with uncommitted changes, 2026-12-25T14:03:36Z
 
-## `uv run pytest evals/tests/gate`
+## `uv run pytest evals/tests/gate evals/tests/gate_check evals/tests/test_gates_agree.py -n 3`
 
-Exit code 0, 7 s
+Exit code 0, 75 s
 
 ```
 /Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/gate-a/.venv/lib/python3.14/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
 The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
 
   warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
-........................................................................ [ 55%]
-..........................................................               [100%]
-130 passed in 5.77s
+/Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/gate-a/.venv/lib/python3.14/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+/Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/gate-a/.venv/lib/python3.14/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+/Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/gate-a/.venv/lib/python3.14/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 33%]
+........................................................................ [ 66%]
+.......................................................................  [100%]
+215 passed in 75.00s (0:01:14)
 ```
 
 ## `uv run ruff check .`
 
-Exit code 0, 0 s
+Exit code 0, 1 s
 
 ```
 All checks passed!
@@ -29,15 +45,15 @@ All checks passed!
 Exit code 0, 0 s
 
 ```
-72 files already formatted
+128 files already formatted
 ```
 
 ## `uv run mypy evals platform`
 
-Exit code 0, 1 s
+Exit code 0, 0 s
 
 ```
-Success: no issues found in 43 source files
+Success: no issues found in 96 source files
 ```
 
 ## `uv run python scripts/check_boundaries.py`
@@ -45,12 +61,12 @@ Success: no issues found in 43 source files
 Exit code 0, 0 s
 
 ```
-Boundaries hold in 78 files.
+Boundaries hold in 132 files.
 ```
 
 ## `scripts/heavy uv run assay validate-gate --quick --fresh --out .data/evidence/gate-quick.json`
 
-Exit code 0, 135 s
+Exit code 0, 36 s
 
 ```
 done gain_5/1
