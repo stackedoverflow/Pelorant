@@ -256,5 +256,160 @@
    ],
    "target": 1
   }
+ },
+ "_measurements_note": "Facts read from traces for dashboards. The gate never uses them directly. Each value links to the traces behind it, the slowest or dearest first. `better` is null where neither direction is good in itself.",
+ "measurements": {
+  "time.total": {
+   "label": "Time to the full answer",
+   "unit": "ms",
+   "statistics": [
+    "p50",
+    "p95",
+    "p99"
+   ],
+   "better": "lower"
+  },
+  "time.first_token": {
+   "label": "Time to the first word",
+   "unit": "ms",
+   "statistics": [
+    "p50",
+    "p95",
+    "p99"
+   ],
+   "better": "lower"
+  },
+  "time.stage": {
+   "label": "Time in each stage",
+   "unit": "ms",
+   "statistics": [
+    "p50",
+    "p95",
+    "p99"
+   ],
+   "better": "lower",
+   "note": "One row per stage. Skipped stages are left out"
+  },
+  "time.gateway": {
+   "label": "Assay's own time",
+   "unit": "ms",
+   "statistics": [
+    "p50",
+    "p95",
+    "p99"
+   ],
+   "better": "lower",
+   "note": "Total time minus time spent waiting for models, Qdrant and Postgres"
+  },
+  "cost.answer": {
+   "label": "Cost per answer",
+   "unit": "nano_dollars",
+   "statistics": [
+    "mean",
+    "p50",
+    "p95",
+    "sum"
+   ],
+   "better": "lower"
+  },
+  "tokens.input": {
+   "label": "Tokens sent",
+   "unit": "tokens",
+   "statistics": [
+    "mean",
+    "sum"
+   ],
+   "better": null
+  },
+  "tokens.cached": {
+   "label": "Tokens sent from the provider's cache",
+   "unit": "tokens",
+   "statistics": [
+    "mean",
+    "sum"
+   ],
+   "better": null
+  },
+  "tokens.output": {
+   "label": "Tokens written",
+   "unit": "tokens",
+   "statistics": [
+    "mean",
+    "sum"
+   ],
+   "better": null
+  },
+  "traffic.questions": {
+   "label": "Questions asked",
+   "unit": "count",
+   "statistics": [
+    "sum"
+   ],
+   "better": null
+  },
+  "outcome.answered": {
+   "label": "Answered",
+   "unit": "share",
+   "statistics": [
+    "share"
+   ],
+   "better": null
+  },
+  "outcome.refused": {
+   "label": "Refused",
+   "unit": "share",
+   "statistics": [
+    "share"
+   ],
+   "better": null
+  },
+  "outcome.incomplete": {
+   "label": "Stopped early",
+   "unit": "share",
+   "statistics": [
+    "share"
+   ],
+   "better": "lower"
+  },
+  "outcome.error": {
+   "label": "Failed",
+   "unit": "share",
+   "statistics": [
+    "share"
+   ],
+   "better": "lower"
+  },
+  "outcome.degraded": {
+   "label": "Answered without a stage",
+   "unit": "share",
+   "statistics": [
+    "share"
+   ],
+   "better": "lower"
+  },
+  "rerank.changed_prompt": {
+   "label": "Answers where reranking changed the prompt",
+   "unit": "share",
+   "statistics": [
+    "share"
+   ],
+   "better": null
+  },
+  "cache.hit": {
+   "label": "Answered from the cache",
+   "unit": "share",
+   "statistics": [
+    "share"
+   ],
+   "better": null
+  },
+  "check.unclear": {
+   "label": "Answers code couldn't mark",
+   "unit": "share",
+   "statistics": [
+    "share"
+   ],
+   "better": "lower"
+  }
  }
 }

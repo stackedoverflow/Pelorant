@@ -15,9 +15,13 @@ Weighted reciprocal rank, whole numbers only, so every language gets the same or
 
 Every release reranks. It is a permanent stage, on by default, and each domain's own evals choose the model, how many passages go in and how many come out. A release may set the reranker to `none` only as a recorded choice, compared through the gate like any other change. Its refusal check then follows `degraded_policy`, but the trace is not marked degraded.
 
-The trace keeps every passage's fused rank, reranker score and reranked rank, so anyone can see what reranking moved into the prompt and what it pushed out.
+The rerank stage's `out_count` is the number of passages kept for packing. The trace keeps every passage's fused rank, reranker score and reranked rank, so anyone can see what reranking moved into the prompt and what it pushed out.
 
 Order by reranker score, highest first, then fused rank. If the reranker fails or times out, keep fused order and mark the trace `degraded`.
+
+## What the retrieval metrics score
+
+`retrieval.*` scores the fused list, before reranking. The `rerank.*` metrics compare that order with the final one, so each stage gets its own credit or blame.
 
 ## Packing
 

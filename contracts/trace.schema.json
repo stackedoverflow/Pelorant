@@ -794,7 +794,8 @@
    "required": [
     "text_ref",
     "finish",
-    "tokens"
+    "tokens",
+    "lead_missing"
    ],
    "properties": {
     "text_ref": {
@@ -810,6 +811,9 @@
     },
     "tokens": {
      "type": "integer"
+    },
+    "lead_missing": {
+     "type": "boolean"
     }
    }
   },

@@ -9,7 +9,7 @@ Every answer from the `answer` job has two parts, in light Markdown:
 
 When the passages don't answer the question, the model replies with exactly `NOT_IN_SOURCES`. The gateway never shows that text. It records `refused_by_model` and sends the refusal outcome.
 
-The screen shows the lead larger than the detail. If the model ignores the format, the lead is the first sentence, and the trace records `lead_missing`.
+The screen shows the lead larger than the detail. The lead is the first line if it has at most 20 words and is followed by a blank line or nothing. Otherwise it is the first sentence, and the trace's `answer.lead_missing` is true.
 
 ## Check result
 
@@ -30,9 +30,11 @@ An answered question whose key is `refusal` is `wrong`. A refusal when the key i
 ## Reading rules
 
 - Compare after NFKC, lower case, and turning curly quotes, dashes and repeated spaces into plain ones. Remove `[n]` markers and bold marks first.
-- Match phrases on word boundaries. "no" doesn't match "not", "now" or "note". For yes/no keys, only the lead's first word counts; if it is neither, the result is `unclear`.
+- Match phrases on word boundaries. "no" doesn't match "not", "now" or "note". A plain plural of the last word matches too, both ways: "volunteering rule" and "volunteering rules", "signaller" and "signallers". For yes/no keys, only the lead's first word counts; if it is neither, the result is `unclear`.
 - A longer match beats a shorter one inside it: "not permanent" isn't a match for "permanent". A phrase directly after "not", "never", "no longer" or "isn't" doesn't match.
 - Numbers may be digits ("1,200", "1.5"), words ("twelve", "twenty-one", "half") or have a scale ("£1.2 million", "1.2m"). A range such as "3 to 5 weeks" is one item and equals no single number.
+- "From A to B" straight after a word of change (raised, increased, went up, reduced, cut, lowered, dropped, changed, moved) isn't a range. The current value is B.
+- "A" or "an" directly before a day, week, month, year or hour means 1, but only when the lead has no other number with a compatible unit. In "3 days a year" it is a rate.
 - Units match by a fixed table of names and symbols: "wk", "weeks", "N·m", "Nm", "£", "GBP", "per cent", "%". Units convert only where the factor is exact and unambiguous: 1 week = 7 days, 1 year = 12 months, 1 hour = 60 minutes, metric prefixes. Never months to days or weeks. Never calendar days to working days.
 - A number with no unit matches only if the key has no unit or the question already names the unit.
 
