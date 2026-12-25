@@ -51,7 +51,7 @@ export default function Trace() {
       resetScroll: false,
     });
   const [all, setAll] = useState(false);
-  const question = view.question ?? "The question's text was removed";
+  const question = view.question ?? `The question was ${model.gone}`;
   const long = question.length > 160;
   const [first, ...rest] = view.why;
   const mark = view.question_marking;
@@ -95,7 +95,7 @@ export default function Trace() {
             ))}
           </ul>
         </div>
-        <Notices view={view} model={model} />
+        <Notices model={model} />
         {(view.parent || view.experiments.length > 0) && (
           <p className="facts-line">
             {view.parent && (
@@ -136,7 +136,7 @@ export default function Trace() {
           <dt>Asked</dt>
           <dd>
             {moment(record.started_at)}
-            {view.asked_by && `, ${view.asked_by}`}
+            {view.asked_by ? `, ${view.asked_by}` : ", by someone whose name is not shown"}
           </dd>
           <dt>Took</dt>
           <dd>{ms(record.total_us)}</dd>
@@ -206,7 +206,7 @@ export default function Trace() {
   );
 }
 
-function Notices({ view, model }: { view: TraceView; model: Model }) {
+function Notices({ model }: { model: Model }) {
   const { record } = model;
   const gone = model.passages.filter((p) => p.text === null && p.fate !== "access_blocked").length;
   return (
@@ -230,13 +230,14 @@ function Notices({ view, model }: { view: TraceView; model: Model }) {
           This answer came from the cache. The stages below are of this request, which did not call the model.
         </p>
       )}
-      {(record.amended?.length || view.question === null || gone > 0) && (
+      {(record.amended?.length || gone > 0) && (
         <p className="notice">
-          {record.amended?.map(
-            (a) => `Removed on ${moment(a.at)}: ${a.removed.toLowerCase()}. ${a.reason}. `,
+          {record.amended?.map((a) =>
+            a.removed === "text_purged"
+              ? `On ${moment(a.at)} a document used here was deleted, and the question, answer and passage texts were removed with it. `
+              : `Changed on ${moment(a.at)}: ${a.removed.replaceAll("_", " ")}, ${a.reason.replaceAll("_", " ")}. `,
           )}
-          {gone > 0 &&
-            `The text of ${gone === 1 ? "1 passage" : `${count(gone)} passages`} can't be shown: removed, or not readable by you.`}
+          {gone > 0 && `The text of ${gone === 1 ? "1 passage" : `${count(gone)} passages`} can't be shown.`}
         </p>
       )}
     </>
@@ -264,7 +265,7 @@ function Answer({
           : record.outcome === "access_removed"
             ? "The answer was withdrawn and its text is not shown."
             : record.answer
-              ? "The answer's text was removed or you can't read it."
+              ? `The answer was ${model.gone}.`
               : "No answer was written."}
       </p>
     );

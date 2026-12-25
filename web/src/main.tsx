@@ -164,8 +164,12 @@ const reports = createRoute({
   component: lazyRouteComponent(() => import("./reports/List")),
 });
 
+const NoReport = lazyRouteComponent(() => import("./reports/NoReport"));
+
 const run = createRoute({
   ...screen,
+  errorComponent: ({ error }) =>
+    error instanceof Problem && error.code === "no_report" ? <NoReport /> : <Failed error={error} />,
   path: "/reports/$run",
   validateSearch,
   loader: async ({ context, params }) => {

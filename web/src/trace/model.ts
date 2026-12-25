@@ -16,6 +16,8 @@ export interface Model {
   /** Passages the packing step may keep. Null when the record doesn't say. */
   keep: number | null;
   reranked: boolean;
+  /** Why a text that should be here isn't, in words that finish "It was …". */
+  gone: string;
 }
 
 export function read(view: TraceView): Model {
@@ -29,7 +31,7 @@ export function read(view: TraceView): Model {
     return {
       ...p,
       title:
-        shown?.title ??
+        shown?.title ||
         (p.fate === "access_blocked" || !p.document_id ? "A passage you may not see" : "A removed passage"),
       text: shown?.text ?? null,
       context: shown?.context ?? "",
@@ -44,7 +46,10 @@ export function read(view: TraceView): Model {
       claims: record.claims.filter((c) => c.passages.includes(p.chunk_id)).map((c) => c.index),
     };
   });
-  return { record, passages, keep, reranked };
+  const gone = record.amended?.some((a) => a.removed === "text_purged")
+    ? "removed when its document was deleted"
+    : "not shown: you may not read it, or it is no longer kept";
+  return { record, passages, keep, reranked, gone };
 }
 
 /** The order people care about: what reached the prompt, then how close the rest came. */

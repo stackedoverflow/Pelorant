@@ -341,6 +341,7 @@ export function server(options: { signedIn?: boolean } = {}) {
     const [what, id, sub] = (rest[2] ?? "").split("/");
     if (what === "runs") {
       if (!id) return { status: 200, body: empty ? [] : RUNS.map(row) };
+      if (id === "queued" && !empty) return error(409, "no_report", "This run has no report yet.");
       if (empty || !RUNS.includes(id)) return missing;
       return { status: 200, body: read(sub === "questions" ? `${id}-questions` : id) };
     }

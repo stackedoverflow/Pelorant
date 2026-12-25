@@ -125,8 +125,18 @@ test("says what a trace is missing and what was removed", async ({ page }) => {
   await open(page, "/d/hr/traces/t-missing");
   await expect(page.getByText("This trace is incomplete.")).toBeVisible();
   await open(page, "/d/hr/traces/t-purged");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("The question's text was removed");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "The question was removed when its document was deleted",
+  );
+  await expect(page.locator("body")).not.toContainText("text_purged");
   await expect(page.locator("body")).not.toContainText("Three days of paid leave");
+});
+
+test("gives a run without a report its own state and a way back", async ({ page }) => {
+  await open(page, "/d/hr/reports/queued");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("No report yet");
+  await page.getByRole("link", { name: "Back to all reports" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Release reports");
 });
 
 test("opens a comparison on the first difference", async ({ page }) => {
@@ -174,6 +184,7 @@ const SCREENS = [
   "/d/hr/traces/t-cutoff",
   "/d/hr/traces/t-removed",
   "/d/hr/traces/t-purged",
+  "/d/hr/reports/queued",
 ];
 
 for (const [name, theme, contrast] of [

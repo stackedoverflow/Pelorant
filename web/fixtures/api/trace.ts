@@ -1,7 +1,9 @@
 // Example traces shaped like contracts/api.d.ts and trace.schema.json, for the development
 // server and the browser tests. Nothing here is a measurement.
+
 import type { TraceView } from "../../../contracts/api";
 import type { Claim, Fate, Passage, Stage, StageName, TraceRecord } from "../../src/lib/record";
+import { STAGE } from "../../src/lib/say.ts";
 
 export type Scenario =
   | "answered"
@@ -135,7 +137,7 @@ function passagesFor(scenario: Scenario): { passages: Passage[]; titles: string[
 
 function slowest(stages: Stage[], total: number): string {
   const s = [...stages].sort((a, b) => b.duration_us - a.duration_us)[0] as Stage;
-  return `It took ${Math.round(total / 1000)} ms. The slowest part was ${s.name}, at ${Math.round(s.duration_us / 1000)} ms.`;
+  return `It took ${Math.round(total / 1000)} ms. The slowest part was ${STAGE[s.name].toLowerCase()}, at ${Math.round(s.duration_us / 1000)} ms.`;
 }
 
 const STAGES: [StageName, number, number][] = [
@@ -172,7 +174,13 @@ export function trace(id: string, scenario: Scenario): TraceView {
       status: off ? "skipped" : failed || cut ? "timed_out" : "ok",
       // A stored answer skips the slow stages, so what still runs sits close together.
       start_us: scenario === "cached" ? Math.min(start / 100, 4000) : start,
-      duration_us: off ? 0 : scenario === "refused" ? Math.min(duration, 182000) : duration,
+      duration_us: off
+        ? 0
+        : scenario === "refused"
+          ? Math.min(duration, 182000)
+          : scenario === "cached"
+            ? Math.min(duration, 2_000)
+            : duration,
       budget_ms: null,
       in_count: passages.length,
       out_count: packed.length,
@@ -346,8 +354,8 @@ export function trace(id: string, scenario: Scenario): TraceView {
       amended: [
         {
           at: "2026-12-25T09:00:00Z",
-          reason: "The document was deleted",
-          removed: "The question, the answer and passage texts",
+          reason: "document_deleted",
+          removed: "text_purged",
         },
       ],
     }),

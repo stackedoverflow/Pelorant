@@ -168,7 +168,8 @@ export function Exact({ view }: { view: TraceView }) {
       <details>
         <summary>The exact prompt</summary>
         <pre className="text">
-          {view.prompt ?? "No prompt is kept here: nothing was sent to the model, or its text was removed."}
+          {view.prompt ??
+            "No prompt is kept here: nothing was sent to the model, or its text was removed or is not yours to read."}
         </pre>
       </details>
       <details onToggle={(e) => setOpen(e.currentTarget.open)}>

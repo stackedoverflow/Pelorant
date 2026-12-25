@@ -77,9 +77,7 @@ export function Chosen({ model, selected }: { model: Model; selected: string | u
         {p.matched_words.length > 0 && ` Words shared with the question: ${p.matched_words.join(", ")}.`}
       </p>
       {p.context && <p className="sub">{p.context}</p>}
-      <p className="passage-text">
-        {p.text ?? "This text was removed or you can't read it, so it can't be shown."}
-      </p>
+      <p className="passage-text">{p.text ?? `This passage was ${model.gone}.`}</p>
     </aside>
   );
 }

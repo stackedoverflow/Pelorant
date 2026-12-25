@@ -36,7 +36,9 @@ export default function Compare() {
         {OUTCOME[row.outcome]}
         {row.release && `, release ${row.release.number}`}, {ms(row.total_us)}
       </p>
-      <p className="lead">{row.lead ?? "No answer"}</p>
+      <p className="lead">
+        {row.lead ?? (row.outcome === "answered" ? "The answer's text can't be shown" : "No answer to show")}
+      </p>
       <Link to="/d/$domain/traces/$trace" params={{ domain: domain.slug, trace: row.trace_id }}>
         Open this trace
       </Link>
@@ -44,7 +46,7 @@ export default function Compare() {
   );
   return (
     <Page crumbs={[{ label: "Ask", to: `/d/${domain.slug}/ask` }, { label: "Compare" }]}>
-      <h1 className="screen-title">{c.a.question ?? "Two answers"}</h1>
+      <h1 className="screen-title">{c.a.question ?? "A question whose text can't be shown"}</h1>
       <p className="lede">
         {c.first_difference?.sentence ?? "The two answers took the same way at every step."}
         {!c.same_question && " These are two different questions."}
