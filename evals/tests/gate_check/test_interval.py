@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from assay_evals.gate_check import BETS, interval, label_order, log_capital, unit_order
+from assay_evals.gate_check import BETS, interval, is_labelled, log_capital, unit_order
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
@@ -45,7 +45,10 @@ def test_running_vectors() -> None:
 @pytest.mark.parametrize("case", ORDER, ids=lambda c: str(c["seed"]))
 def test_order_vectors(case: dict[str, Any]) -> None:
     assert unit_order(case["seed"], case["units"]) == case["order"]
-    assert label_order(case["seed"], case["units"]) == case["label_order"]
+    for unit, bucket in case["label_bucket"].items():
+        # Chosen exactly when the bucket is below the share, so both neighbours pin the value.
+        assert is_labelled(case["seed"], unit, bucket + 1)
+        assert not is_labelled(case["seed"], unit, bucket)
 
 
 @settings(max_examples=30, deadline=None)

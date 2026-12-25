@@ -4,21 +4,13 @@ import hashlib
 from collections.abc import Iterable
 
 
-def _ordered(prefix: str, unit_ids: Iterable[str]) -> list[str]:
-    def key(unit_id: str) -> tuple[str, str]:
-        return hashlib.sha256(f"{prefix}{unit_id}".encode()).hexdigest(), unit_id
-
-    return sorted(set(unit_ids), key=key)
-
-
 def unit_order(seed: int, unit_ids: Iterable[str]) -> list[str]:
     """Units in the order they enter the gate."""
-    return _ordered(f"{seed}:", unit_ids)
 
+    def key(unit_id: str) -> tuple[str, str]:
+        return hashlib.sha256(f"{seed}:{unit_id}".encode()).hexdigest(), unit_id
 
-def label_order(seed: int, unit_ids: Iterable[str]) -> list[str]:
-    """The label order of golden/order.json. No gate rule reads it: units are chosen one by one."""
-    return _ordered(f"label:{seed}:", unit_ids)
+    return sorted(set(unit_ids), key=key)
 
 
 def is_labelled(seed: int, unit_id: str, share_bp: int) -> bool:
