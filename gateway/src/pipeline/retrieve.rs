@@ -41,6 +41,11 @@ impl<'a> Ask<'a> {
     pub(super) fn of(app: &'a App, run: &'a Run, plan: &Plan, until: Instant) -> Self {
         Self {
             request_id: &run.trace.trace_id,
+            purpose: if run.trace.kind == "eval" {
+                "eval"
+            } else {
+                "live"
+            },
             org_id: &run.trace.org_id,
             release_id: &run.trace.used.release_id,
             local_only: plan.scope.local_models_only(),

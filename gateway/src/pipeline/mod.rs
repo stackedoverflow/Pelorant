@@ -2,6 +2,7 @@
 
 mod generate;
 mod prompt;
+mod replay;
 mod retrieve;
 mod run;
 
@@ -14,6 +15,7 @@ use tokio::time::Instant;
 
 use crate::app::App;
 use crate::auth::VerifiedScope;
+use crate::cache::Entry;
 use crate::trace::{Fate, Outcome, StageName};
 use crate::writer::Job;
 
@@ -100,6 +102,14 @@ pub struct Plan {
     pub question: String,
     /// Whole days since 1970-01-01.
     pub as_of_day: i64,
+    /// Set for the requests that may use and fill the answer cache.
+    pub cache: Option<Cacheable>,
+}
+
+pub struct Cacheable {
+    pub key: String,
+    /// `Db::readable_mark` from before retrieval. Without it nothing is read or stored.
+    pub mark: Option<String>,
 }
 
 /// The document versions whose text the caller has been given.
@@ -150,12 +160,71 @@ async fn recheck(app: &App, run: &mut Run, plan: &Plan, when: &'static str) -> O
     Some(lost == 0)
 }
 
-async fn steps(app: &App, run: &mut Run, plan: &Plan) {
+/// Answers from the cache when it can, otherwise from the sources. False when the run already
+/// has its final outcome.
+async fn respond(app: &App, run: &mut Run, plan: &Plan) -> bool {
+    match &plan.cache {
+        Some(Cacheable {
+            key,
+            mark: Some(mark),
+        }) => {
+            if replay::replay(app, run, plan, key, mark).await {
+                return true;
+            }
+        }
+        Some(_) => run.decide(
+            "cache_miss",
+            "not_checked",
+            "the readable documents could not be listed",
+            None,
+        ),
+        None => {}
+    }
     let Some(found) = retrieve::retrieve(app, run, plan).await else {
-        return;
+        return false;
     };
     let decision = retrieve::select(app, run, plan, found).await;
-    if !generate::answer(app, run, plan, decision).await {
+    generate::answer(app, run, plan, decision).await
+}
+
+/// Keeps a whole, sound answer for the next person who may have it. Refusals are not kept:
+/// access granted a moment later should be able to answer them.
+fn store(app: &App, run: &Run, plan: &Plan) {
+    let t = &run.trace;
+    let sound = t.outcome == Outcome::Answered
+        && t.complete
+        && t.degraded.is_empty()
+        && t.cached_from.is_none()
+        && !t.passages.iter().any(|p| p.fate == Fate::AccessBlocked);
+    let (
+        Some(Cacheable {
+            key,
+            mark: Some(mark),
+        }),
+        true,
+    ) = (&plan.cache, sound)
+    else {
+        return;
+    };
+    let text = |kind| run.blobs.iter().find(|b| b.kind == kind);
+    let (Some(prompt), Some(answer)) = (text("prompt"), text("answer")) else {
+        return;
+    };
+    app.answers.put(
+        key.clone(),
+        Entry {
+            trace: t.clone(),
+            events: run.sent.clone(),
+            prompt: prompt.text.clone(),
+            answer: answer.text.clone(),
+            mark: mark.clone(),
+            local_only: plan.scope.local_models_only(),
+        },
+    );
+}
+
+async fn steps(app: &App, run: &mut Run, plan: &Plan) {
+    if !respond(app, run, plan).await {
         return;
     }
     // The end check: whatever was shown must still be the caller's to see.
@@ -180,6 +249,8 @@ pub async fn execute(app: Arc<App>, mut run: Run, plan: Plan, events: mpsc::Send
         () = tokio::time::sleep_until(backstop) => Some("deadline"),
     };
     run.finalise(stopped);
+    // Before `done`, so the same question asked on reading it finds the answer.
+    store(&app, &run, &plan);
     app.writer.submit(Job {
         org: plan.scope.org_id(),
         user: plan.scope.user_id(),
@@ -197,4 +268,8 @@ pub async fn execute(app: Arc<App>, mut run: Run, plan: Plan, events: mpsc::Send
         "answered a request"
     );
     run.finish_stream().await;
+    // Last, and only queues: a collector can't hold up an answer.
+    if let Some(telemetry) = &app.telemetry {
+        telemetry.export(&run.trace);
+    }
 }

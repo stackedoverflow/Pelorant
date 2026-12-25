@@ -78,6 +78,8 @@ pub struct Run {
     awaiting: u32,
     usage_unknown: bool,
     pub shown: bool,
+    /// The answer events sent so far, kept so the answer can be stored and sent again.
+    pub sent: Vec<(&'static str, Value)>,
     /// Every call to a model, Qdrant, Postgres or file storage: when it left and when it was
     /// over. No end means it was still outstanding.
     calls: Vec<(Instant, Option<Instant>)>,
@@ -106,6 +108,7 @@ impl Run {
             awaiting: 0,
             usage_unknown: false,
             shown: false,
+            sent: Vec::new(),
             calls: Vec::new(),
             open: Vec::new(),
             events,
@@ -215,6 +218,16 @@ impl Run {
             line: None,
             stage,
         });
+    }
+
+    /// Sends answer text or a citation, noting when the first text left.
+    pub async fn show(&mut self, name: &'static str, data: Value) {
+        if name == "delta" && !self.shown {
+            self.shown = true;
+            self.trace.first_token_us = Some(micros(self.t0.elapsed()));
+        }
+        self.sent.push((name, data.clone()));
+        self.send(name, data).await;
     }
 
     /// A slow client can't hold the request open past its deadline.
@@ -423,6 +436,7 @@ impl Run {
         let sum = |f: fn(&crate::trace::CallRecord) -> u64| t.calls.iter().map(f).sum::<u64>();
         let data = json!({
             "outcome": t.outcome, "degraded": !t.degraded.is_empty(), "why": t.why,
+            "cached": t.cached_from.is_some(),
             "usage": {
                 "input_tokens": sum(|c| c.input_tokens),
                 "output_tokens": sum(|c| c.output_tokens),

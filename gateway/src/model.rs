@@ -121,6 +121,8 @@ impl From<ErrorBody> for ModelError {
 /// The fields every request carries.
 pub struct Ask<'a> {
     pub request_id: &'a str,
+    /// `live` or `eval`, so eval spending can be told apart.
+    pub purpose: &'static str,
     pub org_id: &'a str,
     pub release_id: &'a str,
     pub local_only: bool,
@@ -131,7 +133,7 @@ pub struct Ask<'a> {
 impl Ask<'_> {
     fn body(&self, mut own: Value) -> Value {
         let shared = json!({
-            "request_id": self.request_id, "purpose": "live", "budget": self.budget,
+            "request_id": self.request_id, "purpose": self.purpose, "budget": self.budget,
             "org_id": self.org_id, "release_id": self.release_id, "local_only": self.local_only,
             "deadline_ms": u64::try_from(self.deadline.as_millis()).unwrap_or(u64::MAX),
         });

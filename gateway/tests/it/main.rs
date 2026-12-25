@@ -4,7 +4,9 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
+mod cache;
 mod cross_service;
+mod eval;
 mod golden;
 mod harness;
 mod isolation;
@@ -12,6 +14,8 @@ mod lifecycle;
 mod outcomes;
 mod overhead;
 mod stub;
+mod telemetry;
+mod traffic;
 mod world;
 
 #[test]

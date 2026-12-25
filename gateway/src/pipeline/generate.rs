@@ -15,7 +15,7 @@ use crate::store::db::Chunk;
 use crate::trace::{Outcome, Prompt, StageName, Status};
 use crate::writer::Blob;
 
-async fn send_sources(run: &mut Run, sources: &[Chunk]) {
+pub(super) async fn send_sources(run: &mut Run, sources: &[Chunk]) {
     let passages: Vec<Value> = (1u32..)
         .zip(sources)
         .map(|(n, c)| {
@@ -29,7 +29,7 @@ async fn send_sources(run: &mut Run, sources: &[Chunk]) {
 }
 
 /// Before the first token: a source removed since the search must not be answered from.
-async fn may_start(app: &App, run: &mut Run, plan: &Plan) -> bool {
+pub(super) async fn may_start(app: &App, run: &mut Run, plan: &Plan) -> bool {
     match recheck(app, run, plan, "before the first token").await {
         Some(true) => true,
         Some(false) => {
@@ -48,13 +48,7 @@ async fn may_start(app: &App, run: &mut Run, plan: &Plan) -> bool {
 async fn show(run: &mut Run, out: Vec<Out>) {
     for item in out {
         match item {
-            Out::Text(text) => {
-                if !run.shown {
-                    run.shown = true;
-                    run.trace.first_token_us = Some(super::run::micros(run.t0.elapsed()));
-                }
-                run.send("delta", json!({ "text": text })).await;
-            }
+            Out::Text(text) => run.show("delta", json!({ "text": text })).await,
             Out::Cite(claim) => {
                 let text: Vec<char> = run
                     .answer
@@ -70,7 +64,7 @@ async fn show(run: &mut Run, out: Vec<Out>) {
                     "start": claim.start, "end": claim.end,
                     "passages": claim.passages, "check": check,
                 });
-                run.send("citation", data).await;
+                run.show("citation", data).await;
             }
         }
     }

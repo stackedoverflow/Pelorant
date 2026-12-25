@@ -33,6 +33,8 @@ pub struct Script {
     pub steps: Vec<Step>,
     pub embed_delay_ms: u64,
     pub embed_error: Option<&'static str>,
+    /// Vectors one number short of the index's.
+    pub embed_short: bool,
     pub rerank_delay_ms: u64,
     pub rerank_error: Option<&'static str>,
     /// Score by a word found in the passage; others get `rerank_default`.
@@ -52,6 +54,7 @@ impl Default for Script {
             steps: answer(&["18 weeks ", "[1].", "\n\nIt applies to all staff [1]."]),
             embed_delay_ms: 0,
             embed_error: None,
+            embed_short: false,
             rerank_delay_ms: 0,
             rerank_error: None,
             rerank_scores: Vec::new(),
@@ -150,6 +153,10 @@ async fn embed(State(stub): State<Arc<Stub>>, Json(body): Json<Value>) -> Respon
         .unwrap()
         .iter()
         .map(|t| vector(t.as_str().unwrap()))
+        .map(|mut v| {
+            v.truncate(DIMENSIONS - usize::from(script.embed_short));
+            v
+        })
         .collect();
     Json(json!({ "vectors": vectors, "dimensions": DIMENSIONS, "call": call("embed", &script, script.embed_reports) }))
         .into_response()

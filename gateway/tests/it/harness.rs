@@ -225,6 +225,12 @@ pub struct Options {
     pub budgets: Budgets,
     /// Use this model layer in place of the scripted stub.
     pub models: Option<(String, String)>,
+    /// Stored answers are off unless a test is about them, so each question runs every stage.
+    pub cache_bytes: u64,
+    pub cache_keep: Duration,
+    pub user_requests_per_minute: u32,
+    pub org_requests_per_minute: u32,
+    pub telemetry_url: Option<String>,
     /// Let the platform make the database and hold the keys, in place of the fixtures.
     pub platform: Option<Platform>,
 }
@@ -236,6 +242,11 @@ impl Default for Options {
             deadline_ms: 180_000,
             budgets: patient(),
             models: None,
+            cache_bytes: 0,
+            cache_keep: Duration::from_secs(300),
+            user_requests_per_minute: 100_000,
+            org_requests_per_minute: 100_000,
+            telemetry_url: None,
             platform: None,
         }
     }
@@ -372,6 +383,11 @@ impl Gateway {
             deadline: Duration::from_millis(options.deadline_ms),
             budgets: options.budgets,
             budget: "other".to_owned(),
+            cache_bytes: options.cache_bytes,
+            cache_keep: options.cache_keep,
+            user_requests_per_minute: options.user_requests_per_minute,
+            org_requests_per_minute: options.org_requests_per_minute,
+            telemetry_url: options.telemetry_url,
         })
         .await
         .unwrap();

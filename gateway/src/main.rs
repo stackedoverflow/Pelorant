@@ -42,22 +42,21 @@ fn key(name: &str) -> Result<Vec<u8>, String> {
     unhex(&file(name)?).ok_or_else(|| format!("the file named by {name} must hold hex"))
 }
 
-fn settings() -> Result<Settings, String> {
-    let deadline = match var("ASSAY_DEADLINE_MS") {
+/// A whole number from the environment, or `default` when the variable is not set.
+fn number<T: std::str::FromStr>(name: &str, default: T) -> Result<T, String> {
+    match var(name) {
         Ok(v) => v
             .parse()
-            .map_err(|_| "ASSAY_DEADLINE_MS must be a whole number")?,
-        Err(_) => 30_000,
-    };
+            .map_err(|_| format!("{name} must be a whole number")),
+        Err(_) => Ok(default),
+    }
+}
+
+fn settings() -> Result<Settings, String> {
     Ok(Settings {
         database_url: var("ASSAY_DATABASE_URL")?,
         database_password: file("ASSAY_DATABASE_PASSWORD_FILE")?,
-        database_connections: match var("ASSAY_DATABASE_CONNECTIONS") {
-            Ok(v) => v
-                .parse()
-                .map_err(|_| "ASSAY_DATABASE_CONNECTIONS must be a whole number")?,
-            Err(_) => 16,
-        },
+        database_connections: number("ASSAY_DATABASE_CONNECTIONS", 16)?,
         qdrant_url: var("ASSAY_QDRANT_URL")?,
         qdrant_key: file("ASSAY_QDRANT_KEY_FILE")?,
         files_url: var("ASSAY_S3_URL")?,
@@ -68,9 +67,14 @@ fn settings() -> Result<Settings, String> {
         models_url: var("ASSAY_MODELS_URL")?,
         models_token: file("MODELS_TOKEN_FILE")?,
         token_public: key("ASSAY_TOKEN_PUBLIC_KEY_FILE")?,
-        deadline: Duration::from_millis(deadline),
+        deadline: Duration::from_millis(number("ASSAY_DEADLINE_MS", 30_000)?),
         budgets: Budgets::default(),
         budget: var("ASSAY_LIVE_BUDGET").unwrap_or_else(|_| "other".to_owned()),
+        cache_bytes: number("ASSAY_CACHE_BYTES", 64 * 1024 * 1024)?,
+        cache_keep: Duration::from_secs(number("ASSAY_CACHE_SECONDS", 300)?),
+        user_requests_per_minute: number("ASSAY_USER_REQUESTS_PER_MINUTE", 120)?,
+        org_requests_per_minute: number("ASSAY_ORG_REQUESTS_PER_MINUTE", 1_200)?,
+        telemetry_url: var("ASSAY_OTLP_URL").ok().filter(|v| !v.is_empty()),
     })
 }
 
@@ -88,6 +92,9 @@ async fn run(addr: &str) -> Result<(), String> {
     }
     // Answers already sent still owe their record.
     app.writer.drain(Duration::from_secs(10)).await;
+    if let Some(telemetry) = &app.telemetry {
+        telemetry.close(Duration::from_secs(3)).await;
+    }
     Ok(())
 }
 

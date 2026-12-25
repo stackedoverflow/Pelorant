@@ -5,10 +5,13 @@ use std::sync::atomic::AtomicU64;
 use std::time::Duration;
 
 use crate::auth::Verifier;
+use crate::cache::Answers;
 use crate::files::Files;
+use crate::limit::Limits;
 use crate::model::ModelClient;
 use crate::store::Vectors;
 use crate::store::db::Db;
+use crate::telemetry::Telemetry;
 use crate::writer::Writer;
 
 /// Time allowed per stage. No stage also outlives the request deadline.
@@ -58,6 +61,13 @@ pub struct Settings {
     pub budgets: Budgets,
     /// The spending budget the model layer charges live questions to.
     pub budget: String,
+    /// Room for stored answers, and how long each is kept.
+    pub cache_bytes: u64,
+    pub cache_keep: Duration,
+    pub user_requests_per_minute: u32,
+    pub org_requests_per_minute: u32,
+    /// Base address of an OpenTelemetry collector. Nothing is sent without one.
+    pub telemetry_url: Option<String>,
 }
 
 pub struct RequestSettings {
@@ -72,6 +82,9 @@ pub struct App {
     pub models: ModelClient,
     pub verifier: Verifier,
     pub writer: Writer,
+    pub answers: Answers,
+    pub limits: Limits,
+    pub telemetry: Option<Telemetry>,
     pub settings: RequestSettings,
     /// Passages the vector filter returned and row security refused. Should stay 0.
     pub access_blocked: AtomicU64,
@@ -96,6 +109,13 @@ impl App {
             vectors: Vectors::connect(&s.qdrant_url, &s.qdrant_key, s.budgets.search)?,
             models: ModelClient::new(&s.models_url, &s.models_token)?,
             verifier: Verifier::new(&s.token_public)?,
+            answers: Answers::new(s.cache_bytes, s.cache_keep),
+            limits: Limits::new(s.user_requests_per_minute, s.org_requests_per_minute)?,
+            telemetry: s
+                .telemetry_url
+                .as_deref()
+                .map(Telemetry::start)
+                .transpose()?,
             settings: RequestSettings {
                 deadline: s.deadline,
                 budgets: s.budgets,
