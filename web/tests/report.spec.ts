@@ -250,3 +250,10 @@ test("leaves interaction hints out of print", async ({ page }) => {
   await expect(page.getByText("Each count opens its questions.")).toBeHidden();
   await expect(page.getByText(/move the slider to replay/)).toBeHidden();
 });
+
+test("keeps the wordmark's weight and width in the built styles", async ({ page }) => {
+  await page.goto("/reports/ready");
+  const mark = page.locator(".wordmark");
+  await expect(mark).toHaveCSS("font-weight", "800");
+  await expect(mark).toHaveCSS("font-size", "20px");
+});

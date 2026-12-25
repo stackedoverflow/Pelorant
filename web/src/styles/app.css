@@ -85,7 +85,8 @@ a {
     800 20px / 24px Archivo,
     system-ui,
     sans-serif;
-  font-stretch: 125%;
+  /* A plain width here is folded into `font` by the minifier, and browsers reject the result. */
+  font-stretch: var(--wordmark);
 }
 
 .scope {
