@@ -1,0 +1,4575 @@
+{
+ "made_at": "2026-12-25T12:45:24+00:00",
+ "seed": 20261225,
+ "question_set": "hr-policy dev, drafts not accepted by a person",
+ "questions": 133,
+ "chunks": 482,
+ "summary": {
+  "openai-embed-small": {
+   "recall@3": 0.9236,
+   "recall@5": 0.9449,
+   "recall@8": 0.9586,
+   "recall@20": 0.9737,
+   "mrr": 0.9009
+  },
+  "openai-embed-small + minilm": {
+   "recall@3": 0.8784,
+   "recall@5": 0.9185,
+   "recall@8": 0.9336,
+   "recall@20": 0.9737,
+   "mrr": 0.9018,
+   "seconds": 0.2444
+  },
+  "openai-embed-large": {
+   "recall@3": 0.886,
+   "recall@5": 0.9386,
+   "recall@8": 0.9561,
+   "recall@20": 0.9749,
+   "mrr": 0.9169
+  },
+  "openai-embed-large + minilm": {
+   "recall@3": 0.8897,
+   "recall@5": 0.9298,
+   "recall@8": 0.9411,
+   "recall@20": 0.9749,
+   "mrr": 0.9068,
+   "seconds": 0.2574
+  }
+ },
+ "cost_nano": {
+  "openai-embed-small": 586340,
+  "openai-embed-large": 3811210
+ },
+ "rows": {
+  "openai-embed-small": [
+   {
+    "question_id": "hr-policy-dev-0001",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0002",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0003",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.5
+   },
+   {
+    "question_id": "hr-policy-dev-0004",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0005",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.5
+   },
+   {
+    "question_id": "hr-policy-dev-0006",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.5
+   },
+   {
+    "question_id": "hr-policy-dev-0007",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0008",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0009",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0010",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0011",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0012",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0013",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0014",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.5
+   },
+   {
+    "question_id": "hr-policy-dev-0015",
+    "recall@3": 0.0,
+    "recall@5": 0.0,
+    "recall@8": 0.0,
+    "recall@20": 0.0,
+    "mrr": 0.0
+   },
+   {
+    "question_id": "hr-policy-dev-0016",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.5
+   },
+   {
+    "question_id": "hr-policy-dev-0017",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0018",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0019",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0020",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0021",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0022",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0023",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.3333333333333333
+   },
+   {
+    "question_id": "hr-policy-dev-0024",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0025",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0026",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0027",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0028",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.5
+   },
+   {
+    "question_id": "hr-policy-dev-0029",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0030",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0031",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0032",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0033",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0034",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.3333333333333333
+   },
+   {
+    "question_id": "hr-policy-dev-0035",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0036",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0037",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0038",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0039",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0040",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0041",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0042",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0043",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0044",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0045",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0046",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0047",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0048",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.3333333333333333
+   },
+   {
+    "question_id": "hr-policy-dev-0049",
+    "recall@3": 0.5,
+    "recall@5": 0.5,
+    "recall@8": 0.5,
+    "recall@20": 0.5,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0050",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0051",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0052",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0053",
+    "recall@3": 0.5,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0054",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0055",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0056",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0057",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0058",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0059",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0060",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0061",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0062",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0063",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0064",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0065",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0066",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0067",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0068",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0069",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0070",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0071",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.3333333333333333
+   },
+   {
+    "question_id": "hr-policy-dev-0072",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0073",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0074",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0075",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0076",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0077",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0078",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0079",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0080",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0081",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0082",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0083",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0084",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0085",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0086",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.3333333333333333
+   },
+   {
+    "question_id": "hr-policy-dev-0087",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0088",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0089",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0090",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.3333333333333333
+   },
+   {
+    "question_id": "hr-policy-dev-0091",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0092",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0093",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0094",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0095",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0096",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0097",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0098",
+    "recall@3": 0.0,
+    "recall@5": 0.5,
+    "recall@8": 0.5,
+    "recall@20": 0.5,
+    "mrr": 0.25
+   },
+   {
+    "question_id": "hr-policy-dev-0099",
+    "recall@3": 0.5,
+    "recall@5": 0.5,
+    "recall@8": 0.5,
+    "recall@20": 0.5,
+    "mrr": 0.3333333333333333
+   },
+   {
+    "question_id": "hr-policy-dev-0100",
+    "recall@3": 0.0,
+    "recall@5": 0.0,
+    "recall@8": 0.0,
+    "recall@20": 0.5,
+    "mrr": 0.06666666666666667
+   },
+   {
+    "question_id": "hr-policy-dev-0101",
+    "recall@3": 0.5,
+    "recall@5": 0.5,
+    "recall@8": 0.5,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0102",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0103",
+    "recall@3": 0.5,
+    "recall@5": 0.5,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0104",
+    "recall@3": 0.5,
+    "recall@5": 0.5,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0105",
+    "recall@3": 0.5,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.3333333333333333
+   },
+   {
+    "question_id": "hr-policy-dev-0106",
+    "recall@3": 0.5,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0107",
+    "recall@3": 0.3333333333333333,
+    "recall@5": 0.6666666666666666,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0108",
+    "recall@3": 0.5,
+    "recall@5": 0.5,
+    "recall@8": 0.5,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0109",
+    "recall@3": 0.5,
+    "recall@5": 0.5,
+    "recall@8": 0.5,
+    "recall@20": 0.5,
+    "mrr": 0.5
+   },
+   {
+    "question_id": "hr-policy-dev-0110",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0111",
+    "recall@3": 0.5,
+    "recall@5": 0.5,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0112",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0113",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0114",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0115",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.3333333333333333
+   },
+   {
+    "question_id": "hr-policy-dev-0116",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0117",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0118",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0119",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0120",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0121",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0122",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0123",
+    "recall@3": 0.5,
+    "recall@5": 0.5,
+    "recall@8": 0.5,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0124",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0125",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0126",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0127",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0128",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0129",
+    "recall@3": 0.5,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0130",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.5
+   },
+   {
+    "question_id": "hr-policy-dev-0131",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0132",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.5
+   },
+   {
+    "question_id": "hr-policy-dev-0200",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   }
+  ],
+  "openai-embed-small + minilm": [
+   {
+    "question_id": "hr-policy-dev-0001",
+    "recall@3": 0.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.25,
+    "seconds": 0.17984687502030283
+   },
+   {
+    "question_id": "hr-policy-dev-0002",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.22368700004881248
+   },
+   {
+    "question_id": "hr-policy-dev-0003",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.21089183300500736
+   },
+   {
+    "question_id": "hr-policy-dev-0004",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.177910124999471
+   },
+   {
+    "question_id": "hr-policy-dev-0005",
+    "recall@3": 0.0,
+    "recall@5": 0.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.14285714285714285,
+    "seconds": 0.21217695804079995
+   },
+   {
+    "question_id": "hr-policy-dev-0006",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.3333333333333333,
+    "seconds": 0.2115878330077976
+   },
+   {
+    "question_id": "hr-policy-dev-0007",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2578393329749815
+   },
+   {
+    "question_id": "hr-policy-dev-0008",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.23288800002774224
+   },
+   {
+    "question_id": "hr-policy-dev-0009",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.24063945800298825
+   },
+   {
+    "question_id": "hr-policy-dev-0010",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.24937216704711318
+   },
+   {
+    "question_id": "hr-policy-dev-0011",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.18695375003153458
+   },
+   {
+    "question_id": "hr-policy-dev-0012",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2105968749965541
+   },
+   {
+    "question_id": "hr-policy-dev-0013",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.19358762504998595
+   },
+   {
+    "question_id": "hr-policy-dev-0014",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.26449624996166676
+   },
+   {
+    "question_id": "hr-policy-dev-0015",
+    "recall@3": 0.0,
+    "recall@5": 0.0,
+    "recall@8": 0.0,
+    "recall@20": 0.0,
+    "mrr": 0.0,
+    "seconds": 0.27112733299145475
+   },
+   {
+    "question_id": "hr-policy-dev-0016",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.5,
+    "seconds": 0.2769833339843899
+   },
+   {
+    "question_id": "hr-policy-dev-0017",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.22078195895301178
+   },
+   {
+    "question_id": "hr-policy-dev-0018",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.22989474999485537
+   },
+   {
+    "question_id": "hr-policy-dev-0019",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.15113041701260954
+   },
+   {
+    "question_id": "hr-policy-dev-0020",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2331995409913361
+   },
+   {
+    "question_id": "hr-policy-dev-0021",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.17108920798636973
+   },
+   {
+    "question_id": "hr-policy-dev-0022",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.25719579099677503
+   },
+   {
+    "question_id": "hr-policy-dev-0023",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.3282726670149714
+   },
+   {
+    "question_id": "hr-policy-dev-0024",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.24142383300932124
+   },
+   {
+    "question_id": "hr-policy-dev-0025",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2458409160026349
+   },
+   {
+    "question_id": "hr-policy-dev-0026",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.20536354201612994
+   },
+   {
+    "question_id": "hr-policy-dev-0027",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2463292499887757
+   },
+   {
+    "question_id": "hr-policy-dev-0028",
+    "recall@3": 0.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.25,
+    "seconds": 0.21818887500558048
+   },
+   {
+    "question_id": "hr-policy-dev-0029",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.23497641598805785
+   },
+   {
+    "question_id": "hr-policy-dev-0030",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2545221670297906
+   },
+   {
+    "question_id": "hr-policy-dev-0031",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.5,
+    "seconds": 0.34671175002586097
+   },
+   {
+    "question_id": "hr-policy-dev-0032",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2579696250031702
+   },
+   {
+    "question_id": "hr-policy-dev-0033",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2660303330048919
+   },
+   {
+    "question_id": "hr-policy-dev-0034",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2500964159844443
+   },
+   {
+    "question_id": "hr-policy-dev-0035",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2146211250219494
+   },
+   {
+    "question_id": "hr-policy-dev-0036",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.26535329199396074
+   },
+   {
+    "question_id": "hr-policy-dev-0037",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.28448620898416266
+   },
+   {
+    "question_id": "hr-policy-dev-0038",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.3267612080089748
+   },
+   {
+    "question_id": "hr-policy-dev-0039",
+    "recall@3": 0.5,
+    "recall@5": 0.5,
+    "recall@8": 0.5,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2242560830200091
+   },
+   {
+    "question_id": "hr-policy-dev-0040",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2163375419913791
+   },
+   {
+    "question_id": "hr-policy-dev-0041",
+    "recall@3": 0.5,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.5,
+    "seconds": 0.27721208304865286
+   },
+   {
+    "question_id": "hr-policy-dev-0042",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.25956933305133134
+   },
+   {
+    "question_id": "hr-policy-dev-0043",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.21523099998012185
+   },
+   {
+    "question_id": "hr-policy-dev-0044",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2889399589621462
+   },
+   {
+    "question_id": "hr-policy-dev-0045",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.27439745800802484
+   },
+   {
+    "question_id": "hr-policy-dev-0046",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.21339687501313165
+   },
+   {
+    "question_id": "hr-policy-dev-0047",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.25141466700006276
+   },
+   {
+    "question_id": "hr-policy-dev-0048",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.26561191701330245
+   },
+   {
+    "question_id": "hr-policy-dev-0049",
+    "recall@3": 0.5,
+    "recall@5": 0.5,
+    "recall@8": 0.5,
+    "recall@20": 0.5,
+    "mrr": 1.0,
+    "seconds": 0.23022087500430644
+   },
+   {
+    "question_id": "hr-policy-dev-0050",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2257899580290541
+   },
+   {
+    "question_id": "hr-policy-dev-0051",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.3333333333333333,
+    "seconds": 0.21691866702167317
+   },
+   {
+    "question_id": "hr-policy-dev-0052",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2039995829691179
+   },
+   {
+    "question_id": "hr-policy-dev-0053",
+    "recall@3": 0.5,
+    "recall@5": 0.5,
+    "recall@8": 0.5,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.23699658300029114
+   },
+   {
+    "question_id": "hr-policy-dev-0054",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.18999995797639713
+   },
+   {
+    "question_id": "hr-policy-dev-0055",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.5,
+    "seconds": 0.2459839999792166
+   },
+   {
+    "question_id": "hr-policy-dev-0056",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.24730979197192937
+   },
+   {
+    "question_id": "hr-policy-dev-0057",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2626649999874644
+   },
+   {
+    "question_id": "hr-policy-dev-0058",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.276262833038345
+   },
+   {
+    "question_id": "hr-policy-dev-0059",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2371439579874277
+   },
+   {
+    "question_id": "hr-policy-dev-0060",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2605897079920396
+   },
+   {
+    "question_id": "hr-policy-dev-0061",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.29315208399202675
+   },
+   {
+    "question_id": "hr-policy-dev-0062",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2831254579941742
+   },
+   {
+    "question_id": "hr-policy-dev-0063",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.28993991599418223
+   },
+   {
+    "question_id": "hr-policy-dev-0064",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.18550208397209644
+   },
+   {
+    "question_id": "hr-policy-dev-0065",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.23717433301499113
+   },
+   {
+    "question_id": "hr-policy-dev-0066",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.21982533403206617
+   },
+   {
+    "question_id": "hr-policy-dev-0067",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.21370691602351144
+   },
+   {
+    "question_id": "hr-policy-dev-0068",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.1916327909566462
+   },
+   {
+    "question_id": "hr-policy-dev-0069",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.33918037498369813
+   },
+   {
+    "question_id": "hr-policy-dev-0070",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.27036154200322926
+   },
+   {
+    "question_id": "hr-policy-dev-0071",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.26036329101771116
+   },
+   {
+    "question_id": "hr-policy-dev-0072",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.3421096669626422
+   },
+   {
+    "question_id": "hr-policy-dev-0073",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.17990345798898488
+   },
+   {
+    "question_id": "hr-policy-dev-0074",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.20732204196974635
+   },
+   {
+    "question_id": "hr-policy-dev-0075",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.20611720898887143
+   },
+   {
+    "question_id": "hr-policy-dev-0076",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.26662875001784414
+   },
+   {
+    "question_id": "hr-policy-dev-0077",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.23299491696525365
+   },
+   {
+    "question_id": "hr-policy-dev-0078",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.22584579198155552
+   },
+   {
+    "question_id": "hr-policy-dev-0079",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.19299812498502433
+   },
+   {
+    "question_id": "hr-policy-dev-0080",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.30108550004661083
+   },
+   {
+    "question_id": "hr-policy-dev-0081",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2671993330004625
+   },
+   {
+    "question_id": "hr-policy-dev-0082",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.27966450003441423
+   },
+   {
+    "question_id": "hr-policy-dev-0083",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2706014590221457
+   },
+   {
+    "question_id": "hr-policy-dev-0084",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2944131249678321
+   },
+   {
+    "question_id": "hr-policy-dev-0085",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.243201749981381
+   },
+   {
+    "question_id": "hr-policy-dev-0086",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.26572654204210266
+   },
+   {
+    "question_id": "hr-policy-dev-0087",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.22701266699004918
+   },
+   {
+    "question_id": "hr-policy-dev-0088",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2277160409721546
+   },
+   {
+    "question_id": "hr-policy-dev-0089",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2509843340376392
+   },
+   {
+    "question_id": "hr-policy-dev-0090",
+    "recall@3": 0.0,
+    "recall@5": 0.0,
+    "recall@8": 0.0,
+    "recall@20": 1.0,
+    "mrr": 0.1111111111111111,
+    "seconds": 0.2292810000362806
+   },
+   {
+    "question_id": "hr-policy-dev-0091",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.25097320799250156
+   },
+   {
+    "question_id": "hr-policy-dev-0092",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2650449579814449
+   },
+   {
+    "question_id": "hr-policy-dev-0093",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.22996445797616616
+   },
+   {
+    "question_id": "hr-policy-dev-0094",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.27303100004792213
+   },
+   {
+    "question_id": "hr-policy-dev-0095",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2521059170248918
+   },
+   {
+    "question_id": "hr-policy-dev-0096",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.28532050002831966
+   },
+   {
+    "question_id": "hr-policy-dev-0097",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.23841649998212233
+   },
+   {
+    "question_id": "hr-policy-dev-0098",
+    "recall@3": 0.0,
+    "recall@5": 0.0,
+    "recall@8": 0.5,
+    "recall@20": 0.5,
+    "mrr": 0.125,
+    "seconds": 0.2370570829953067
+   },
+   {
+    "question_id": "hr-policy-dev-0099",
+    "recall@3": 0.0,
+    "recall@5": 0.5,
+    "recall@8": 0.5,
+    "recall@20": 0.5,
+    "mrr": 0.25,
+    "seconds": 0.23704279103549197
+   },
+   {
+    "question_id": "hr-policy-dev-0100",
+    "recall@3": 0.0,
+    "recall@5": 0.0,
+    "recall@8": 0.0,
+    "recall@20": 0.5,
+    "mrr": 0.09090909090909091,
+    "seconds": 0.2187257920159027
+   },
+   {
+    "question_id": "hr-policy-dev-0101",
+    "recall@3": 0.5,
+    "recall@5": 0.5,
+    "recall@8": 0.5,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.23153175000334159
+   },
+   {
+    "question_id": "hr-policy-dev-0102",
+    "recall@3": 0.5,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.25081504200352356
+   },
+   {
+    "question_id": "hr-policy-dev-0103",
+    "recall@3": 0.5,
+    "recall@5": 0.5,
+    "recall@8": 0.5,
+    "recall@20": 1.0,
+    "mrr": 0.5,
+    "seconds": 0.21685112500563264
+   },
+   {
+    "question_id": "hr-policy-dev-0104",
+    "recall@3": 0.5,
+    "recall@5": 0.5,
+    "recall@8": 0.5,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.28163024998502806
+   },
+   {
+    "question_id": "hr-policy-dev-0105",
+    "recall@3": 0.5,
+    "recall@5": 0.5,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.22751058399444446
+   },
+   {
+    "question_id": "hr-policy-dev-0106",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.26074883301043883
+   },
+   {
+    "question_id": "hr-policy-dev-0107",
+    "recall@3": 0.3333333333333333,
+    "recall@5": 0.6666666666666666,
+    "recall@8": 0.6666666666666666,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2520833750022575
+   },
+   {
+    "question_id": "hr-policy-dev-0108",
+    "recall@3": 0.5,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.5,
+    "seconds": 0.2648754169931635
+   },
+   {
+    "question_id": "hr-policy-dev-0109",
+    "recall@3": 0.0,
+    "recall@5": 0.0,
+    "recall@8": 0.0,
+    "recall@20": 0.5,
+    "mrr": 0.058823529411764705,
+    "seconds": 0.23795533302472904
+   },
+   {
+    "question_id": "hr-policy-dev-0110",
+    "recall@3": 0.5,
+    "recall@5": 0.5,
+    "recall@8": 0.5,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2310202920343727
+   },
+   {
+    "question_id": "hr-policy-dev-0111",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.24815358396153897
+   },
+   {
+    "question_id": "hr-policy-dev-0112",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.21817599999485537
+   },
+   {
+    "question_id": "hr-policy-dev-0113",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2513426669756882
+   },
+   {
+    "question_id": "hr-policy-dev-0114",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2915603749570437
+   },
+   {
+    "question_id": "hr-policy-dev-0115",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.18012645904673263
+   },
+   {
+    "question_id": "hr-policy-dev-0116",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.25345679197926074
+   },
+   {
+    "question_id": "hr-policy-dev-0117",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.22079883399419487
+   },
+   {
+    "question_id": "hr-policy-dev-0118",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.20381674997042865
+   },
+   {
+    "question_id": "hr-policy-dev-0119",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2757388750324026
+   },
+   {
+    "question_id": "hr-policy-dev-0120",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.18451945803826675
+   },
+   {
+    "question_id": "hr-policy-dev-0121",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.234223417006433
+   },
+   {
+    "question_id": "hr-policy-dev-0122",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2913841669796966
+   },
+   {
+    "question_id": "hr-policy-dev-0123",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.23958029097411782
+   },
+   {
+    "question_id": "hr-policy-dev-0124",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.1984798749908805
+   },
+   {
+    "question_id": "hr-policy-dev-0125",
+    "recall@3": 0.5,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2770102089853026
+   },
+   {
+    "question_id": "hr-policy-dev-0126",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.22008387499954551
+   },
+   {
+    "question_id": "hr-policy-dev-0127",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2705849999911152
+   },
+   {
+    "question_id": "hr-policy-dev-0128",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.344998917018529
+   },
+   {
+    "question_id": "hr-policy-dev-0129",
+    "recall@3": 0.5,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.20705633296165615
+   },
+   {
+    "question_id": "hr-policy-dev-0130",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.5,
+    "seconds": 0.269896499987226
+   },
+   {
+    "question_id": "hr-policy-dev-0131",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.27801350003574044
+   },
+   {
+    "question_id": "hr-policy-dev-0132",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.5,
+    "seconds": 0.2979667499894276
+   },
+   {
+    "question_id": "hr-policy-dev-0200",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.24127404199680313
+   }
+  ],
+  "openai-embed-large": [
+   {
+    "question_id": "hr-policy-dev-0001",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0002",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0003",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0004",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0005",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.5
+   },
+   {
+    "question_id": "hr-policy-dev-0006",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0007",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0008",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0009",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0010",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0011",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0012",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0013",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0014",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0015",
+    "recall@3": 0.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.25
+   },
+   {
+    "question_id": "hr-policy-dev-0016",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0017",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0018",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0019",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0020",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0021",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0022",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0023",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.5
+   },
+   {
+    "question_id": "hr-policy-dev-0024",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0025",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0026",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0027",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0028",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0029",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0030",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0031",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0032",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0033",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0034",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.3333333333333333
+   },
+   {
+    "question_id": "hr-policy-dev-0035",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0036",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0037",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0038",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0039",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0040",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0041",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0042",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0043",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0044",
+    "recall@3": 0.5,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0045",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0046",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0047",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0048",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.5
+   },
+   {
+    "question_id": "hr-policy-dev-0049",
+    "recall@3": 0.5,
+    "recall@5": 0.5,
+    "recall@8": 0.5,
+    "recall@20": 0.5,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0050",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0051",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0052",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0053",
+    "recall@3": 0.5,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0054",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0055",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0056",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0057",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0058",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0059",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0060",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0061",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0062",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0063",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0064",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0065",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0066",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0067",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0068",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0069",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0070",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0071",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.5
+   },
+   {
+    "question_id": "hr-policy-dev-0072",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0073",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0074",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0075",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0076",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0077",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0078",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0079",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0080",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0081",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0082",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0083",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0084",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0085",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0086",
+    "recall@3": 0.0,
+    "recall@5": 0.0,
+    "recall@8": 0.0,
+    "recall@20": 1.0,
+    "mrr": 0.1
+   },
+   {
+    "question_id": "hr-policy-dev-0087",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0088",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0089",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0090",
+    "recall@3": 0.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.2
+   },
+   {
+    "question_id": "hr-policy-dev-0091",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0092",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0093",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0094",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0095",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0096",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0097",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0098",
+    "recall@3": 0.0,
+    "recall@5": 0.5,
+    "recall@8": 0.5,
+    "recall@20": 0.5,
+    "mrr": 0.25
+   },
+   {
+    "question_id": "hr-policy-dev-0099",
+    "recall@3": 0.5,
+    "recall@5": 0.5,
+    "recall@8": 0.5,
+    "recall@20": 0.5,
+    "mrr": 0.3333333333333333
+   },
+   {
+    "question_id": "hr-policy-dev-0100",
+    "recall@3": 0.0,
+    "recall@5": 0.0,
+    "recall@8": 0.5,
+    "recall@20": 0.5,
+    "mrr": 0.14285714285714285
+   },
+   {
+    "question_id": "hr-policy-dev-0101",
+    "recall@3": 0.5,
+    "recall@5": 0.5,
+    "recall@8": 0.5,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0102",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0103",
+    "recall@3": 0.5,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0104",
+    "recall@3": 0.5,
+    "recall@5": 0.5,
+    "recall@8": 0.5,
+    "recall@20": 0.5,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0105",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.5
+   },
+   {
+    "question_id": "hr-policy-dev-0106",
+    "recall@3": 0.5,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.5
+   },
+   {
+    "question_id": "hr-policy-dev-0107",
+    "recall@3": 0.3333333333333333,
+    "recall@5": 0.3333333333333333,
+    "recall@8": 0.6666666666666666,
+    "recall@20": 0.6666666666666666,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0108",
+    "recall@3": 0.5,
+    "recall@5": 0.5,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0109",
+    "recall@3": 0.5,
+    "recall@5": 0.5,
+    "recall@8": 0.5,
+    "recall@20": 0.5,
+    "mrr": 0.3333333333333333
+   },
+   {
+    "question_id": "hr-policy-dev-0110",
+    "recall@3": 0.5,
+    "recall@5": 0.5,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0111",
+    "recall@3": 0.5,
+    "recall@5": 0.5,
+    "recall@8": 0.5,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0112",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0113",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0114",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0115",
+    "recall@3": 0.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.25
+   },
+   {
+    "question_id": "hr-policy-dev-0116",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0117",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0118",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0119",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0120",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0121",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0122",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0123",
+    "recall@3": 0.5,
+    "recall@5": 0.5,
+    "recall@8": 0.5,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0124",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0125",
+    "recall@3": 0.5,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0126",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0127",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0128",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0129",
+    "recall@3": 0.5,
+    "recall@5": 0.5,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0130",
+    "recall@3": 0.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.25
+   },
+   {
+    "question_id": "hr-policy-dev-0131",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   },
+   {
+    "question_id": "hr-policy-dev-0132",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.5
+   },
+   {
+    "question_id": "hr-policy-dev-0200",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0
+   }
+  ],
+  "openai-embed-large + minilm": [
+   {
+    "question_id": "hr-policy-dev-0001",
+    "recall@3": 0.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.25,
+    "seconds": 0.22171162505401298
+   },
+   {
+    "question_id": "hr-policy-dev-0002",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.1812817919999361
+   },
+   {
+    "question_id": "hr-policy-dev-0003",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2470350000075996
+   },
+   {
+    "question_id": "hr-policy-dev-0004",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.20851608295924962
+   },
+   {
+    "question_id": "hr-policy-dev-0005",
+    "recall@3": 0.0,
+    "recall@5": 0.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.14285714285714285,
+    "seconds": 0.2220336670288816
+   },
+   {
+    "question_id": "hr-policy-dev-0006",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.3333333333333333,
+    "seconds": 0.23667620797641575
+   },
+   {
+    "question_id": "hr-policy-dev-0007",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.24224058300023898
+   },
+   {
+    "question_id": "hr-policy-dev-0008",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.20714112499263138
+   },
+   {
+    "question_id": "hr-policy-dev-0009",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.25841433397727087
+   },
+   {
+    "question_id": "hr-policy-dev-0010",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.26242825004737824
+   },
+   {
+    "question_id": "hr-policy-dev-0011",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.26056045800214633
+   },
+   {
+    "question_id": "hr-policy-dev-0012",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.21140429202932864
+   },
+   {
+    "question_id": "hr-policy-dev-0013",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.19184650003444403
+   },
+   {
+    "question_id": "hr-policy-dev-0014",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2592687500291504
+   },
+   {
+    "question_id": "hr-policy-dev-0015",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.5,
+    "seconds": 0.30619837500853464
+   },
+   {
+    "question_id": "hr-policy-dev-0016",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.5,
+    "seconds": 0.30885029199998826
+   },
+   {
+    "question_id": "hr-policy-dev-0017",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2400695420219563
+   },
+   {
+    "question_id": "hr-policy-dev-0018",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.25181341695133597
+   },
+   {
+    "question_id": "hr-policy-dev-0019",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2508679589955136
+   },
+   {
+    "question_id": "hr-policy-dev-0020",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.21932024997659028
+   },
+   {
+    "question_id": "hr-policy-dev-0021",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2330599999986589
+   },
+   {
+    "question_id": "hr-policy-dev-0022",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.21829095797147602
+   },
+   {
+    "question_id": "hr-policy-dev-0023",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.28560695896157995
+   },
+   {
+    "question_id": "hr-policy-dev-0024",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.24205341702327132
+   },
+   {
+    "question_id": "hr-policy-dev-0025",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2488975420128554
+   },
+   {
+    "question_id": "hr-policy-dev-0026",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.23016674997052178
+   },
+   {
+    "question_id": "hr-policy-dev-0027",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.25166633405024186
+   },
+   {
+    "question_id": "hr-policy-dev-0028",
+    "recall@3": 0.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.25,
+    "seconds": 0.2842582499724813
+   },
+   {
+    "question_id": "hr-policy-dev-0029",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2506913339602761
+   },
+   {
+    "question_id": "hr-policy-dev-0030",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.23360837501240894
+   },
+   {
+    "question_id": "hr-policy-dev-0031",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.5,
+    "seconds": 0.29848604201106355
+   },
+   {
+    "question_id": "hr-policy-dev-0032",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.23445737501606345
+   },
+   {
+    "question_id": "hr-policy-dev-0033",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2735559999709949
+   },
+   {
+    "question_id": "hr-policy-dev-0034",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.25139879202470183
+   },
+   {
+    "question_id": "hr-policy-dev-0035",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.24950662499759346
+   },
+   {
+    "question_id": "hr-policy-dev-0036",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.31436874996870756
+   },
+   {
+    "question_id": "hr-policy-dev-0037",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2435212089912966
+   },
+   {
+    "question_id": "hr-policy-dev-0038",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2940621669986285
+   },
+   {
+    "question_id": "hr-policy-dev-0039",
+    "recall@3": 0.5,
+    "recall@5": 0.5,
+    "recall@8": 0.5,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.22394958400400355
+   },
+   {
+    "question_id": "hr-policy-dev-0040",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2500312500051223
+   },
+   {
+    "question_id": "hr-policy-dev-0041",
+    "recall@3": 0.5,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.5,
+    "seconds": 0.2439797500264831
+   },
+   {
+    "question_id": "hr-policy-dev-0042",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.3034136249916628
+   },
+   {
+    "question_id": "hr-policy-dev-0043",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2712611670140177
+   },
+   {
+    "question_id": "hr-policy-dev-0044",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.236414999992121
+   },
+   {
+    "question_id": "hr-policy-dev-0045",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.28787925001233816
+   },
+   {
+    "question_id": "hr-policy-dev-0046",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2771579999825917
+   },
+   {
+    "question_id": "hr-policy-dev-0047",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2844570410088636
+   },
+   {
+    "question_id": "hr-policy-dev-0048",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.3035363749950193
+   },
+   {
+    "question_id": "hr-policy-dev-0049",
+    "recall@3": 0.5,
+    "recall@5": 0.5,
+    "recall@8": 0.5,
+    "recall@20": 0.5,
+    "mrr": 1.0,
+    "seconds": 0.3090580420102924
+   },
+   {
+    "question_id": "hr-policy-dev-0050",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.25749766698572785
+   },
+   {
+    "question_id": "hr-policy-dev-0051",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.3333333333333333,
+    "seconds": 0.28449283295776695
+   },
+   {
+    "question_id": "hr-policy-dev-0052",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.224938084022142
+   },
+   {
+    "question_id": "hr-policy-dev-0053",
+    "recall@3": 0.5,
+    "recall@5": 0.5,
+    "recall@8": 0.5,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.19695199996931478
+   },
+   {
+    "question_id": "hr-policy-dev-0054",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.20860133302630857
+   },
+   {
+    "question_id": "hr-policy-dev-0055",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.5,
+    "seconds": 0.2424080409691669
+   },
+   {
+    "question_id": "hr-policy-dev-0056",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2569051249884069
+   },
+   {
+    "question_id": "hr-policy-dev-0057",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.3470668329973705
+   },
+   {
+    "question_id": "hr-policy-dev-0058",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.23293683299561962
+   },
+   {
+    "question_id": "hr-policy-dev-0059",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.23879879101878032
+   },
+   {
+    "question_id": "hr-policy-dev-0060",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.23640558298211545
+   },
+   {
+    "question_id": "hr-policy-dev-0061",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.30178137501934543
+   },
+   {
+    "question_id": "hr-policy-dev-0062",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.30890241701854393
+   },
+   {
+    "question_id": "hr-policy-dev-0063",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.25703758298186585
+   },
+   {
+    "question_id": "hr-policy-dev-0064",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.24895108299097046
+   },
+   {
+    "question_id": "hr-policy-dev-0065",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.25018816703232005
+   },
+   {
+    "question_id": "hr-policy-dev-0066",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2631580420420505
+   },
+   {
+    "question_id": "hr-policy-dev-0067",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.24781341600464657
+   },
+   {
+    "question_id": "hr-policy-dev-0068",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2123136249720119
+   },
+   {
+    "question_id": "hr-policy-dev-0069",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.3025865000090562
+   },
+   {
+    "question_id": "hr-policy-dev-0070",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2761750839999877
+   },
+   {
+    "question_id": "hr-policy-dev-0071",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.23491100000683218
+   },
+   {
+    "question_id": "hr-policy-dev-0072",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.3140750830061734
+   },
+   {
+    "question_id": "hr-policy-dev-0073",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.24683416704647243
+   },
+   {
+    "question_id": "hr-policy-dev-0074",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2831148330005817
+   },
+   {
+    "question_id": "hr-policy-dev-0075",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2807844170019962
+   },
+   {
+    "question_id": "hr-policy-dev-0076",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2700795420096256
+   },
+   {
+    "question_id": "hr-policy-dev-0077",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.21357487502973527
+   },
+   {
+    "question_id": "hr-policy-dev-0078",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.21922270796494558
+   },
+   {
+    "question_id": "hr-policy-dev-0079",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.22529149998445064
+   },
+   {
+    "question_id": "hr-policy-dev-0080",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2830852920305915
+   },
+   {
+    "question_id": "hr-policy-dev-0081",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.27828820794820786
+   },
+   {
+    "question_id": "hr-policy-dev-0082",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.28913933294825256
+   },
+   {
+    "question_id": "hr-policy-dev-0083",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.26224529201863334
+   },
+   {
+    "question_id": "hr-policy-dev-0084",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.33503829198889434
+   },
+   {
+    "question_id": "hr-policy-dev-0085",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2470300000277348
+   },
+   {
+    "question_id": "hr-policy-dev-0086",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2714160420000553
+   },
+   {
+    "question_id": "hr-policy-dev-0087",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2356436249683611
+   },
+   {
+    "question_id": "hr-policy-dev-0088",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2411662500235252
+   },
+   {
+    "question_id": "hr-policy-dev-0089",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.29847187496488914
+   },
+   {
+    "question_id": "hr-policy-dev-0090",
+    "recall@3": 0.0,
+    "recall@5": 0.0,
+    "recall@8": 0.0,
+    "recall@20": 1.0,
+    "mrr": 0.1,
+    "seconds": 0.23812579200603068
+   },
+   {
+    "question_id": "hr-policy-dev-0091",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.3090516660013236
+   },
+   {
+    "question_id": "hr-policy-dev-0092",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2474187090410851
+   },
+   {
+    "question_id": "hr-policy-dev-0093",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2539225420332514
+   },
+   {
+    "question_id": "hr-policy-dev-0094",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.30572770797880366
+   },
+   {
+    "question_id": "hr-policy-dev-0095",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.3209145409637131
+   },
+   {
+    "question_id": "hr-policy-dev-0096",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2843780830153264
+   },
+   {
+    "question_id": "hr-policy-dev-0097",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.24163216596934944
+   },
+   {
+    "question_id": "hr-policy-dev-0098",
+    "recall@3": 0.0,
+    "recall@5": 0.0,
+    "recall@8": 0.0,
+    "recall@20": 0.5,
+    "mrr": 0.1,
+    "seconds": 0.2574612500029616
+   },
+   {
+    "question_id": "hr-policy-dev-0099",
+    "recall@3": 0.5,
+    "recall@5": 0.5,
+    "recall@8": 0.5,
+    "recall@20": 0.5,
+    "mrr": 0.3333333333333333,
+    "seconds": 0.21466604201123118
+   },
+   {
+    "question_id": "hr-policy-dev-0100",
+    "recall@3": 0.0,
+    "recall@5": 0.5,
+    "recall@8": 0.5,
+    "recall@20": 0.5,
+    "mrr": 0.2,
+    "seconds": 0.22481308301212266
+   },
+   {
+    "question_id": "hr-policy-dev-0101",
+    "recall@3": 0.5,
+    "recall@5": 0.5,
+    "recall@8": 0.5,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2595372499781661
+   },
+   {
+    "question_id": "hr-policy-dev-0102",
+    "recall@3": 0.5,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2555405829916708
+   },
+   {
+    "question_id": "hr-policy-dev-0103",
+    "recall@3": 0.5,
+    "recall@5": 0.5,
+    "recall@8": 0.5,
+    "recall@20": 1.0,
+    "mrr": 0.5,
+    "seconds": 0.23584025003947318
+   },
+   {
+    "question_id": "hr-policy-dev-0104",
+    "recall@3": 0.5,
+    "recall@5": 0.5,
+    "recall@8": 0.5,
+    "recall@20": 0.5,
+    "mrr": 1.0,
+    "seconds": 0.258376749989111
+   },
+   {
+    "question_id": "hr-policy-dev-0105",
+    "recall@3": 0.5,
+    "recall@5": 0.5,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2293437920161523
+   },
+   {
+    "question_id": "hr-policy-dev-0106",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.25257124996278435
+   },
+   {
+    "question_id": "hr-policy-dev-0107",
+    "recall@3": 0.3333333333333333,
+    "recall@5": 0.6666666666666666,
+    "recall@8": 0.6666666666666666,
+    "recall@20": 0.6666666666666666,
+    "mrr": 1.0,
+    "seconds": 0.26539133401820436
+   },
+   {
+    "question_id": "hr-policy-dev-0108",
+    "recall@3": 0.5,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.5,
+    "seconds": 0.27731337503064424
+   },
+   {
+    "question_id": "hr-policy-dev-0109",
+    "recall@3": 0.0,
+    "recall@5": 0.0,
+    "recall@8": 0.0,
+    "recall@20": 0.5,
+    "mrr": 0.058823529411764705,
+    "seconds": 0.29258816700894386
+   },
+   {
+    "question_id": "hr-policy-dev-0110",
+    "recall@3": 0.5,
+    "recall@5": 0.5,
+    "recall@8": 0.5,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2595474579720758
+   },
+   {
+    "question_id": "hr-policy-dev-0111",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.26635720900958404
+   },
+   {
+    "question_id": "hr-policy-dev-0112",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.23691025003790855
+   },
+   {
+    "question_id": "hr-policy-dev-0113",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.21261737501481548
+   },
+   {
+    "question_id": "hr-policy-dev-0114",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2607253330061212
+   },
+   {
+    "question_id": "hr-policy-dev-0115",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.23250366700813174
+   },
+   {
+    "question_id": "hr-policy-dev-0116",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.28121825004927814
+   },
+   {
+    "question_id": "hr-policy-dev-0117",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.1957197500159964
+   },
+   {
+    "question_id": "hr-policy-dev-0118",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.21693070803303272
+   },
+   {
+    "question_id": "hr-policy-dev-0119",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.24299004196655005
+   },
+   {
+    "question_id": "hr-policy-dev-0120",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2109169579925947
+   },
+   {
+    "question_id": "hr-policy-dev-0121",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.22906120802508667
+   },
+   {
+    "question_id": "hr-policy-dev-0122",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.34185416699619964
+   },
+   {
+    "question_id": "hr-policy-dev-0123",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2950452499790117
+   },
+   {
+    "question_id": "hr-policy-dev-0124",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2442059579771012
+   },
+   {
+    "question_id": "hr-policy-dev-0125",
+    "recall@3": 0.5,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.27279787498991936
+   },
+   {
+    "question_id": "hr-policy-dev-0126",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.29792550002457574
+   },
+   {
+    "question_id": "hr-policy-dev-0127",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.3519949999754317
+   },
+   {
+    "question_id": "hr-policy-dev-0128",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.22970412502763793
+   },
+   {
+    "question_id": "hr-policy-dev-0129",
+    "recall@3": 0.5,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.20528920803917572
+   },
+   {
+    "question_id": "hr-policy-dev-0130",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.5,
+    "seconds": 0.25885204097721726
+   },
+   {
+    "question_id": "hr-policy-dev-0131",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.2782339170225896
+   },
+   {
+    "question_id": "hr-policy-dev-0132",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 0.5,
+    "seconds": 0.29987500002607703
+   },
+   {
+    "question_id": "hr-policy-dev-0200",
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "recall@8": 1.0,
+    "recall@20": 1.0,
+    "mrr": 1.0,
+    "seconds": 0.24818312498973683
+   }
+  ]
+ }
+}

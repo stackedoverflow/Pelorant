@@ -65,11 +65,12 @@ def chunks(docs: list[Json], limit: int = 220) -> list[Json]:
             blocks = [b.strip() for b in re.split(r"\n\s*\n", section) if b.strip()]
             joined: list[str] = []
             for block in blocks:
-                if block.startswith("## "):
-                    heading = block.lstrip("# ")
-                elif joined and (
-                    joined[-1].startswith("Table:") or len((joined[-1] + block).split()) <= limit
-                ):
+                if block.startswith("#"):
+                    first, _, block = block.partition("\n")
+                    heading = first.lstrip("# ")
+                    if not block.strip():
+                        continue
+                if joined and (joined[-1].startswith("Table:") or len((joined[-1] + block).split()) <= limit):
                     joined[-1] += "\n\n" + block
                 else:
                     joined.append(block)
@@ -82,6 +83,10 @@ def chunks(docs: list[Json], limit: int = 220) -> list[Json]:
             ]
     for i, chunk in enumerate(made):
         chunk["chunk_id"] = f"c{i:04}"
+    words_in = sum(len(re.sub(r"(?m)^#.*$", "", doc["text"]).split()) for doc in docs)
+    words_out = sum(len(chunk["text"].split("\n", 1)[1].split()) for chunk in made)
+    if words_in != words_out:
+        raise SystemExit(f"Chunking lost text: {words_in} words in, {words_out} out")
     return made
 
 
@@ -198,16 +203,19 @@ def save(name: str, data: Json) -> Path:
     return path
 
 
-async def search(rerankers: dict[str, str]) -> None:
+async def search(rerankers: dict[str, str], embeddings: list[str]) -> None:
     parts, layer = chunks(documents()), Layer()
     asked = [q for q in questions() if q["evidence"] and q["type"] not in ("access_restricted",)]
     # Evidence the asker's date rules out can't be found by design, so only count what is in force.
     for q in asked:
         q["wanted"] = [e for e in q["evidence"] if any(holds(c, e) and readable(c, q) for c in parts)]
     usable = [q for q in asked if q["wanted"]]
+    lost = [e["quote"] for q in asked for e in q["evidence"] if not any(holds(c, e) for c in parts)]
+    if lost:
+        print(f"{len(lost)} evidence quotes are not whole in any chunk, for example: {lost[:3]}")
     print(f"{len(parts)} chunks, {len(usable)} of {len(asked)} questions have findable evidence")
     rows, costs = {}, {}
-    for connection in ("openai-embed-small", "openai-embed-large"):
+    for connection in embeddings:
         body, cost_a = await layer.embed([c["text"] for c in parts], "document", connection)
         query, cost_b = await layer.embed([q["text"] for q in usable], "query", connection)
         costs[connection] = cost_a + cost_b
@@ -226,7 +234,7 @@ async def search(rerankers: dict[str, str]) -> None:
     print(
         "saved",
         save(
-            "search",
+            f"search-{'-'.join(rerankers)}",
             {
                 "questions": len(usable),
                 "chunks": len(parts),
@@ -302,10 +310,11 @@ def main() -> None:
     parser.add_argument("--reasoning", default="none")
     parser.add_argument("--connection", default="openai-luna")
     parser.add_argument("--reranker", action="append", default=[], help="name=address of a local reranker")
+    parser.add_argument("--embedding", action="append", default=[], help="connection name; default is both")
     options = parser.parse_args()
     rerankers = dict(r.split("=", 1) for r in options.reranker) or {"minilm": "http://127.0.0.1:58080"}
     if options.what == "search":
-        asyncio.run(search(rerankers))
+        asyncio.run(search(rerankers, options.embedding or ["openai-embed-small", "openai-embed-large"]))
     else:
         asyncio.run(answer(options.n, options.reasoning, next(iter(rerankers.values())), options.connection))
 

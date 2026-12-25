@@ -1,0 +1,1354 @@
+{
+ "made_at": "2026-12-25T12:47:30+00:00",
+ "seed": 20261225,
+ "question_set": "hr-policy dev, drafts not accepted by a person",
+ "reasoning": "none",
+ "prompt": "answer.v1",
+ "results": [
+  {
+   "question_id": "hr-policy-dev-0078",
+   "type": "time_sensitive",
+   "question": "(sept 2025) lost my mum, days of paid leave?",
+   "key": {
+    "type": "number",
+    "value": "5",
+    "unit": "day"
+   },
+   "evidence_in_prompt": true,
+   "best_rerank": 0.03277397,
+   "answer": "5 paid working days [1]\n\nA parent’s death qualifies for 5 paid working days. Days need not be taken together and must be used within 12 months. [1]",
+   "finish": "stop",
+   "call": {
+    "call_id": "01a2ad3c-fa15-747a-877d-c0bd51ab83c0",
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "model_reported": "gpt-6-luna",
+    "family": "openai-gpt",
+    "pinned": false,
+    "hosted": true,
+    "usage": {
+     "input": 731,
+     "cached_input": 0,
+     "cache_write": 0,
+     "output": 40,
+     "reasoning": 0,
+     "source": "provider"
+    },
+    "cost_nano": 93100,
+    "attempts": [
+     {
+      "started_at": "2026-12-25T12:46:24.278995714Z",
+      "ms": 1048,
+      "outcome": "ok"
+     }
+    ],
+    "timing": {
+     "queued_ms": 2,
+     "total_ms": 1051
+    }
+   }
+  },
+  {
+   "question_id": "hr-policy-dev-0172",
+   "type": "unanswerable",
+   "question": "is there a laundry service at the depot for orange gear",
+   "key": {
+    "type": "refusal",
+    "reason": "not_in_sources"
+   },
+   "evidence_in_prompt": null,
+   "best_rerank": 0.0003165537,
+   "answer": "NOT_IN_SOURCES",
+   "finish": "stop",
+   "call": {
+    "call_id": "01a2ad3d-0162-7594-915e-187d86b4aa4f",
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "model_reported": "gpt-6-luna",
+    "family": "openai-gpt",
+    "pinned": false,
+    "hosted": true,
+    "usage": {
+     "input": 611,
+     "cached_input": 0,
+     "cache_write": 0,
+     "output": 7,
+     "reasoning": 0,
+     "source": "provider"
+    },
+    "cost_nano": 64600,
+    "attempts": [
+     {
+      "started_at": "2026-12-25T12:46:26.14720756Z",
+      "ms": 773,
+      "outcome": "ok"
+     }
+    ],
+    "timing": {
+     "queued_ms": 1,
+     "total_ms": 776
+    }
+   }
+  },
+  {
+   "question_id": "hr-policy-dev-0058",
+   "type": "numeric",
+   "question": "if someone needed all the domestic abuse days plus the paid emergency days in one year, total?",
+   "key": {
+    "type": "number",
+    "value": "14",
+    "unit": "day"
+   },
+   "evidence_in_prompt": true,
+   "best_rerank": 0.8427528,
+   "answer": "14 paid days in one year [1][2]\n\nThe domestic abuse allowance is up to 10 paid days a year; the first 4 emergency days in a rolling year are paid. [1][2]",
+   "finish": "stop",
+   "call": {
+    "call_id": "01a2ad3d-080e-774b-bf31-54311b233789",
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "model_reported": "gpt-6-luna",
+    "family": "openai-gpt",
+    "pinned": false,
+    "hosted": true,
+    "usage": {
+     "input": 680,
+     "cached_input": 0,
+     "cache_write": 0,
+     "output": 46,
+     "reasoning": 0,
+     "source": "provider"
+    },
+    "cost_nano": 91000,
+    "attempts": [
+     {
+      "started_at": "2026-12-25T12:46:27.855666177Z",
+      "ms": 1031,
+      "outcome": "ok"
+     }
+    ],
+    "timing": {
+     "queued_ms": 2,
+     "total_ms": 1034
+    }
+   }
+  },
+  {
+   "question_id": "hr-policy-dev-0041",
+   "type": "multi_step",
+   "question": "if i use a volunteering day, is the bus fare to get there down to me then",
+   "key": {
+    "type": "choice",
+    "value": "yes",
+    "options": {
+     "yes": [
+      "yes"
+     ],
+     "no": [
+      "no"
+     ]
+    }
+   },
+   "evidence_in_prompt": true,
+   "best_rerank": 0.0052300026,
+   "answer": "Yes, you pay the bus fare; travel to volunteering is not reimbursed. [4]",
+   "finish": "stop",
+   "call": {
+    "call_id": "01a2ad3d-0fa3-7282-a380-42a4f4458cc5",
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "model_reported": "gpt-6-luna",
+    "family": "openai-gpt",
+    "pinned": false,
+    "hosted": true,
+    "usage": {
+     "input": 594,
+     "cached_input": 0,
+     "cache_write": 0,
+     "output": 22,
+     "reasoning": 0,
+     "source": "provider"
+    },
+    "cost_nano": 70400,
+    "attempts": [
+     {
+      "started_at": "2026-12-25T12:46:29.796445139Z",
+      "ms": 1121,
+      "outcome": "ok"
+     }
+    ],
+    "timing": {
+     "queued_ms": 1,
+     "total_ms": 1124
+    }
+   }
+  },
+  {
+   "question_id": "hr-policy-dev-0010",
+   "type": "lookup",
+   "question": "longest sabbatical they'll consider (months)",
+   "key": {
+    "type": "number",
+    "value": "6",
+    "unit": "month"
+   },
+   "evidence_in_prompt": true,
+   "best_rerank": 0.76597154,
+   "answer": "6 months [1]",
+   "finish": "stop",
+   "call": {
+    "call_id": "01a2ad3d-18bf-721b-9368-3ec560d4a892",
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "model_reported": "gpt-6-luna",
+    "family": "openai-gpt",
+    "pinned": false,
+    "hosted": true,
+    "usage": {
+     "input": 849,
+     "cached_input": 0,
+     "cache_write": 0,
+     "output": 8,
+     "reasoning": 0,
+     "source": "provider"
+    },
+    "cost_nano": 88900,
+    "attempts": [
+     {
+      "started_at": "2026-12-25T12:46:32.128609968Z",
+      "ms": 1090,
+      "outcome": "ok"
+     }
+    ],
+    "timing": {
+     "queued_ms": 5,
+     "total_ms": 1097
+    }
+   }
+  },
+  {
+   "question_id": "hr-policy-dev-0121",
+   "type": "lookup",
+   "question": "first year apprentice pay as % of grade 1 min",
+   "key": {
+    "type": "number",
+    "value": "65",
+    "unit": "percent"
+   },
+   "evidence_in_prompt": true,
+   "best_rerank": 0.9984446,
+   "answer": "65% of the Grade 1 minimum [1]",
+   "finish": "stop",
+   "call": {
+    "call_id": "01a2ad3d-213f-7159-b8d6-32ef19963574",
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "model_reported": "gpt-6-luna",
+    "family": "openai-gpt",
+    "pinned": false,
+    "hosted": true,
+    "usage": {
+     "input": 649,
+     "cached_input": 0,
+     "cache_write": 0,
+     "output": 14,
+     "reasoning": 0,
+     "source": "provider"
+    },
+    "cost_nano": 71900,
+    "attempts": [
+     {
+      "started_at": "2026-12-25T12:46:34.303801734Z",
+      "ms": 939,
+      "outcome": "ok"
+     }
+    ],
+    "timing": {
+     "queued_ms": 2,
+     "total_ms": 942
+    }
+   }
+  },
+  {
+   "question_id": "hr-policy-dev-0002",
+   "type": "lookup",
+   "question": "my nan passed away. whats the bereavement leave for a grandparent",
+   "key": {
+    "type": "number",
+    "value": "3",
+    "unit": "day"
+   },
+   "evidence_in_prompt": true,
+   "best_rerank": 0.009709256,
+   "answer": "3 paid working days [1]\n\nA grandparent is wider family under the policy. [4]",
+   "finish": "stop",
+   "call": {
+    "call_id": "01a2ad3d-2857-71b6-a4cb-05d1341b7d08",
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "model_reported": "gpt-6-luna",
+    "family": "openai-gpt",
+    "pinned": false,
+    "hosted": true,
+    "usage": {
+     "input": 753,
+     "cached_input": 0,
+     "cache_write": 0,
+     "output": 23,
+     "reasoning": 0,
+     "source": "provider"
+    },
+    "cost_nano": 86800,
+    "attempts": [
+     {
+      "started_at": "2026-12-25T12:46:36.120021128Z",
+      "ms": 1066,
+      "outcome": "ok"
+     }
+    ],
+    "timing": {
+     "queued_ms": 1,
+     "total_ms": 1069
+    }
+   }
+  },
+  {
+   "question_id": "hr-policy-dev-0144",
+   "type": "unanswerable",
+   "question": "who do i ring to book the bereavement counselling",
+   "key": {
+    "type": "refusal",
+    "reason": "not_in_sources"
+   },
+   "evidence_in_prompt": null,
+   "best_rerank": 0.056238346,
+   "answer": "NOT_IN_SOURCES",
+   "finish": "stop",
+   "call": {
+    "call_id": "01a2ad3d-2f78-71b8-863f-80976c1477b4",
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "model_reported": "gpt-6-luna",
+    "family": "openai-gpt",
+    "pinned": false,
+    "hosted": true,
+    "usage": {
+     "input": 745,
+     "cached_input": 0,
+     "cache_write": 0,
+     "output": 7,
+     "reasoning": 0,
+     "source": "provider"
+    },
+    "cost_nano": 78000,
+    "attempts": [
+     {
+      "started_at": "2026-12-25T12:46:37.944743064Z",
+      "ms": 933,
+      "outcome": "ok"
+     }
+    ],
+    "timing": {
+     "queued_ms": 2,
+     "total_ms": 936
+    }
+   }
+  },
+  {
+   "question_id": "hr-policy-dev-0005",
+   "type": "lookup",
+   "question": "we had a miscarriage at 14 weeks. is there any leave, for both of us",
+   "key": {
+    "type": "number",
+    "value": "5",
+    "unit": "day"
+   },
+   "evidence_in_prompt": false,
+   "best_rerank": 0.0012376208,
+   "answer": "NOT_IN_SOURCES",
+   "finish": "stop",
+   "call": {
+    "call_id": "01a2ad3d-368c-7699-bfde-3a97e4c3bf2d",
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "model_reported": "gpt-6-luna",
+    "family": "openai-gpt",
+    "pinned": false,
+    "hosted": true,
+    "usage": {
+     "input": 697,
+     "cached_input": 0,
+     "cache_write": 0,
+     "output": 7,
+     "reasoning": 0,
+     "source": "provider"
+    },
+    "cost_nano": 73200,
+    "attempts": [
+     {
+      "started_at": "2026-12-25T12:46:39.75678775Z",
+      "ms": 838,
+      "outcome": "ok"
+     }
+    ],
+    "timing": {
+     "queued_ms": 2,
+     "total_ms": 841
+    }
+   }
+  },
+  {
+   "question_id": "hr-policy-dev-0091",
+   "type": "time_sensitive",
+   "question": "referral payment for a standard role in july 2025",
+   "key": {
+    "type": "number",
+    "value": "400",
+    "unit": "gbp"
+   },
+   "evidence_in_prompt": true,
+   "best_rerank": 0.6551468,
+   "answer": "£400 for a standard role [1]\n\nHalf is paid when the new person starts and half after they complete six months. Hiring managers, panel members and HR team members cannot receive payment for those vacancies; relatives may be referred but the relationship must be declared. [1]",
+   "finish": "stop",
+   "call": {
+    "call_id": "01a2ad3d-3da4-7681-b1ec-1cf90e45b154",
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "model_reported": "gpt-6-luna",
+    "family": "openai-gpt",
+    "pinned": false,
+    "hosted": true,
+    "usage": {
+     "input": 707,
+     "cached_input": 0,
+     "cache_write": 0,
+     "output": 58,
+     "reasoning": 0,
+     "source": "provider"
+    },
+    "cost_nano": 99700,
+    "attempts": [
+     {
+      "started_at": "2026-12-25T12:46:41.573470645Z",
+      "ms": 1544,
+      "outcome": "ok"
+     }
+    ],
+    "timing": {
+     "queued_ms": 2,
+     "total_ms": 1547
+    }
+   }
+  },
+  {
+   "question_id": "hr-policy-dev-0107",
+   "type": "conflicting_source",
+   "question": "an emergency with my daughter clashes with a planned duty. under the policy that wins, how many days are paid",
+   "key": {
+    "type": "number",
+    "value": "4",
+    "unit": "day"
+   },
+   "evidence_in_prompt": false,
+   "best_rerank": 0.20788795,
+   "answer": "NOT_IN_SOURCES",
+   "finish": "stop",
+   "call": {
+    "call_id": "01a2ad3d-4749-7479-a6b4-bc1a4309092a",
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "model_reported": "gpt-6-luna",
+    "family": "openai-gpt",
+    "pinned": false,
+    "hosted": true,
+    "usage": {
+     "input": 776,
+     "cached_input": 0,
+     "cache_write": 0,
+     "output": 7,
+     "reasoning": 0,
+     "source": "provider"
+    },
+    "cost_nano": 81100,
+    "attempts": [
+     {
+      "started_at": "2026-12-25T12:46:44.042874874Z",
+      "ms": 1279,
+      "outcome": "ok"
+     }
+    ],
+    "timing": {
+     "queued_ms": 2,
+     "total_ms": 1282
+    }
+   }
+  },
+  {
+   "question_id": "hr-policy-dev-0166",
+   "type": "unanswerable",
+   "question": "does the company pay for plain black shoes for ticket office",
+   "key": {
+    "type": "refusal",
+    "reason": "not_in_sources"
+   },
+   "evidence_in_prompt": null,
+   "best_rerank": 8.101846e-05,
+   "answer": "NOT_IN_SOURCES",
+   "finish": "stop",
+   "call": {
+    "call_id": "01a2ad3d-51d8-74d1-b88b-d33b2c4d82b7",
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "model_reported": "gpt-6-luna",
+    "family": "openai-gpt",
+    "pinned": false,
+    "hosted": true,
+    "usage": {
+     "input": 820,
+     "cached_input": 0,
+     "cache_write": 0,
+     "output": 7,
+     "reasoning": 0,
+     "source": "provider"
+    },
+    "cost_nano": 85500,
+    "attempts": [
+     {
+      "started_at": "2026-12-25T12:46:46.748476447Z",
+      "ms": 1537,
+      "outcome": "ok"
+     }
+    ],
+    "timing": {
+     "queued_ms": 5,
+     "total_ms": 1543
+    }
+   }
+  },
+  {
+   "question_id": "hr-policy-dev-0036",
+   "type": "multi_step",
+   "question": "my mum had a fall. this is the first emergency i've had this year - how many of these dependant days are paid",
+   "key": {
+    "type": "number",
+    "value": "4",
+    "unit": "day"
+   },
+   "evidence_in_prompt": true,
+   "best_rerank": 0.6260242,
+   "answer": "Up to 4 days are paid in a rolling year [1]\n\nTell your manager as soon as you can, no later than the same day. [1]",
+   "finish": "stop",
+   "call": {
+    "call_id": "01a2ad3d-5be8-75b5-8e1b-1556a2a0bd11",
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "model_reported": "gpt-6-luna",
+    "family": "openai-gpt",
+    "pinned": false,
+    "hosted": true,
+    "usage": {
+     "input": 701,
+     "cached_input": 0,
+     "cache_write": 0,
+     "output": 36,
+     "reasoning": 0,
+     "source": "provider"
+    },
+    "cost_nano": 88100,
+    "attempts": [
+     {
+      "started_at": "2026-12-25T12:46:49.321169912Z",
+      "ms": 1043,
+      "outcome": "ok"
+     }
+    ],
+    "timing": {
+     "queued_ms": 2,
+     "total_ms": 1046
+    }
+   }
+  },
+  {
+   "question_id": "hr-policy-dev-0103",
+   "type": "conflicting_source",
+   "question": "where is jury service dealt with, special leave or public duties",
+   "key": {
+    "type": "choice",
+    "value": "special_leave_policy",
+    "options": {
+     "special_leave_policy": [
+      "special and compassionate leave",
+      "compassionate leave policy",
+      "special leave policy",
+      "under special leave",
+      "use special leave",
+      "this policy applies to anything arising from an emergency"
+     ],
+     "volunteering_policy": [
+      "volunteering and public duties",
+      "public duties policy",
+      "volunteering policy",
+      "volunteering rules"
+     ]
+    }
+   },
+   "evidence_in_prompt": false,
+   "best_rerank": 0.9992442,
+   "answer": "Jury service is dealt with under Special and compassionate leave, not public duties. [1][2]",
+   "finish": "stop",
+   "call": {
+    "call_id": "01a2ad3d-6360-77cb-8f67-5f115f1c9fd6",
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "model_reported": "gpt-6-luna",
+    "family": "openai-gpt",
+    "pinned": false,
+    "hosted": true,
+    "usage": {
+     "input": 666,
+     "cached_input": 0,
+     "cache_write": 0,
+     "output": 24,
+     "reasoning": 0,
+     "source": "provider"
+    },
+    "cost_nano": 78600,
+    "attempts": [
+     {
+      "started_at": "2026-12-25T12:46:51.234457586Z",
+      "ms": 1533,
+      "outcome": "ok"
+     }
+    ],
+    "timing": {
+     "queued_ms": 3,
+     "total_ms": 1537
+    }
+   }
+  },
+  {
+   "question_id": "hr-policy-dev-0094",
+   "type": "time_sensitive",
+   "question": "30 jan 2026: how long can my manager take to release me (non safety role)",
+   "key": {
+    "type": "number",
+    "value": "6",
+    "unit": "week"
+   },
+   "evidence_in_prompt": true,
+   "best_rerank": 0.9863934,
+   "answer": "Your current manager has up to 6 weeks to release you. [1]",
+   "finish": "stop",
+   "call": {
+    "call_id": "01a2ad3d-6dfe-769e-ac29-5525b1240e2a",
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "model_reported": "gpt-6-luna",
+    "family": "openai-gpt",
+    "pinned": false,
+    "hosted": true,
+    "usage": {
+     "input": 950,
+     "cached_input": 0,
+     "cache_write": 0,
+     "output": 19,
+     "reasoning": 0,
+     "source": "provider"
+    },
+    "cost_nano": 104500,
+    "attempts": [
+     {
+      "started_at": "2026-12-25T12:46:53.951348783Z",
+      "ms": 1046,
+      "outcome": "ok"
+     }
+    ],
+    "timing": {
+     "queued_ms": 2,
+     "total_ms": 1049
+    }
+   }
+  },
+  {
+   "question_id": "hr-policy-dev-0171",
+   "type": "unanswerable",
+   "question": "can i get moulded ear plugs paid for",
+   "key": {
+    "type": "refusal",
+    "reason": "not_in_sources"
+   },
+   "evidence_in_prompt": null,
+   "best_rerank": 1.3280451e-05,
+   "answer": "NOT_IN_SOURCES",
+   "finish": "stop",
+   "call": {
+    "call_id": "01a2ad3d-7a49-71e9-b9b9-16aaff0bda1d",
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "model_reported": "gpt-6-luna",
+    "family": "openai-gpt",
+    "pinned": false,
+    "hosted": true,
+    "usage": {
+     "input": 696,
+     "cached_input": 0,
+     "cache_write": 0,
+     "output": 7,
+     "reasoning": 0,
+     "source": "provider"
+    },
+    "cost_nano": 73100,
+    "attempts": [
+     {
+      "started_at": "2026-12-25T12:46:57.098089012Z",
+      "ms": 746,
+      "outcome": "ok"
+     }
+    ],
+    "timing": {
+     "queued_ms": 2,
+     "total_ms": 749
+    }
+   }
+  },
+  {
+   "question_id": "hr-policy-dev-0191",
+   "type": "unanswerable",
+   "question": "how long does collective consultation have to last",
+   "key": {
+    "type": "refusal",
+    "reason": "not_in_sources"
+   },
+   "evidence_in_prompt": null,
+   "best_rerank": 0.01969712,
+   "answer": "NOT_IN_SOURCES",
+   "finish": "stop",
+   "call": {
+    "call_id": "01a2ad3d-829a-70b3-acf2-dbebb97f0923",
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "model_reported": "gpt-6-luna",
+    "family": "openai-gpt",
+    "pinned": false,
+    "hosted": true,
+    "usage": {
+     "input": 743,
+     "cached_input": 0,
+     "cache_write": 0,
+     "output": 7,
+     "reasoning": 0,
+     "source": "provider"
+    },
+    "cost_nano": 77800,
+    "attempts": [
+     {
+      "started_at": "2026-12-25T12:46:59.227285953Z",
+      "ms": 1038,
+      "outcome": "ok"
+     }
+    ],
+    "timing": {
+     "queued_ms": 2,
+     "total_ms": 1041
+    }
+   }
+  },
+  {
+   "question_id": "hr-policy-dev-0160",
+   "type": "unanswerable",
+   "question": "if a daytime lifeboat shout leaves me shattered before a night turn what happens",
+   "key": {
+    "type": "refusal",
+    "reason": "not_in_sources"
+   },
+   "evidence_in_prompt": null,
+   "best_rerank": 1.7952623e-05,
+   "answer": "NOT_IN_SOURCES",
+   "finish": "stop",
+   "call": {
+    "call_id": "01a2ad3d-8bf4-7752-a341-68c1c535094d",
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "model_reported": "gpt-6-luna",
+    "family": "openai-gpt",
+    "pinned": false,
+    "hosted": true,
+    "usage": {
+     "input": 745,
+     "cached_input": 0,
+     "cache_write": 0,
+     "output": 7,
+     "reasoning": 0,
+     "source": "provider"
+    },
+    "cost_nano": 78000,
+    "attempts": [
+     {
+      "started_at": "2026-12-25T12:47:01.620903861Z",
+      "ms": 827,
+      "outcome": "ok"
+     }
+    ],
+    "timing": {
+     "queued_ms": 2,
+     "total_ms": 830
+    }
+   }
+  },
+  {
+   "question_id": "hr-policy-dev-0110",
+   "type": "conflicting_source",
+   "question": "my team day got moved by the manager. is that the volunteering rules or special leave",
+   "key": {
+    "type": "choice",
+    "value": "volunteering_policy",
+    "options": {
+     "special_leave_policy": [
+      "special and compassionate leave",
+      "compassionate leave policy",
+      "special leave policy",
+      "under special leave",
+      "use special leave",
+      "this policy applies to anything arising from an emergency"
+     ],
+     "volunteering_policy": [
+      "volunteering and public duties",
+      "public duties policy",
+      "volunteering policy",
+      "volunteering rules"
+     ]
+    }
+   },
+   "evidence_in_prompt": false,
+   "best_rerank": 0.99364316,
+   "answer": "It is a volunteering rule, not special leave. [1][6]\n\nManagers may move a requested team volunteering date for operational reasons, but should offer another within 3 months. [1] Special leave covers moving house. [6]",
+   "finish": "stop",
+   "call": {
+    "call_id": "01a2ad3d-92e6-77af-8f9a-bc2c4c9df598",
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "model_reported": "gpt-6-luna",
+    "family": "openai-gpt",
+    "pinned": false,
+    "hosted": true,
+    "usage": {
+     "input": 698,
+     "cached_input": 0,
+     "cache_write": 0,
+     "output": 51,
+     "reasoning": 0,
+     "source": "provider"
+    },
+    "cost_nano": 95300,
+    "attempts": [
+     {
+      "started_at": "2026-12-25T12:47:03.399235637Z",
+      "ms": 1165,
+      "outcome": "ok"
+     }
+    ],
+    "timing": {
+     "queued_ms": 2,
+     "total_ms": 1168
+    }
+   }
+  },
+  {
+   "question_id": "hr-policy-dev-0106",
+   "type": "conflicting_source",
+   "question": "taking mum to planned appointments isn't volunteering right? how many days of carer leave can i have a year",
+   "key": {
+    "type": "number",
+    "value": "10",
+    "unit": "day"
+   },
+   "evidence_in_prompt": true,
+   "best_rerank": 0.92483443,
+   "answer": "Up to 10 days of unpaid carer’s leave in a rolling year [1]\n\nPlanned appointments for a dependant are covered by carer’s leave [2]. Give at least 7 days’ notice [1].",
+   "finish": "stop",
+   "call": {
+    "call_id": "01a2ad3d-9baf-7390-a7c6-265faada0bc8",
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "model_reported": "gpt-6-luna",
+    "family": "openai-gpt",
+    "pinned": false,
+    "hosted": true,
+    "usage": {
+     "input": 688,
+     "cached_input": 0,
+     "cache_write": 0,
+     "output": 48,
+     "reasoning": 0,
+     "source": "provider"
+    },
+    "cost_nano": 92800,
+    "attempts": [
+     {
+      "started_at": "2026-12-25T12:47:05.648632522Z",
+      "ms": 1121,
+      "outcome": "ok"
+     }
+    ],
+    "timing": {
+     "queued_ms": 2,
+     "total_ms": 1124
+    }
+   }
+  },
+  {
+   "question_id": "hr-policy-dev-0178",
+   "type": "unanswerable",
+   "question": "do external disabled applicants get a guaranteed interview",
+   "key": {
+    "type": "refusal",
+    "reason": "not_in_sources"
+   },
+   "evidence_in_prompt": null,
+   "best_rerank": 0.92256737,
+   "answer": "No, external disabled applicants are not guaranteed an interview. [1][3]",
+   "finish": "stop",
+   "call": {
+    "call_id": "01a2ad3d-a654-7481-89a9-6d01f7e15a21",
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "model_reported": "gpt-6-luna",
+    "family": "openai-gpt",
+    "pinned": false,
+    "hosted": true,
+    "usage": {
+     "input": 649,
+     "cached_input": 0,
+     "cache_write": 0,
+     "output": 19,
+     "reasoning": 0,
+     "source": "provider"
+    },
+    "cost_nano": 74400,
+    "attempts": [
+     {
+      "started_at": "2026-12-25T12:47:08.373094679Z",
+      "ms": 1033,
+      "outcome": "ok"
+     }
+    ],
+    "timing": {
+     "queued_ms": 2,
+     "total_ms": 1036
+    }
+   }
+  },
+  {
+   "question_id": "hr-policy-dev-0149",
+   "type": "unanswerable",
+   "question": "is there a special paid leave for going on pilgrimage",
+   "key": {
+    "type": "refusal",
+    "reason": "not_in_sources"
+   },
+   "evidence_in_prompt": null,
+   "best_rerank": 0.049180366,
+   "answer": "NOT_IN_SOURCES",
+   "finish": "stop",
+   "call": {
+    "call_id": "01a2ad3d-ae80-73ef-9e9e-5037abdf01d2",
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "model_reported": "gpt-6-luna",
+    "family": "openai-gpt",
+    "pinned": false,
+    "hosted": true,
+    "usage": {
+     "input": 633,
+     "cached_input": 0,
+     "cache_write": 0,
+     "output": 7,
+     "reasoning": 0,
+     "source": "provider"
+    },
+    "cost_nano": 66800,
+    "attempts": [
+     {
+      "started_at": "2026-12-25T12:47:10.465353041Z",
+      "ms": 1011,
+      "outcome": "ok"
+     }
+    ],
+    "timing": {
+     "queued_ms": 2,
+     "total_ms": 1013
+    }
+   }
+  },
+  {
+   "question_id": "hr-policy-dev-0038",
+   "type": "multi_step",
+   "question": "my jury trial is expected to run 6 weeks. after the fully paid days run out does it drop to half pay",
+   "key": {
+    "type": "choice",
+    "value": "yes",
+    "options": {
+     "yes": [
+      "yes"
+     ],
+     "no": [
+      "no"
+     ]
+    }
+   },
+   "evidence_in_prompt": true,
+   "best_rerank": 0.90821326,
+   "answer": "Yes. After 20 working days, longer trials are paid at half basic pay, less any court allowance for lost earnings [1].\n\nSend your summons to your manager within 3 working days of receiving it [1].",
+   "finish": "stop",
+   "call": {
+    "call_id": "01a2ad3d-b767-7675-a27a-cb864e72ba2a",
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "model_reported": "gpt-6-luna",
+    "family": "openai-gpt",
+    "pinned": false,
+    "hosted": true,
+    "usage": {
+     "input": 900,
+     "cached_input": 0,
+     "cache_write": 0,
+     "output": 47,
+     "reasoning": 0,
+     "source": "provider"
+    },
+    "cost_nano": 113500,
+    "attempts": [
+     {
+      "started_at": "2026-12-25T12:47:12.749052796Z",
+      "ms": 1543,
+      "outcome": "ok"
+     }
+    ],
+    "timing": {
+     "queued_ms": 7,
+     "total_ms": 1551
+    }
+   }
+  },
+  {
+   "question_id": "hr-policy-dev-0037",
+   "type": "multi_step",
+   "question": "I've been here 7 months and i'm getting married. do i have to use annual leave for the time off",
+   "key": {
+    "type": "choice",
+    "value": "yes",
+    "options": {
+     "yes": [
+      "yes"
+     ],
+     "no": [
+      "no"
+     ]
+    }
+   },
+   "evidence_in_prompt": true,
+   "best_rerank": 0.198367,
+   "answer": "Yes, you must use annual leave; the 3 paid wedding days require at least 1 year of service. [1]",
+   "finish": "stop",
+   "call": {
+    "call_id": "01a2ad3d-c1c6-758c-b09f-bffc26f62373",
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "model_reported": "gpt-6-luna",
+    "family": "openai-gpt",
+    "pinned": false,
+    "hosted": true,
+    "usage": {
+     "input": 774,
+     "cached_input": 0,
+     "cache_write": 0,
+     "output": 29,
+     "reasoning": 0,
+     "source": "provider"
+    },
+    "cost_nano": 91900,
+    "attempts": [
+     {
+      "started_at": "2026-12-25T12:47:15.399129422Z",
+      "ms": 1389,
+      "outcome": "ok"
+     }
+    ],
+    "timing": {
+     "queued_ms": 2,
+     "total_ms": 1392
+    }
+   }
+  },
+  {
+   "question_id": "hr-policy-dev-0136",
+   "type": "unanswerable",
+   "question": "my brother is getting married abroad, any extra days for that",
+   "key": {
+    "type": "refusal",
+    "reason": "not_in_sources"
+   },
+   "evidence_in_prompt": null,
+   "best_rerank": 9.923143e-05,
+   "answer": "No, the passages provide no extra days for a brother’s wedding abroad. [2]\n\nThe wedding entitlement is for your own wedding or civil partnership; it does not cover a sibling’s wedding. [2]",
+   "finish": "stop",
+   "call": {
+    "call_id": "01a2ad3d-cd86-76f3-bde4-87fb1de6abdd",
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "model_reported": "gpt-6-luna",
+    "family": "openai-gpt",
+    "pinned": false,
+    "hosted": true,
+    "usage": {
+     "input": 711,
+     "cached_input": 0,
+     "cache_write": 0,
+     "output": 45,
+     "reasoning": 0,
+     "source": "provider"
+    },
+    "cost_nano": 93600,
+    "attempts": [
+     {
+      "started_at": "2026-12-25T12:47:18.40707546Z",
+      "ms": 1540,
+      "outcome": "ok"
+     }
+    ],
+    "timing": {
+     "queued_ms": 2,
+     "total_ms": 1543
+    }
+   }
+  },
+  {
+   "question_id": "hr-policy-dev-0175",
+   "type": "unanswerable",
+   "question": "how long does a job advert usually stay open",
+   "key": {
+    "type": "refusal",
+    "reason": "not_in_sources"
+   },
+   "evidence_in_prompt": null,
+   "best_rerank": 0.9745257,
+   "answer": "NOT_IN_SOURCES",
+   "finish": "stop",
+   "call": {
+    "call_id": "01a2ad3d-d897-7296-b43b-fc2e41fbf364",
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "model_reported": "gpt-6-luna",
+    "family": "openai-gpt",
+    "pinned": false,
+    "hosted": true,
+    "usage": {
+     "input": 759,
+     "cached_input": 0,
+     "cache_write": 0,
+     "output": 7,
+     "reasoning": 0,
+     "source": "provider"
+    },
+    "cost_nano": 79400,
+    "attempts": [
+     {
+      "started_at": "2026-12-25T12:47:21.240593979Z",
+      "ms": 983,
+      "outcome": "ok"
+     }
+    ],
+    "timing": {
+     "queued_ms": 2,
+     "total_ms": 986
+    }
+   }
+  },
+  {
+   "question_id": "hr-policy-dev-0189",
+   "type": "unanswerable",
+   "question": "is the redundancy payment tax free",
+   "key": {
+    "type": "refusal",
+    "reason": "not_in_sources"
+   },
+   "evidence_in_prompt": null,
+   "best_rerank": 0.5245875,
+   "answer": "NOT_IN_SOURCES",
+   "finish": "stop",
+   "call": {
+    "call_id": "01a2ad3d-e193-734d-89a4-d4816673b7c6",
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "model_reported": "gpt-6-luna",
+    "family": "openai-gpt",
+    "pinned": false,
+    "hosted": true,
+    "usage": {
+     "input": 663,
+     "cached_input": 0,
+     "cache_write": 0,
+     "output": 7,
+     "reasoning": 0,
+     "source": "provider"
+    },
+    "cost_nano": 69800,
+    "attempts": [
+     {
+      "started_at": "2026-12-25T12:47:23.539794982Z",
+      "ms": 717,
+      "outcome": "ok"
+     }
+    ],
+    "timing": {
+     "queued_ms": 1,
+     "total_ms": 720
+    }
+   }
+  },
+  {
+   "question_id": "hr-policy-dev-0033",
+   "type": "lookup",
+   "question": "my offer is waiting on checks. after how many weeks does it lapse",
+   "key": {
+    "type": "number",
+    "value": "12",
+    "unit": "week"
+   },
+   "evidence_in_prompt": true,
+   "best_rerank": 0.97916347,
+   "answer": "12 weeks [1]",
+   "finish": "stop",
+   "call": {
+    "call_id": "01a2ad3d-e82d-77da-8752-f03ef1569c63",
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "model_reported": "gpt-6-luna",
+    "family": "openai-gpt",
+    "pinned": false,
+    "hosted": true,
+    "usage": {
+     "input": 728,
+     "cached_input": 0,
+     "cache_write": 0,
+     "output": 8,
+     "reasoning": 0,
+     "source": "provider"
+    },
+    "cost_nano": 76800,
+    "attempts": [
+     {
+      "started_at": "2026-12-25T12:47:25.22997752Z",
+      "ms": 940,
+      "outcome": "ok"
+     }
+    ],
+    "timing": {
+     "queued_ms": 2,
+     "total_ms": 943
+    }
+   }
+  },
+  {
+   "question_id": "hr-policy-dev-0098",
+   "type": "conflicting_source",
+   "question": "my kid's been rushed to hospital on a day i'd booked for reserves training. which policy covers it now",
+   "key": {
+    "type": "choice",
+    "value": "special_leave_policy",
+    "options": {
+     "special_leave_policy": [
+      "special and compassionate leave",
+      "compassionate leave policy",
+      "special leave policy",
+      "under special leave",
+      "use special leave",
+      "this policy applies to anything arising from an emergency"
+     ],
+     "volunteering_policy": [
+      "volunteering and public duties",
+      "public duties policy",
+      "volunteering policy",
+      "volunteering rules"
+     ]
+    }
+   },
+   "evidence_in_prompt": false,
+   "best_rerank": 0.0008930975,
+   "answer": "NOT_IN_SOURCES",
+   "finish": "stop",
+   "call": {
+    "call_id": "01a2ad3d-efa5-7394-88d5-b41e53233983",
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "model_reported": "gpt-6-luna",
+    "family": "openai-gpt",
+    "pinned": false,
+    "hosted": true,
+    "usage": {
+     "input": 660,
+     "cached_input": 0,
+     "cache_write": 0,
+     "output": 7,
+     "reasoning": 0,
+     "source": "provider"
+    },
+    "cost_nano": 69500,
+    "attempts": [
+     {
+      "started_at": "2026-12-25T12:47:27.141857874Z",
+      "ms": 1202,
+      "outcome": "ok"
+     }
+    ],
+    "timing": {
+     "queued_ms": 2,
+     "total_ms": 1205
+    }
+   }
+  },
+  {
+   "question_id": "hr-policy-dev-0057",
+   "type": "numeric",
+   "question": "on a jury 25 working days. how many of them are at half pay",
+   "key": {
+    "type": "number",
+    "value": "5",
+    "unit": "day"
+   },
+   "evidence_in_prompt": true,
+   "best_rerank": 0.9975199,
+   "answer": "5 working days are at half basic pay [1]\n\nThe first 20 working days are paid at full basic pay, less any court allowance for lost earnings; longer jury service is paid at half basic pay [1].",
+   "finish": "stop",
+   "call": {
+    "call_id": "01a2ad3d-f91e-7299-9cd1-45688d4fa697",
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "model_reported": "gpt-6-luna",
+    "family": "openai-gpt",
+    "pinned": false,
+    "hosted": true,
+    "usage": {
+     "input": 862,
+     "cached_input": 0,
+     "cache_write": 0,
+     "output": 47,
+     "reasoning": 0,
+     "source": "provider"
+    },
+    "cost_nano": 109700,
+    "attempts": [
+     {
+      "started_at": "2026-12-25T12:47:29.566989721Z",
+      "ms": 1040,
+      "outcome": "ok"
+     }
+    ],
+    "timing": {
+     "queued_ms": 2,
+     "total_ms": 1042
+    }
+   }
+  }
+ ]
+}

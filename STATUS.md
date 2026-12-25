@@ -12,11 +12,17 @@ Updated by whoever changes it. "Tested" means a command showed it.
 - Reranker (ms-marco-MiniLM-L6-v2) answers in Docker. Its quality on our documents is not measured
 - Web project builds. Colour tokens are generated from the spec and pass contrast in four themes. There are no screens yet
 
+- Model layer: answers, streaming and embeddings work with OpenAI, and reranking works locally. 44 tests cover the spending limit, crashes and errors against an imitation provider. Paid calls are off by default
+- Model trial: results in `docs/models.md`. $0.0094 spent
+
 ## Works but untested
+
+- Batch mode in the model layer: tested only against the imitation provider
+- Swapping to a local answer model: the same tests pass on both kinds of connection, but no real local model has been run
 
 - Contracts and test vectors. No product code uses them yet
 
 ## Not built
 
-- Everything else in `docs/build-plan.md` from phase 0.2 onwards
-- Nothing has been measured with a real model. No money has been spent
+- Everything in `docs/build-plan.md` from phase 1 onwards: metrics, gate, data layer, gateway and all screens
+- The public filings domain

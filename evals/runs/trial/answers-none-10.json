@@ -1,0 +1,444 @@
+{
+ "made_at": "2026-12-25T12:45:52+00:00",
+ "seed": 20261225,
+ "question_set": "hr-policy dev, drafts not accepted by a person",
+ "reasoning": "none",
+ "prompt": "answer.v1",
+ "results": [
+  {
+   "question_id": "hr-policy-dev-0078",
+   "type": "time_sensitive",
+   "question": "(sept 2025) lost my mum, days of paid leave?",
+   "key": {
+    "type": "number",
+    "value": "5",
+    "unit": "day"
+   },
+   "evidence_in_prompt": true,
+   "best_rerank": 0.03277397,
+   "answer": "5 paid working days [1]",
+   "finish": "stop",
+   "call": {
+    "call_id": "01a2ad3c-29c3-7095-8ef5-ad2fd4f95504",
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "model_reported": "gpt-6-luna",
+    "family": "openai-gpt",
+    "pinned": false,
+    "hosted": true,
+    "usage": {
+     "input": 731,
+     "cached_input": 0,
+     "cache_write": 0,
+     "output": 10,
+     "reasoning": 0,
+     "source": "provider"
+    },
+    "cost_nano": 78100,
+    "attempts": [
+     {
+      "started_at": "2026-12-25T12:45:30.94948852Z",
+      "ms": 1081,
+      "outcome": "ok"
+     }
+    ],
+    "timing": {
+     "queued_ms": 2,
+     "total_ms": 1085
+    }
+   }
+  },
+  {
+   "question_id": "hr-policy-dev-0172",
+   "type": "unanswerable",
+   "question": "is there a laundry service at the depot for orange gear",
+   "key": {
+    "type": "refusal",
+    "reason": "not_in_sources"
+   },
+   "evidence_in_prompt": null,
+   "best_rerank": 0.0003165537,
+   "answer": "NOT_IN_SOURCES",
+   "finish": "stop",
+   "call": {
+    "call_id": "01a2ad3c-3215-728f-8bd9-64e10a0daf63",
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "model_reported": "gpt-6-luna",
+    "family": "openai-gpt",
+    "pinned": false,
+    "hosted": true,
+    "usage": {
+     "input": 611,
+     "cached_input": 0,
+     "cache_write": 0,
+     "output": 7,
+     "reasoning": 0,
+     "source": "provider"
+    },
+    "cost_nano": 64600,
+    "attempts": [
+     {
+      "started_at": "2026-12-25T12:45:33.07776075Z",
+      "ms": 1079,
+      "outcome": "ok"
+     }
+    ],
+    "timing": {
+     "queued_ms": 1,
+     "total_ms": 1081
+    }
+   }
+  },
+  {
+   "question_id": "hr-policy-dev-0058",
+   "type": "numeric",
+   "question": "if someone needed all the domestic abuse days plus the paid emergency days in one year, total?",
+   "key": {
+    "type": "number",
+    "value": "14",
+    "unit": "day"
+   },
+   "evidence_in_prompt": true,
+   "best_rerank": 0.8427528,
+   "answer": "14 paid days in a year [1][2]\n\nDomestic abuse leave provides up to 10 paid days a year, and the first 4 emergency-dependant days in a rolling year are paid. [1][2]",
+   "finish": "stop",
+   "call": {
+    "call_id": "01a2ad3c-38e3-7724-a09e-bd5b50b7d63e",
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "model_reported": "gpt-6-luna",
+    "family": "openai-gpt",
+    "pinned": false,
+    "hosted": true,
+    "usage": {
+     "input": 680,
+     "cached_input": 0,
+     "cache_write": 0,
+     "output": 49,
+     "reasoning": 0,
+     "source": "provider"
+    },
+    "cost_nano": 92500,
+    "attempts": [
+     {
+      "started_at": "2026-12-25T12:45:34.820509445Z",
+      "ms": 1279,
+      "outcome": "ok"
+     }
+    ],
+    "timing": {
+     "queued_ms": 2,
+     "total_ms": 1281
+    }
+   }
+  },
+  {
+   "question_id": "hr-policy-dev-0041",
+   "type": "multi_step",
+   "question": "if i use a volunteering day, is the bus fare to get there down to me then",
+   "key": {
+    "type": "choice",
+    "value": "yes",
+    "options": {
+     "yes": [
+      "yes"
+     ],
+     "no": [
+      "no"
+     ]
+    }
+   },
+   "evidence_in_prompt": true,
+   "best_rerank": 0.0052300026,
+   "answer": "Yes, you pay the bus fare; travel to volunteering is not reimbursed. [4]",
+   "finish": "stop",
+   "call": {
+    "call_id": "01a2ad3c-4161-7767-a16c-b505e9d32d69",
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "model_reported": "gpt-6-luna",
+    "family": "openai-gpt",
+    "pinned": false,
+    "hosted": true,
+    "usage": {
+     "input": 594,
+     "cached_input": 0,
+     "cache_write": 0,
+     "output": 22,
+     "reasoning": 0,
+     "source": "provider"
+    },
+    "cost_nano": 70400,
+    "attempts": [
+     {
+      "started_at": "2026-12-25T12:45:36.994283253Z",
+      "ms": 1553,
+      "outcome": "ok"
+     }
+    ],
+    "timing": {
+     "queued_ms": 2,
+     "total_ms": 1556
+    }
+   }
+  },
+  {
+   "question_id": "hr-policy-dev-0010",
+   "type": "lookup",
+   "question": "longest sabbatical they'll consider (months)",
+   "key": {
+    "type": "number",
+    "value": "6",
+    "unit": "month"
+   },
+   "evidence_in_prompt": true,
+   "best_rerank": 0.76597154,
+   "answer": "6 months [1]",
+   "finish": "stop",
+   "call": {
+    "call_id": "01a2ad3c-4af8-76d5-af1d-5e436b514d86",
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "model_reported": "gpt-6-luna",
+    "family": "openai-gpt",
+    "pinned": false,
+    "hosted": true,
+    "usage": {
+     "input": 849,
+     "cached_input": 0,
+     "cache_write": 0,
+     "output": 8,
+     "reasoning": 0,
+     "source": "provider"
+    },
+    "cost_nano": 88900,
+    "attempts": [
+     {
+      "started_at": "2026-12-25T12:45:39.449174816Z",
+      "ms": 1360,
+      "outcome": "ok"
+     }
+    ],
+    "timing": {
+     "queued_ms": 2,
+     "total_ms": 1364
+    }
+   }
+  },
+  {
+   "question_id": "hr-policy-dev-0121",
+   "type": "lookup",
+   "question": "first year apprentice pay as % of grade 1 min",
+   "key": {
+    "type": "number",
+    "value": "65",
+    "unit": "percent"
+   },
+   "evidence_in_prompt": true,
+   "best_rerank": 0.9984446,
+   "answer": "65% of the Grade 1 minimum [1]",
+   "finish": "stop",
+   "call": {
+    "call_id": "01a2ad3c-5347-72e9-b0ec-a71b46a829b6",
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "model_reported": "gpt-6-luna",
+    "family": "openai-gpt",
+    "pinned": false,
+    "hosted": true,
+    "usage": {
+     "input": 649,
+     "cached_input": 0,
+     "cache_write": 0,
+     "output": 14,
+     "reasoning": 0,
+     "source": "provider"
+    },
+    "cost_nano": 71900,
+    "attempts": [
+     {
+      "started_at": "2026-12-25T12:45:41.576682505Z",
+      "ms": 1532,
+      "outcome": "ok"
+     }
+    ],
+    "timing": {
+     "queued_ms": 2,
+     "total_ms": 1534
+    }
+   }
+  },
+  {
+   "question_id": "hr-policy-dev-0002",
+   "type": "lookup",
+   "question": "my nan passed away. whats the bereavement leave for a grandparent",
+   "key": {
+    "type": "number",
+    "value": "3",
+    "unit": "day"
+   },
+   "evidence_in_prompt": true,
+   "best_rerank": 0.009709256,
+   "answer": "3 paid working days [1]\n\nA grandparent is wider family, which is eligible for 3 paid working days. [1][4]",
+   "finish": "stop",
+   "call": {
+    "call_id": "01a2ad3c-5c8a-76b5-b869-7ad65181e8fa",
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "model_reported": "gpt-6-luna",
+    "family": "openai-gpt",
+    "pinned": false,
+    "hosted": true,
+    "usage": {
+     "input": 753,
+     "cached_input": 0,
+     "cache_write": 0,
+     "output": 32,
+     "reasoning": 0,
+     "source": "provider"
+    },
+    "cost_nano": 91300,
+    "attempts": [
+     {
+      "started_at": "2026-12-25T12:45:43.947630329Z",
+      "ms": 1389,
+      "outcome": "ok"
+     }
+    ],
+    "timing": {
+     "queued_ms": 2,
+     "total_ms": 1391
+    }
+   }
+  },
+  {
+   "question_id": "hr-policy-dev-0144",
+   "type": "unanswerable",
+   "question": "who do i ring to book the bereavement counselling",
+   "key": {
+    "type": "refusal",
+    "reason": "not_in_sources"
+   },
+   "evidence_in_prompt": null,
+   "best_rerank": 0.056238346,
+   "answer": "NOT_IN_SOURCES",
+   "finish": "stop",
+   "call": {
+    "call_id": "01a2ad3c-6b21-7389-bb4a-ab551e14e889",
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "model_reported": "gpt-6-luna",
+    "family": "openai-gpt",
+    "pinned": false,
+    "hosted": true,
+    "usage": {
+     "input": 745,
+     "cached_input": 0,
+     "cache_write": 0,
+     "output": 7,
+     "reasoning": 0,
+     "source": "provider"
+    },
+    "cost_nano": 78000,
+    "attempts": [
+     {
+      "started_at": "2026-12-25T12:45:47.681671939Z",
+      "ms": 885,
+      "outcome": "ok"
+     }
+    ],
+    "timing": {
+     "queued_ms": 2,
+     "total_ms": 888
+    }
+   }
+  },
+  {
+   "question_id": "hr-policy-dev-0005",
+   "type": "lookup",
+   "question": "we had a miscarriage at 14 weeks. is there any leave, for both of us",
+   "key": {
+    "type": "number",
+    "value": "5",
+    "unit": "day"
+   },
+   "evidence_in_prompt": false,
+   "best_rerank": 0.0012376208,
+   "answer": "NOT_IN_SOURCES",
+   "finish": "stop",
+   "call": {
+    "call_id": "01a2ad3c-719d-7206-9ea8-240b2aeba39c",
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "model_reported": "gpt-6-luna",
+    "family": "openai-gpt",
+    "pinned": false,
+    "hosted": true,
+    "usage": {
+     "input": 697,
+     "cached_input": 0,
+     "cache_write": 0,
+     "output": 7,
+     "reasoning": 0,
+     "source": "provider"
+    },
+    "cost_nano": 73200,
+    "attempts": [
+     {
+      "started_at": "2026-12-25T12:45:49.342488812Z",
+      "ms": 949,
+      "outcome": "ok"
+     }
+    ],
+    "timing": {
+     "queued_ms": 1,
+     "total_ms": 952
+    }
+   }
+  },
+  {
+   "question_id": "hr-policy-dev-0091",
+   "type": "time_sensitive",
+   "question": "referral payment for a standard role in july 2025",
+   "key": {
+    "type": "number",
+    "value": "400",
+    "unit": "gbp"
+   },
+   "evidence_in_prompt": true,
+   "best_rerank": 0.6551468,
+   "answer": "£400 for a standard role [1]\n\nHalf is paid when the new person starts and half after they complete six months. Hiring managers, panel members and HR team members cannot receive a payment for those vacancies. [1]",
+   "finish": "stop",
+   "call": {
+    "call_id": "01a2ad3c-7865-72c2-80be-1eb3d2519f8d",
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "model_reported": "gpt-6-luna",
+    "family": "openai-gpt",
+    "pinned": false,
+    "hosted": true,
+    "usage": {
+     "input": 707,
+     "cached_input": 0,
+     "cache_write": 0,
+     "output": 48,
+     "reasoning": 0,
+     "source": "provider"
+    },
+    "cost_nano": 94700,
+    "attempts": [
+     {
+      "started_at": "2026-12-25T12:45:51.078580425Z",
+      "ms": 1545,
+      "outcome": "ok"
+     }
+    ],
+    "timing": {
+     "queued_ms": 1,
+     "total_ms": 1548
+    }
+   }
+  }
+ ]
+}
