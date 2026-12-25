@@ -42,6 +42,7 @@ pub struct Settings {
     /// Postgres URL without the password, naming the `assay_app` role.
     pub database_url: String,
     pub database_password: String,
+    pub database_connections: u32,
     pub qdrant_url: String,
     pub qdrant_key: String,
     pub files_url: String,
@@ -77,7 +78,7 @@ pub struct App {
 
 impl App {
     pub async fn start(s: Settings) -> Result<Arc<Self>, String> {
-        let db = Db::connect(&s.database_url, &s.database_password, 16)
+        let db = Db::connect(&s.database_url, &s.database_password, s.database_connections)
             .await
             .map_err(|_| "cannot use the database: it must be reachable and the role must not bypass row security")?;
         let files = Files::new(

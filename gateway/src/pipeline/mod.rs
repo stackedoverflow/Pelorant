@@ -158,7 +158,10 @@ async fn steps(app: &App, run: &mut Run, plan: &Plan) {
     }
     // The end check: whatever was shown must still be the caller's to see.
     if !used(run).is_empty() && run.trace.outcome != Outcome::AccessRemoved {
-        match recheck(app, run, plan, "at the end").await {
+        let asked = Instant::now();
+        let still = recheck(app, run, plan, "at the end").await;
+        run.end_check = asked.elapsed();
+        match still {
             Some(true) => {}
             _ => run.trace.outcome = Outcome::AccessRemoved,
         }

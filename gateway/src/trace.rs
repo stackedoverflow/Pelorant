@@ -192,6 +192,7 @@ pub struct AnswerRecord {
     pub text_ref: String,
     pub finish: &'static str,
     pub tokens: u64,
+    pub lead_missing: bool,
 }
 
 #[derive(Serialize, Clone)]

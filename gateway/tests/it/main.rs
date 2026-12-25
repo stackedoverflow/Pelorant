@@ -1,0 +1,16 @@
+//! Tests on the real local Postgres, Qdrant and SeaweedFS (`make dev`). Only the model layer is
+//! stubbed. Each test makes its own `test_gateway_*` database, collection and bucket and removes
+//! them; the `assay` database is never touched.
+
+mod golden;
+mod harness;
+mod isolation;
+mod lifecycle;
+mod outcomes;
+mod stub;
+mod world;
+
+#[test]
+fn a_caller_cannot_make_or_bypass_a_verified_scope() {
+    trybuild::TestCases::new().compile_fail("tests/compile_fail/*.rs");
+}

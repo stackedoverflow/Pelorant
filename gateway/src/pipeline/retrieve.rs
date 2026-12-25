@@ -59,6 +59,12 @@ fn search_end(result: &Search, limit: u64) -> End {
     }
 }
 
+/// A stage that can be done without gets at most half the time left, so that giving up on it
+/// still leaves time to answer.
+fn share(run: &Run, budget: Duration) -> Duration {
+    budget.min(run.deadline.saturating_duration_since(Instant::now()) / 2)
+}
+
 /// Records that a stage fell back, so the answer is marked degraded.
 fn fell_back(run: &mut Run, stage: StageName, status: Status, to: &str) {
     if status == Status::TimedOut {
@@ -79,6 +85,12 @@ fn fell_back(run: &mut Run, stage: StageName, status: Status, to: &str) {
 }
 
 fn fail(run: &mut Run, code: &'static str) {
+    // Whatever gave up, running out of time is the reason the caller needs.
+    let code = if Instant::now() >= run.deadline {
+        "deadline"
+    } else {
+        code
+    };
     run.trace.outcome = Outcome::Error;
     run.trace.error_code = Some(code.to_owned());
     run.titles.stopped = Some(code);
@@ -100,7 +112,7 @@ pub async fn retrieve(app: &App, run: &mut Run, plan: &Plan) -> Option<Vec<Found
             (Vec::new(), Vec::new())
         }
         Some(search) => {
-            let embed_until = run.open(StageName::Embed, app.settings.budgets.embed);
+            let embed_until = run.open(StageName::Embed, share(run, app.settings.budgets.embed));
             let keyword_until = run.open(StageName::Keyword, app.settings.budgets.search);
             run.open(StageName::Dense, app.settings.budgets.search);
             let started = Instant::now();
@@ -487,14 +499,17 @@ pub async fn select(app: &App, run: &mut Run, plan: &Plan, mut found: Vec<Found>
 async fn rerank(app: &App, run: &mut Run, plan: &Plan, found: &mut Vec<Found>) -> bool {
     let pinned = &plan.manifest.reranker;
     if pinned.provider == "none" || pinned.model == "none" {
-        run.skip(StageName::Rerank, "release_has_no_reranker").await;
+        let mut end = End::skipped("release_has_no_reranker");
+        end.out_count = Some(found.len().min(pinned.keep));
+        let now = Instant::now();
+        run.close_at(StageName::Rerank, now, now, end).await;
         return false;
     }
     if found.is_empty() {
         run.skip(StageName::Rerank, "no_candidates").await;
         return false;
     }
-    let until = run.open(StageName::Rerank, app.settings.budgets.rerank);
+    let until = run.open(StageName::Rerank, share(run, app.settings.budgets.rerank));
     let sent = found.len().min(RERANK_LIMIT);
     let texts: Vec<String> = found
         .iter()
@@ -529,7 +544,8 @@ async fn rerank(app: &App, run: &mut Run, plan: &Plan, found: &mut Vec<Found>) -
                 }
             }
             let record = call.record("rerank");
-            let mut end = End::ok(sent, sent.min(pinned.keep)).with(settings);
+            // The metrics replay packing from this count, so it must be exact.
+            let mut end = End::ok(sent, found.len().min(pinned.keep)).with(settings);
             end.cost_nano = record.cost_nano;
             end.retries = Some(record.attempts.saturating_sub(1));
             run.trace.calls.push(record);
@@ -556,6 +572,7 @@ async fn rerank(app: &App, run: &mut Run, plan: &Plan, found: &mut Vec<Found>) -
     let (status, code) = failed;
     let mut end = End::failed(status, &code).with(settings);
     end.in_count = Some(sent);
+    end.out_count = Some(found.len().min(pinned.keep));
     run.close(StageName::Rerank, end).await;
     fell_back(run, StageName::Rerank, status, "fused order");
     false

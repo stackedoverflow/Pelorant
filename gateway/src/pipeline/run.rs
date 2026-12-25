@@ -75,6 +75,11 @@ pub struct Run {
     pub finish: &'static str,
     pub answer_tokens: u64,
     pub shown: bool,
+    /// Time generation spent waiting on the model layer and database, and the current wait.
+    waited: Duration,
+    waiting_since: Option<Instant>,
+    /// The last access check, which no stage of its own covers.
+    pub end_check: Duration,
     open: Vec<(StageName, Instant, Option<u64>)>,
     events: mpsc::Sender<Event>,
     seq: u64,
@@ -98,9 +103,22 @@ impl Run {
             finish: "broken",
             answer_tokens: 0,
             shown: false,
+            waited: Duration::ZERO,
+            waiting_since: None,
+            end_check: Duration::ZERO,
             open: Vec::new(),
             events,
             seq: 0,
+        }
+    }
+
+    pub fn wait_begins(&mut self) {
+        self.waiting_since = Some(Instant::now());
+    }
+
+    pub fn wait_ends(&mut self) {
+        if let Some(since) = self.waiting_since.take() {
+            self.waited += since.elapsed();
         }
     }
 
@@ -136,11 +154,27 @@ impl Run {
     pub fn record(&mut self, name: StageName, start: Instant, stop: Instant, end: End) -> Stage {
         let budget_ms = self.open.iter().find(|o| o.0 == name).and_then(|o| o.2);
         self.open.retain(|o| o.0 != name);
+        let duration_us = micros(stop.saturating_duration_since(start));
+        // `time.gateway` is total time less these waits (`contracts/metrics.json`).
+        let wait_us = match name {
+            _ if end.status == Status::Skipped => 0,
+            StageName::Scope
+            | StageName::Release
+            | StageName::AccessFilter
+            | StageName::Embed
+            | StageName::Dense
+            | StageName::Keyword
+            | StageName::Rerank => duration_us,
+            StageName::Generate => micros(self.waited).min(duration_us),
+            _ => 0,
+        };
+        let mut settings = end.settings.unwrap_or_else(|| json!({}));
+        settings["wait_us"] = wait_us.into();
         let stage = Stage {
             name,
             status: end.status,
             start_us: micros(start.saturating_duration_since(self.t0)),
-            duration_us: micros(stop.saturating_duration_since(start)),
+            duration_us,
             budget_ms,
             in_count: end.in_count.map(|n| n as u64),
             out_count: end.out_count.map(|n| n as u64),
@@ -156,7 +190,7 @@ impl Run {
             cost_nano: end.cost_nano,
             error_code: end.error_code,
             skip_reason: end.skip_reason,
-            settings: end.settings,
+            settings: Some(settings),
             retries: end.retries,
         };
         self.trace.stages.push(stage.clone());
@@ -299,6 +333,7 @@ impl Run {
             }
         }
         let now = Instant::now();
+        self.wait_ends();
         for (name, start, _) in self.open.clone() {
             let status = if stopped == Some("deadline") {
                 Status::TimedOut
@@ -317,7 +352,6 @@ impl Run {
             let _ = a.finish();
             let text = a.text();
             let invented = a.invented.clone();
-            let lead_missing = !text.is_empty() && !a.lead_has_marker;
             for n in invented {
                 self.decide(
                     "citation_dropped",
@@ -332,6 +366,7 @@ impl Run {
                     text_ref: sha256_hex(text.as_bytes()),
                     finish: self.finish,
                     tokens: self.answer_tokens,
+                    lead_missing: answer::lead_missing(&text),
                 });
                 self.blobs.push(Blob {
                     kind: "answer",
@@ -340,8 +375,7 @@ impl Run {
                 });
             }
             let cited = self.trace.claims.iter().filter(|c| !c.passages.is_empty());
-            let end = End::ok(self.trace.claims.len(), cited.count())
-                .with(json!({ "lead_missing": lead_missing }));
+            let end = End::ok(self.trace.claims.len(), cited.count());
             self.record(StageName::Citations, now, Instant::now(), end);
         }
         // A stage nothing reported on is expected only when the run stopped before reaching it.
@@ -354,6 +388,16 @@ impl Run {
             } else {
                 self.record(name, now, now, End::skipped("not_reached"));
             }
+        }
+        let end_check = micros(self.end_check);
+        if let Some(s) = self
+            .trace
+            .stages
+            .iter_mut()
+            .find(|s| s.name == StageName::Citations)
+            && let Some(settings) = &mut s.settings
+        {
+            settings["wait_us"] = end_check.into();
         }
         let order = |s: &Stage| StageName::ALL.iter().position(|n| *n == s.name);
         self.trace.stages.sort_by_key(order);

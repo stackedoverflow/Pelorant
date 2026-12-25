@@ -42,7 +42,6 @@ pub struct Answer {
     pub claims: Vec<Claim>,
     /// Numbers the model cited that were not in the prompt.
     pub invented: Vec<u32>,
-    pub lead_has_marker: bool,
 }
 
 impl Answer {
@@ -116,7 +115,10 @@ impl Answer {
                     continue;
                 }
                 self.cite(out);
-                self.emit(&open, out);
+                let literal = open.trim_end();
+                self.emit(literal, out);
+                // A space just before the next marker must still be droppable.
+                self.space.push_str(&open[literal.len()..]);
             }
             if c == '[' {
                 self.bracket = Some("[".to_owned());
@@ -131,9 +133,6 @@ impl Answer {
 
     fn marker(&mut self, open: &str) {
         self.marked = true;
-        if !self.text.contains(&'\n') {
-            self.lead_has_marker = true;
-        }
         for part in open.trim_start_matches('[').split([',', ' ']) {
             if part.is_empty() {
                 continue;
@@ -208,6 +207,15 @@ fn claim_start(text: &[char], floor: usize, end: usize) -> usize {
         k += 1;
     }
     k
+}
+
+/// `contracts/answer-format.md`: the lead is the first line when it has at most 20 words and
+/// is followed by a blank line or nothing. Otherwise the model ignored the format.
+pub fn lead_missing(text: &str) -> bool {
+    let mut lines = text.lines();
+    let first = lines.next().unwrap_or_default();
+    let short = first.split_whitespace().count() <= 20;
+    !(short && lines.next().is_none_or(|second| second.trim().is_empty()))
 }
 
 /// Sentences no citation covers, as spans in code points.
@@ -296,7 +304,21 @@ mod tests {
                 },
             ]
         );
-        assert!(a.lead_has_marker && a.invented.is_empty());
+        assert!(a.invented.is_empty());
+    }
+
+    #[test]
+    fn the_lead_is_a_short_first_line_followed_by_nothing_or_a_blank_line() {
+        let words = |n: usize| vec!["w"; n].join(" ");
+        for (text, missing) in [
+            ("18 weeks.".to_owned(), false),
+            ("18 weeks.\n\nMore.".to_owned(), false),
+            ("18 weeks.\nMore.".to_owned(), true),
+            (words(20), false),
+            (words(21), true),
+        ] {
+            assert_eq!(lead_missing(&text), missing, "{text}");
+        }
     }
 
     #[test]

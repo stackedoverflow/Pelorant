@@ -58,6 +58,12 @@ fn settings() -> Result<Settings, String> {
     Ok(Settings {
         database_url: var("ASSAY_DATABASE_URL")?,
         database_password: file("ASSAY_DATABASE_PASSWORD_FILE")?,
+        database_connections: match var("ASSAY_DATABASE_CONNECTIONS") {
+            Ok(v) => v
+                .parse()
+                .map_err(|_| "ASSAY_DATABASE_CONNECTIONS must be a whole number")?,
+            Err(_) => 16,
+        },
         qdrant_url: var("ASSAY_QDRANT_URL")?,
         qdrant_key: file("ASSAY_QDRANT_KEY_FILE")?,
         files_url: var("ASSAY_S3_URL")?,
