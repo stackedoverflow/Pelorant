@@ -2,6 +2,8 @@
 // was written from on the right, and the way to the full trace.
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { Dialog } from "react-aria-components/Dialog";
+import { Modal, ModalOverlay } from "react-aria-components/Modal";
 import type { AnswerRow, Page as Listed } from "../../../contracts/api";
 import { Page } from "../app/Page";
 import { useScope } from "../app/scope";
@@ -26,6 +28,8 @@ export default function Ask() {
   const x = useExchange(domain.domain_id);
   const [draft, setDraft] = useState("");
   const [lit, setLit] = useState<number[]>([]);
+  // On a phone the passage opens over the bottom of the screen, under the claim it supports.
+  const [sheet, setSheet] = useState<{ passage: number; from: HTMLElement }>();
   const busy = x?.phase === "sending" || x?.phase === "streaming";
   const send = () => {
     const question = draft.trim();
@@ -33,14 +37,26 @@ export default function Ask() {
     setDraft("");
     void ask(domain.domain_id, question);
   };
-  useEffect(() => setLit([]), [x?.traceId]);
+  useEffect(() => {
+    setLit([]);
+    setSheet(undefined);
+  }, [x?.traceId]);
+  useEffect(() => {
+    sheet?.from.scrollIntoView({ block: "start" });
+    setLit(sheet ? [sheet.passage] : []);
+  }, [sheet]);
+  const open = (passage: number, from: HTMLElement) => {
+    if (matchMedia("(max-width: 767px)").matches) setSheet({ passage, from });
+    else document.getElementById(`source-${passage}`)?.focus();
+  };
+  const shown = x?.sources.find((s) => s.passage === sheet?.passage);
 
   return (
     <Page crumbs={[{ label: "Ask" }]}>
-      <div className="ask">
+      <div className="ask" data-sheet={shown ? "" : undefined}>
         <div className="ask-main">
           {x ? (
-            <Answer x={x} lit={lit} onLit={setLit} />
+            <Answer x={x} lit={lit} onLit={setLit} onSource={open} />
           ) : (
             <>
               <h1 className="screen-title">Ask {domain.name}</h1>
@@ -89,9 +105,45 @@ export default function Ask() {
         </div>
         <Sources x={x} lit={lit} onLit={setLit} />
       </div>
+      <ModalOverlay
+        className="sheet-overlay"
+        isDismissable
+        isOpen={!!shown}
+        onOpenChange={() => setSheet(undefined)}
+      >
+        <Modal className="sheet">
+          <Dialog aria-label={shown ? `Source ${shown.passage}` : "Source"}>
+            {({ close }) =>
+              shown && (
+                <>
+                  <h2>
+                    {shown.passage}. {shown.title}
+                  </h2>
+                  <p className="sub">
+                    Version {shown.version}
+                    {shown.page !== null && `, page ${shown.page}`}
+                  </p>
+                  <p className="passage-text">{shown.text}</p>
+                  <button type="button" className="button" onClick={close}>
+                    Close
+                  </button>
+                </>
+              )
+            }
+          </Dialog>
+        </Modal>
+      </ModalOverlay>
     </Page>
   );
 }
+
+const TONE = {
+  answered: "pass",
+  refused: "hold",
+  incomplete: "hold",
+  access_removed: "fail",
+  error: "fail",
+} as const;
 
 /** The way back to any answer already given, and so to its trace. */
 function Recent() {
@@ -112,10 +164,12 @@ function Recent() {
       <h2>Recent answers</h2>
       <ul>
         {rows.map((r) => (
-          <li key={r.trace_id}>
+          <li key={r.trace_id} data-tone={TONE[r.outcome]}>
+            <Icon name={TONE[r.outcome]} />
             <Link to="/d/$domain/traces/$trace" params={{ domain: domain.slug, trace: r.trace_id }}>
-              {r.question ?? "A question whose text was removed"}
+              {r.question ?? "A question whose text can't be shown"}
             </Link>
+            {r.lead && <span className="recent-lead">{r.lead}</span>}
             <span className="sub">
               {OUTCOME[r.outcome]}, {moment(r.started_at)}
               {!r.complete && ", trace incomplete"}
@@ -156,7 +210,17 @@ function state(x: Exchange): { tone: "pass" | "hold" | "fail"; title: string } |
   return null;
 }
 
-function Answer({ x, lit, onLit }: { x: Exchange; lit: number[]; onLit: (p: number[]) => void }) {
+function Answer({
+  x,
+  lit,
+  onLit,
+  onSource,
+}: {
+  x: Exchange;
+  lit: number[];
+  onLit: (p: number[]) => void;
+  onSource: (passage: number, from: HTMLElement) => void;
+}) {
   const { domain } = useScope();
   const busy = x.phase === "sending" || x.phase === "streaming";
   const is = state(x);
@@ -169,7 +233,7 @@ function Answer({ x, lit, onLit }: { x: Exchange; lit: number[]; onLit: (p: numb
           aria-label={`Source ${n}`}
           onFocus={() => onLit([n])}
           onMouseEnter={() => onLit([n])}
-          onClick={() => document.getElementById(`source-${n}`)?.focus()}
+          onClick={(e) => onSource(n, e.currentTarget)}
         >
           {n}
         </button>
@@ -230,7 +294,6 @@ function Answer({ x, lit, onLit }: { x: Exchange; lit: number[]; onLit: (p: numb
       {x.text && (
         <div className="answer-text" data-cut={is ? "" : undefined}>
           <Markdown text={x.text} marks={marks} lead />
-          {busy && <span className="caret" aria-hidden="true" />}
         </div>
       )}
       {x.traceId && !busy && (
@@ -262,6 +325,7 @@ function Sources({
   lit: number[];
   onLit: (p: number[]) => void;
 }) {
+  const { domain } = useScope();
   if (!x?.sources.length) return <aside className="sources" aria-label="Sources" />;
   const cited = new Set(x.citations.flatMap((c) => c.passages));
   const nearest = x.done?.outcome === "refused";
@@ -287,6 +351,17 @@ function Sources({
               {!nearest && x.phase === "done" && !cited.has(s.passage) && ", not cited"}
             </p>
             <p className="passage-text">{s.text}</p>
+            {x.traceId && x.phase === "done" && (
+              <Link
+                to="/d/$domain/traces/$trace"
+                params={{ domain: domain.slug, trace: x.traceId }}
+                search={{ p: s.chunk_id }}
+                hash="journey"
+                className="sub"
+              >
+                How it was found
+              </Link>
+            )}
           </li>
         ))}
       </ol>

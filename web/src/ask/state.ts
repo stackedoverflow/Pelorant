@@ -2,6 +2,7 @@
 
 export interface Source {
   passage: number;
+  chunk_id: string;
   document_id: string;
   title: string;
   version: string;

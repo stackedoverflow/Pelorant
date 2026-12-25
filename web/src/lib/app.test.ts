@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { trace } from "../../fixtures/api/trace";
 import { apply, cut, start } from "../ask/state";
-import { read } from "../trace/model";
+import { checkSummary, cutSummary, read, reasons, telling } from "../trace/model";
 import { sentence } from "./say";
 import { eventParser } from "./sse";
 
@@ -73,5 +73,32 @@ describe("what reranking moved", () => {
         .passages.slice(0, 2)
         .map((p) => p.moved),
     ).toEqual(["rescued", "pushed_out"]);
+  });
+});
+
+describe("what a trace says about itself", () => {
+  const view = (name: Parameters<typeof trace>[1]) => trace("t", name);
+
+  it("accounts for every passage that passed the cut", () => {
+    expect(cutSummary(read(view("answered")))).toBe(
+      "8 passed the cut: 6 reached the prompt, 1 repeated another, 1 didn't fit.",
+    );
+  });
+
+  it("says once that no judge ran, and how many claims failed a check", () => {
+    expect(checkSummary(read(view("answered")).record)).toContain("No judge has run");
+    expect(checkSummary(read(view("one")).record)).toMatch(/^1 of \d claims fail a check/);
+  });
+
+  it("writes the server's reasons as the rest of the screen writes them", () => {
+    const degraded = view("degraded");
+    expect(reasons(degraded, read(degraded)).join(" ")).toContain("Reranking did not");
+    const cached = view("cached");
+    expect(reasons(cached, read(cached)).join(" ")).not.toMatch(/\d{4}-\d\d-\d\dT/);
+  });
+
+  it("opens on the biggest loss when it refused, and the biggest rescue when it answered", () => {
+    expect(telling(read(view("answered")))?.moved).toBe("rescued");
+    expect(telling(read(view("refused")))?.moved).toBe("pushed_out");
   });
 });

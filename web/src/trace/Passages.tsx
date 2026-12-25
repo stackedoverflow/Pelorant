@@ -63,21 +63,3 @@ export function Passages({
     </div>
   );
 }
-
-/** The selected passage in full: its words are what the answer could or could not use. */
-export function Chosen({ model, selected }: { model: Model; selected: string | undefined }) {
-  const p = model.passages.find((x) => x.chunk_id === selected);
-  if (!p) return null;
-  return (
-    <aside className="chosen" aria-label="Selected passage">
-      <h3>{p.title}</h3>
-      <p className="sub">
-        {p.version && `Version ${p.version}`}
-        {p.page !== undefined && `, page ${p.page}`}. {FATE[p.fate]}.
-        {p.matched_words.length > 0 && ` Words shared with the question: ${p.matched_words.join(", ")}.`}
-      </p>
-      {p.context && <p className="sub">{p.context}</p>}
-      <p className="passage-text">{p.text ?? `This passage was ${model.gone}.`}</p>
-    </aside>
-  );
-}

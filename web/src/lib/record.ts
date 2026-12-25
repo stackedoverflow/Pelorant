@@ -55,6 +55,7 @@ export interface Stage {
   dropped: { reason: string; count: number }[];
   cost_nano: number;
   error_code?: string;
+  waiting_us?: number;
   skip_reason?: string;
   settings?: Record<string, number | string | boolean>;
   retries?: number;
@@ -128,16 +129,4 @@ export interface TraceRecord {
   amended?: { at: string; reason: string; removed: string }[];
 }
 
-export interface Me {
-  user: { user_id: string; name: string; email: string; platform_admin: boolean };
-  organisation: { org_id: string; slug: string; name: string } | null;
-  roles: string[];
-  actions: Record<string, string>;
-  domains: {
-    domain_id: string;
-    slug: string;
-    name: string;
-    roles: string[];
-    actions: Record<string, string>;
-  }[];
-}
+export type { Me } from "../../../contracts/api";

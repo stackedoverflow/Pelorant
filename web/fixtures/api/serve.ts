@@ -2,7 +2,7 @@
 // development server and the browser tests; a built site holds none of this.
 import { readFileSync } from "node:fs";
 import type { AnswerRow, Release, RunRow, TraceComparison } from "../../../contracts/api";
-import type { Me } from "../../src/lib/record";
+import type { Me, TraceRecord } from "../../src/lib/record";
 import type { Report } from "../../src/lib/types";
 import { type Scenario, trace } from "./trace.ts";
 
@@ -17,6 +17,8 @@ const ORG = "org-halden";
 const RUNS = ["ready", "rejected", "rolled_back", "inconclusive", "running", "not_calibrated", "stopped"];
 const SCENARIOS: Scenario[] = [
   "answered",
+  "previous",
+  "strict",
   "refused",
   "cutoff",
   "removed",
@@ -77,6 +79,7 @@ function row(name: string): RunRow {
     lower: all?.lower ?? null,
     upper: all?.upper ?? null,
     worst_group: worst ? { label: worst.label, change: worst.change ?? 0 } : null,
+    reasons: r.decision?.reasons ?? [],
     started_at: r.run.started_at ?? "2026-12-25T08:10:00Z",
     finished_at: r.run.finished_at ?? null,
     cost_nano: 0,
@@ -86,30 +89,30 @@ function row(name: string): RunRow {
 
 const answerRow = (s: Scenario): AnswerRow => {
   const t = trace(`t-${s}`, s);
+  const record = t.record as unknown as TraceRecord;
+  const slowest = [...record.stages].sort((a, b) => b.duration_us - a.duration_us)[0];
   return {
-    trace_id: `t-${s}`,
-    started_at: "2026-12-24T14:02:11Z",
-    question:
-      s === "answered"
-        ? "my nan passed away. whats the bereavement leave for a grandparent"
-        : `An example question (${s})`,
+    trace_id: record.trace_id,
+    started_at: record.started_at,
+    question: t.question,
     lead: t.answer?.split("\n")[0]?.replaceAll("*", "") ?? null,
-    outcome: t.record.outcome as AnswerRow["outcome"],
-    kind: "live",
-    role: "live",
-    release: { release_id: "rel-13", number: 13 },
-    asked_by: "Priya Shah",
-    degraded: s === "degraded",
-    complete: s !== "missing",
-    total_us: Number(t.record.total_us),
-    first_token_us: null,
-    cost_nano: Number(t.record.cost_nano),
-    slowest_stage: "generate",
-    sources: 6,
-    claims: 3,
-    claims_failed: 0,
-    best_score: null,
-    cached: s === "cached",
+    outcome: record.outcome as AnswerRow["outcome"],
+    kind: record.kind,
+    role: record.role as AnswerRow["role"],
+    release: t.release && { release_id: t.release.release_id, number: t.release.number },
+    asked_by: t.asked_by,
+    degraded: record.degraded.length > 0,
+    complete: record.complete,
+    total_us: record.total_us,
+    first_token_us: record.first_token_us,
+    cost_nano: record.cost_nano,
+    slowest_stage: slowest?.name ?? null,
+    sources: record.passages.filter((p) => p.prompt_position !== null).length,
+    claims: record.claims.length,
+    claims_failed: record.claims.filter((c) => c.checks.some((k) => k.result === "fail")).length,
+    best_score: Math.max(0, ...record.passages.map((p) => p.rerank_score ?? 0)) || null,
+    cached: Boolean(record.cached_from),
+    text_purged: Boolean(record.amended?.length),
   };
 };
 
@@ -142,19 +145,10 @@ const release: Release = {
 
 const comparison = (a: Scenario, b: Scenario): TraceComparison => {
   const [one, two] = [trace(`t-${a}`, a), trace(`t-${b}`, b)];
-  const names = ["release", "access_filter", "dense", "rerank", "pack", "refusal", "generate"];
-  const journeys = (t: typeof one, chunk: string) => {
-    const p = (
-      t.record.passages as {
-        chunk_id: string;
-        dense_rank: number | null;
-        keyword_rank: number | null;
-        fused_rank: number | null;
-        rerank_rank: number | null;
-        prompt_position: number | null;
-        fate: string;
-      }[]
-    ).find((x) => x.chunk_id === chunk);
+  const [x, y] = [one, two].map((t) => t.record as unknown as TraceRecord) as [TraceRecord, TraceRecord];
+  const at = (r: TraceRecord, chunk: string) => r.passages.find((p) => p.chunk_id === chunk);
+  const journey = (r: TraceRecord, chunk: string) => {
+    const p = at(r, chunk);
     return p
       ? {
           dense: p.dense_rank,
@@ -166,67 +160,123 @@ const comparison = (a: Scenario, b: Scenario): TraceComparison => {
         }
       : null;
   };
+  // The sentences and shapes of reads/compare.py, for the steps these examples can differ at.
+  const stage = (r: TraceRecord, name: string) => r.stages.find((s) => s.name === name);
+  const status = (r: TraceRecord, name: string) => stage(r, name)?.status ?? "missing";
+  const ranks = (r: TraceRecord, ...fields: ("rerank_rank" | "rerank_score" | "prompt_position")[]) =>
+    JSON.stringify(
+      r.passages
+        .filter((p) => fields.some((f) => p[f] !== null))
+        .map((p) => [p.chunk_id, ...fields.map((f) => p[f])])
+        .sort(),
+    );
+  const refused = (r: TraceRecord) => r.decisions.find((d) => d.code === "answer_or_refuse");
+  const said = (r: TraceRecord) => {
+    const d = refused(r);
+    return d
+      ? `said ${d.result} with a score of ${(d.value ?? 0) / 1e6} against ${(d.line ?? 0) / 1e6}`
+      : "was not reached";
+  };
+  const chunks = [...new Set([...x.passages, ...y.passages].map((p) => p.chunk_id))];
+  const steps: [string, string | false][] = [
+    [
+      "release",
+      x.used.release_id !== y.used.release_id &&
+        `Different releases answered: release ${one.release?.number} and release ${two.release?.number}.`,
+    ],
+    [
+      "reranking",
+      ranks(x, "rerank_rank", "rerank_score") !== ranks(y, "rerank_rank", "rerank_score") &&
+        "Reranking scored or ordered the passages differently.",
+    ],
+    [
+      "packing",
+      ranks(x, "prompt_position") !== ranks(y, "prompt_position") && "Different passages reached the prompt.",
+    ],
+    [
+      "refusal check",
+      said(x) !== said(y) && `The refusal check ${said(x)} in the first and ${said(y)} in the second.`,
+    ],
+    ["answer", x.outcome !== y.outcome && `The outcomes differ: ${x.outcome} and ${y.outcome}.`],
+  ];
+  const first = steps.find(([, sentence]) => sentence);
+  const names = [...new Set([...x.stages, ...y.stages].map((s) => s.name))];
   return {
     a: answerRow(a),
     b: answerRow(b),
-    same_question: true,
-    first_difference: {
-      stage: "refusal",
-      sentence: "They first differ at the refusal check: the first answered, the second refused.",
-    },
-    stages: names.map((stage) => ({
-      stage,
-      a:
-        stage === "refusal" ? "answer, 0.940 against 0.400" : stage === "generate" ? "wrote 64 tokens" : "ok",
-      b: stage === "refusal" ? "refuse, 0.310 against 0.400" : stage === "generate" ? "skipped" : "ok",
-      same: stage !== "refusal" && stage !== "generate",
-      a_us: 12000,
-      b_us: stage === "generate" ? null : 11000,
+    same_question: one.question === two.question,
+    first_difference: first ? { stage: first[0], sentence: first[1] as string } : null,
+    stages: names.map((name) => ({
+      stage: name,
+      a: status(x, name),
+      b: status(y, name),
+      same: status(x, name) === status(y, name) && !(name === "generate" && one.answer !== two.answer),
+      a_us: stage(x, name)?.duration_us ?? null,
+      b_us: stage(y, name)?.duration_us ?? null,
     })),
-    passages: ["chunk-0", "chunk-1", "chunk-2"].map((chunk_id) => ({
+    passages: chunks.map((chunk_id) => ({
       chunk_id,
-      title: one.passages[chunk_id]?.title ?? null,
-      a: journeys(one, chunk_id),
-      b: journeys(two, chunk_id),
+      title: one.passages[chunk_id]?.title ?? two.passages[chunk_id]?.title ?? null,
+      a: journey(x, chunk_id),
+      b: journey(y, chunk_id),
     })),
-    settings: [{ path: "refusal_threshold", before: "0.400", after: "0.450" }],
+    settings: [
+      ...(x.used.threshold === y.used.threshold
+        ? []
+        : [
+            {
+              path: "refusal.threshold",
+              before: String(x.used.threshold / 1e6),
+              after: String(y.used.threshold / 1e6),
+            },
+          ]),
+      ...(x.used.release_id === y.used.release_id
+        ? []
+        : [{ path: "reranker.model", before: "ms-marco-TinyBERT-L2-v2", after: "ms-marco-MiniLM-L6-v2" }]),
+    ],
   };
 };
 
-const sources = [
-  {
-    passage: 1,
-    document_id: "doc-0",
-    title: "Bereavement leave",
-    version: "3",
-    page: 2,
-    text: "A grandparent counts as a close relative. The entitlement is three days of paid leave, taken within a month of the death.",
-  },
-  {
-    passage: 2,
-    document_id: "doc-7",
-    title: "Time off for dependants",
-    version: "1",
-    page: 4,
-    text: "Tell your manager before the first day where you can. Contractors follow their agency's terms.",
-  },
-];
-const ANSWER =
-  "Three days of paid leave for a grandparent\n\nThey must be taken within a month. Tell your manager before the first day where you can.";
+/** What the stream sends is what the trace of the same answer holds. */
+function sourcesOf(s: Scenario) {
+  const t = trace(`t-${s}`, s);
+  return (t.record as unknown as TraceRecord).passages
+    .filter((p) => p.prompt_position !== null)
+    .sort((p, q) => (p.prompt_position ?? 0) - (q.prompt_position ?? 0))
+    .map((p) => ({
+      passage: p.prompt_position as number,
+      chunk_id: p.chunk_id,
+      document_id: p.document_id,
+      title: t.passages[p.chunk_id]?.title ?? "",
+      version: p.version,
+      page: p.page ?? null,
+      text: t.passages[p.chunk_id]?.text ?? "",
+    }));
+}
 
 function events(question: string): [string, Record<string, unknown>][] {
   const q = question.toLowerCase();
-  const kind = ["refuse", "cut", "withdraw", "cached", "degraded", "fail", "drop"].find((k) => q.includes(k));
-  const id =
-    {
-      refuse: "t-refused",
-      cut: "t-cutoff",
-      withdraw: "t-removed",
-      cached: "t-cached",
-      degraded: "t-degraded",
-      fail: "t-missing",
-      drop: "t-cutoff",
-    }[kind ?? ""] ?? "t-answered";
+  const kind = ["refuse", "cut", "withdraw", "cached", "degraded", "fail", "drop", "mismatch"].find((k) =>
+    q.includes(k),
+  );
+  const scenario =
+    (
+      {
+        refuse: "refused",
+        cut: "cutoff",
+        withdraw: "removed",
+        cached: "cached",
+        degraded: "degraded",
+        fail: "missing",
+        drop: "cutoff",
+        mismatch: "one",
+      } as Record<string, Scenario>
+    )[kind ?? ""] ?? "answered";
+  const id = `t-${scenario}`;
+  // A withdrawn answer had streamed like any other before its source went.
+  const view = trace(id, scenario === "removed" ? "answered" : scenario);
+  const sources = sourcesOf(scenario === "removed" ? "answered" : scenario);
+  const record = view.record as unknown as TraceRecord;
   let seq = 0;
   const e = (name: string, data: Record<string, unknown>): [string, Record<string, unknown>] => [
     name,
@@ -242,19 +292,21 @@ function events(question: string): [string, Record<string, unknown>][] {
     e("stage", { name: "rerank", status: "ok", ms: 182 }),
     e("sources", { passages: sources }),
   ];
-  const cite = (text: string, passages: number[], check = "not_checked") => {
-    const start = [...ANSWER.slice(0, ANSWER.indexOf(text))].length;
-    return e("citation", { start, end: start + text.length, passages, check });
-  };
-  if (kind !== "refuse") {
-    const all = kind === "cut" || kind === "drop" ? ANSWER.slice(0, 72) : ANSWER;
-    for (const piece of all.match(/.{1,9}/gs) ?? []) out.push(e("delta", { text: piece }));
-    out.push(cite("Three days of paid leave for a grandparent", [1]));
-    if (all === ANSWER)
-      out.push(
-        cite("They must be taken within a month.", [1]),
-        cite("Tell your manager before the first day where you can.", [2], "unsupported"),
-      );
+  const full = view.answer ?? "";
+  const answer = kind === "drop" ? full.slice(0, 72) : full;
+  for (const piece of answer.match(/.{1,9}/gs) ?? []) out.push(e("delta", { text: piece }));
+  for (const c of record.claims) {
+    if (c.span.end > answer.length) continue;
+    const passages = c.passages.map((chunk) => sources.find((s) => s.chunk_id === chunk)?.passage ?? 0);
+    const failed = c.checks.some((k) => k.result === "fail");
+    out.push(
+      e("citation", {
+        start: [...answer.slice(0, c.span.start)].length,
+        end: [...answer.slice(0, c.span.end)].length,
+        passages,
+        check: failed ? "unsupported" : "not_checked",
+      }),
+    );
   }
   if (kind === "drop") return out;
   if (kind === "fail")
@@ -266,13 +318,22 @@ function events(question: string): [string, Record<string, unknown>][] {
         trace_id: id,
       }),
     ];
+  const cited = new Set(record.claims.flatMap((c) => c.passages)).size;
   const why = {
-    refuse: [{ code: "refused_low_score", values: { score: 310000, line: 400000 } }],
+    refuse: [
+      {
+        code: "refused_low_score",
+        values: {
+          score: Math.max(0, ...record.passages.map((p) => p.rerank_score ?? 0)),
+          line: record.used.threshold,
+        },
+      },
+    ],
     cut: [{ code: "stopped_early", values: { reason: "length" } }],
     withdraw: [{ code: "access_removed", values: {} }],
     cached: [{ code: "cached", values: { at: "13:58 UTC" } }],
     degraded: [{ code: "degraded", values: { stage: "rerank", instead: "the search order" } }],
-  }[kind ?? ""] ?? [{ code: "answered", values: { cited: 2, packed: 2 } }];
+  }[kind ?? ""] ?? [{ code: "answered", values: { cited, packed: sources.length } }];
   const outcome =
     { refuse: "refused", cut: "incomplete", withdraw: "access_removed" }[kind ?? ""] ?? "answered";
   out.push(
@@ -284,10 +345,13 @@ function events(question: string): [string, Record<string, unknown>][] {
       usage: {
         input_tokens: 1980,
         output_tokens: 64,
-        cost_nano: kind === "cached" ? 0 : 92000,
+        cost_nano: record.cost_nano,
         estimated: kind === "cut",
       },
-      timing: { total_ms: kind === "cached" ? 6 : 1158, first_token_ms: 340 },
+      timing: {
+        total_ms: Math.floor(record.total_us / 1000),
+        first_token_ms: record.first_token_us === null ? null : Math.floor(record.first_token_us / 1000),
+      },
     }),
   );
   return out;
@@ -379,7 +443,15 @@ export function server(options: { signedIn?: boolean } = {}) {
                 { path: "reranker.keep", before: "6", after: "8" },
                 { path: "token_budget", before: "1600", after: "2400" },
               ]
-            : release,
+            : id === "rel-12"
+              ? {
+                  ...release,
+                  release_id: id,
+                  number: 12,
+                  state: "retired",
+                  live_until: "2026-12-24T11:00:00Z",
+                }
+              : release,
       };
     return missing;
   };

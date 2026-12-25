@@ -10,23 +10,27 @@ import { cost, ms, OUTCOME, stageName } from "../lib/say";
 import { Icon } from "../ui/Icon";
 import { type Mark, Markdown } from "../ui/Markdown";
 import { Section } from "../ui/Section";
+import { SectionIndex } from "../ui/SectionIndex";
 import { Calls, Decisions, Exact, Used } from "./Details";
 import { Journey } from "./Journey";
-import { type Model, read } from "./model";
-import { Chosen, Passages } from "./Passages";
+import { checkSummary, cutSummary, failedChecks, type Model, read, reasons } from "./model";
+import { Passages } from "./Passages";
 import { Scores } from "./Scores";
 import { Timeline } from "./Timeline";
 
 const route = getRouteApi("/d/$domain/traces/$trace");
 
-const CHECKS: Record<string, string> = {
-  source_exists: "Source exists",
-  quote_found: "Quote found",
-  numbers_match: "Numbers match",
-  dates_match: "Dates match",
-  support_judged: "Judged as supported",
-};
-const RESULT = { pass: "yes", fail: "no", not_run: "not checked" };
+const SECTIONS = [
+  ["answer", "What it said", "Answer"],
+  ["journey", "Where did each passage go?", "Passages"],
+  ["refusal", "Was the evidence good enough to answer?", "Evidence"],
+  ["time", "Where did the time go?", "Time"],
+  ["decisions", "What was decided, and on what?", "Decisions"],
+  ["used", "What was used?", "Used"],
+  ["cost", "What did it cost?", "Cost"],
+  ["exact", "What exactly was sent and stored?", "Raw record"],
+] as const;
+const titleOf = (id: string) => SECTIONS.find((s) => s[0] === id)?.[1] ?? id;
 
 const TONE = {
   answered: "pass",
@@ -49,11 +53,12 @@ export default function Trace() {
       search: { ...(run && { run }), ...(p && { p }) },
       replace: true,
       resetScroll: false,
+      hash: true,
     });
   const [all, setAll] = useState(false);
   const question = view.question ?? `The question was ${model.gone}`;
   const long = question.length > 160;
-  const [first, ...rest] = view.why;
+  const [first, ...rest] = reasons(view, model);
   const mark = view.question_marking;
   const root = `/d/${domain.slug}`;
   const crumbs = [
@@ -82,7 +87,7 @@ export default function Trace() {
             <Icon name={TONE[record.outcome]} />
             {OUTCOME[record.outcome]}
           </p>
-          <p className="because">{first?.sentence ?? "No reason was recorded."}</p>
+          <p className="because">{first ?? "No reason was recorded."}</p>
           {mark && (
             <p className="because">
               This question is marked {mark.verdict}. It expected “{mark.expected}”
@@ -91,7 +96,7 @@ export default function Trace() {
           )}
           <ul className="reasons">
             {rest.map((w) => (
-              <li key={w.code}>{w.sentence}</li>
+              <li key={w}>{w}</li>
             ))}
           </ul>
         </div>
@@ -145,20 +150,25 @@ export default function Trace() {
         </dl>
       </header>
 
-      <Section id="answer" title="What it said">
+      <SectionIndex sections={SECTIONS} />
+
+      <Section id="answer" title={titleOf("answer")}>
         <Answer view={view} model={model} selected={selected} onSelect={select} />
       </Section>
 
       <Section
         id="journey"
-        title="Where did each passage go?"
+        title={titleOf("journey")}
         note={
-          <p>
-            Higher is a better rank.{" "}
-            {record.prompt
-              ? "A line that stops was not sent to the model."
-              : "Nothing was sent to the model."}
-          </p>
+          <>
+            <p>
+              Higher is a better rank.{" "}
+              {record.prompt
+                ? "A line that stops was not sent to the model."
+                : "Nothing was sent to the model."}
+            </p>
+            <p>{cutSummary(model)}</p>
+          </>
         }
       >
         {model.passages.length === 0 ? (
@@ -166,7 +176,6 @@ export default function Trace() {
         ) : (
           <>
             <Journey model={model} selected={selected} onSelect={select} />
-            <Chosen model={model} selected={selected} />
             <details className="all-passages">
               <summary>
                 {model.passages.length === 1
@@ -179,27 +188,27 @@ export default function Trace() {
         )}
       </Section>
 
-      <Section id="refusal" title="Was the evidence good enough to answer?">
+      <Section id="refusal" title={titleOf("refusal")}>
         <Scores model={model} selected={selected} />
       </Section>
 
-      <Section id="time" title="Where did the time go?">
+      <Section id="time" title={titleOf("time")}>
         <Timeline view={view} record={record} />
       </Section>
 
-      <Section id="decisions" title="What was decided, and on what?">
-        <Decisions record={record} />
+      <Section id="decisions" title={titleOf("decisions")}>
+        <Decisions view={view} record={record} />
       </Section>
 
-      <Section id="used" title="What was used?">
+      <Section id="used" title={titleOf("used")}>
         <Used view={view} record={record} />
       </Section>
 
-      <Section id="cost" title="What did it cost?">
+      <Section id="cost" title={titleOf("cost")}>
         <Calls record={record} />
       </Section>
 
-      <Section id="exact" title="What exactly was sent and stored?">
+      <Section id="exact" title={titleOf("exact")}>
         <Exact view={view} />
       </Section>
     </Page>
@@ -270,56 +279,45 @@ function Answer({
       </p>
     );
   }
-  const marks: Mark[] = record.claims.map((c) => ({
-    start: c.span.start,
-    end: c.span.end,
-    render: (children, key) => (
-      <span
-        key={key}
-        className="claim"
-        data-check={c.checks.some((k) => k.result === "fail") ? "unsupported" : "ok"}
-        data-lit={c.passages.includes(selected ?? "") || undefined}
-      >
-        {children}
-      </span>
-    ),
-    after: (
-      <sup className="refs">
-        {c.passages.map((chunk) => (
-          <button
-            type="button"
-            key={chunk}
-            aria-pressed={chunk === selected}
-            aria-label={`Source ${number(chunk)?.prompt_position ?? "not sent"}: ${number(chunk)?.title ?? "unknown"}`}
-            onClick={() => onSelect(chunk === selected ? undefined : chunk)}
-          >
-            {number(chunk)?.prompt_position ?? "?"}
-          </button>
-        ))}
-      </sup>
-    ),
-  }));
+  const marks: Mark[] = record.claims.map((c) => {
+    const failed = failedChecks(c);
+    return {
+      start: c.span.start,
+      end: c.span.end,
+      render: (children, key) => (
+        <span
+          key={key}
+          className="claim"
+          data-check={failed.length ? "unsupported" : "ok"}
+          data-lit={c.passages.includes(selected ?? "") || undefined}
+        >
+          {children}
+        </span>
+      ),
+      after: (
+        <sup className="refs">
+          {c.passages.map((chunk) => (
+            <button
+              type="button"
+              key={chunk}
+              aria-pressed={chunk === selected}
+              aria-label={`Source ${number(chunk)?.prompt_position ?? "not sent"}: ${number(chunk)?.title ?? "unknown"}`}
+              onClick={() => onSelect(chunk === selected ? undefined : chunk)}
+            >
+              {number(chunk)?.prompt_position ?? "?"}
+            </button>
+          ))}
+          {failed.length > 0 && <span className="claim-bad">{failed.join(", ")}</span>}
+        </sup>
+      ),
+    };
+  });
   return (
-    <div className="answer-and-checks">
+    <>
       <div className="answer-text">
         <Markdown text={view.answer} marks={marks} lead />
       </div>
-      <ol className="claims" aria-label="Checks on each claim">
-        {record.claims.map((c) => (
-          <li key={c.index} data-lit={c.passages.includes(selected ?? "") || undefined}>
-            <b>Claim {c.index + 1}</b>
-            {c.passages.length === 0 && <span className="claim-bad">No passage supports it</span>}
-            <span>
-              {c.checks.map((k) => (
-                <span key={k.check} className={k.result === "fail" ? "claim-bad" : undefined}>
-                  {CHECKS[k.check] ?? k.check}: {RESULT[k.result]}
-                  {k.detail ? ` (${k.detail})` : ""}
-                </span>
-              ))}
-            </span>
-          </li>
-        ))}
-      </ol>
-    </div>
+      <p className="sub">{checkSummary(record)}</p>
+    </>
   );
 }

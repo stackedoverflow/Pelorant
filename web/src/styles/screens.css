@@ -123,10 +123,6 @@ table.runs .num {
   white-space: nowrap;
 }
 
-table.plain td.wrap {
-  overflow-wrap: anywhere;
-}
-
 /* Reports list */
 table.runs {
   margin-top: var(--space-8);
@@ -254,7 +250,6 @@ table.runs .track {
 .ask-main {
   display: flex;
   flex-direction: column;
-  min-height: 70vh;
 }
 
 .ask-main > article {
@@ -393,8 +388,13 @@ h1[data-long][data-all] {
   color: var(--surface);
 }
 
-.caret {
+/* The cursor follows the last word, wherever the answer's last block is. */
+article[aria-busy="true"] .prose > p:last-child::after,
+article[aria-busy="true"] .prose > :is(ul, ol):last-child > li:last-child::after {
+  content: "";
   display: inline-block;
+  margin-left: 2px;
+  vertical-align: text-bottom;
   width: 8px;
   height: 18px;
   background: var(--ink);
@@ -554,45 +554,6 @@ h1[data-long][data-all] {
   margin-top: var(--space-3);
 }
 
-.answer-and-checks {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 320px);
-  gap: var(--space-12);
-}
-
-.answer-and-checks .answer-text {
-  margin-top: 0;
-}
-
-.claims {
-  padding: 0;
-  list-style: none;
-  font-size: 12px;
-  line-height: 18px;
-}
-
-.claims li {
-  display: grid;
-  gap: 0;
-  padding: var(--space-2) var(--space-2);
-  border-top: 1px solid var(--sunken);
-}
-
-.claims li[data-lit] {
-  background: var(--canvas);
-}
-
-.claims li span span {
-  display: inline-block;
-  margin-right: var(--space-3);
-  color: var(--ink-2);
-}
-
-.claims li span span.claim-bad {
-  color: var(--fail);
-  font-weight: 650;
-}
-
 /* The journey */
 .journey {
   position: relative;
@@ -631,12 +592,6 @@ h1[data-long][data-all] {
   stroke: var(--sunken);
 }
 
-.journey-keep {
-  stroke: var(--ink);
-  stroke-width: 2;
-  stroke-dasharray: 6 4;
-}
-
 .journey-line path {
   fill: none;
   stroke: var(--control);
@@ -656,15 +611,18 @@ h1[data-long][data-all] {
   display: none;
 }
 
+/* Colour is a measurement: what was cited wears the colour of the release that answered. */
+.journey {
+  --cited: var(--live);
+}
+
+.journey[data-role="candidate"] {
+  --cited: var(--candidate);
+}
+
 .journey-line[data-fate="in_prompt"] path {
   stroke: var(--ink-2);
   stroke-width: 1.5;
-  stroke-opacity: 1;
-}
-
-.journey-line[data-fate="cited"] path {
-  stroke: var(--ink);
-  stroke-width: 3;
   stroke-opacity: 1;
 }
 
@@ -672,18 +630,30 @@ h1[data-long][data-all] {
   fill: var(--ink-2);
 }
 
-.journey-line[data-fate="cited"] circle {
-  fill: var(--ink);
-}
-
 .journey-line path.journey-move {
   stroke: var(--ink);
-  stroke-width: 3;
+  stroke-width: 5;
   stroke-opacity: 1;
 }
 
 .journey-line[data-moved="pushed_out"] path.journey-move {
+  stroke-width: 2.5;
   stroke-dasharray: 7 4;
+}
+
+.journey-line[data-fate="cited"] path {
+  stroke: var(--cited);
+  stroke-width: 3;
+  stroke-opacity: 1;
+}
+
+.journey-line[data-fate="cited"] path.journey-move {
+  stroke-width: 5;
+}
+
+.journey-line[data-fate="cited"] circle {
+  fill: var(--cited);
+  display: inline;
 }
 
 .journey[data-focus] .journey-line:not([data-on]) {
@@ -691,14 +661,26 @@ h1[data-long][data-all] {
 }
 
 .journey-line[data-on] path {
-  stroke: var(--ink);
   stroke-width: 4;
   stroke-opacity: 1;
 }
 
-.journey-line[data-on] circle {
+.journey-line[data-on]:not([data-fate="cited"]) path {
+  stroke: var(--ink);
+}
+
+.journey-line[data-on]:not([data-fate="cited"]) circle {
   fill: var(--ink);
   display: inline;
+}
+
+.journey-line[data-shown] path {
+  stroke-width: 4;
+  stroke-opacity: 1;
+}
+
+.journey-line[data-shown]:not([data-fate="cited"]) path {
+  stroke: var(--ink);
 }
 
 .journey-line path.journey-hit {
@@ -710,8 +692,43 @@ h1[data-long][data-all] {
 
 .journey-line path.journey-stop {
   stroke-opacity: 1;
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.journey-line path.journey-stop:is([data-kind="access_blocked"], [data-kind="removed"]) {
   stroke: var(--fail);
-  stroke-width: 2.5;
+}
+
+.journey-lost {
+  fill: var(--ink);
+  stroke: var(--surface);
+  stroke-width: 4;
+  paint-order: stroke;
+  font-size: 12px;
+}
+
+.journey-lost:is([data-kind="access_blocked"], [data-kind="removed"]) {
+  fill: var(--fail);
+}
+
+.journey-cut {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.journey-band {
+  fill: var(--sunken);
+}
+
+.journey-fold {
+  fill: var(--ink-3);
+  font-size: 12px;
+}
+
+.journey svg:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
 }
 
 .journey-note {
@@ -720,20 +737,6 @@ h1[data-long][data-all] {
   stroke-width: 4;
   paint-order: stroke;
   font-size: 12px;
-  font-weight: 650;
-}
-
-.journey-label {
-  position: absolute;
-  transform: translateY(-50%);
-  white-space: nowrap;
-  font-size: 12px;
-}
-
-.journey-keeps {
-  padding: 0 var(--space-1);
-  background: var(--surface);
-  color: var(--ink);
   font-weight: 650;
 }
 
@@ -818,7 +821,7 @@ h1[data-long][data-all] {
 }
 
 .journey-key [data-key="cited"]::before {
-  border-top: 3px solid var(--ink);
+  border-top: 3px solid var(--live);
 }
 
 .journey-key [data-key="in"]::before {
@@ -826,18 +829,45 @@ h1[data-long][data-all] {
 }
 
 .journey-key [data-key="rescued"]::before {
-  border-top: 3px solid var(--ink);
+  border-top: 5px solid var(--ink);
 }
 
 .journey-key [data-key="pushed"]::before {
   border-top: 3px dashed var(--ink);
 }
 
+/* The panel only takes the pointer where it is, so lines beside it stay reachable. */
+.journey-chosen {
+  position: relative;
+  pointer-events: none;
+}
+
 .chosen {
-  margin-top: var(--space-4);
   padding: var(--space-3) var(--space-4);
   border-left: 3px solid var(--ink);
   background: var(--canvas);
+  pointer-events: auto;
+}
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  margin-block: var(--space-3);
+}
+
+.steps dt {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+.steps dd {
+  font-weight: 650;
+}
+
+.ending {
+  margin-bottom: var(--space-2);
+  color: var(--ink);
 }
 
 details {
@@ -959,14 +989,27 @@ th.time-axis span:last-child {
   print-color-adjust: exact;
 }
 
-.bar[data-outside] {
+.lane {
+  position: absolute;
+  inset: 0 var(--space-6) 0 0;
+}
+
+/* Hollow is time spent waiting; what stays solid is Assay's own. */
+.wait {
+  position: absolute;
+  inset: 0 auto 0 0;
+  box-sizing: border-box;
   border: 2px solid var(--ink-2);
   background: var(--surface);
 }
 
+.bar[data-unknown] {
+  background: var(--control);
+}
+
 tr[data-status="timed_out"] .bar,
 tr[data-status="failed"] .bar {
-  border: 2px solid var(--fail);
+  outline: 2px solid var(--fail);
 }
 
 .usual {
@@ -983,7 +1026,8 @@ tr[data-status="failed"] .bar {
 }
 
 .key .bar {
-  position: static;
+  position: relative;
+  top: 0;
   display: inline-block;
   width: 24px;
   margin: 0 var(--space-1) 0 var(--space-3);
@@ -1025,24 +1069,10 @@ dl.used {
   font-size: 16px;
 }
 
-tr[data-differs] {
-  background: var(--canvas);
-}
-
-tr[data-first] th {
-  box-shadow: inset 3px 0 var(--ink);
-  padding-left: var(--space-3);
-}
-
 @media (max-width: 1199px) {
   .ask {
     grid-template-columns: minmax(0, 1fr) 300px;
     gap: var(--space-8);
-  }
-
-  .answer-and-checks {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-6);
   }
 }
 
@@ -1142,4 +1172,266 @@ table.runs .track::before {
   left: var(--zero);
   border-left: 1px solid var(--control);
   content: "";
+}
+
+.decisions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.decisions li {
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--sunken);
+  overflow-wrap: anywhere;
+}
+
+.section-index {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  margin-top: var(--space-8);
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--sunken);
+  background: var(--surface);
+}
+
+.section-index ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.section-index a {
+  display: inline-block;
+  padding-block: var(--space-1);
+  border-bottom: 2px solid transparent;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+
+.section-index a[aria-current] {
+  border-color: var(--ink);
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.section-index label {
+  display: none;
+}
+
+.section {
+  scroll-margin-top: 56px;
+}
+
+@media (max-width: 767px) {
+  .section-index ul {
+    display: none;
+  }
+
+  .section-index label {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .section-index select {
+    flex: 1;
+    min-height: 36px;
+  }
+}
+
+.answer-text + .sub {
+  margin-top: var(--space-4);
+}
+
+@media (max-width: 600px) {
+  .score-row > span:first-child {
+    white-space: normal;
+  }
+}
+
+.ranks ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ranks li,
+.ranks-axis {
+  display: grid;
+  grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) 14rem;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.ranks li {
+  padding-block: var(--space-2);
+  border-top: 1px solid var(--sunken);
+}
+
+.ranks-axis {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+.ranks-axis span {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.ranks-axis span:last-child {
+  justify-self: end;
+}
+
+.ranks-track {
+  display: block;
+  padding-inline: 8px;
+}
+
+.ranks-line {
+  position: relative;
+  display: block;
+  height: 16px;
+}
+
+.ranks-move {
+  position: absolute;
+  top: 7px;
+  border-top: 2px solid var(--ink-2);
+}
+
+.ranks-line .rank-mark {
+  position: absolute;
+  top: 1px;
+  margin-left: -7px;
+}
+
+/* A ring for the first and a smaller dot for the second, so one rank still shows both. */
+.rank-mark {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--ink-2);
+  border-radius: 50%;
+}
+
+.rank-mark[data-side="b"] {
+  border: 3px solid var(--surface);
+  background: var(--ink);
+}
+
+.ranks-ends {
+  text-align: right;
+}
+
+.ranks-ends .sub {
+  display: block;
+}
+
+@media (max-width: 767px) {
+  .ranks li,
+  .ranks-axis {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+
+  .ranks-axis span {
+    grid-column: 1;
+  }
+
+  .ranks-ends {
+    text-align: left;
+  }
+}
+
+/* Ask fills the window, so the question box rests at its foot and the answer has the rest. */
+.page:has(.ask) {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+
+.page > .ask {
+  flex: 1;
+  align-items: stretch;
+}
+
+.sources {
+  align-self: start;
+}
+
+.recent li[data-tone] {
+  position: relative;
+  padding-left: var(--space-6);
+}
+
+.recent li[data-tone] > svg {
+  position: absolute;
+  top: calc(var(--space-3) + 2px);
+  left: 0;
+}
+
+.recent li[data-tone="pass"] > svg {
+  color: var(--pass);
+}
+
+.recent li[data-tone="hold"] > svg {
+  color: var(--hold);
+}
+
+.recent li[data-tone="fail"] > svg {
+  color: var(--fail);
+}
+
+.recent-lead {
+  display: block;
+  overflow: hidden;
+  color: var(--ink-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.refs button {
+  scroll-margin-top: 120px;
+}
+
+.sheet-overlay {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+}
+
+.sheet {
+  position: absolute;
+  inset: auto 0 0;
+  overflow: auto;
+  max-height: 50dvh;
+  padding: var(--space-4) var(--space-4) var(--space-6);
+  border-top: 3px solid var(--ink);
+  background: var(--surface);
+}
+
+.sheet .button {
+  margin-top: var(--space-4);
+}
+
+/* Room to bring the last claim above the sheet. */
+.ask[data-sheet] {
+  padding-bottom: 50dvh;
+}
+
+@media (max-width: 767px) {
+  .app {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .app > .page {
+    flex: 1;
+  }
 }

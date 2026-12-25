@@ -4,8 +4,9 @@ import type { CSSProperties } from "react";
 import type { RunRow } from "../../../contracts/api";
 import { Page } from "../app/Page";
 import { useScope } from "../app/scope";
-import { count, interval, moment, points } from "../lib/format";
+import { interval, moment, points } from "../lib/format";
 import { scaleFor } from "../lib/scale";
+import { runReason } from "../lib/verdict";
 import { Icon } from "../ui/Icon";
 import { Interval } from "../ui/marks";
 import { Ruler } from "../ui/Ruler";
@@ -23,35 +24,21 @@ function verdict(run: RunRow): { word: string; tone: "pass" | "hold" | "fail" } 
   return { word: run.decision === "hold" ? "Held" : "Inconclusive", tone: "hold" };
 }
 
-/** The reason, as far as a run row can tell it. The report has the whole of it. */
-function reason(run: RunRow): string {
-  const units = `${count(run.units)}${run.max_units === null ? "" : ` of up to ${count(run.max_units)}`} units`;
-  if (run.state === "queued") return "No results yet.";
-  if (run.state === "running") return `${units} are in. Nothing is decided.`;
-  if (run.state === "incomplete") return `It stopped at ${units}.`;
-  if (run.state === "failed") return "It ended before it could decide.";
-  const { change, lower, upper, worst_group: worst } = run;
-  if (run.decision === "roll_back") {
-    return worst && worst.change < 0
-      ? `${worst.label} got worse by ${points(-worst.change).slice(1)} points.`
-      : "Something the gate watches got worse. Open the report for what.";
-  }
-  if (change === null || lower === null || upper === null) return "The change was not measured.";
-  if (run.decision === "promote")
-    return `All questions changed by ${points(change)} points, and no critical group got worse.`;
-  if (lower <= 0 && upper >= 0) return "The change is unclear: its interval reaches zero.";
-  return "A condition for promotion was not met. Open the report for which.";
-}
-
 export default function Reports() {
   const runs = route.useLoaderData();
   const { domain } = useScope();
   const values = runs.flatMap((r) => [r.change, r.lower, r.upper]).filter((v) => v !== null);
   const scale = scaleFor(values, 6);
+  const allExamples = runs.length > 0 && runs.every((r) => r.data === "fixture");
   return (
     <Page crumbs={[{ label: "Reports" }]}>
       <h1 className="screen-title">Release reports</h1>
       <p className="lede">Which releases passed the gate, and why the others didn't.</p>
+      {allExamples && (
+        <p className="notice">
+          Every run below is example data, made to show the screen. None of it was measured.
+        </p>
+      )}
       {runs.length === 0 ? (
         <p className="empty">
           No run yet. A report appears here once a candidate release has been tested against the live one.
@@ -84,14 +71,14 @@ export default function Reports() {
                     <span className="sub">
                       {run.test_set}, {moment(run.started_at)}
                     </span>
-                    {run.data === "fixture" && <span className="example">Example data</span>}
+                    {run.data === "fixture" && !allExamples && <span className="example">Example data</span>}
                   </th>
                   <td>
                     <span className="run-verdict" data-tone={v.tone}>
                       <Icon name={v.tone} size={16} />
                       {v.word}
                     </span>
-                    <span className="sub">{reason(run)}</span>
+                    <span className="sub">{runReason(run)}</span>
                   </td>
                   <td className="run-plot">
                     <Interval scale={scale} lower={run.lower} upper={run.upper} estimate={run.change} />

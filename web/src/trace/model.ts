@@ -1,11 +1,13 @@
 import type { TraceView } from "../../../contracts/api";
-import type { Passage, TraceRecord } from "../lib/record";
+import { count, moment } from "../lib/format";
+import type { Claim, Passage, TraceRecord } from "../lib/record";
+import { score, sentence, stageName } from "../lib/say";
 
 export interface Traced extends Passage {
   title: string;
   text: string | null;
   context: string;
-  /** How many places it may keep after reranking, and whether this one crossed that line. */
+  /** Whether reranking carried it over the line that decides what may be packed. */
   moved: "rescued" | "pushed_out" | null;
   claims: number[];
 }
@@ -52,8 +54,116 @@ export function read(view: TraceView): Model {
   return { record, passages, keep, reranked, gone };
 }
 
+/** Why it ended where it did, from the record alone. */
+export function ending(p: Traced, { record, keep }: Model): string {
+  const kept = keep === null ? "" : ` The release keeps ${count(keep)}.`;
+  if (p.fate === "access_blocked") return "The second access check blocked it, so it was never scored.";
+  if (p.fate === "removed") return "Access to its document was removed, so it went no further.";
+  if (p.rerank_rank === null)
+    return `Ranked ${p.fused_rank} after fusion and not reranked. ${p.prompt_position === null ? "It did not reach the prompt." : "It reached the prompt in that order."}`;
+  const path = `Ranked ${p.fused_rank} after fusion. The reranker scored it ${score(p.rerank_score)} and ${
+    p.rerank_rank === p.fused_rank ? "left it there" : `moved it to ${p.rerank_rank}`
+  }.`;
+  if (p.fate === "duplicate") return `${path} It repeats a passage already taken, so it was left out.`;
+  if (p.fate === "over_budget")
+    return `${path} It passed the cut, but the prompt was full at ${count(record.used.token_budget)} tokens.`;
+  if (p.fate === "cited") return `${path} It reached the prompt and the answer cites it.`;
+  if (p.prompt_position !== null)
+    return `${path} It reached the prompt${record.answer ? ", and the answer did not cite it" : ""}.`;
+  return `${path}${kept}`;
+}
+
+/** The passage to open on: the biggest rescue, or the biggest loss when the answer was refused. */
+export function telling({ record, passages }: Model): Traced | undefined {
+  const leap = (p: Traced) => (p.fused_rank ?? 0) - (p.rerank_rank ?? 0);
+  const rescued = passages.filter((p) => p.moved === "rescued").sort((a, b) => leap(b) - leap(a));
+  const lost = passages.filter((p) => p.moved === "pushed_out").sort((a, b) => leap(a) - leap(b));
+  const first = record.outcome === "refused" ? lost : rescued;
+  return first[0] ?? passages.find((p) => p.prompt_position === 1) ?? passages[0];
+}
+
+/** Order after reranking, or the search order when there was none: how the keyboard walks them. */
+export const ranked = ({ passages }: Model) =>
+  [...passages].sort(
+    (a, b) =>
+      (a.rerank_rank ?? 1e6) - (b.rerank_rank ?? 1e6) || (a.fused_rank ?? 1e6) - (b.fused_rank ?? 1e6),
+  );
+
 /** The order people care about: what reached the prompt, then how close the rest came. */
 export const byOutcome = (a: Traced, b: Traced) =>
   (a.prompt_position ?? 1e6) - (b.prompt_position ?? 1e6) ||
   (a.rerank_rank ?? 1e6) - (b.rerank_rank ?? 1e6) ||
   (a.fused_rank ?? 1e6) - (b.fused_rank ?? 1e6);
+
+/** The reasons, with numbers and stage names written as the rest of the screen writes them. */
+export function reasons(view: TraceView, { record, passages }: Model): string[] {
+  const best = Math.max(
+    0,
+    ...passages.flatMap((p) => (p.prompt_position === null ? [] : [p.rerank_score ?? 0])),
+  );
+  const slow = [...record.stages].sort((a, b) => b.duration_us - a.duration_us)[0];
+  return view.why.map((w) => {
+    if (w.code === "refused_low_score")
+      return sentence({ code: w.code, values: { score: best, line: record.used.threshold } });
+    if (w.code === "slowest_stage" && slow)
+      return sentence({
+        code: w.code,
+        values: {
+          total: Math.round(record.total_us / 1000),
+          stage: slow.name,
+          ms: Math.round(slow.duration_us / 1000),
+        },
+      });
+    // The server fills in the stage by its key.
+    if (w.code === "degraded") return w.sentence.replace(/^\w+(?= did)/, (key) => stageName(key));
+    return w.sentence.replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, (at) => moment(at));
+  });
+}
+
+/** What became of everything that passed the cut, so no line seems to stop for no reason. */
+export function cutSummary({ passages, keep, reranked }: Model): string | null {
+  if (keep === null || !reranked) return null;
+  const passed = passages.filter((p) => p.rerank_rank !== null && p.rerank_rank <= keep);
+  if (passed.length === 0) return null;
+  const of = (fate: Traced["fate"]) => passed.filter((p) => p.fate === fate).length;
+  const sent = passed.filter((p) => p.prompt_position !== null).length;
+  const parts = [
+    `${count(sent)} reached the prompt`,
+    of("duplicate") && `${count(of("duplicate"))} repeated another`,
+    of("over_budget") && `${count(of("over_budget"))} didn't fit`,
+  ].filter(Boolean);
+  return `${count(passed.length)} passed the cut: ${parts.join(", ")}.`;
+}
+
+const FAILED: Record<string, string> = {
+  source_exists: "no source",
+  quote_found: "quote not found",
+  numbers_match: "numbers don't match",
+  dates_match: "dates don't match",
+  support_judged: "judged unsupported",
+};
+
+export const failedChecks = (claim: Claim) =>
+  claim.checks
+    .filter((k) => k.result === "fail")
+    .map((k) => `${FAILED[k.check] ?? k.check}${k.detail ? ` (${k.detail})` : ""}`);
+
+/** Said once for the whole answer, so each claim only has to show what is wrong with it. */
+export function checkSummary({ claims }: TraceRecord): string | null {
+  if (claims.length === 0) return null;
+  const failed = claims.filter((c) => failedChecks(c).length > 0).length;
+  const judged = claims.filter((c) =>
+    c.checks.some((k) => k.check === "support_judged" && k.result !== "not_run"),
+  ).length;
+  const checked =
+    failed === 0
+      ? "Every claim cites a passage it was given, and no check on it failed."
+      : `${count(failed)} of ${count(claims.length)} claims fail a check, marked above.`;
+  const judge =
+    judged === 0
+      ? " No judge has run, so no claim has been judged as supported."
+      : judged < claims.length
+        ? ` A judge has seen ${count(judged)} of them.`
+        : "";
+  return checked + judge;
+}

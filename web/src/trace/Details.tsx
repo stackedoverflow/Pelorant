@@ -1,5 +1,6 @@
 // The smallest detail: every decision with its inputs, what was used, each call, the exact
 // prompt and the stored record.
+
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import type { TraceView } from "../../../contracts/api";
@@ -8,46 +9,74 @@ import { get } from "../lib/api";
 import { count, moment } from "../lib/format";
 import type { TraceRecord } from "../lib/record";
 import { cost, score, stageName } from "../lib/say";
+import { words } from "../lib/words";
 
-const words = (code: string) => code.replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase());
+type Decision = TraceRecord["decisions"][number];
 
-export function Decisions({ record }: { record: TraceRecord }) {
+/** One decision as a sentence. What it was made from goes underneath. */
+export function decided(d: Decision, release: string): string {
+  const stage = d.stage ? stageName(d.stage) : "A step";
+  const scored = d.value !== undefined && d.line !== undefined;
+  switch (d.code) {
+    case "release_chosen":
+      return `${release} answered, because ${d.reason}.`;
+    case "cache_hit":
+      return "A stored answer to the same question was used again.";
+    case "cache_miss":
+      return `No stored answer was used, because ${d.reason}.`;
+    case "stage_timeout":
+      return `${stage} ran past its time budget.`;
+    case "fallback_used":
+      return `${stage} fell back to ${words(d.result).toLowerCase()}, because ${d.reason}.`;
+    case "answer_or_refuse": {
+      const verb = d.result === "refuse" ? "It refused" : "It answered";
+      if (!scored) return `${verb}: ${d.reason}.`;
+      const against = (d.value as number) >= (d.line as number) ? "reaches" : "is under";
+      return `${verb}: the best score, ${score(d.value as number)}, ${against} the line of ${score(d.line as number)}.`;
+    }
+    case "access_recheck":
+      if (d.result === "unchanged")
+        return "Access was checked again before finishing, and every passage used could still be read.";
+      if (d.result === "removed")
+        return "Access was checked again and a passage used was out of reach, so the answer was withdrawn.";
+      return "Access could not be confirmed in time.";
+    case "stopped_early":
+      return `Writing stopped early: ${words(d.reason).toLowerCase()}.`;
+    case "citation_dropped":
+      return `A citation was removed, because ${d.reason}.`;
+    default:
+      return `${words(d.code)}: ${words(d.result).toLowerCase()}, because ${d.reason}.`;
+  }
+}
+
+function inputs(d: Decision): string[] {
+  const out = d.stage ? [stageName(d.stage)] : [];
+  if (d.code === "answer_or_refuse") {
+    if (d.value !== undefined) out.push(`Best score ${score(d.value)}`);
+    if (d.line !== undefined) out.push(`Line ${score(d.line)}`);
+    return out;
+  }
+  if (d.code === "access_recheck") {
+    const lost = d.reason.match(/(\d+) used passages out of reach/)?.[1];
+    return [...out, lost === undefined ? d.reason : `Used passages out of reach: ${lost}`];
+  }
+  if (d.code === "cache_hit") return [...out, `From trace ${d.result}`, words(d.reason)];
+  if (d.value !== undefined) out.push(`Value ${count(d.value)}`);
+  if (d.line !== undefined) out.push(`Line ${count(d.line)}`);
+  return out;
+}
+
+export function Decisions({ view, record }: { view: TraceView; record: TraceRecord }) {
+  const release = view.release ? `Release ${view.release.number}` : record.used.release_display;
   return (
-    <div className="table-scroll">
-      <table className="plain">
-        <thead>
-          <tr>
-            <th scope="col">Decision</th>
-            <th scope="col">Result</th>
-            <th scope="col">Because</th>
-            <th scope="col" className="num">
-              Value
-            </th>
-            <th scope="col" className="num">
-              Line
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {record.decisions.map((d, i) => (
-            <tr key={`${d.code}-${i}`}>
-              <th scope="row">
-                {words(d.code)}
-                {d.stage && <span className="sub">{stageName(d.stage)}</span>}
-              </th>
-              <td className="wrap">{d.result}</td>
-              <td className="wrap">{d.reason}</td>
-              <td className="num">
-                {d.value === undefined ? "—" : d.code === "answer_or_refuse" ? score(d.value) : d.value}
-              </td>
-              <td className="num">
-                {d.line === undefined ? "—" : d.code === "answer_or_refuse" ? score(d.line) : d.line}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <ol className="decisions">
+      {record.decisions.map((d) => (
+        <li key={`${d.code}-${d.stage}-${d.result}`}>
+          <p>{decided(d, release)}</p>
+          <p className="sub">{inputs(d).join(" · ")}</p>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -96,20 +125,13 @@ export function Used({ view, record }: { view: TraceView; record: TraceRecord })
 export function Calls({ record }: { record: TraceRecord }) {
   if (record.calls.length === 0) return <p>No model was called, so it cost nothing.</p>;
   return (
-    <div className="table-scroll">
+    <>
       <table className="plain">
         <thead>
           <tr>
             <th scope="col">Call</th>
-            <th scope="col">Model</th>
             <th scope="col" className="num">
-              Tokens in
-            </th>
-            <th scope="col" className="num">
-              Out
-            </th>
-            <th scope="col" className="num">
-              Attempts
+              Tokens in and out
             </th>
             <th scope="col" className="num">
               Time
@@ -122,11 +144,16 @@ export function Calls({ record }: { record: TraceRecord }) {
         <tbody>
           {record.calls.map((c) => (
             <tr key={c.call_id}>
-              <th scope="row">{words(c.job)}</th>
-              <td>{c.model}</td>
-              <td className="num">{count(c.input_tokens)}</td>
-              <td className="num">{count(c.output_tokens)}</td>
-              <td className="num">{c.attempts}</td>
+              <th scope="row">
+                {words(c.job)}
+                <span className="sub">
+                  {c.model}
+                  {c.attempts > 1 && `, ${count(c.attempts)} attempts`}
+                </span>
+              </th>
+              <td className="num">
+                {count(c.input_tokens)} / {count(c.output_tokens)}
+              </td>
               <td className="num">{count(c.total_ms)} ms</td>
               <td className="num">
                 {c.usage_source === "estimate" && "about "}
@@ -139,7 +166,7 @@ export function Calls({ record }: { record: TraceRecord }) {
       <p className="sub">
         {cost(record.cost_nano)} in all{record.missing.includes("usage") && ", which is less than the truth"}.
       </p>
-    </div>
+    </>
   );
 }
 
