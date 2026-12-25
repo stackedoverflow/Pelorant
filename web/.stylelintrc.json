@@ -1,0 +1,13 @@
+{
+  "rules": {
+    "color-no-hex": true,
+    "color-named": "never",
+    "function-disallowed-list": ["rgb", "rgba", "hsl", "hsla", "/gradient/"],
+    "declaration-property-value-disallowed-list": {
+      "/^text-transform$/": ["uppercase"],
+      "/^backdrop-filter$/": ["/.*/"]
+    },
+    "custom-property-no-missing-var-function": true
+  },
+  "overrides": [{ "files": ["src/styles/tokens.css"], "rules": { "color-no-hex": null } }]
+}

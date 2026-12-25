@@ -1,0 +1,41 @@
+{
+  "name": "assay-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24.22.2"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run types && vite build",
+    "preview": "vite preview",
+    "test": "vitest run --passWithNoTests",
+    "lint": "biome ci --error-on-warnings . && stylelint \"src/**/*.css\" && npm run types && node codegen/tokens.mjs --check",
+    "format": "biome check --write .",
+    "tokens": "node codegen/tokens.mjs",
+    "types": "tsc && tsc -p tsconfig.node.json"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "5.108.9",
+    "@tanstack/react-router": "1.172.1",
+    "@tanstack/react-virtual": "3.15.4",
+    "dompurify": "3.5.2",
+    "react": "19.3.1",
+    "react-aria-components": "1.23.0",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@biomejs/biome": "2.6.12",
+    "@playwright/test": "1.66.1",
+    "@types/node": "24.19.5",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "6.4.0",
+    "stylelint": "18.3.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  }
+}
