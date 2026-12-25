@@ -4,7 +4,7 @@ Exact rules and formulas are in `contracts/gate.md`. This page says why they are
 
 **Method.** We use a betting confidence sequence for bounded values (Waudby-Smith and Ramdas, "Estimating means of bounded random variables by betting", 2024). Imagine betting that the candidate is better than some value m. If the true mean is m or less, no betting strategy expects to make money, however long it plays. By Ville's inequality, the chance that capital ever reaches 40 is then at most 1 in 40. So when it does, we rule m out. The values not ruled out form the interval. Because the bound covers every moment at once, we can look after every batch and stop whenever we like. An ordinary t-test, checked repeatedly, can't promise that.
 
-**Assumptions.** Each session's difference lies between -1 and 1. Sessions arrive in an order that doesn't depend on their results, which is why we fix a shuffled order before the run and feed results in that order, not as they finish. Bet sizes are fixed in advance.
+**Assumptions.** Each session's difference lies between -1 and 1. Sessions arrive in an order that doesn't depend on their results, which is why we fix a shuffled order before the run and feed results in that order, not as they finish. Bet sizes are fixed in advance. Units are chosen for human labels independently of each other, because choosing a fixed number would tie each choice to the ones before it.
 
 **Unit.** One session, or in a test set one cluster of rephrased questions, gives one number: the candidate's mean score minus live's on the same questions. Messages in a session are related, and averaging first means that relation can't shrink the interval.
 
