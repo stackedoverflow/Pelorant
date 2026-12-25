@@ -297,3 +297,18 @@ def test_the_estimate_counts_entered_units_and_needs_an_unmet_line(helpers: Simp
     met = helpers.run([helpers.WIN] * 100, min_units=500)
     assert met.record["decision"] == "inconclusive"
     assert "units_needed" not in met.record
+
+
+def test_a_corrected_bound_past_minus_one_still_fires_at_a_line_of_minus_one(
+    helpers: SimpleNamespace,
+) -> None:
+    # Unchosen units score -1. On chosen ones the judge says +1 and people say -1, so Z = -9.
+    units = [
+        helpers.Q(0.0, 1.0, human=(1.0, 0.0)) if helpers.labelled(n) else helpers.Q(1.0, 0.0)
+        for n in helpers.names(400)
+    ]
+    result = helpers.run(units, mode="no_worse", margin_bp=10_000, look_every=400, **JUDGED)
+    assert result.record["decision"] == "roll_back"
+    alarm = result.reason("alarm_primary")
+    # The record shows the clipped value, which on its own would not be below the line.
+    assert (alarm["met"], alarm["value"], alarm["line"]) == (True, -1.0, -1.0)
