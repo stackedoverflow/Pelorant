@@ -117,9 +117,13 @@ def take_lock(path: Path, run_id: str, config: GateConfig, now: datetime) -> Loc
     return lock
 
 
-def record_final(path: Path, lock: Lock, final: FinalDecision) -> None:
-    """A decision is final: later evaluations of the same run must reach the same one."""
-    if lock.final is not None:
+def record_final(path: Path, lock: Lock, final: FinalDecision, *, check_failed: bool = False) -> None:
+    """A decision is final: later evaluations of the same run must reach the same one.
+
+    Only a failed hard check may overrule it: a leak found late must still take the release down.
+    """
+    overruled = check_failed and lock.final is not None and lock.final.decision != "roll_back"
+    if lock.final is not None and not overruled:
         if lock.final != final:
             raise LockError(
                 f"This run was already decided as {lock.final.decision} at {lock.final.units} units. "

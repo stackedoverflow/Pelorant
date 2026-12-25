@@ -58,8 +58,14 @@ def test_the_maximum_sample_stops_the_run(helpers: SimpleNamespace) -> None:
     assert (reason["met"], reason["value"], reason["line"]) == (True, 150, 150)
 
 
-def test_the_end_of_the_test_set_meets_max_sample(helpers: SimpleNamespace) -> None:
+def test_a_running_run_has_not_ended_when_every_question_so_far_is_answered(helpers: SimpleNamespace) -> None:
     result = helpers.run([helpers.TIE_RIGHT] * 150, state="running")
+    assert result.outcome == ("hold", 1, 100)
+    assert not result.reason("max_sample")["met"]
+
+
+def test_the_end_of_the_test_set_meets_max_sample(helpers: SimpleNamespace) -> None:
+    result = helpers.run([helpers.TIE_RIGHT] * 150)
     assert result.outcome == ("inconclusive", 2, 150)
     reason = result.reason("max_sample")
     assert (reason["met"], reason["value"], reason["line"]) == (True, 150, 10_000)

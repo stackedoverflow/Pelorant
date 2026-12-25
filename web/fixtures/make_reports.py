@@ -123,6 +123,9 @@ def make(state: str, plan: dict[str, Any]) -> tuple[dict[str, Any], dict[str, An
     checks = dict.fromkeys(config["hard_checks"], "pass")
     if run_state != "complete":
         checks["isolation"] = "not_run"
+    ranks = {u: n for n, u in enumerate(unit_order(SEED, [str(q["unit_id"]) for q in questions]))}
+    # A canary takes units as listed, so list them in the order the rest of this script assumes.
+    listed = sorted(questions, key=lambda q: ranks[str(q["unit_id"])])
     decision = decide(
         {
             "config": config,
@@ -132,11 +135,10 @@ def make(state: str, plan: dict[str, Any]) -> tuple[dict[str, Any], dict[str, An
                 "state": run_state, "judge_same_family": None,
             },
             "hard_checks": checks,
-            "questions": questions,
+            "questions": listed,
         }
     )  # fmt: skip
 
-    ranks = {u: n for n, u in enumerate(unit_order(SEED, [str(q["unit_id"]) for q in questions]))}
     used = [q for q in questions if q["live"] and ranks[str(q["unit_id"])] < decision["units"]]
     last = {(i["series"], i.get("group")): i for i in decision["looks"][-1]["intervals"]}
     rows = []

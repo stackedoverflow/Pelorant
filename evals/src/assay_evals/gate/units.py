@@ -31,7 +31,7 @@ class Unit:
 class Entered:
     units: list[Unit]
     used_up: bool
-    """Every unit of the test set has had its turn."""
+    """The run has ended and every unit listed has had its turn."""
     share: float
     """The labelled share p for a judge-scored metric, or 0 when no correction applies."""
 
@@ -117,7 +117,9 @@ def enter(gate_input: GateInput, metric: Metric) -> Entered:
     critical = [g.group for g in config.critical_groups]
 
     entered: list[Unit] = []
-    for unit_id in unit_order(config.seed, by_unit):
+    # Live sessions aren't known in advance, and shuffling a growing list would change the past.
+    canary = gate_input.run.stage == "canary"
+    for unit_id in list(by_unit) if canary else unit_order(config.seed, by_unit):
         if len(entered) >= config.max_units:
             return Entered(entered, False, share)
         questions = sorted(by_unit[unit_id], key=lambda q: q.question_id)
@@ -146,4 +148,5 @@ def enter(gate_input: GateInput, metric: Metric) -> Entered:
                 unaccepted=sum(not q.accepted for q, _, _ in pairs),
             )
         )
-    return Entered(entered, True, share)
+    # More questions may still come while a run is going.
+    return Entered(entered, gate_input.run.state != "running", share)

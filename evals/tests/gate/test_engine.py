@@ -51,14 +51,31 @@ def test_results_arriving_one_by_one_never_change_an_earlier_look(helpers: Simpl
     seen: list[Any] = []
     for share in (0.5, 0.9, 0.98, 1.0):
         snapshot = copy.deepcopy(built)
-        snapshot["run"]["state"] = "running"
+        snapshot["run"]["state"] = "running" if share < 1 else "complete"
         for index in arrival[int(share * len(arrival)) :]:
             snapshot["questions"][index]["candidate"] = None
         looks = decide(snapshot)["looks"]
         assert looks[: len(seen)] == seen
         seen = looks
-    # Every result is in, so the running snapshot has reached the end of the test set.
     assert seen == final["looks"]
+
+
+def test_a_canary_takes_sessions_as_they_come_and_new_ones_never_change_a_look(
+    helpers: SimpleNamespace,
+) -> None:
+    built = helpers.gate_input(mixed(helpers), look_every=25, min_units=5000, state="running")
+    built["run"]["stage"] = "canary"
+    # Listed in an order that isn't the hash order, or this test would prove nothing.
+    built["questions"].sort(key=lambda q: q["question_id"], reverse=True)
+    seen: list[Any] = []
+    for share in (0.3, 0.6, 1.0):
+        early = copy.deepcopy(built)
+        early["questions"] = built["questions"][: int(share * len(built["questions"]))]
+        record = decide(early)
+        assert record["decision"] == "hold"
+        assert len(record["looks"]) > len(seen)
+        assert record["looks"][: len(seen)] == seen
+        seen = record["looks"]
 
 
 def test_results_that_arrived_early_wait_their_turn(helpers: SimpleNamespace) -> None:

@@ -66,7 +66,8 @@ def gate(
         if held is not None:
             if output["decision"] in FINAL:
                 final = FinalDecision(decision=output["decision"], look=output["look"], units=output["units"])
-                record_final(lock, held, final)
+                failed = "fail" in gate_input.hard_checks.values()
+                record_final(lock, held, final, check_failed=failed)
             elif held.final is not None:
                 raise LockError(f"This run was already decided as {held.final.decision}. Start a new run.")
         record.write_text(json.dumps(output, indent=1, allow_nan=False) + "\n", encoding="utf-8")

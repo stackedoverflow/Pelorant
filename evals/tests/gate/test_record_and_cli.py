@@ -143,6 +143,17 @@ def test_a_final_decision_cannot_be_changed(helpers: SimpleNamespace, tmp_path: 
     assert out.exit_code == 1
 
 
+def test_a_hard_check_that_fails_later_overrules_a_promotion_for_good(
+    helpers: SimpleNamespace, tmp_path: Path
+) -> None:
+    won = [helpers.WIN] * 150
+    assert cli(write(tmp_path, helpers.gate_input(won))).exit_code == 0
+    assert cli(write(tmp_path, helpers.gate_input(won, hard_checks={"leaks": "fail"}))).exit_code == 4
+    out = cli(write(tmp_path, helpers.gate_input(won)))
+    assert out.exit_code == 1
+    assert "already decided as roll_back" in out.output
+
+
 def test_bad_files_are_errors_not_decisions(tmp_path: Path) -> None:
     path = tmp_path / "input.json"
     path.write_text("{}")
