@@ -1,7 +1,8 @@
+import type { RunRow } from "../../../contracts/api";
 import { against, count, interval, points } from "./format";
 import { ALL, alarmFired, atLook, gatedKeys, LATENCY, notJudged, seriesName } from "./series";
 import type { Interval, Report } from "./types";
-import { checkName, releases } from "./words";
+import { checkName, groupName, releases } from "./words";
 
 export type Kind =
   "ready" | "rejected" | "rolled_back" | "inconclusive" | "running" | "stopped" | "hold" | "none";
@@ -32,6 +33,65 @@ const gap = (i: Interval) => {
   const text = against(i.lower - i.line, 0).replace("+", "");
   return `${text} ${Number(text) === 1 ? "point" : "points"}`;
 };
+
+// The sentences the report and the reports list share, so they can't disagree.
+const checkFailed = (group: string) => `The ${checkName(group).toLowerCase()} check failed.`;
+const alarmBound = (upper: number, line: number) =>
+  `Even the alarm's stricter upper bound, ${against(upper, line)} pt, is below the ${points(line)} line.`;
+const gainShown = (lower: number, upper: number) =>
+  `The whole 95% interval for the change is above zero: ${interval(lower, upper)} pt.`;
+const held = (lower: number | null) =>
+  `Quality held: the lower bound, ${points(lower)} pt, is inside the margin.`;
+const couldFall = (lower: number, line: number) =>
+  ` could still have fallen past its ${points(line)} margin: the lower bound is ${against(lower, line)} pt.`;
+const unclearChange = (lower: number, upper: number, line: number) =>
+  `The change is unclear: the 95% interval, ${against(lower, line)} to ${points(upper)} pt, reaches ${points(line)}.`;
+const notCalibrated = (release: string) =>
+  `A judge no person has calibrated gave these scores, so they make no claim either way and can't promote ${release}.`;
+const tooSmall = (value: unknown, line: unknown) => ` has ${value} of the ${line} questions it needs.`;
+const notRun = (check: string) => `The ${checkName(check).toLowerCase()} check hasn't run.`;
+const unitsIn = (units: number, max: number | null) =>
+  `${count(units)}${max === null ? "" : ` of up to ${count(max)}`} units are in. Nothing is decided.`;
+
+/** One run's main reason from its row alone, in the report's words. */
+export function runReason(run: RunRow): string {
+  if (run.state === "queued") return "No results yet.";
+  if (run.state === "running") return unitsIn(run.units, run.max_units);
+  if (run.state === "incomplete")
+    return `The run stopped at ${count(run.units)}${run.max_units === null ? "" : ` of up to ${count(run.max_units)}`} units.`;
+  if (run.state === "failed") return "The run ended before it could decide.";
+  const open = run.reasons.filter((r) => !r.met);
+  const release = run.candidate ? `release ${run.candidate.number}` : "the new release";
+
+  if (run.decision === "roll_back") {
+    const check = run.reasons.find((r) => r.code === "hard_check" && r.value === "fail");
+    if (check) return checkFailed(check.group ?? "");
+    const alarm = run.reasons.find((r) => r.met && r.code.startsWith("alarm_"));
+    if (alarm && typeof alarm.value === "number" && typeof alarm.line === "number") {
+      const what =
+        alarm.code === "alarm_latency"
+          ? "Too many answers were slow."
+          : alarm.code === "alarm_primary"
+            ? "Quality fell overall."
+            : `${groupName(alarm.group ?? "")} got worse.`;
+      return `${what} ${alarmBound(alarm.value, alarm.line)}`;
+    }
+  }
+  if (run.decision === "promote" && run.lower !== null && run.upper !== null)
+    return run.lower > 0 ? gainShown(run.lower, run.upper) : held(run.lower);
+  if (open.some((r) => r.code === "metric_calibrated")) return notCalibrated(release);
+
+  const unclear = open.find((r) => r.code === "primary_above_line" || r.code === "group_above_line");
+  if (unclear && typeof unclear.value === "number" && typeof unclear.line === "number") {
+    if (unclear.group) return `${groupName(unclear.group)}${couldFall(unclear.value, unclear.line)}`;
+    if (run.upper !== null) return unclearChange(unclear.value, run.upper, unclear.line);
+  }
+  const small = open.find((r) => r.code === "group_size");
+  if (small) return `${groupName(small.group ?? "")}${tooSmall(small.value, small.line)}`;
+  const unrun = open.find((r) => r.code === "hard_check");
+  if (unrun) return notRun(unrun.group ?? "");
+  return "No reason was recorded.";
+}
 
 /** Every sentence here is assembled from the record. None claims more than a bound supports. */
 export function verdict(report: Report): Verdict {
@@ -76,8 +136,8 @@ export function verdict(report: Report): Verdict {
   if (decision.decision === "promote") {
     const gain =
       config.mode === "improve"
-        ? `The whole 95% interval for the change is above zero: ${interval(primary?.lower ?? 0, primary?.upper ?? 0)} pt.`
-        : `Quality held: the lower bound, ${points(primary?.lower ?? null)} pt, is inside the margin.`;
+        ? gainShown(primary?.lower ?? 0, primary?.upper ?? 0)
+        : held(primary?.lower ?? null);
     // Every bound that decides is compared with its own line, the main score included.
     const closest = [ALL, ...groups]
       .map((key) => ({ key, i: atLook(last, key) }))
@@ -114,11 +174,11 @@ export function verdict(report: Report): Verdict {
     const canary = decision.stage === "canary";
     const causes: Part[][] = reasons
       .filter((r) => r.code === "hard_check" && r.value === "fail")
-      .map((r) => [`The ${checkName(r.group ?? "").toLowerCase()} check failed.`]);
+      .map((r) => [checkFailed(r.group ?? "")]);
     for (const key of gatedKeys(report)) {
       const i = atLook(last, key);
       if (!i || !alarmFired(report, key)) continue;
-      const bound = `Even the alarm's stricter upper bound, ${against(i.alarm_upper, i.line)} pt, is below the ${points(i.line)} line.`;
+      const bound = alarmBound(i.alarm_upper, i.line);
       if (key === LATENCY) {
         causes.push([
           "Too many answers were slow. The share ",
@@ -150,7 +210,7 @@ export function verdict(report: Report): Verdict {
     };
   }
 
-  const uncalibrated = `A judge no person has calibrated gave these scores, so they make no claim either way and can't promote ${release}.`;
+  const uncalibrated = notCalibrated(release);
 
   if (run.state === "incomplete") {
     return {
@@ -169,21 +229,16 @@ export function verdict(report: Report): Verdict {
 
   const sizes = reasons
     .filter((r) => r.code === "group_size" && !r.met)
-    .flatMap((r): Part[] => [link(r.group ?? ""), ` has ${r.value} of the ${r.line} questions it needs. `]);
+    .flatMap((r): Part[] => [link(r.group ?? ""), `${tooSmall(r.value, r.line)} `]);
 
-  const unrun = report.hard_checks
-    .filter((c) => c.state === "not_run")
-    .map((c) => `The ${checkName(c.check).toLowerCase()} check hasn't run. `);
+  const unrun = report.hard_checks.filter((c) => c.state === "not_run").map((c) => `${notRun(c.check)} `);
 
   if (run.state === "running" || run.state === "queued") {
     return {
       kind: "running",
       tone: "hold",
       title: "Still running",
-      why: [
-        [`${count(decision.units)} of up to ${count(config.max_units)} units are in. Nothing is decided.`],
-        [judged ? overall(primary) : uncalibrated],
-      ],
+      why: [[unitsIn(decision.units, config.max_units)], [judged ? overall(primary) : uncalibrated]],
       next: [
         ...(judged && open.length
           ? ["Still to clear: ", ...list(open.map((r) => link(r.group ?? ALL))), ". "]
@@ -199,14 +254,7 @@ export function verdict(report: Report): Verdict {
     const key = r.group ?? ALL;
     const i = atLook(last, key);
     if (!i) return [link(key), " is not measured."];
-    return r.group
-      ? [
-          link(key),
-          ` could still have fallen past its ${points(i.line)} margin: the lower bound is ${against(i.lower, i.line)} pt.`,
-        ]
-      : [
-          `The change is unclear: the 95% interval, ${against(i.lower, i.line)} to ${points(i.upper)} pt, reaches ${points(i.line)}.`,
-        ];
+    return r.group ? [link(key), couldFall(i.lower, i.line)] : [unclearChange(i.lower, i.upper, i.line)];
   });
   const why = judged ? (unclear.length ? unclear : [[overall(primary)]]) : [[uncalibrated]];
   const remedy = judged

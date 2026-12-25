@@ -135,4 +135,17 @@ services:
       retries: 12
     mem_limit: 256m
 
+  web:
+    <<: *limits
+    build: { context: ., dockerfile: web/Dockerfile }
+    image: assay-web
+    depends_on: { gateway: { condition: service_started } }
+    ports: ["127.0.0.1:58030:8080"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    mem_limit: 128m
+
 volumes: { postgres: {}, qdrant: {}, seaweedfs: {}, model-cache: {} }

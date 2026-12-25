@@ -93,3 +93,4 @@ One path that works end to end: sign in, upload a document, publish a release, a
 - **E. Documents, Releases, Answers, Analytics and Overview screens** (`web/`)
 - **F. Eval runs and judges** (`evals/run/`, `evals/judge/`)
 - **G. Isolation and load tests** (`tests/isolation/`, `tests/load/`)
+  - Include: a reviewer compares two traces whose releases differ by a document they can't open. The reply must be 200 and must not name it.

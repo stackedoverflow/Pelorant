@@ -36,11 +36,6 @@
   white-space: nowrap;
 }
 
-.path-name {
-  display: block;
-  color: var(--ink-3);
-}
-
 [data-state="pass"] .word {
   color: var(--pass);
 }
@@ -297,10 +292,6 @@
 }
 
 /* The table view of the plot */
-.table-scroll {
-  overflow-x: auto;
-}
-
 .data {
   width: 100%;
   border-collapse: collapse;
@@ -361,21 +352,6 @@
   justify-content: space-between;
   gap: var(--space-3);
   margin-bottom: var(--space-4);
-}
-
-.path {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  padding: 0;
-  color: var(--ink-2);
-  font-size: 12px;
-  list-style: none;
-}
-
-.path li + li::before {
-  margin-right: var(--space-2);
-  content: "/";
 }
 
 .group-line {

@@ -1,3 +1,4 @@
+import shared from "../../../contracts/words.json";
 import type { Change, Question, Report } from "./types";
 
 export const LOST = {
@@ -48,6 +49,9 @@ const sentence = (code: string) => {
 };
 const named = (names: Record<string, string>) => (code: string) => names[code] ?? sentence(code);
 
+/** A question group by its key, for places that hold a gate reason and no report row. */
+export const groupName = named(shared.groups);
+
 export const checkName = named({
   isolation: "Tenant isolation",
   deleted_content: "Deleted content stays gone",
@@ -77,3 +81,6 @@ export const releases = ({ names }: Report) => ({
   Live: names.live ? `Release ${names.live}` : "Live release",
   Next: names.candidate ? `Release ${names.candidate}` : "New release",
 });
+
+/** A code from the record that has no sentence of its own, at least readable. */
+export const words = (code: string) => code.replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase());

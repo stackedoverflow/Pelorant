@@ -120,6 +120,27 @@ def test_shares_link_to_the_answers_counted(observe: Make) -> None:
     assert measure(items, "traffic.questions")[0].value("sum") == 5
 
 
+def test_the_best_score_is_over_packed_passages_and_null_is_missing(
+    observe: Make, make_passage: Make
+) -> None:
+    def passage(name: str, score: int | None, position: int | None) -> dict[str, Any]:
+        return dict(make_passage(name, rerank_score=score, prompt_position=position))
+
+    items = [
+        # A higher score that wasn't packed doesn't count.
+        observe("a", passages=[passage("x", 900, None), passage("y", -200, 1), passage("z", -500, 2)]),
+        observe("b", passages=[passage("x", 400, 1)]),
+        observe("unscored", passages=[passage("x", None, 1)]),
+        observe("nothing", passages=[]),
+    ]
+    [row] = measure(items, "score.best")
+    assert (row.value("p50"), row.samples, row.missing) == (100.0, 2, 2)
+    assert row.trace_ids == ("b", "a")
+    [none] = measure(items[2:], "score.best")
+    assert [v for _, v in none.values] == [None, None]
+    assert none.reason
+
+
 def test_reranking_changed_the_prompt_only_counts_where_it_ran(observe: Make, make_passage: Make) -> None:
     def passages(reranked_first: str) -> list[dict[str, Any]]:
         return [

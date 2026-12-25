@@ -1,10 +1,13 @@
-import { expect, type Page, test } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import type { Page } from "@playwright/test";
 import type { Report, Row } from "../src/lib/types";
+import { expect, test } from "./served";
 
 // The fixtures are never edited: each case changes the file on its way to the page.
 async function serve(page: Page, change: (report: Report) => void) {
   await page.route(/\/ready(?!-questions)[^/]*\.json$/, async (route) => {
-    const report = (await (await route.fetch()).json()) as Report;
+    const name = new URL(route.request().url()).pathname.split("/").pop() as string;
+    const report = JSON.parse(readFileSync(`fixtures/report/${name}`, "utf8")) as Report;
     change(report);
     await route.fulfill({ json: report });
   });

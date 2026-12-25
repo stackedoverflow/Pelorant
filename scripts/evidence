@@ -5,8 +5,10 @@ set -u
 pkg=${1:?usage: scripts/evidence <package>}
 list="scripts/evidence.d/$pkg"
 [ -f "$list" ] || { echo "No checks listed for '$pkg'. Add $list with one command per line." >&2; exit 2; }
+# Asked before the file is emptied, or the file itself would count as a change.
+state=$(git diff --quiet HEAD || echo ' with uncommitted changes')
 mkdir -p docs/evidence; out="docs/evidence/$pkg.md"; failed=0
-{ echo "# Evidence: $pkg"; echo; echo "Commit \`$(git rev-parse --short HEAD)\`$(git diff --quiet HEAD || echo ' with uncommitted changes'), $(date -u +%Y-%m-%dT%H:%M:%SZ)"; } > "$out"
+{ echo "# Evidence: $pkg"; echo; echo "Commit \`$(git rev-parse --short HEAD)\`$state, $(date -u +%Y-%m-%dT%H:%M:%SZ)"; } > "$out"
 while IFS= read -r cmd || [ -n "$cmd" ]; do
   [ -z "$cmd" ] && continue; case $cmd in \#*) continue;; esac
   echo "==> $cmd"; start=$SECONDS
