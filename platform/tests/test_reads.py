@@ -618,7 +618,9 @@ async def test_answers_that_went_wrong_read_back_too_stubbed_models(reader: Publ
         assert stored["outcome"] != "answered", marker
         assert view["why"], marker
         assert all(w["sentence"] != w["code"] for w in view["why"]), (marker, view["why"])
-        assert sum(t["charged_us"] for t in view["time"]) + view["unexplained_us"] == stored["total_us"], marker
+        assert sum(t["charged_us"] for t in view["time"]) + view["unexplained_us"] == stored["total_us"], (
+            marker
+        )
     rows = (await get(reader, org, "/answers"))["items"]
     assert len(rows) == 3
     # The metrics read every one of them.
