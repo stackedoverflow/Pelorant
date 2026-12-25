@@ -414,6 +414,8 @@ class Publisher:
                 json={"domain_id": str(org.tenant.domain), "question": question, **fields},
             )
         assert reply.status_code == 200, reply.text
+        # Shown only when a test fails: a busy machine can make the gateway answer in a degraded way.
+        print(reply.text.rstrip().rsplit("\n\n", 1)[-1])
         accepted = next(b for b in reply.text.split("\n\n") if b.startswith("event: accepted"))
         trace_id: str = json.loads(accepted.split("data: ", 1)[1])["trace_id"]
         # The record is written after the answer is sent.

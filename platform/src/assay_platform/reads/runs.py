@@ -153,8 +153,8 @@ async def questions(
 
 
 def _lost_at(sides: Mapping[str, Mapping[Any, Any]]) -> str | None:
-    """The first step that cost the candidate the answer, as the run recorded it."""
-    found = sides.get("candidate")
+    """The first step that lost the evidence, as the run recorded it: the candidate's, if there is one."""
+    found = sides.get("candidate") or sides.get("live")
     return None if found is None else found["lost_at"]
 
 

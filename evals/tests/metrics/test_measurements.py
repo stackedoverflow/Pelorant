@@ -42,16 +42,10 @@ def observe(make_trace: Make) -> Callable[..., Observation]:
     return build
 
 
-# Added for the trace screen; contracts/metrics.json doesn't list it yet.
-NOT_YET_LISTED = {"score.best"}
-
-
 def test_the_list_matches_the_contract() -> None:
     listed = CONTRACT["measurements"]
-    assert set(MEASUREMENTS) == set(listed) | NOT_YET_LISTED
+    assert set(MEASUREMENTS) == set(listed)
     for name, spec in MEASUREMENTS.items():
-        if name not in listed:
-            continue
         entry = listed[name]
         assert (spec.unit, list(spec.statistics), spec.better) == (
             entry["unit"], entry["statistics"], entry["better"],

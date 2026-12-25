@@ -267,6 +267,13 @@ async def test_usual_marking_experiments_and_parent_stubbed_models(reader: Publi
     before = datetime.now(UTC) - timedelta(days=1)
     for i in range(1, 30):
         await copy(reader.world, seed, at=before, total_us=i * 1_000_000, cost_nano=i * 10)
+    # Another release's answers say nothing about what is usual for this one.
+    other = await reader.release(org, 2, manifest(threshold=1))
+
+    def by_other(record: dict[str, Any]) -> None:
+        record["used"]["release_id"] = other
+
+    await copy(reader.world, seed, by_other, at=before, total_us=1)
     last = await copy(reader.world, seed, at=datetime.now(UTC))
     assert (await get(reader, org, f"/traces/{seed}"))["usual"] is None
     usual = (await get(reader, org, f"/traces/{last}"))["usual"]

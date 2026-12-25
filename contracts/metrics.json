@@ -410,6 +410,16 @@
     "share"
    ],
    "better": "lower"
+  },
+  "score.best": {
+   "label": "Best evidence score",
+   "unit": "score",
+   "statistics": [
+    "p50",
+    "p95"
+   ],
+   "better": null,
+   "note": "The number the refusal check compares with the line. In millionths. Answers where nothing was scored count as missing"
   }
  }
 }
