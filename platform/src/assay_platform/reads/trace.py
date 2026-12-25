@@ -190,6 +190,8 @@ def _times(record: dict[str, Any]) -> tuple[list[shapes.StageTime], int]:
         log.error("a stored trace can't be broken into stage times: %s", record.get("trace_id"))
         return [], record["total_us"]
     *stages, unexplained = found.rows
+    # Recorded by the gateway, not worked out here. Left out means unknown, which isn't 0.
+    waited = {(s["name"], s["start_us"]): s.get("waiting_us") for s in record["stages"]}
     return [
         shapes.StageTime(
             stage=r.stage,
@@ -197,6 +199,7 @@ def _times(record: dict[str, Any]) -> tuple[list[shapes.StageTime], int]:
             start_us=r.start_us or 0,
             duration_us=r.duration_us or 0,
             charged_us=r.charged_us,
+            waiting_us=waited.get((r.stage, r.start_us)),
             cost_nano=r.cost_nano,
         )
         for r in stages

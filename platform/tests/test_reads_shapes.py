@@ -21,6 +21,7 @@ _D = "/organisations/{org_id}/domains/{domain_id}"
 REPLIES = (
     ("/session", "post", "Session"),
     ("/session/refresh", "post", "Session"),
+    ("/me", "get", "Me"),
     ("/organisations/{org_id}/overview", "get", "DomainOverview[]"),
     (f"{_D}/answers", "get", "Page<AnswerRow> & { searched: number | null; total: number }"),
     (f"{_D}/traces/{{trace_id}}", "get", "TraceView"),
@@ -32,6 +33,17 @@ REPLIES = (
 )  # fmt: skip
 
 
+# /me was built before api.d.ts typed it. It sends more than is declared, and says which levels
+# `actions` can hold where the file says any string. Listed exactly, so anything further fails.
+KNOWN = {
+    "GET /me.actions[]: api.d.ts says string, the platform says literal",
+    "GET /me.domains[].actions[]: api.d.ts says string, the platform says literal",
+    "GET /me.organisation.created_at: not in api.d.ts",
+    "GET /me.organisation.local_models_only: not in api.d.ts",
+    "GET /me.organisation.share_aggregates: not in api.d.ts",
+}
+
+
 def problems(source: str, api: dict[str, Any]) -> list[str]:
     declared = Declarations(source)
     out = []
@@ -39,11 +51,12 @@ def problems(source: str, api: dict[str, Any]) -> list[str]:
         schema = api["paths"][route][method]["responses"]["200"]["content"]["application/json"]["schema"]
         found = from_openapi(schema, api["components"]["schemas"])
         out += [f"{method.upper()} {route}{d}" for d in differences(declared.shape(name), found)]
-    return out
+    return [p for p in out if p not in KNOWN]
 
 
 def test_every_reply_is_the_shape_api_d_ts_declares() -> None:
-    assert problems(SOURCE, build_app().openapi()) == []
+    api = build_app().openapi()
+    assert problems(SOURCE, api) == []
 
 
 @pytest.mark.parametrize(
@@ -53,6 +66,9 @@ def test_every_reply_is_the_shape_api_d_ts_declares() -> None:
         ("best_score: number | null; cached", "best_score: number; cached"),
         ('"wrong" | "unclear"; lost_at', '"wrong"; lost_at'),
         ("read: number; matched: number;", "read: number; matched?: number;"),
+        ("platform_admin: boolean };", "admin: boolean };"),
+        ("waiting_us: number | null;", "waiting_us: number;"),
+        ("met: boolean; value?", "met: boolean; values?"),
         ("values: Record<string, number | null>", "values: Record<string, number>"),
     ],
 )

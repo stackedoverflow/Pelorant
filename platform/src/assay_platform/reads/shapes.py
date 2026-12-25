@@ -75,6 +75,7 @@ class AnswerRow(BaseModel):
     claims_failed: int
     best_score: int | None
     cached: bool
+    text_purged: bool
 
 
 class AnswerPage(BaseModel):
@@ -104,6 +105,7 @@ class StageTime(BaseModel):
     start_us: int
     duration_us: int
     charged_us: int
+    waiting_us: int | None
     cost_nano: int
 
 
@@ -259,6 +261,16 @@ class Group(BaseModel):
     change: float
 
 
+class Reason(BaseModel):
+    """`gate_reason` of records.schema.json. What a decision didn't record stays left out."""
+
+    code: str
+    met: bool
+    value: int | float | str | None = None
+    line: int | float | None = None
+    group: str = None  # type: ignore[assignment]
+
+
 class RunRow(BaseModel):
     run_id: UUID
     kind: str
@@ -274,6 +286,7 @@ class RunRow(BaseModel):
     lower: float | None
     upper: float | None
     worst_group: Group | None
+    reasons: list[Reason]
     started_at: datetime
     finished_at: datetime | None
     cost_nano: int

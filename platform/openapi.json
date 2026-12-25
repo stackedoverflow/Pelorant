@@ -272,6 +272,10 @@
             "title": "Started At",
             "type": "string"
           },
+          "text_purged": {
+            "title": "Text Purged",
+            "type": "boolean"
+          },
           "total_us": {
             "title": "Total Us",
             "type": "integer"
@@ -302,7 +306,8 @@
           "claims",
           "claims_failed",
           "best_score",
-          "cached"
+          "cached",
+          "text_purged"
         ],
         "title": "AnswerRow",
         "type": "object"
@@ -1838,6 +1843,60 @@
         "title": "Point",
         "type": "object"
       },
+      "Reason": {
+        "description": "`gate_reason` of records.schema.json. What a decision didn't record stays left out.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "group": {
+            "title": "Group",
+            "type": "string"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line"
+          },
+          "met": {
+            "title": "Met",
+            "type": "boolean"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "code",
+          "met"
+        ],
+        "title": "Reason",
+        "type": "object"
+      },
       "Refresh": {
         "additionalProperties": false,
         "properties": {
@@ -2009,6 +2068,13 @@
             ],
             "title": "Max Units"
           },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/Reason"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
           "run_id": {
             "format": "uuid",
             "title": "Run Id",
@@ -2090,6 +2156,7 @@
           "lower",
           "upper",
           "worst_group",
+          "reasons",
           "started_at",
           "finished_at",
           "cost_nano",
@@ -2241,6 +2308,17 @@
           "start_us": {
             "title": "Start Us",
             "type": "integer"
+          },
+          "waiting_us": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waiting Us"
           }
         },
         "required": [
@@ -2248,6 +2326,7 @@
           "start_us",
           "duration_us",
           "charged_us",
+          "waiting_us",
           "cost_nano"
         ],
         "title": "StageTime",

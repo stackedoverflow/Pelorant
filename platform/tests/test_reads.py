@@ -62,6 +62,30 @@ async def test_a_trace_is_shown_as_stored_with_its_texts_stubbed_models(reader: 
     assert all(w["sentence"] != w["code"] for w in view["why"])
 
 
+async def test_waiting_is_what_the_record_says_and_unknown_is_null_stubbed_models(
+    reader: Publisher,
+) -> None:
+    org = await reader.organisation()
+    seed = await reader.ask(org, "member", LEAVE)
+
+    def waited(record: dict[str, Any]) -> None:
+        for stage in record["stages"]:
+            stage.pop("waiting_us", None)
+        first, second = record["stages"][:2]
+        first["waiting_us"] = 0
+        second["waiting_us"] = second["duration_us"]
+
+    trace_id = await copy(reader.world, seed, waited)
+    stored = {s["name"]: s for s in (await record_of(reader.world, trace_id))["stages"]}
+    times = (await get(reader, org, f"/traces/{trace_id}"))["time"]
+    assert {t["stage"]: t["waiting_us"] for t in times} == {
+        name: stage.get("waiting_us") for name, stage in stored.items()
+    }
+    found = [t["waiting_us"] for t in times]
+    assert 0 in found
+    assert None in found
+
+
 async def test_a_refusal_says_the_score_and_the_line_stubbed_models(reader: Publisher) -> None:
     org = await reader.organisation()
     strict = await reader.release(org, 2, manifest(threshold=900_000))
@@ -135,6 +159,14 @@ async def test_the_list_filters_sorts_and_pages_stubbed_models(reader: Publisher
     crowded = await copy(reader.world, seed, cut, at=now - timedelta(days=5))
     everything.append(crowded)
 
+    def purge(record: dict[str, Any]) -> None:
+        record["amended"] = [
+            {"at": record["started_at"], "reason": "document_deleted", "removed": "text_purged"}
+        ]
+
+    purged = await copy(reader.world, seed, purge, at=now - timedelta(days=6))
+    everything.append(purged)
+
     async def ids(query: str) -> list[str]:
         page = await get(reader, org, f"/answers?{query}")
         return [r["trace_id"] for r in page["items"]]
@@ -156,7 +188,7 @@ async def test_the_list_filters_sorts_and_pages_stubbed_models(reader: Publisher
         (f"run={blank_record['run_id']}", [blank]),
         (f"session={stored['session_id']}", everything),
         (f"from={quote((now - timedelta(days=1)).isoformat())}", [seed, slow, dear]),
-        (f"to={quote((now - timedelta(days=1)).isoformat())}", [failed, blank, crowded]),
+        (f"to={quote((now - timedelta(days=1)).isoformat())}", [failed, blank, crowded, purged]),
         ("slower_than_ms=8000", [slow]),
         ("costlier_than_nano=4999", [dear]),
         ("why=top_source", everything),
@@ -168,6 +200,8 @@ async def test_the_list_filters_sorts_and_pages_stubbed_models(reader: Publisher
 
     for sort, top in (("slowest", slow), ("costliest", dear)):
         assert (await ids(f"sort={sort}"))[0] == top
+    rows = (await get(reader, org, "/answers"))["items"]
+    assert [r["trace_id"] for r in rows if r["text_purged"]] == [purged]
     by_score = await ids("sort=lowest_score")
     assert (by_score[0], by_score[-1]) == (crowded, blank)
     listed = {r["trace_id"]: r["best_score"] for r in (await get(reader, org, "/answers"))["items"]}
@@ -183,7 +217,7 @@ async def test_the_list_filters_sorts_and_pages_stubbed_models(reader: Publisher
         cursor = ""
         while True:
             page = await get(reader, org, f"/answers?sort={sort}&limit=2{cursor}")
-            assert page["total"] == 6
+            assert page["total"] == 7
             seen += [r["trace_id"] for r in page["items"]]
             if page["next_cursor"] is None:
                 break
@@ -631,6 +665,8 @@ async def test_runs_show_their_report_and_questions_stubbed_models(reader: Publi
     assert row["worst_group"]["change"] == min(r["change"] for r in report["rows"] if r["group"] != "all")
     assert (row["live"]["number"], row["candidate"]) == (1, None)
     assert await get(reader, org, f"/runs/{run_id}") == report
+    assert report["decision"]["reasons"]
+    assert row["reasons"] == report["decision"]["reasons"]
 
     # Four questions: one the candidate broke, one it fixed, one right in both, one with one side only.
     answered = {

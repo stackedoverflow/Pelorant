@@ -66,6 +66,7 @@ def _run_row(row: Mapping[Any, Any], numbers: dict[str, int]) -> shapes.RunRow:
         lower=overall.get("lower"),
         upper=overall.get("upper"),
         worst_group=None if worst is None else shapes.Group(label=worst["label"], change=worst["change"]),
+        reasons=[shapes.Reason(**r) for r in decision.get("reasons", [])],
         started_at=record.get("started_at") or row["created_at"],
         finished_at=record.get("finished_at"),
         cost_nano=record.get("cost_nano", 0),

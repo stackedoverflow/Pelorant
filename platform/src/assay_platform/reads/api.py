@@ -142,7 +142,7 @@ async def read_analytics(
         )
 
 
-@router.get(f"{_DOMAIN}/runs")
+@router.get(f"{_DOMAIN}/runs", response_model_exclude_unset=True)
 async def read_runs(org_id: str, domain_id: str, caller: Auth) -> list[shapes.RunRow]:
     async with caller.context(org_id) as ctx:
         domain = _uuid(domain_id)

@@ -145,6 +145,7 @@ SELECT t.trace_id, t.started_at, t.outcome, t.kind, t.role, t.release_id, u.name
      WHERE jsonb_path_exists(c, '$.checks[*] ? (@.result == "fail")')) AS claims_failed,
   t.best_score,
   t.record->>'cached_from' IS NOT NULL AS cached,
+  coalesce(t.record->'amended' @> '[{"removed": "text_purged"}]', false) AS text_purged,
   t.record->>'question_ref' AS question_ref, t.record->'answer'->>'text_ref' AS answer_ref
 FROM traces t LEFT JOIN users u ON u.org_id = t.org_id AND u.user_id = t.user_id
 WHERE t.org_id = :o AND t.domain_id = :d AND t.trace_id = ANY(:ids)
