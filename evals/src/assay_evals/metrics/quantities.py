@@ -32,6 +32,16 @@ _DATE_LEAD_IN = re.compile(r"(?<![a-z])(?:on|by|from|until|since|before|after) (
 _NEGATION = re.compile(r"(?<![\w-])(?:not|never|no longer|isn't|isnt) (?:(?:£|\$|€|gbp|usd|eur) ?)?$")
 
 
+_CHANGED_FROM = re.compile(
+    r"(?<![a-z])(?:raised|increased|went up|reduced|cut|lowered|dropped|changed|moved) from $"
+)
+
+
+def is_old_value(text: str, start: int, gap: str) -> bool:
+    """The A of "raised from A to B": what it was, not what it is, so not a range either."""
+    return gap.strip() == "to" and _CHANGED_FROM.search(text[:start]) is not None
+
+
 def is_negated(text: str, start: int) -> bool:
     """A phrase directly after "not", "never", "no longer" or "isn't" is not claimed."""
     return _NEGATION.search(text[:start]) is not None
@@ -93,8 +103,13 @@ _WORDS = rf"(?:(?:{_BELOW_100}|a) (?:hundred|thousand)(?:(?: and)? {_BELOW_100})
 _NUMBER = re.compile(
     r"(?P<digits>(?:(?<![\w.,])-)?(?<![\w.,])(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)(?!\d|\.\d|,\d{3}|st\b|nd\b|rd\b|th\b)"
     rf"|(?<![\w-])(?P<words>{_WORDS})(?![\w])"
+    r"|(?<![\w-])(?<!quarter of )(?P<article>an?)(?= (?:day(?![ -]shift)|week|month|year|hour)(?![a-z]))"
     r"|(?<![\w-])(?P<half>half)(?= an? |[ -](?:day|week|month|year|hour)s?(?![a-z]))"
     r"|(?<![\w-])(?P<twice>twice|once(?= (?:a|an|per|every|in)\b))(?![\w-])"
+)
+# "3 days a year": up to two nouns may sit between a count and the period it recurs over.
+_RATE_GAP = re.compile(
+    r"(?: (?!(?:or|and|to|then|within|after|before|for|than|but|not|plus|from|about|up|is)(?![a-z]))[a-z']+){0,2} "
 )
 _LABELS = re.compile(
     r"(?<![\w-])(?:grade|stage|level|section|version|step|page|form|clause|release|part|band|phase|class|type|"
@@ -157,6 +172,8 @@ class Quantity:
     text: str
     following: tuple[str, ...] = ()
     negated: bool = False
+    # "a week": one week, but only when nothing else in the lead measures the same thing.
+    article: bool = False
 
 
 def _word_value(words: str) -> int:
@@ -225,7 +242,12 @@ def read_quantities(text: str, key: Unit | None = None, money: bool = False) -> 
         if start < consumed:
             continue
         unit: Unit | None = None
-        if match["digits"]:
+        article = bool(match["article"])
+        if article:
+            if found and _RATE_GAP.fullmatch(masked, found[-1].end, start):
+                continue
+            value = Fraction(1)
+        elif match["digits"]:
             value = Fraction(match["digits"].replace(",", ""))
         elif match["words"]:
             # "one of the managers" counts nothing.
@@ -236,8 +258,8 @@ def read_quantities(text: str, key: Unit | None = None, money: bool = False) -> 
             value = Fraction(_word_value(match["words"]))
         elif match["half"]:
             value = Fraction(1, 2)
-            article = re.compile(r" an?(?= )").match(masked, end)
-            end = article.end() if article else end
+            after_half = re.compile(r" an?(?= )").match(masked, end)
+            end = after_half.end() if after_half else end
         else:
             value = Fraction(2 if match["twice"] == "twice" else 1)
             unit = ALIASES["occasion"]
@@ -257,7 +279,16 @@ def read_quantities(text: str, key: Unit | None = None, money: bool = False) -> 
             value, end = value + Fraction(1, 2), extra.end()
         following = tuple(re.findall(r"[a-z]+", masked[end : end + 40])[:3])
         found.append(
-            Quantity(value, unit, begin, end, text[begin:end].strip(), following, is_negated(masked, begin))
+            Quantity(
+                value,
+                unit,
+                begin,
+                end,
+                text[begin:end].strip(),
+                following,
+                is_negated(masked, begin),
+                article,
+            )
         )
         consumed = end
     return _join(masked, text, found)
@@ -274,7 +305,9 @@ def _join(masked: str, text: str, found: list[Quantity]) -> list[Quantity]:
         gap = masked[last.end : item.start]
         span = text[last.start : item.end]
         between = gap.strip() == "and" and masked[: last.start].rstrip().endswith("between")
-        if gap.strip() in ("-", "to") or between:
+        if is_old_value(masked, last.start, gap):
+            out[-1] = replace(item, unit=item.unit or last.unit)
+        elif gap.strip() in ("-", "to") or between:
             out[-1] = replace(item, value=None, unit=item.unit or last.unit, start=last.start, text=span)
         elif (
             gap in (" ", " and ")
@@ -286,7 +319,9 @@ def _join(masked: str, text: str, found: list[Quantity]) -> list[Quantity]:
             and last.unit.factor > item.unit.factor
         ):
             total = item.value + last.value * last.unit.factor / item.unit.factor
-            out[-1] = replace(item, value=total, start=last.start, text=span, negated=last.negated)
+            out[-1] = replace(
+                item, value=total, start=last.start, text=span, negated=last.negated, article=last.article
+            )
         else:
             out.append(item)
     return out

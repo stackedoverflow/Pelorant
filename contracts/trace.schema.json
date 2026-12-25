@@ -24,6 +24,7 @@
   "access",
   "deadline_ms",
   "total_us",
+  "upstream_wait_us",
   "first_token_us",
   "cost_nano",
   "outcome",
@@ -131,6 +132,17 @@
   },
   "total_us": {
    "type": "integer"
+  },
+  "upstream_wait_us": {
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "description": "Time during which at least one call to a model, Qdrant, Postgres or file storage was outstanding. Calls side by side count once. total_us minus this is Assay's own time"
   },
   "first_token_us": {
    "anyOf": [

@@ -299,7 +299,7 @@
     "p99"
    ],
    "better": "lower",
-   "note": "Total time minus time spent waiting for models, Qdrant and Postgres"
+   "note": "Total time minus time spent waiting for models, Qdrant, Postgres and files"
   },
   "cost.answer": {
    "label": "Cost per answer",

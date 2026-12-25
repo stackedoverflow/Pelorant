@@ -884,7 +884,9 @@
     "hard_checks",
     "questions_changed",
     "speed_cost",
-    "judge"
+    "judge",
+    "names",
+    "updated_at"
    ],
    "properties": {
     "run": {
@@ -1115,6 +1117,49 @@
        "type": "null"
       }
      ]
+    },
+    "names": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "organisation",
+      "domain",
+      "live",
+      "candidate"
+     ],
+     "properties": {
+      "organisation": {
+       "type": "string"
+      },
+      "domain": {
+       "type": "string"
+      },
+      "live": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "candidate": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      }
+     },
+     "description": "What people see, such as \"HR policy\" and \"13\""
+    },
+    "updated_at": {
+     "type": "string",
+     "format": "date-time"
     }
    },
    "description": "Everything the release report needs. `null` is shown as \"Not measured\""
@@ -1550,6 +1595,180 @@
     }
    },
    "description": "`score` is the primary metric as metrics.json defines it, not flipped. `failed` holds the reason for a timeout, error or empty answer. `human` is a person's score, used only for units chosen for labels"
+  },
+  "report_question": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "question_id",
+    "question",
+    "groups",
+    "expected",
+    "live",
+    "candidate",
+    "change",
+    "lost_at"
+   ],
+   "properties": {
+    "question_id": {
+     "type": "string"
+    },
+    "question": {
+     "type": "string"
+    },
+    "groups": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "expected": {
+     "type": "string"
+    },
+    "live": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "verdict",
+      "read",
+      "trace_id",
+      "score"
+     ],
+     "properties": {
+      "verdict": {
+       "enum": [
+        "right",
+        "wrong",
+        "unclear",
+        "failed",
+        "not_run"
+       ]
+      },
+      "read": {
+       "type": "string"
+      },
+      "trace_id": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "score": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      }
+     },
+     "description": "`read` is what the marker took the answer to be, such as \"18 weeks\""
+    },
+    "candidate": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "verdict",
+      "read",
+      "trace_id",
+      "score"
+     ],
+     "properties": {
+      "verdict": {
+       "enum": [
+        "right",
+        "wrong",
+        "unclear",
+        "failed",
+        "not_run"
+       ]
+      },
+      "read": {
+       "type": "string"
+      },
+      "trace_id": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "score": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      }
+     },
+     "description": "`read` is what the marker took the answer to be, such as \"18 weeks\""
+    },
+    "change": {
+     "enum": [
+      "fixed",
+      "introduced",
+      "still_failing",
+      "still_right",
+      "not_compared"
+     ]
+    },
+    "lost_at": {
+     "anyOf": [
+      {
+       "enum": [
+        "retrieval",
+        "access",
+        "reranking",
+        "packing",
+        "refusal",
+        "generation",
+        "failed",
+        "cache"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "description": "One question behind a report row. `lost_at` is the first stage that cost the candidate the answer, null when it was right. `refusal`: refused with the evidence in hand, or answered what it should have refused. `failed`: the request broke"
+  },
+  "report_questions": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "group",
+    "total",
+    "items"
+   ],
+   "properties": {
+    "group": {
+     "type": "string"
+    },
+    "total": {
+     "type": "integer"
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/report_question"
+     }
+    }
+   },
+   "description": "One page of questions, introduced failures first"
   }
  }
 }
