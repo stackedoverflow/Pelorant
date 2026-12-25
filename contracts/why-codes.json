@@ -1,0 +1,19 @@
+{
+ "_note": "Every sentence is chosen by code from the trace. {fields} come from the trace. Order here is display order; show the first of each group first.",
+ "answered": "Answered from {cited} of the {packed} passages it was given.",
+ "refused_low_score": "Refused, because the best passage scored {score} and this release needs {line}.",
+ "refused_nothing_found": "Refused, because no passage the asker may read matched the question.",
+ "refused_by_model": "The model declined to answer, although the evidence check passed.",
+ "stopped_early": "Stopped early: {reason}. The answer is incomplete.",
+ "access_removed": "Withdrawn, because a source was removed while it was being written.",
+ "top_source": "The strongest passage came from {title}, version {version}. It ranked {dense} by meaning, {keyword} by words, and {final} after reranking.",
+ "rescued_by_reranker": "Reranking moved the passage cited most from {from} to {to}.",
+ "cut_for_space": "{count} passages that ranked high enough were left out, because the prompt was full.",
+ "hidden_by_access": "{count} passages were blocked by the second access check. This should not happen and has raised an alert.",
+ "old_version_used": "It used version {version} of {title}, which applied on {as_of}.",
+ "unsupported_claims": "{count} of {total} claims have no passage that supports them.",
+ "invented_source": "The model cited {count} sources it was not given. They were removed.",
+ "degraded": "{stage} did not finish in time, so the order before it was used.",
+ "cached": "Served from an answer stored at {at}.",
+ "slowest_stage": "It took {total} ms. The slowest part was {stage}, at {ms} ms."
+}

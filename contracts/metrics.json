@@ -1,0 +1,260 @@
+{
+ "_note": "The one list of metrics. `better` is higher or lower. A metric not listed here can't be shown or used by the gate.",
+ "metrics": {
+  "parse.text_coverage": {
+   "stage": "parsing",
+   "label": "Text kept",
+   "better": "higher",
+   "scored_by": "code",
+   "denominator": "words in the gold text",
+   "range": [
+    0,
+    1
+   ]
+  },
+  "parse.table_cells": {
+   "stage": "parsing",
+   "label": "Table cells right",
+   "better": "higher",
+   "scored_by": "code",
+   "denominator": "cells in gold tables",
+   "range": [
+    0,
+    1
+   ]
+  },
+  "parse.reading_order": {
+   "stage": "parsing",
+   "label": "Reading order",
+   "better": "higher",
+   "scored_by": "code",
+   "denominator": "adjacent block pairs",
+   "range": [
+    0,
+    1
+   ]
+  },
+  "chunk.evidence_whole": {
+   "stage": "chunking",
+   "label": "Evidence kept whole",
+   "better": "higher",
+   "scored_by": "code",
+   "denominator": "evidence spans",
+   "range": [
+    0,
+    1
+   ]
+  },
+  "chunk.duplication": {
+   "stage": "chunking",
+   "label": "Repeated text",
+   "better": "lower",
+   "scored_by": "code",
+   "denominator": "indexed tokens",
+   "range": [
+    0,
+    1
+   ]
+  },
+  "retrieval.recall_at_k": {
+   "stage": "retrieval",
+   "label": "Evidence found in top k",
+   "better": "higher",
+   "scored_by": "code",
+   "denominator": "evidence spans per question",
+   "range": [
+    0,
+    1
+   ]
+  },
+  "retrieval.ndcg_at_10": {
+   "stage": "retrieval",
+   "label": "nDCG at 10",
+   "better": "higher",
+   "scored_by": "code",
+   "denominator": "questions with evidence",
+   "range": [
+    0,
+    1
+   ]
+  },
+  "retrieval.mrr": {
+   "stage": "retrieval",
+   "label": "Rank of first evidence (MRR)",
+   "better": "higher",
+   "scored_by": "code",
+   "denominator": "questions with evidence",
+   "range": [
+    0,
+    1
+   ]
+  },
+  "rerank.ndcg_change": {
+   "stage": "reranking",
+   "label": "nDCG change from reranking",
+   "better": "higher",
+   "scored_by": "code",
+   "denominator": "questions with evidence",
+   "range": [
+    -1,
+    1
+   ]
+  },
+  "rerank.promoted": {
+   "stage": "reranking",
+   "label": "Evidence moved into the prompt",
+   "better": "higher",
+   "scored_by": "code",
+   "denominator": "evidence spans",
+   "range": [
+    0,
+    1
+   ]
+  },
+  "rerank.demoted": {
+   "stage": "reranking",
+   "label": "Evidence pushed out of the prompt",
+   "better": "lower",
+   "scored_by": "code",
+   "denominator": "evidence spans",
+   "range": [
+    0,
+    1
+   ]
+  },
+  "context.evidence_recall": {
+   "stage": "context",
+   "label": "Evidence in the prompt",
+   "better": "higher",
+   "scored_by": "code",
+   "denominator": "evidence spans per question",
+   "range": [
+    0,
+    1
+   ]
+  },
+  "context.wasted_tokens": {
+   "stage": "context",
+   "label": "Prompt space without evidence",
+   "better": "lower",
+   "scored_by": "code",
+   "denominator": "passage tokens",
+   "range": [
+    0,
+    1
+   ]
+  },
+  "answer.correct": {
+   "stage": "answer",
+   "label": "Right answers",
+   "better": "higher",
+   "scored_by": "code",
+   "denominator": "all questions, failures count as 0",
+   "range": [
+    0,
+    1
+   ],
+   "note": "An unanswerable or no-access question is right when refused. The gate's default primary metric"
+  },
+  "answer.complete": {
+   "stage": "answer",
+   "label": "Complete answers",
+   "better": "higher",
+   "scored_by": "judge",
+   "denominator": "answerable questions",
+   "range": [
+    0,
+    1
+   ]
+  },
+  "answer.supported": {
+   "stage": "answer",
+   "label": "Claims backed by sources",
+   "better": "higher",
+   "scored_by": "judge",
+   "denominator": "claims, averaged per question",
+   "range": [
+    0,
+    1
+   ]
+  },
+  "citation.precision": {
+   "stage": "citations",
+   "label": "Citations that back their claim",
+   "better": "higher",
+   "scored_by": "judge",
+   "denominator": "citations",
+   "range": [
+    0,
+    1
+   ]
+  },
+  "citation.recall": {
+   "stage": "citations",
+   "label": "Claims with a citation",
+   "better": "higher",
+   "scored_by": "code",
+   "denominator": "claims",
+   "range": [
+    0,
+    1
+   ]
+  },
+  "citation.right_source": {
+   "stage": "citations",
+   "label": "Citations to the right document",
+   "better": "higher",
+   "scored_by": "code",
+   "denominator": "citations on questions with evidence",
+   "range": [
+    0,
+    1
+   ]
+  },
+  "refusal.wrong_refusal": {
+   "stage": "refusal",
+   "label": "Refused but had the answer",
+   "better": "lower",
+   "scored_by": "code",
+   "denominator": "answerable questions",
+   "range": [
+    0,
+    1
+   ]
+  },
+  "refusal.wrong_answer": {
+   "stage": "refusal",
+   "label": "Answered without evidence",
+   "better": "lower",
+   "scored_by": "code",
+   "denominator": "unanswerable and no-access questions",
+   "range": [
+    0,
+    1
+   ]
+  },
+  "speed.over_budget": {
+   "stage": "speed",
+   "label": "Answers over the time budget",
+   "better": "lower",
+   "scored_by": "code",
+   "denominator": "all questions",
+   "range": [
+    0,
+    1
+   ]
+  },
+  "trace.complete": {
+   "stage": "trace",
+   "label": "Complete records",
+   "better": "higher",
+   "scored_by": "code",
+   "denominator": "all answers",
+   "range": [
+    0,
+    1
+   ],
+   "target": 1
+  }
+ }
+}

@@ -1,0 +1,989 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "trace",
+ "title": "The full record of one answer. Everything the Trace screen shows comes from here.",
+ "description": "Scores and thresholds are millionths. Money is nano-dollars. Text lives in encrypted files; `*_ref` fields are SHA-256 file references.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema_version",
+  "trace_id",
+  "org_id",
+  "domain_id",
+  "session_id",
+  "user_id",
+  "question_id",
+  "run_id",
+  "kind",
+  "traffic",
+  "role",
+  "started_at",
+  "question_ref",
+  "as_of",
+  "used",
+  "access",
+  "deadline_ms",
+  "total_us",
+  "first_token_us",
+  "cost_nano",
+  "outcome",
+  "error_code",
+  "degraded",
+  "stages",
+  "passages",
+  "decisions",
+  "prompt",
+  "answer",
+  "claims",
+  "calls",
+  "why",
+  "complete",
+  "missing"
+ ],
+ "properties": {
+  "schema_version": {
+   "const": 1
+  },
+  "trace_id": {
+   "type": "string"
+  },
+  "org_id": {
+   "type": "string"
+  },
+  "domain_id": {
+   "type": "string"
+  },
+  "session_id": {
+   "type": "string"
+  },
+  "user_id": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "question_id": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "run_id": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "kind": {
+   "enum": [
+    "live",
+    "shadow",
+    "eval",
+    "replay",
+    "experiment"
+   ]
+  },
+  "traffic": {
+   "enum": [
+    "real",
+    "replayed",
+    "simulated"
+   ]
+  },
+  "role": {
+   "enum": [
+    "live",
+    "candidate",
+    "none"
+   ]
+  },
+  "started_at": {
+   "type": "string",
+   "format": "date-time"
+  },
+  "question_ref": {
+   "type": "string"
+  },
+  "as_of": {
+   "type": "string",
+   "format": "date"
+  },
+  "used": {
+   "$ref": "#/$defs/used"
+  },
+  "access": {
+   "$ref": "#/$defs/access"
+  },
+  "deadline_ms": {
+   "type": "integer"
+  },
+  "total_us": {
+   "type": "integer"
+  },
+  "first_token_us": {
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "cost_nano": {
+   "type": "integer"
+  },
+  "outcome": {
+   "enum": [
+    "answered",
+    "refused",
+    "incomplete",
+    "access_removed",
+    "error"
+   ]
+  },
+  "error_code": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "degraded": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   },
+   "description": "Stage names that fell back"
+  },
+  "stages": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/stage"
+   }
+  },
+  "passages": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/passage"
+   }
+  },
+  "decisions": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/decision"
+   }
+  },
+  "prompt": {
+   "anyOf": [
+    {
+     "$ref": "#/$defs/prompt"
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "answer": {
+   "anyOf": [
+    {
+     "$ref": "#/$defs/answer"
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "claims": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/claim"
+   }
+  },
+  "calls": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/call"
+   }
+  },
+  "why": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/why"
+   },
+   "minItems": 1
+  },
+  "complete": {
+   "type": "boolean"
+  },
+  "missing": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   },
+   "description": "Stages that should have reported and didn't"
+  },
+  "parent_trace_id": {
+   "type": "string"
+  },
+  "experiment": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "changed",
+    "seed"
+   ],
+   "properties": {
+    "changed": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "what",
+       "detail"
+      ],
+      "properties": {
+       "what": {
+        "enum": [
+         "remove_passage",
+         "threshold",
+         "release",
+         "inject_passages",
+         "passage_order"
+        ]
+       },
+       "detail": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "seed": {
+     "type": "integer"
+    }
+   }
+  },
+  "cached_from": {
+   "type": "string"
+  },
+  "amended": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "at",
+     "reason",
+     "removed"
+    ],
+    "properties": {
+     "at": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "removed": {
+      "type": "string"
+     }
+    }
+   }
+  }
+ },
+ "$defs": {
+  "used": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "release_id",
+    "config_id",
+    "index_id",
+    "release_display",
+    "provider",
+    "model",
+    "model_reported",
+    "pinned",
+    "prompt_id",
+    "reasoning",
+    "threshold",
+    "token_budget",
+    "code_version"
+   ],
+   "properties": {
+    "release_id": {
+     "type": "string"
+    },
+    "config_id": {
+     "type": "string"
+    },
+    "index_id": {
+     "type": "string"
+    },
+    "release_display": {
+     "type": "string"
+    },
+    "provider": {
+     "type": "string"
+    },
+    "model": {
+     "type": "string"
+    },
+    "model_reported": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "pinned": {
+     "type": "boolean"
+    },
+    "prompt_id": {
+     "type": "string"
+    },
+    "reasoning": {
+     "type": "string"
+    },
+    "threshold": {
+     "type": "integer"
+    },
+    "token_budget": {
+     "type": "integer"
+    },
+    "code_version": {
+     "type": "string"
+    }
+   }
+  },
+  "access": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "groups",
+    "access_hash",
+    "tombstone_version",
+    "grant_id"
+   ],
+   "properties": {
+    "groups": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "access_hash": {
+     "type": "string"
+    },
+    "tombstone_version": {
+     "type": "integer"
+    },
+    "grant_id": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   }
+  },
+  "stage": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "status",
+    "start_us",
+    "duration_us",
+    "budget_ms",
+    "in_count",
+    "out_count",
+    "dropped",
+    "cost_nano"
+   ],
+   "properties": {
+    "name": {
+     "enum": [
+      "auth",
+      "scope",
+      "release",
+      "access_filter",
+      "embed",
+      "dense",
+      "keyword",
+      "fusion",
+      "rerank",
+      "pack",
+      "refusal",
+      "generate",
+      "citations"
+     ]
+    },
+    "status": {
+     "enum": [
+      "ok",
+      "skipped",
+      "timed_out",
+      "failed",
+      "fallback",
+      "cached"
+     ]
+    },
+    "start_us": {
+     "type": "integer"
+    },
+    "duration_us": {
+     "type": "integer"
+    },
+    "budget_ms": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "in_count": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "out_count": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "dropped": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "reason",
+       "count"
+      ],
+      "properties": {
+       "reason": {
+        "type": "string"
+       },
+       "count": {
+        "type": "integer"
+       }
+      }
+     }
+    },
+    "cost_nano": {
+     "type": "integer"
+    },
+    "error_code": {
+     "type": "string"
+    },
+    "skip_reason": {
+     "type": "string"
+    },
+    "settings": {
+     "type": "object",
+     "description": "Whole numbers, strings and booleans only"
+    },
+    "retries": {
+     "type": "integer"
+    }
+   },
+   "description": "`start_us` counts from the start of the request, so parallel stages overlap"
+  },
+  "passage": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "chunk_id",
+    "document_id",
+    "version",
+    "text_ref",
+    "spans",
+    "tokens",
+    "dense_rank",
+    "dense_score",
+    "keyword_rank",
+    "keyword_score",
+    "matched_words",
+    "fused_rank",
+    "fused_points",
+    "rerank_rank",
+    "rerank_score",
+    "prompt_position",
+    "fate"
+   ],
+   "properties": {
+    "chunk_id": {
+     "type": "string"
+    },
+    "document_id": {
+     "type": "string"
+    },
+    "version": {
+     "type": "string"
+    },
+    "text_ref": {
+     "type": "string"
+    },
+    "spans": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "start",
+       "end"
+      ],
+      "properties": {
+       "start": {
+        "type": "integer"
+       },
+       "end": {
+        "type": "integer"
+       }
+      },
+      "description": "Unicode code points, see positions.md"
+     }
+    },
+    "tokens": {
+     "type": "integer"
+    },
+    "dense_rank": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "dense_score": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "keyword_rank": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "keyword_score": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "matched_words": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "Question words that also appear in the passage, found by code"
+    },
+    "fused_rank": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "fused_points": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "rerank_rank": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "rerank_score": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "prompt_position": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "fate": {
+     "enum": [
+      "not_retrieved_far_enough",
+      "dropped_by_reranker",
+      "over_budget",
+      "duplicate",
+      "access_blocked",
+      "removed",
+      "in_prompt",
+      "cited"
+     ]
+    },
+    "page": {
+     "type": "integer"
+    },
+    "boxes": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "integer"
+      }
+     }
+    }
+   }
+  },
+  "decision": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "code",
+    "result",
+    "reason"
+   ],
+   "properties": {
+    "code": {
+     "enum": [
+      "release_chosen",
+      "canary_bucket",
+      "cache_hit",
+      "cache_miss",
+      "stage_timeout",
+      "fallback_used",
+      "retry",
+      "answer_or_refuse",
+      "citation_dropped",
+      "access_recheck",
+      "stopped_early"
+     ]
+    },
+    "result": {
+     "type": "string"
+    },
+    "reason": {
+     "type": "string"
+    },
+    "value": {
+     "type": "integer"
+    },
+    "line": {
+     "type": "integer"
+    },
+    "stage": {
+     "enum": [
+      "auth",
+      "scope",
+      "release",
+      "access_filter",
+      "embed",
+      "dense",
+      "keyword",
+      "fusion",
+      "rerank",
+      "pack",
+      "refusal",
+      "generate",
+      "citations"
+     ]
+    }
+   }
+  },
+  "prompt": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "text_ref",
+    "tokens",
+    "evidence_tokens",
+    "passage_order"
+   ],
+   "properties": {
+    "text_ref": {
+     "type": "string"
+    },
+    "tokens": {
+     "type": "integer"
+    },
+    "evidence_tokens": {
+     "type": "integer"
+    },
+    "passage_order": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "answer": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "text_ref",
+    "finish",
+    "tokens"
+   ],
+   "properties": {
+    "text_ref": {
+     "type": "string"
+    },
+    "finish": {
+     "enum": [
+      "stop",
+      "length",
+      "refused",
+      "broken"
+     ]
+    },
+    "tokens": {
+     "type": "integer"
+    }
+   }
+  },
+  "claim": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "index",
+    "span",
+    "passages",
+    "checks"
+   ],
+   "properties": {
+    "index": {
+     "type": "integer"
+    },
+    "span": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "start",
+      "end"
+     ],
+     "properties": {
+      "start": {
+       "type": "integer"
+      },
+      "end": {
+       "type": "integer"
+      }
+     },
+     "description": "Unicode code points, see positions.md"
+    },
+    "passages": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "checks": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "check",
+       "result"
+      ],
+      "properties": {
+       "check": {
+        "enum": [
+         "source_exists",
+         "quote_found",
+         "numbers_match",
+         "dates_match",
+         "support_judged"
+        ]
+       },
+       "result": {
+        "enum": [
+         "pass",
+         "fail",
+         "not_run"
+        ]
+       },
+       "detail": {
+        "type": "string"
+       },
+       "judge_version": {
+        "type": "string"
+       }
+      }
+     }
+    }
+   }
+  },
+  "call": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "call_id",
+    "job",
+    "provider",
+    "model",
+    "model_reported",
+    "input_tokens",
+    "cached_tokens",
+    "output_tokens",
+    "reasoning_tokens",
+    "usage_source",
+    "cost_nano",
+    "attempts",
+    "total_ms"
+   ],
+   "properties": {
+    "call_id": {
+     "type": "string"
+    },
+    "job": {
+     "enum": [
+      "answer",
+      "judge",
+      "embed",
+      "rerank",
+      "draft"
+     ]
+    },
+    "provider": {
+     "type": "string"
+    },
+    "model": {
+     "type": "string"
+    },
+    "model_reported": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "input_tokens": {
+     "type": "integer"
+    },
+    "cached_tokens": {
+     "type": "integer"
+    },
+    "output_tokens": {
+     "type": "integer"
+    },
+    "reasoning_tokens": {
+     "type": "integer"
+    },
+    "usage_source": {
+     "enum": [
+      "provider",
+      "estimate"
+     ]
+    },
+    "cost_nano": {
+     "type": "integer"
+    },
+    "attempts": {
+     "type": "integer"
+    },
+    "total_ms": {
+     "type": "integer"
+    }
+   }
+  },
+  "why": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "code",
+    "values"
+   ],
+   "properties": {
+    "code": {
+     "type": "string"
+    },
+    "values": {
+     "type": "object",
+     "additionalProperties": {
+      "type": [
+       "string",
+       "integer"
+      ]
+     }
+    }
+   },
+   "description": "Filled by code from this record. Sentences for each code live in why-codes.json"
+  }
+ }
+}

@@ -1,0 +1,65 @@
+[
+ {
+  "raw": "Plain text here",
+  "normalised": "Plain text here",
+  "needle": "text",
+  "start": 6,
+  "end": 10,
+  "utf8_start": 6,
+  "utf16_start": 6
+ },
+ {
+  "raw": "Caf\u00e9: 12 weeks",
+  "normalised": "Caf\u00e9: 12 weeks",
+  "needle": "12 weeks",
+  "start": 6,
+  "end": 14,
+  "utf8_start": 7,
+  "utf16_start": 6
+ },
+ {
+  "raw": "Cafe\u0301: 12 weeks",
+  "normalised": "Caf\u00e9: 12 weeks",
+  "needle": "12 weeks",
+  "start": 6,
+  "end": 14,
+  "utf8_start": 7,
+  "utf16_start": 6
+ },
+ {
+  "raw": "a\r\nb\rc \ud83d\ude00 torque 45 N\u00b7m",
+  "normalised": "a\nb\nc \ud83d\ude00 torque 45 N\u00b7m",
+  "needle": "45 N\u00b7m",
+  "start": 15,
+  "end": 21,
+  "utf8_start": 18,
+  "utf16_start": 16
+ },
+ {
+  "raw": "\ud83d\ude00\ud83d\ude00 end",
+  "normalised": "\ud83d\ude00\ud83d\ude00 end",
+  "needle": "end",
+  "start": 3,
+  "end": 6,
+  "utf8_start": 9,
+  "utf16_start": 5
+ },
+ {
+  "raw": "nul\u0000l byte",
+  "normalised": "null byte",
+  "needle": "byte",
+  "start": 5,
+  "end": 9,
+  "utf8_start": 5,
+  "utf16_start": 5
+ },
+ {
+  "raw": "\u0939\u093f\u0928\u094d\u0926\u0940 7 \u0926\u093f\u0928",
+  "normalised": "\u0939\u093f\u0928\u094d\u0926\u0940 7 \u0926\u093f\u0928",
+  "needle": "7",
+  "start": 7,
+  "end": 8,
+  "utf8_start": 19,
+  "utf16_start": 7
+ }
+]
