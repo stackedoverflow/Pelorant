@@ -214,7 +214,7 @@ def test_a_passage_that_was_found_but_not_sent_loses_its_text_too() -> None:
     }  # fmt: skip
     assert not forget(json.loads(json.dumps(record)), gone, "2", "now")  # another version
     assert forget(record, gone, None, "now")
-    assert record["passages"][0] == {  # type: ignore[index]
+    assert record["passages"][0] == {
         "document_id": str(gone), "version": "1", "text_ref": "", "matched_words": [], "prompt_position": None,
     }  # fmt: skip
     # The question and the other document's words are not this document's.

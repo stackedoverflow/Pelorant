@@ -1,0 +1,11 @@
+uv run pytest platform/tests -n 4
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy evals platform
+uv run python scripts/check_boundaries.py
+uv run python -m assay_platform.store.lint
+docker compose config --quiet
+uv run python platform/tests/ingest_measure.py
+scripts/heavy docker build -q -f platform/Dockerfile -t ingest-test-platform .
+docker image inspect ingest-test-platform --format 'image size: {{.Size}} bytes'
+docker run --rm --name ingest-test-parse --network none --memory 4g --tmpfs /tmp:size=256m -v "$PWD/fixtures/build/halden-rail:/fixtures:ro" -v "$PWD/platform/tests/ingest_measure_container.py:/measure.py:ro" ingest-test-platform python /measure.py
