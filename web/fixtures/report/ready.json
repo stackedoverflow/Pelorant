@@ -633,74 +633,144 @@
   "upper": 0.04082975238285986,
   "alarm_upper": 0.043538330911404195
  },
- "stage_metrics": [
-  {
-   "stage": "retrieval",
-   "metric": "retrieval.recall_at_k",
-   "k": 10,
-   "group": "all",
-   "units": 600,
-   "value": 0.96,
-   "lower": 0.945,
-   "upper": 0.972,
-   "method": "bootstrap"
-  },
-  {
-   "stage": "reranking",
-   "metric": "rerank.promoted",
-   "k": null,
-   "group": "all",
-   "units": 600,
-   "value": 0.04,
-   "lower": 0.025,
-   "upper": 0.052000000000000005,
-   "method": "bootstrap"
-  },
-  {
-   "stage": "context",
-   "metric": "context.evidence_recall",
-   "k": null,
-   "group": "all",
-   "units": 600,
-   "value": 0.93,
-   "lower": 0.915,
-   "upper": 0.9420000000000001,
-   "method": "bootstrap"
-  },
-  {
-   "stage": "answer",
-   "metric": "answer.correct",
-   "k": null,
-   "group": "all",
-   "units": 600,
-   "value": 0.9183333333333333,
-   "lower": 0.9033333333333333,
-   "upper": 0.9303333333333333,
-   "method": "bootstrap"
-  },
-  {
-   "stage": "citations",
-   "metric": "citation.recall",
-   "k": null,
-   "group": "all",
-   "units": 600,
-   "value": 0.97,
-   "lower": 0.955,
-   "upper": 0.982,
-   "method": "bootstrap"
-  },
-  {
-   "stage": "trace",
-   "metric": "trace.complete",
-   "k": null,
-   "group": "all",
-   "units": 600,
-   "value": 1.0,
-   "lower": 0.985,
-   "upper": 1.0,
-   "method": "bootstrap"
-  }
- ],
+ "stage_metrics": {
+  "live": [
+   {
+    "stage": "retrieval",
+    "metric": "retrieval.recall_at_k",
+    "k": 10,
+    "group": "all",
+    "units": 600,
+    "value": 0.96,
+    "lower": 0.945,
+    "upper": 0.972,
+    "method": "bootstrap"
+   },
+   {
+    "stage": "reranking",
+    "metric": "rerank.promoted",
+    "k": null,
+    "group": "all",
+    "units": 600,
+    "value": 0.04,
+    "lower": 0.025,
+    "upper": 0.052000000000000005,
+    "method": "bootstrap"
+   },
+   {
+    "stage": "context",
+    "metric": "context.evidence_recall",
+    "k": null,
+    "group": "all",
+    "units": 600,
+    "value": 0.86,
+    "lower": 0.845,
+    "upper": 0.872,
+    "method": "bootstrap"
+   },
+   {
+    "stage": "answer",
+    "metric": "answer.correct",
+    "k": null,
+    "group": "all",
+    "units": 600,
+    "value": 0.86,
+    "lower": 0.845,
+    "upper": 0.872,
+    "method": "bootstrap"
+   },
+   {
+    "stage": "citations",
+    "metric": "citation.recall",
+    "k": null,
+    "group": "all",
+    "units": 600,
+    "value": 0.95,
+    "lower": 0.9349999999999999,
+    "upper": 0.962,
+    "method": "bootstrap"
+   },
+   {
+    "stage": "trace",
+    "metric": "trace.complete",
+    "k": null,
+    "group": "all",
+    "units": 600,
+    "value": 1.0,
+    "lower": 0.985,
+    "upper": 1.0,
+    "method": "bootstrap"
+   }
+  ],
+  "candidate": [
+   {
+    "stage": "retrieval",
+    "metric": "retrieval.recall_at_k",
+    "k": 10,
+    "group": "all",
+    "units": 600,
+    "value": 0.96,
+    "lower": 0.945,
+    "upper": 0.972,
+    "method": "bootstrap"
+   },
+   {
+    "stage": "reranking",
+    "metric": "rerank.promoted",
+    "k": null,
+    "group": "all",
+    "units": 600,
+    "value": 0.04,
+    "lower": 0.025,
+    "upper": 0.052000000000000005,
+    "method": "bootstrap"
+   },
+   {
+    "stage": "context",
+    "metric": "context.evidence_recall",
+    "k": null,
+    "group": "all",
+    "units": 600,
+    "value": 0.93,
+    "lower": 0.915,
+    "upper": 0.9420000000000001,
+    "method": "bootstrap"
+   },
+   {
+    "stage": "answer",
+    "metric": "answer.correct",
+    "k": null,
+    "group": "all",
+    "units": 600,
+    "value": 0.9183333333333333,
+    "lower": 0.9033333333333333,
+    "upper": 0.9303333333333333,
+    "method": "bootstrap"
+   },
+   {
+    "stage": "citations",
+    "metric": "citation.recall",
+    "k": null,
+    "group": "all",
+    "units": 600,
+    "value": 0.97,
+    "lower": 0.955,
+    "upper": 0.982,
+    "method": "bootstrap"
+   },
+   {
+    "stage": "trace",
+    "metric": "trace.complete",
+    "k": null,
+    "group": "all",
+    "units": 600,
+    "value": 1.0,
+    "lower": 0.985,
+    "upper": 1.0,
+    "method": "bootstrap"
+   }
+  ]
+ },
  "manifest_changes": [
   {
    "path": "reranker.keep",
@@ -741,7 +811,8 @@
  "questions_changed": {
   "fixed": 41,
   "introduced": 6,
-  "still_failing": 43
+  "still_failing": 43,
+  "still_right": 510
  },
  "speed_cost": [
   {

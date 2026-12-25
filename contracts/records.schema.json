@@ -922,9 +922,26 @@
      }
     },
     "stage_metrics": {
-     "type": "array",
-     "items": {
-      "$ref": "#/$defs/stage_metric"
+     "type": "object",
+     "description": "Each release on its own, over the same compared questions, so a reader can see which stage changed. Ordinary intervals for one look, never gate results.",
+     "additionalProperties": false,
+     "required": [
+      "live",
+      "candidate"
+     ],
+     "properties": {
+      "live": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/stage_metric"
+       }
+      },
+      "candidate": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/stage_metric"
+       }
+      }
      }
     },
     "manifest_changes": {
@@ -1002,7 +1019,8 @@
      "required": [
       "fixed",
       "introduced",
-      "still_failing"
+      "still_failing",
+      "still_right"
      ],
      "properties": {
       "fixed": {
@@ -1013,8 +1031,12 @@
       },
       "still_failing": {
        "type": "integer"
+      },
+      "still_right": {
+       "type": "integer"
       }
-     }
+     },
+     "description": "Every compared question is in exactly one of these. Their sum is the `questions` of the row for all questions."
     },
     "speed_cost": {
      "type": "array",
