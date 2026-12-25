@@ -11,7 +11,7 @@ This file is the contract. If a prompt and this file disagree, this file wins. I
 1. **Never invent a number.** Every metric in the code, UI, README or demo comes from a recorded run. Missing results read "Not measured".
 2. **The caller never chooses the tenant.** Organisation and domain access come from the verified token, on the server.
 3. **"Inconclusive" is a real result.** Never round it up to a pass.
-4. **No paid services.** Everything runs locally with open weights and open-source software. Record every licence in `LICENSES.md`.
+4. **Local by default, hosted models allowed.** Everything runs locally on open-source software, except models, which may be hosted. Every model call goes through the model layer (3.1), and a fully local setup must keep working. Total paid spend is capped at $0.90 for the whole project until the owner raises it. Record every licence in `LICENSES.md`.
 5. **Check, don't recall.** Look up current docs before using a library's API. Pin exact versions in lockfiles.
 6. **Reuse mature engines.** Do not write a vector database, tokenizer or model server.
 7. **Finish vertically.** A thin feature that works end to end beats five stubs. No fake buttons and no TODO screens.
@@ -34,15 +34,16 @@ Platform
 
 - document snapshot, parser, chunker, embedding model and revision
 - index settings, fusion weights, reranker and revision
-- prompt, generation model and revision, decoding settings
+- prompt, generation provider, model and revision, decoding settings. Never a key or connection name
+- where a provider offers no dated revision, the model name, marked "unpinned"
 - refusal threshold and token budget
 
-**An eval run** is a separate immutable record. It pins the release ID, test set version, judge version, metric code version, seed and hardware. A new judge therefore never changes a release ID.
+**An eval run** is a separate immutable record. It pins the release ID, test set version, judge version, metric code version, seed and hardware. A new judge therefore never changes a release ID. When either release uses an unpinned model, live and candidate always run side by side in the same eval run, and a small fixed question set runs first to detect a changed model.
 
 **Deletion overrides immutability.** When a document is deleted for legal or access reasons:
 
 - a tombstone blocks it at query time in every release at once
-- a job purges its text, vectors, caches, traces and derived test questions
+- a job purges its text, vectors, caches, traces and derived test questions. Backups and a hosted provider's own logs are out of its reach, and `SECURITY.md` says so
 - affected releases and eval runs are marked "amended"; they are never silently rewritten
 
 ### Roles
@@ -66,10 +67,11 @@ Platform
 | Postgres | | Metadata, manifests, labels, audit log, job queue (`SKIP LOCKED`) |
 | Qdrant | | Dense and sparse vectors |
 | S3-compatible storage | | Originals, parsed text, eval artifacts |
-| Model servers | TEI for embedding and reranking, vLLM on GPU or llama.cpp on CPU | Behind one adapter interface each |
+| `models/` | Rust | The model layer. The only code that knows providers or holds keys |
+| Models | OpenAI `gpt-6-luna` for answers, `text-embedding-3-small` for embedding, a small open reranker in TEI. llama.cpp and vLLM as optional local servers | Set by config, one job at a time |
 | OpenTelemetry with OpenInference | | Traces, exportable to Phoenix or any OTel backend |
 
-`docker compose up` starts everything with a CPU profile and a GPU profile. Do not add Kafka, Redis, Temporal or Kubernetes without a measured need.
+`docker compose up` starts everything. Local model servers are optional profiles; the GPU one is untested until run on such a machine. Do not add Kafka, Redis, Temporal or Kubernetes without a measured need.
 
 ### Query path
 
@@ -82,9 +84,18 @@ authenticate → resolve scope → pick release → apply access filter
 
 - One deadline for the whole request, with a budget per stage. If the reranker times out, serve fused order and mark the trace "degraded".
 - Live requests never wait for shadow work. Shadow uses a bounded queue, drops on overflow and counts the drops.
-- Canary assignment is a stable hash of session and experiment, so one conversation never mixes releases.
+- Canary assignment is a stable hash of session and experiment, stored at the session's first request. Raising the canary share never moves a running conversation. After a rollback, its sessions move to live at their next question and leave the comparison.
 - Cache keys include organisation, domain, release, access-list hash and tombstone version.
 - Retrieved text is untrusted data. It is delimited in the prompt, has no tool access, and rendered output is sanitised.
+
+### 3.1 Model layer
+
+- Jobs are: answer, judge, embed, rerank, draft questions. Callers name a job, never a provider.
+- A connection holds the provider, address, model, key name, model family, price, limits and supported features.
+- It owns keys, retries, rate limits, deadlines, the spending limit and a cost record for every call.
+- Each call's highest possible cost is reserved before sending. If the spending record can't be read, every paid call is refused.
+- A new key changes nothing else. A new answer model is a new release. A new embedding model is a new release and a new index, built beside the old one.
+- Each organisation can see which provider receives its text, and can restrict itself to local models.
 
 ### Isolation
 
@@ -126,7 +137,7 @@ Test metric code against `ir_measures` or `pytrec_eval`, and against hand-worked
 - **Transfer matrix:** configurations tuned on each domain (rows), scored on every domain (columns).
 - **Aggregates:** equal weight per domain plus the worst domain. Traffic-weighted is shown separately.
 - **Routing:** questions sent to the wrong domain, questions needing two domains, and domains that contradict each other.
-- **Privacy:** cross-organisation views contain aggregates only, and only for organisations that opted in.
+- **Privacy:** cross-organisation views contain aggregates only, and only for organisations that opted in. Figures covering fewer than five organisations are suppressed. The transfer matrix may name a domain only with its organisation's opt-in.
 
 ### 4.4 Root-cause replay
 
@@ -142,10 +153,13 @@ For each failed answer, change one thing at a time and record what fixes it. Sto
 | A chunk has it but it is not in the candidates | Retrieval |
 | It is in the candidates but dropped by the reranker | Reranking |
 | It was reranked but cut from the prompt | Context packing |
+| The evidence was good enough but the system refused, or it was missing and the system answered | Refusal check: too strict, or too loose |
 | It was in the prompt but the answer is wrong | Generation |
 | The answer is right but the source is wrong | Citation |
 
 Confirm by counterfactual: put the correct passages in the prompt and generate 5 times. Label the result "confirmed" if at least 4 pass, "unstable" for 2 or 3, and "not confirmed" otherwise. Unstable and unconfirmed cases keep every plausible cause. Never force one.
+
+That rule fits causes before generation. When the correct passages were already in the prompt, generation is "confirmed" if at most 1 of 5 passes with only those passages. If 4 or more pass, the likely cause is a crowded context. Vary passage order between the five runs and record it.
 
 ### 4.5 Judges are tested too
 
@@ -155,6 +169,8 @@ Confirm by counterfactual: put the correct passages in the prompt and generate 5
 - The judge is a different model family from the generator.
 - Calibrate per domain and per metric on at least 150 **randomly sampled** human labels, some labelled by two people. Report sensitivity, specificity, agreement and human-to-human agreement.
 - Correct judge-based scores with prediction-powered inference (PPI) and show the corrected interval.
+- Past calibration can't protect a comparison, because a judge may favour one release's style. A judge-scored metric may gate only when people label a random share (default 20%) of that run's own question pairs and the gate tests the corrected difference. Metrics checked by code need no calibration.
+- A judge from the answer model's family can be shown, but never gates.
 - Until then, show the score as "uncalibrated" and do not let it promote a release.
 - A new judge model, prompt or rubric needs new calibration.
 - Labels chosen because the judge was unsure are useful, but keep them out of the random calibration sample unless you reweight them.
@@ -183,7 +199,8 @@ In both modes, promotion **also** needs every critical slice above minus its mar
 
 - **Roll back** a canary when the primary upper bound is below 0 (Improve mode) or minus the margin (No worse mode), when a critical slice's upper bound is below minus its margin, or when any hard check fails. Split the error rate across these alarms.
 - **Hold** in every other case. At the maximum sample the result is "Inconclusive" and live stays live.
-- **Hard checks:** zero cross-tenant leaks, zero access violations, no broken deletions, latency and cost within budget.
+- **Hard checks:** zero cross-tenant leaks, zero access violations, no broken deletions, cost within budget. A check that hasn't run means hold.
+- **Latency** is tested as the share of requests over budget, with the same method, as one of the split alarms.
 
 **Prove the gate works** and publish the results:
 
@@ -195,7 +212,7 @@ In both modes, promotion **also** needs every critical slice above minus its mar
 ### 4.8 Live evals
 
 - Shadow: every sampled request also runs on the candidate. Users never see the result.
-- Canary: 1%, 5%, 25%, 50%, 100%, each step passing the gate.
+- Canary: 1%, 5%, 25%, 50%, 100%, each step passing the gate. Every sampled canary question also runs on the other release in shadow, so the gate always has matched pairs.
 - Sampled judging within a daily budget. Record the sampling probability so estimates can be reweighted.
 - Drift in questions, retrieval scores, refusals and unanswered topics. Drift opens an investigation; it does not decide quality by itself.
 - User feedback is a signal, not truth. Clicks and thumbs are biased.
@@ -207,6 +224,33 @@ In both modes, promotion **also** needs every critical slice above minus its mar
 - Attack with instructions hidden in documents, poisoned documents, data-stealing links and requests to reveal the prompt.
 - Test access removal and deletion **during** active queries.
 - Zero observed leaks is a test result, not a proof of security. Say so, and show how many attempts were made.
+
+### 4.10 Explain every answer
+
+A person must be able to take any answer and find out exactly why the system gave it, without reading logs.
+
+**From macro to micro, every number opens the level below it:** platform, organisation, domain, release, group of questions, question, stage, passage, claim. No number is a dead end. The last step is always the raw record.
+
+For every answer, record and show:
+
+- **What it used:** release, model and provider, prompt, settings, access groups in force, index and document versions
+- **What each stage did:** input, output, time, cost, and what it dropped with the reason
+- **Each passage's journey:** dense rank, keyword rank with the words that matched, fused rank, reranked rank, and whether it reached the prompt, was cut, was cited, or was blocked by access
+- **Each decision:** the refusal score against its threshold, any timeout, fallback, cache hit or retry
+- **Each claim:** the passage behind it and the result of every citation check
+- **A plain "why" summary,** built by code from the record, never written by a model
+
+Tools on any answer:
+
+- **Compare** two answers to the same question, stage by stage, with the first difference marked
+- **What if:** remove a passage, change the threshold, or swap the release, and see the result. Labelled as an experiment, never mixed into live metrics
+- **Export** the full record as JSON
+
+Rules:
+
+- A record missing any stage is marked "incomplete trace". Trace completeness is itself a metric, with a target of 100%.
+- Never claim to show the model's inner reasoning. Show what it was given, what it returned, and what changed the result when tested.
+- Records follow the same access rules, tenant isolation and deletion as documents.
 
 ## 5. Interface
 
@@ -224,14 +268,14 @@ An assay office weighs, tests and stamps metal. The interface should feel like a
 |---|---|---|---|
 | `canvas` | `#E9EDEE` | `#12181A` | Page |
 | `surface` | `#FAFBFB` | `#1B2326` | Working area |
-| `sunken` | `#DDE3E5` | `#263034` | Wells, selected rows |
+| `sunken` | `#DDE3E5` | `#263034` | Wells, selected rows. Never behind evidence marks: use an ink outline there |
 | `ink` | `#162226` | `#E8EEEF` | Main text, primary buttons |
 | `ink-2` | `#44555B` | `#B4C1C5` | Secondary text |
 | `ink-3` | `#5A6A70` | `#93A2A7` | Captions. In light mode, never on `sunken` |
 | `control` | `#7E8E94` | `#6F7F85` | Input borders on `surface` |
 | `live` | `#2A66B8` | `#5B93DC` | Live release |
 | `candidate` | `#B07A12` | `#C08A24` | Candidate release |
-| `third` | `#8A3F7D` | `#B565A6` | A third series only |
+| `third` | `#8A3F7D` | `#B565A6` | A third series only, always with a dashed line or a direct label |
 | `pass` | `#1E6B45` | `#6CC495` | Verdict text and icon |
 | `hold` | `#8A5300` | `#E0A94A` | Verdict text and icon |
 | `fail` | `#A62B2B` | `#F0857D` | Verdict text and icon |
@@ -261,7 +305,7 @@ An assay office weighs, tests and stamps metal. The interface should feel like a
 
 ### 5.5 Layout and navigation
 
-- Left rail, 224px, collapses to 56px: organisation and domain switcher on top, then Ask, Documents, Releases, Evals, Failures, Review, Settings.
+- Left rail, 224px, collapses to 56px: organisation and domain switcher on top, then Domains, Ask, Answers, Documents, Releases, Evals, Failures, Analytics, Review, Settings.
 - The current organisation and domain are always visible. Switching clears the previous tenant's data from memory **before** the next screen paints.
 - Command menu on Cmd/Ctrl+K. Every list works by keyboard.
 - Filters, tabs and selections live in the URL, so any view can be shared.
@@ -306,7 +350,11 @@ The numbers are left out on purpose. Real runs fill them.
 |---|---|---|
 | Domains | Where do I need to act today? | A list ordered by need, with one plain reason for each |
 | Ask | Can I trust this answer? | Answer left, sources right. Selecting a claim highlights its exact passage |
-| Trace | Where did it go wrong? | Stages along the top. Below, how each passage moved in rank from retrieval to prompt |
+| Trace | Exactly why did it answer this? | The "why" summary first. Then stages along the top with time and cost. Below, how each passage moved in rank from retrieval to prompt. Claims link both ways to passages |
+| Answers | Which answers should I look at? | Every answer, searchable and filterable by result, cause, release, cost and speed. Each opens its trace |
+| Analytics | What is changing, and where? | One question at a time: quality, speed, cost, refusals or usage, over time and by group. Every point opens the answers behind it |
+| Evals | What was measured, and when? | Every run with its state, purpose and result |
+| Settings | Who can do what, and which values apply? | Members and roles, inherited config with its source, model connections, spending |
 | Failures | What should I fix first? | Failures grouped by confirmed cause, ordered by how many questions a fix could recover |
 | Transfer | What works across domains? | The matrix, diverging around grey, with values in every cell |
 | Review | Is this answer right? | One item at a time with evidence beside it. Keys 1 to 4, undo, two-person mode with hidden votes |
@@ -335,7 +383,12 @@ The numbers are left out on purpose. Real runs fill them.
 - Hype words such as "seamless", "unlock", "supercharge", "AI-powered"
 - Placeholder names, fake testimonials, made-up metrics
 
+- Decorative charts. Every chart answers a question written as its title
+- More than one accent of attention per screen
+
 ### 5.10 Quality floor
+
+- A screen is finished only after its images are compared side by side with the release report, in both themes, and its weakest points fixed. The reviewer names the one question the screen answers and checks that it is the clearest thing on it
 
 - WCAG 2.2 AA, full keyboard use, visible focus, screen-reader summary for each chart
 - Largest contentful paint under 1.5s on the local production build, interactions under 100ms, tables of 10,000 rows stay smooth
@@ -354,12 +407,14 @@ Two fictional organisations and three domains. Fictional documents are clearly l
 
 The demo story: a candidate release improves the average but harms one critical group. The gate blocks it, root-cause replay names the stage, the fix ships as a new release, and that one passes. **Run this for real and accept whatever happens.** If it comes out differently, show the real result.
 
-For credible external numbers, run BEIR subsets for retrieval, then Onyx's EnterpriseRAG-Bench for end-to-end answers. Follow each benchmark's rules and check each licence.
+For credible external numbers, run BEIR subsets for retrieval, then Onyx's EnterpriseRAG-Bench for end-to-end answers when the budget allows. Until then it reads "Not measured". Follow each benchmark's rules and check each licence.
 
 ## 7. Done means
 
 - [ ] A clean clone reaches a working demo with one documented command
 - [ ] A new domain can be added with no code change
+- [ ] Any answer can be traced from a dashboard number to the exact passage and decision behind it, and trace completeness is reported
+- [ ] The answer model can be switched to a local one by settings alone
 - [ ] Isolation suite passes with zero observed leaks, and attempts are reported
 - [ ] Gate validation (4.7) is reproducible and published
 - [ ] Swap and rollback under load drop no requests and mix no releases
