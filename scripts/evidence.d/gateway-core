@@ -1,0 +1,11 @@
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -j 6 -- -D warnings
+cargo test --workspace -j 6
+cargo deny check
+python3 scripts/check_boundaries.py
+# The platform and the gateway together. Needs uv and Docker.
+cargo test -p assay-gateway -j 6 --test it cross_service -- --ignored
+docker compose config --quiet
+scripts/heavy docker build -q -f gateway/Dockerfile -t assay-gateway .
+# The measurement: a release build, so one heavy job at a time.
+scripts/heavy cargo test --release -p assay-gateway -j 6 --test it measure -- --ignored --nocapture

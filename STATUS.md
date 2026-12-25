@@ -21,6 +21,9 @@ Updated by whoever changes it. "Tested" means a command showed it.
 
 - Secure data layer: organisations, members, roles, groups, temporary access, config with origins, audit log, sign-in, job queue and encrypted files. Every table is attacked across organisations as six kinds of user, with no leak found
 
+- Gateway core: answers a question end to end with access checks before search, after search, before the first word and at the end, and keeps a full record of each answer. Tested against the real platform sign-in, data key and database, with a stub in place of paid models. Its own time per answer is 0.19 ms (half of answers) and 0.21 ms (95%), measured with stubs and one question at a time. It runs in the local stack
+- `make dev` starts everything and creates the database tables
+
 ## Works but untested
 
 - Batch mode in the model layer: tested only against the imitation provider
@@ -33,5 +36,7 @@ Updated by whoever changes it. "Tested" means a command showed it.
 - Metrics: judge scoring, and recall without access filters
 - Gate: planted pipeline faults, which need the real pipeline
 - Data layer: job endpoints, and a sign-in limit shared between server processes
-- The rest of `docs/build-plan.md` from phase 1 onwards: gateway and all screens
+- Gateway: load test, live models, rate limits, trying a release on live traffic, answer cache and trace export
+- Publishing documents and releases from the platform, so nobody can ask a question in the local stack yet
+- Every screen except the release report, and the rest of `docs/build-plan.md` from phase 2 onwards
 - The public filings domain

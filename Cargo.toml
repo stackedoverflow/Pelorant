@@ -1,5 +1,5 @@
 [workspace]
-members = ["models"]
+members = ["gateway", "models"]
 resolver = "3"
 
 [workspace.package]
