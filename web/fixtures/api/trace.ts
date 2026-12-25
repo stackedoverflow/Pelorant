@@ -3,7 +3,6 @@
 
 import type { TraceView } from "../../../contracts/api";
 import type { Claim, Fate, Passage, Stage, StageName, TraceRecord } from "../../src/lib/record";
-import { STAGE } from "../../src/lib/say.ts";
 
 export type Scenario =
   | "answered"
@@ -137,7 +136,7 @@ function passagesFor(scenario: Scenario): { passages: Passage[]; titles: string[
 
 function slowest(stages: Stage[], total: number): string {
   const s = [...stages].sort((a, b) => b.duration_us - a.duration_us)[0] as Stage;
-  return `It took ${Math.round(total / 1000)} ms. The slowest part was ${STAGE[s.name].toLowerCase()}, at ${Math.round(s.duration_us / 1000)} ms.`;
+  return `It took ${Math.round(total / 1000)} ms. The slowest part was ${s.name === "generate" ? "writing" : s.name}, at ${Math.round(s.duration_us / 1000)} ms.`;
 }
 
 const STAGES: [StageName, number, number][] = [
