@@ -489,3 +489,15 @@ impl Db {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    #[test]
+    fn spans_are_read_as_objects_and_nothing_else() {
+        let objects = json!([{ "start": 0, "end": 10 }, { "start": 12, "end": 20 }]);
+        assert_eq!(super::spans(&objects), [(0, 10), (12, 20)]);
+        assert!(super::spans(&json!([[0, 10]])).is_empty());
+    }
+}
