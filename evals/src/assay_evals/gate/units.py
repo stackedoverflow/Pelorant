@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 from assay_evals.gate.inputs import GateInput, Question, Side
 from assay_evals.gate.metrics import Metric
-from assay_evals.gate.order import chosen_for_label, unit_order
+from assay_evals.gate.order import label_bucket, unit_order
 
 
 @dataclass(frozen=True, slots=True)
@@ -126,7 +126,7 @@ def enter(gate_input: GateInput, metric: Metric) -> Entered:
         ]
         if len(pairs) < len(questions) and not complete:
             return Entered(entered, False, share)
-        labelled = bool(share) and chosen_for_label(config.seed, unit_id, config.label_share_bp)
+        labelled = bool(share) and label_bucket(config.seed, unit_id) < config.label_share_bp
         if labelled and _missing_label(pairs, metric):
             return Entered(entered, False, share)
         if not pairs:

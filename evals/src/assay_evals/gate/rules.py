@@ -14,6 +14,10 @@ GROUP_QUESTIONS = 30
 """A critical group with fewer questions than this can never pass."""
 
 
+def clip(value: float) -> float:
+    return max(-1.0, min(1.0, value))
+
+
 @dataclass(frozen=True, slots=True)
 class Reason:
     """One condition of one look. For alarms `met` means it fired; for `max_sample`, reached."""
@@ -27,7 +31,10 @@ class Reason:
 
 @dataclass(frozen=True, slots=True)
 class Interval:
-    """One series at one look, in the metric's own units: above 0 favours the candidate."""
+    """One series at one look, in the metric's own units: above 0 favours the candidate.
+
+    The bounds are unclipped; a judge's corrected bounds can lie outside [-1, 1].
+    """
 
     series: Series
     group: str | None
@@ -60,18 +67,17 @@ def reasons_for(config: GateConfig, state: LookState) -> list[Reason]:
     latency = next(i for i in state.intervals if i.series == "latency")
     critical = [i for i in state.intervals if i.series == "group"]
 
+    # Decisions compare the values before clipping; the record shows them clipped.
     def above(code: str, i: Interval) -> Reason:
-        return Reason(code, i.lower > i.line, i.lower, i.line, i.group)
+        return Reason(code, i.lower > i.line, clip(i.lower), i.line, i.group)
 
     def alarm(code: str, i: Interval, may_fire: bool) -> Reason:
-        return Reason(code, may_fire and i.alarm_upper < i.line, i.alarm_upper, i.line, i.group)
+        return Reason(code, may_fire and i.alarm_upper < i.line, clip(i.alarm_upper), i.line, i.group)
 
     reasons = [above("primary_above_line", primary)]
-    reasons += [above("group_above_line", i) for i in critical]
-    reasons += [
-        Reason("group_size", i.questions >= GROUP_QUESTIONS, i.questions, GROUP_QUESTIONS, i.group)
-        for i in critical
-    ]
+    for i in critical:
+        size = Reason("group_size", i.questions >= GROUP_QUESTIONS, i.questions, GROUP_QUESTIONS, i.group)
+        reasons += [above("group_above_line", i), size]
     reasons.append(Reason("min_units", state.units >= config.min_units, state.units, config.min_units))
     # A check the configuration did not ask for still counts.
     unlisted = sorted(set(state.hard_checks) - set(config.hard_checks))
@@ -83,7 +89,7 @@ def reasons_for(config: GateConfig, state: LookState) -> list[Reason]:
     reasons.append(alarm("alarm_primary", primary, state.may_gate))
     reasons += [alarm("alarm_group", i, state.may_gate) for i in critical]
     reasons.append(alarm("alarm_latency", latency, True))
-    reasons.append(Reason("max_sample", state.units >= config.max_units, state.units, config.max_units))
+    reasons.append(Reason("max_sample", state.limit_reached, state.units, config.max_units))
     reasons.append(Reason("run_complete", state.run_state != "incomplete"))
     reasons.append(Reason("interval_consistent", not any(i.crossed for i in [primary, *critical])))
     return reasons

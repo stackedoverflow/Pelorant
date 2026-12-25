@@ -14,7 +14,7 @@ from assay_evals.gate.interval import (
     lower_bound,
     upper_bound,
 )
-from assay_evals.gate.order import label_order, labelled_units, unit_order
+from assay_evals.gate.order import unit_order
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
@@ -54,14 +54,6 @@ def test_order_golden_vectors() -> None:
     for case in json.loads((GOLDEN / "order.json").read_text()):
         shuffled = sorted(case["units"], reverse=True)
         assert unit_order(case["seed"], shuffled) == case["order"]
-        assert label_order(case["seed"], shuffled) == case["label_order"]
-
-
-def test_labelled_units_are_the_start_of_the_label_order_rounded_up() -> None:
-    units = [f"q{i}" for i in range(31)]
-    assert labelled_units(1, units, 2000) == set(label_order(1, units)[:7])
-    assert labelled_units(1, units, 0) == set()
-    assert labelled_units(1, units, 10_000) == set(units)
 
 
 def test_capital_far_past_float_range_stays_usable() -> None:

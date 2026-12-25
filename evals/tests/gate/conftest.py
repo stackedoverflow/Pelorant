@@ -1,33 +1,30 @@
-"""Builds results files whose units enter the gate in the order a test writes them."""
+"""Builds `gate_input` records whose units enter the gate in the order a test writes them."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime
 from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from assay_evals.gate.engine import Gate, Look, evaluate
-from assay_evals.gate.inputs import RunInput
-from assay_evals.gate.order import unit_order
-from assay_evals.gate.record import build_record
+from assay_evals.gate import decide
+from assay_evals.gate.order import label_bucket, unit_order
 
 SEED = 7
-WHEN = datetime(2026, 12, 25, tzinfo=UTC)
-WIN, LOSS, TIE_RIGHT, TIE_WRONG = (0.0, 1.0), (1.0, 0.0), (1.0, 1.0), (0.0, 0.0)
+WIN, LOSS, TIE_RIGHT = (0.0, 1.0), (1.0, 0.0), (1.0, 1.0)
 
 
 @dataclass(frozen=True)
 class Q:
-    """One question: what each release scored. None means that release has no result."""
+    """One question. `missing` names a release that has no result yet."""
 
     live: float | None = 1.0
     candidate: float | None = 1.0
     groups: tuple[str, ...] = ()
     accepted: bool = True
-    ms: tuple[int, int] = (100, 100)
+    ms: tuple[float | None, float | None] = (100, 100)
     failed: tuple[str | None, str | None] = (None, None)
-    human: tuple[float, float] | None = None
+    human: tuple[float | None, float | None] = (None, None)
+    missing: tuple[str, ...] = ()
 
 
 def config(**changes: Any) -> dict[str, Any]:
@@ -50,88 +47,99 @@ def config(**changes: Any) -> dict[str, Any]:
     return {**base, **changes}
 
 
-def run_input(
-    units: Sequence[Q | Sequence[Q] | tuple[float, float]],
+def names_in_order(count: int, seed: int = SEED) -> list[str]:
+    return unit_order(seed, [f"u{i:05d}" for i in range(count)])
+
+
+def labelled(name: str, share_bp: int = 2000) -> bool:
+    return label_bucket(SEED, name) < share_bp
+
+
+def gate_input(
+    units: Sequence[Any],
     *,
     state: str = "complete",
-    judge: tuple[str, str] | None = None,
+    same_family: bool | None = None,
     hard_checks: dict[str, str] | None = None,
-    hard_checks_required: Sequence[str] = (),
+    required: Sequence[str] = (),
     **settings: Any,
-) -> RunInput:
-    cfg = config(hard_checks=list(hard_checks_required), **settings)
-    metric = cfg["primary_metric"]
-    names = unit_order(cfg["seed"], [f"u{i:05d}" for i in range(len(units))])
-    questions, results, latency, human = [], [], {}, []
-    for position, (unit, spec) in enumerate(zip(names, units, strict=True)):
+) -> dict[str, Any]:
+    """Each unit is a `(live, candidate)` pair, a `Q`, or a list of `Q`."""
+    cfg = config(hard_checks=list(required), **settings)
+    questions = []
+    for unit, spec in zip(names_in_order(len(units), cfg["seed"]), units, strict=True):
         if isinstance(spec, Q):
-            rows: Sequence[Q] = [spec]
-        elif isinstance(spec[0], Q):
-            rows = spec  # type: ignore[assignment]
+            rows = [spec]
+        elif isinstance(spec, tuple):
+            rows = [Q(spec[0], spec[1])]
         else:
-            rows = [Q(spec[0], spec[1])]  # type: ignore[arg-type]
+            rows = list(spec)
         for number, q in enumerate(rows):
-            qid = f"{unit}-{number}"
-            groups = list(q.groups)
-            questions.append({"question_id": qid, "unit_id": unit, "groups": groups, "accepted": q.accepted})
-            for side, role in enumerate(("live", "candidate")):
-                score = q.live if side == 0 else q.candidate
-                if score is None and q.failed[side] is None:
-                    continue
-                trace = f"{qid}-{role}"
-                results.append(
-                    {
-                        "run_id": "run-1",
-                        "question_id": qid,
-                        "unit_id": unit,
-                        "order": position,
-                        "release_role": role,
-                        "trace_id": trace,
-                        "scores": {metric: score},
-                        "groups": groups,
-                        "failed": q.failed[side],
+            sides: dict[str, Any] = {}
+            for i, role in enumerate(("live", "candidate")):
+                sides[role] = (
+                    None
+                    if role in q.missing
+                    else {
+                        "score": (q.live, q.candidate)[i],
+                        "latency_ms": q.ms[i],
+                        "failed": q.failed[i],
+                        "human": q.human[i],
                     }
                 )
-                latency[trace] = q.ms[side]
-                if q.human is not None:
-                    human.append({"question_id": qid, "release_role": role, "score": q.human[side]})
-    return RunInput.model_validate(
-        {
-            "schema_version": 1,
+            questions.append(
+                {
+                    "question_id": f"{unit}-{number}",
+                    "unit_id": unit,
+                    "groups": list(q.groups),
+                    "accepted": q.accepted,
+                    **sides,
+                }
+            )
+    return {
+        "config": cfg,
+        "run": {
             "run_id": "run-1",
+            "decision_id": "decision-1",
             "stage": "offline",
+            "decided_at": "2026-12-25T00:00:00+00:00",
             "state": state,
-            "config": cfg,
-            "questions": questions,
-            "results": results,
-            "latency_ms": latency,
-            "human_scores": human,
-            "judge": None if judge is None else {"judge_family": judge[0], "answer_family": judge[1]},
-            "hard_checks": [{"check": c, "state": s} for c, s in (hard_checks or {}).items()],
-        }
-    )
+            "judge_same_family": same_family,
+        },
+        "hard_checks": hard_checks or {},
+        "questions": questions,
+    }
 
 
 @dataclass
 class Decided:
-    run: RunInput
-    gate: Gate
-    look: Look
+    input: dict[str, Any]
+    record: dict[str, Any]
 
-    def reason(self, code: str, group: str | None = None) -> Any:
-        return next(r for r in self.look.reasons if r.code == code and r.group == group)
+    @property
+    def outcome(self) -> tuple[str, int, int]:
+        return self.record["decision"], self.record["look"], self.record["units"]
 
-    def interval(self, scope: str, group: str | None = None) -> Any:
-        return next(i for i in self.look.intervals if i.scope == scope and i.group == group)
+    def reason(self, code: str, group: str | None = None) -> dict[str, Any]:
+        found: list[dict[str, Any]] = [
+            r for r in self.record["reasons"] if r["code"] == code and r.get("group") == group
+        ]
+        assert len(found) == 1, (code, group, found)
+        return found[0]
 
-    def record(self) -> dict[str, Any]:
-        return build_record(self.gate, self.run, self.look, WHEN)
+    def interval(self, series: str, group: str | None = None, look: int = -1) -> dict[str, Any]:
+        found: list[dict[str, Any]] = [
+            i
+            for i in self.record["looks"][look]["intervals"]
+            if i["series"] == series and i.get("group") == group
+        ]
+        assert len(found) == 1
+        return found[0]
 
 
-def decide(units: Sequence[Any], **options: Any) -> Decided:
-    run = run_input(units, **options)
-    gate, look = evaluate(run)
-    return Decided(run, gate, look)
+def run(units: Sequence[Any], **options: Any) -> Decided:
+    built = gate_input(units, **options)
+    return Decided(built, decide(built))
 
 
 @pytest.fixture
@@ -139,12 +147,12 @@ def helpers() -> SimpleNamespace:
     """The builders above, handed to tests without importing conftest."""
     return SimpleNamespace(
         Q=Q,
-        decide=decide,
-        run_input=run_input,
+        run=run,
+        gate_input=gate_input,
         config=config,
-        WHEN=WHEN,
+        names=names_in_order,
+        labelled=labelled,
         WIN=WIN,
         LOSS=LOSS,
         TIE_RIGHT=TIE_RIGHT,
-        TIE_WRONG=TIE_WRONG,
     )

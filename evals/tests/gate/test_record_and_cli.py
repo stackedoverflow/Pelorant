@@ -3,12 +3,13 @@
 import json
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 
 import jsonschema
 import pytest
 from assay_evals.cli import app
+from assay_evals.gate import decide
 from assay_evals.gate.config import GateConfig, config_sha256
-from assay_evals.gate.inputs import RunInput
 from pydantic import ValidationError
 from typer.testing import CliRunner, Result
 
@@ -20,37 +21,52 @@ def check(instance: object, name: str) -> None:
     jsonschema.validate(instance, schema, format_checker=jsonschema.FormatChecker())
 
 
-def test_the_record_matches_the_schema_and_explains_itself(helpers: SimpleNamespace) -> None:
-    units = [helpers.Q(0.0, 1.0, ("g", "other"))] * 40 + [helpers.TIE_RIGHT] * 260
-    result = helpers.decide(
+def test_the_input_and_the_record_match_their_schemas(helpers: SimpleNamespace) -> None:
+    units = [helpers.Q(0.0, 1.0, ("g", "a", "other"))] * 40 + [helpers.TIE_RIGHT] * 260
+    result = helpers.run(
         units,
-        critical_groups=[{"group": "g", "margin_bp": 500}],
-        hard_checks_required=["leaks"],
+        critical_groups=[{"group": "g", "margin_bp": 500}, {"group": "a", "margin_bp": 0}],
+        required=["leaks"],
         hard_checks={"leaks": "not_run"},
     )
-    record = result.record()
-    check(record["decision"], "gate_decision")
-    check(record["config"], "gate_config")
-    for row in record["rows"]:
-        check(row, "report_row")
-    assert [row["group"] for row in record["rows"]] == ["all", "g", "other"]
-    assert record["seed"] == 7
-    # Every look of a finished run says it is finished, not still running.
-    for look in record["looks"]:
-        assert next(r for r in look["reasons"] if r["code"] == "run_complete")["value"] == "complete"
-    assert record["decision"]["config_sha256"] == config_sha256(result.run.config)
-    assert [look["units"] for look in record["looks"]] == [100, 200, 300]
-    codes = [r["code"] for r in record["decision"]["reasons"]]
-    assert codes == [
-        "primary_above_line", "group_above_line", "group_size", "min_units", "hard_check",
-        "metric_calibrated", "questions_accepted", "alarm_primary", "alarm_group",
-        "alarm_latency", "max_sample", "run_complete", "interval_consistent",
-    ]  # fmt: skip
-    for look in record["looks"]:
-        assert [r["code"] for r in look["reasons"]] == codes
-        assert {i["scope"] for i in look["intervals"]} == {"primary", "latency", "group"}
-    assert len(record["units"]) == 300
-    json.dumps(record, allow_nan=False)
+    check(result.input, "gate_input")
+    check(result.record, "gate_decision")
+    assert result.record == decide(result.input)
+    assert result.record["config_sha256"] == config_sha256(GateConfig.model_validate(result.input["config"]))
+    assert result.record["decision_id"] == "decision-1"
+    assert [look["units"] for look in result.record["looks"]] == [100, 200, 300]
+    # The contract's order, with groups in the config's order rather than sorted.
+    assert [(r["code"], r.get("group")) for r in result.record["reasons"]] == [
+        ("primary_above_line", None),
+        ("group_above_line", "g"),
+        ("group_size", "g"),
+        ("group_above_line", "a"),
+        ("group_size", "a"),
+        ("min_units", None),
+        ("hard_check", "leaks"),
+        ("metric_calibrated", None),
+        ("questions_accepted", None),
+        ("alarm_primary", None),
+        ("alarm_group", "g"),
+        ("alarm_group", "a"),
+        ("alarm_latency", None),
+        ("max_sample", None),
+        ("run_complete", None),
+        ("interval_consistent", None),
+    ]
+    assert all({"value", "line"} <= r.keys() for r in result.record["reasons"])
+    for look in result.record["looks"]:
+        assert [(i["series"], i.get("group")) for i in look["intervals"]] == [
+            ("primary", None),
+            ("group", "g"),
+            ("group", "a"),
+            ("latency", None),
+        ]
+    assert result.reason("run_complete") == {"code": "run_complete", "met": True, "value": None, "line": None}
+    # Forty wins and then only ties: the early lower end ends up above the later upper end.
+    consistent = result.reason("interval_consistent")
+    assert consistent == {"code": "interval_consistent", "met": False, "value": None, "line": None}
+    json.dumps(result.record, allow_nan=False)
 
 
 def test_the_config_hash_is_canonical_and_refuses_decimals(helpers: SimpleNamespace) -> None:
@@ -75,9 +91,9 @@ def test_hash_of_composed_and_decomposed_names_is_the_same(helpers: SimpleNamesp
     assert config_sha256(composed) == config_sha256(decomposed)
 
 
-def write(folder: Path, run: RunInput) -> Path:
-    path = folder / "results.json"
-    path.write_text(run.model_dump_json())
+def write(folder: Path, built: dict[str, Any]) -> Path:
+    path = folder / "input.json"
+    path.write_text(json.dumps(built))
     return path
 
 
@@ -92,42 +108,43 @@ def cli(*args: object) -> Result:
 def test_exit_codes_and_the_record_on_disk(
     helpers: SimpleNamespace, tmp_path: Path, unit: str, code: int, decision: str
 ) -> None:
-    path = write(tmp_path, helpers.run_input([getattr(helpers, unit)] * 150))
+    built = helpers.gate_input([getattr(helpers, unit)] * 150)
+    path = write(tmp_path, built)
     out = cli(path)
     assert out.exit_code == code, out.output
-    record = json.loads((tmp_path / "results.decision.json").read_text())
-    assert record["decision"]["decision"] == decision
-    assert len(record["inputs_sha256"]) == 64
+    record = json.loads((tmp_path / "input.decision.json").read_text())
+    assert record == decide(built)
+    assert record["decision"] == decision
     assert "primary_above_line" in out.output
     assert cli(path).exit_code == code
 
 
 def test_a_changed_config_is_refused_after_the_first_result(helpers: SimpleNamespace, tmp_path: Path) -> None:
-    partial = helpers.run_input([helpers.TIE_RIGHT] * 150, state="running")
-    assert cli(write(tmp_path, partial)).exit_code == 3
-    changed = helpers.run_input([helpers.TIE_RIGHT] * 150, state="running", margin_bp=900)
+    units = [helpers.TIE_RIGHT] * 140 + [helpers.Q(missing=("live",))]
+    assert cli(write(tmp_path, helpers.gate_input(units, state="running"))).exit_code == 3
+    changed = helpers.gate_input(units, state="running", margin_bp=900)
     out = cli(write(tmp_path, changed))
     assert out.exit_code == 1
     assert "locked at the first result" in out.output
 
 
 def test_a_run_with_no_results_is_not_locked_yet(helpers: SimpleNamespace, tmp_path: Path) -> None:
-    empty = helpers.run_input([helpers.WIN] * 3, state="running")
-    cli(write(tmp_path, empty.model_copy(update={"results": []})))
-    assert not (tmp_path / "results.gate-lock.json").exists()
+    units = [helpers.Q(missing=("live", "candidate"))] * 3
+    cli(write(tmp_path, helpers.gate_input(units, state="running")))
+    assert not (tmp_path / "input.gate-lock.json").exists()
 
 
 def test_a_final_decision_cannot_be_changed(helpers: SimpleNamespace, tmp_path: Path) -> None:
-    assert cli(write(tmp_path, helpers.run_input([helpers.WIN] * 150))).exit_code == 0
-    out = cli(write(tmp_path, helpers.run_input([helpers.LOSS] * 150)))
+    assert cli(write(tmp_path, helpers.gate_input([helpers.WIN] * 150))).exit_code == 0
+    out = cli(write(tmp_path, helpers.gate_input([helpers.LOSS] * 150)))
     assert out.exit_code == 1
     assert "already decided as promote" in out.output
-    out = cli(write(tmp_path, helpers.run_input([helpers.LOSS] * 150, state="incomplete")))
+    out = cli(write(tmp_path, helpers.gate_input([helpers.LOSS] * 150, state="incomplete")))
     assert out.exit_code == 1
 
 
 def test_bad_files_are_errors_not_decisions(tmp_path: Path) -> None:
-    path = tmp_path / "results.json"
+    path = tmp_path / "input.json"
     path.write_text("{}")
     assert cli(path).exit_code == 1
     assert cli(tmp_path / "missing.json").exit_code == 1

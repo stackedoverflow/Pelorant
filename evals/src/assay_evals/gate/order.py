@@ -8,7 +8,10 @@ def unit_order(seed: int, unit_ids: Iterable[str]) -> list[str]:
     return sorted(unit_ids, key=lambda u: (hashlib.sha256(f"{seed}:{u}".encode()).hexdigest(), u))
 
 
-def chosen_for_label(seed: int, unit_id: str, share_bp: int) -> bool:
-    """Each unit is chosen on its own: a fixed count would make later choices depend on earlier ones."""
+def label_bucket(seed: int, unit_id: str) -> int:
+    """From 0 to 9999. A unit is labelled when its bucket is below `label_share_bp`.
+
+    Each unit is chosen on its own: a fixed count would make later choices depend on earlier ones.
+    """
     digest = hashlib.sha256(f"label:{seed}:{unit_id}".encode()).digest()
-    return int.from_bytes(digest[:8], "big") % 10_000 < share_bp
+    return int.from_bytes(digest[:8], "big") % 10_000

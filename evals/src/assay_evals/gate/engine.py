@@ -10,7 +10,7 @@ from assay_evals.gate.estimate import units_needed
 from assay_evals.gate.inputs import GateInput
 from assay_evals.gate.interval import ALARM_FACTOR, Bounds, Sample
 from assay_evals.gate.metrics import metric
-from assay_evals.gate.rules import Decision, Interval, LookState, Reason, Series, reasons_for, table
+from assay_evals.gate.rules import Decision, Interval, LookState, Reason, Series, clip, reasons_for, table
 from assay_evals.gate.units import Delta, Entered, enter
 
 FINAL: tuple[Decision, ...] = ("promote", "roll_back", "inconclusive")
@@ -23,10 +23,6 @@ class Look:
     decision: Decision
     reasons: list[Reason]
     intervals: list[Interval]
-
-
-def _clip(value: float) -> float:
-    return max(-1.0, min(1.0, value))
 
 
 def _deltas(entered: Entered, units: int, key: _Key) -> list[Delta]:
@@ -70,7 +66,7 @@ class _Evaluation:
 
     def fed(self, deltas: list[Delta], key: _Key) -> list[float]:
         scale = self.scale(key)
-        return [_clip(d.value / scale) for d in deltas]
+        return [clip(d.value / scale) for d in deltas]
 
     def look(self, units: int, bounds: dict[_Key, Bounds]) -> Look:
         """Evaluate the first `units` units, carrying the running best in `bounds`."""
@@ -81,7 +77,7 @@ class _Evaluation:
             best = bounds.get(key, Bounds()).after(Sample.of(self.fed(deltas, key)), self.alarm_at)
             bounds[key] = best
             scale = self.scale(key)
-            mean = _clip(math.fsum(d.value for d in deltas) / len(deltas)) if deltas else None
+            mean = clip(math.fsum(d.value for d in deltas) / len(deltas)) if deltas else None
             intervals.append(
                 Interval(
                     series=key[0],
@@ -89,9 +85,9 @@ class _Evaluation:
                     units=len(deltas),
                     questions=sum(d.questions for d in deltas),
                     mean=mean,
-                    lower=_clip(best.lower * scale),
-                    upper=_clip(best.upper * scale),
-                    alarm_upper=_clip(best.alarm_upper * scale),
+                    lower=best.lower * scale,
+                    upper=best.upper * scale,
+                    alarm_upper=best.alarm_upper * scale,
                     line=self.line(key),
                     crossed=best.inconsistent,
                 )
@@ -116,7 +112,7 @@ class _Evaluation:
         """Every `look_every` units and at the end, stopping at the first final decision."""
         total, step = len(self.entered.units), self.config.look_every
         schedule = list(range(step, total + 1, step))
-        ended = self.input.run.state == "complete" or self.entered.used_up or total >= self.config.max_units
+        ended = self.input.run.state != "running" or self.entered.used_up or total >= self.config.max_units
         if ended and (not schedule or schedule[-1] != total):
             schedule.append(total)
         looks: list[Look] = []
@@ -138,6 +134,8 @@ def _reason(reason: Reason) -> dict[str, Any]:
 def _interval(interval: Interval) -> dict[str, Any]:
     out = asdict(interval)
     del out["questions"]
+    for bound in ("lower", "upper", "alarm_upper"):
+        out[bound] = clip(out[bound])
     if interval.group is None:
         del out["group"]
     return out
@@ -152,10 +150,8 @@ def decide(gate_input: Mapping[str, Any] | GateInput) -> dict[str, Any]:
     if looks:
         last, number = looks[-1], len(looks)
     else:
-        # No look is due yet. Only a failed hard check can act before the first one.
-        last, number = evaluation.look(len(evaluation.entered.units), {}), 0
-        if last.decision != "roll_back":
-            last = Look(last.units, "hold", last.reasons, last.intervals)
+        # No look is due yet, so the reasons describe an empty gate. A failed hard check still acts.
+        last, number = evaluation.look(0, {}), 0
 
     run = gate_input.run
     record: dict[str, Any] = {
