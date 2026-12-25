@@ -10,14 +10,19 @@ export interface Page<T> { items: T[]; next_cursor: string | null }
 export interface ApiError { error: { code: string; message: string } }
 
 // Session ---------------------------------------------------------------------
-// The refresh token lives only in a cookie the page can't read: HttpOnly, SameSite=Strict, Path=/api/session,
+// This API serves its routes without /api. The site in front of it removes that prefix. The refresh token lives only in a cookie the page can't read: HttpOnly, SameSite=Strict, Path=/api/session,
 // Secure unless the site is on a loopback address. Tokens below stay in memory, never in browser storage.
 // POST   /session          { email, password }  -> Session
 // POST   /session/refresh  (header X-Assay: 1)  -> Session. One at a time; tabs share a lock.
 // DELETE /session          (header X-Assay: 1)  -> 204
 // The site serves the web app, /api (this API) and /v1 (the gateway) from one address, so no cross-site rule is needed.
 export interface Session { access_token: string; gateway_token: string | null; expires_at: string }
-// GET /me -> Me, already built (platform/core/schemas.py): user, organisation, roles, actions, domains with their actions.
+// GET /me -> Me. A person belongs to one organisation. `actions` maps a name from permissions.json to how far it reaches
+export interface Me {
+  user: { user_id: Id; name: string; email: string; platform_admin: boolean };
+  organisation: { org_id: Id; slug: string; name: string } | null; roles: string[]; actions: Record<string, string>;
+  domains: { domain_id: Id; slug: string; name: string; roles: string[]; actions: Record<string, string> }[];
+}
 // A screen shows an action only when `actions` allows it. The server checks again.
 
 // Overview --------------------------------------------------------------------
@@ -129,6 +134,7 @@ export interface Traffic {
 // Answers and traces ----------------------------------------------------------
 // GET /organisations/{org}/domains/{domain}/answers
 //     ?outcome=&kind=&role=&release=&degraded=&complete=&lost=&stage=&document=&run=&session=&from=&to=&slower_than_ms=&costlier_than_nano=&why=&q=&sort=&cursor=&limit=
+//     `stage` is the slowest stage, `lost` the step that lost the evidence (answers from eval runs only).
 //     sort: newest (default), slowest, costliest, lowest_score. `q` searches the text of the newest 500 matches; `searched` says how many
 //     -> Page<AnswerRow> & { searched: number | null; total: number }
 // GET .../traces/{trace}                 -> TraceView
@@ -140,6 +146,7 @@ export interface AnswerRow {
   outcome: Outcome; kind: string; role: "live" | "candidate" | "none"; release: ReleaseRef | null; asked_by: string | null;
   degraded: boolean; complete: boolean; total_us: number; first_token_us: number | null; cost_nano: number; slowest_stage: string | null;
   sources: number; claims: number; claims_failed: number; best_score: number | null; cached: boolean;
+  text_purged: boolean;                  // the texts are gone because a document was deleted. Otherwise a null text is one this person can't read
 }
 // What the reader may see, not only what exists: a text is null when it was purged or this person can't read it.
 export interface TraceView {
@@ -148,7 +155,9 @@ export interface TraceView {
   why: { code: string; sentence: string }[];                                       // why-codes.json, filled by code
   release: (ReleaseRef & { live_now: boolean }) | null; asked_by: string | null;
   passages: Record<string, { text: string | null; title: string | null; context: string }>;   // by chunk_id. null: gone or not readable
-  time: { stage: string; start_us: number; duration_us: number; charged_us: number; cost_nano: number }[]; unexplained_us: number;
+  // charged_us counts each moment once, for the stage that started first, so these and unexplained_us add up to total_us.
+  // waiting_us is the part spent waiting for a model or a store. null: not recorded, so say so and don't guess
+  time: { stage: string; start_us: number; duration_us: number; charged_us: number; waiting_us: number | null; cost_nano: number }[]; unexplained_us: number;
   question_marking: { question_id: string; expected: string; verdict: "right" | "wrong" | "unclear"; lost_at: string | null } | null;
   // Where this answer sits among the live answers of the same release in the 30 days before it. null under 30 of them
   usual: { answers: number; total_us: Typical; cost_nano: Typical; best_score: Typical | null; stages: Record<string, Typical> } | null;
@@ -157,6 +166,7 @@ export interface TraceView {
 export interface Typical { p50: number; p95: number }
 export interface TraceComparison {
   a: AnswerRow; b: AnswerRow; same_question: boolean;
+  // The first of: question, date, release, access, search, reranking, packing, refusal check, answer
   first_difference: { stage: string; sentence: string } | null;
   stages: { stage: string; a: string; b: string; same: boolean; a_us: number | null; b_us: number | null }[];
   passages: { chunk_id: string; title: string | null; a: Journey | null; b: Journey | null }[];
@@ -182,12 +192,14 @@ export interface Measured {
 // Runs and reports ------------------------------------------------------------
 // GET /organisations/{org}/domains/{domain}/runs                    -> RunRow[]
 // GET .../runs/{run}                                                -> Report in records.schema.json (`report`)
-// GET .../runs/{run}/questions ?group=&change=&lost=&cursor=        -> `report_questions` in records.schema.json
+// GET .../runs/{run}/questions ?group=&change=&lost=&cursor=&limit= -> `report_questions` in records.schema.json. `next_cursor` is there when more follow
 export interface RunRow {
   run_id: Id; kind: string; state: "queued" | "running" | "complete" | "incomplete" | "failed"; live: ReleaseRef | null; candidate: ReleaseRef | null;
   decision: "promote" | "roll_back" | "hold" | "inconclusive" | null; stage: "comparison" | "canary" | null; test_set: string; units: number; max_units: number | null;
   change: number | null; lower: number | null; upper: number | null;     // primary metric, all questions
-  worst_group: { label: string; change: number } | null; started_at: string; finished_at: string | null; cost_nano: number; data: "measured" | "fixture";
+  worst_group: { label: string; change: number } | null;
+  reasons: { code: string; met: boolean; value?: number | string | null; line?: number | null; group?: string }[];   // the newest decision's, as in gate_reason
+  started_at: string; finished_at: string | null; cost_nano: number; data: "measured" | "fixture";
 }
 
 // Models and spending ---------------------------------------------------------
