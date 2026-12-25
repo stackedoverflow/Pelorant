@@ -332,6 +332,13 @@ async def test_each_stage_is_named_when_it_is_the_first_to_differ_stubbed_models
         assert found is not None
         assert found.stage == stage, found.sentence
     assert compare.first_difference(record, record, str) is None
+    # With every later difference present as well, the earliest one is still the one named.
+    piled = json.loads(json.dumps(record))
+    for stage, change in reversed(changes):
+        change(piled)
+        found = compare.first_difference(record, piled, str)
+        assert found is not None
+        assert found.stage == stage, found.sentence
 
 
 async def test_the_export_holds_the_record_and_texts_and_is_audited_stubbed_models(reader: Publisher) -> None:
