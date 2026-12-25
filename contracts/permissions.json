@@ -1,5 +1,5 @@
 {
- "_note": "Values: no, yes, own_domains (domains the user is assigned to), readable (limited by document access groups), grant (only with an active grant from the organisation), aggregate (numbers only). Permission tests are generated from this file.",
+ "_note": "Values: no, yes, own_domains (domains the user is assigned to), readable (limited by document access groups), grant (only with an active grant from the organisation), aggregate (numbers only), grant_or_aggregate (numbers only, or everything with an active grant). Permission tests are generated from this file.",
  "roles": [
   "platform_admin",
   "org_admin",
@@ -8,6 +8,20 @@
   "member"
  ],
  "actions": {
+  "platform.manage_defaults": {
+   "platform_admin": "yes",
+   "org_admin": "no",
+   "domain_owner": "no",
+   "reviewer": "no",
+   "member": "no"
+  },
+  "platform.read_audit_log": {
+   "platform_admin": "yes",
+   "org_admin": "no",
+   "domain_owner": "no",
+   "reviewer": "no",
+   "member": "no"
+  },
   "org.create": {
    "platform_admin": "yes",
    "org_admin": "no",
@@ -51,7 +65,7 @@
    "member": "no"
   },
   "org.read_spend": {
-   "platform_admin": "aggregate",
+   "platform_admin": "grant_or_aggregate",
    "org_admin": "yes",
    "domain_owner": "no",
    "reviewer": "no",
@@ -65,7 +79,7 @@
    "member": "no"
   },
   "domain.read": {
-   "platform_admin": "aggregate",
+   "platform_admin": "grant_or_aggregate",
    "org_admin": "yes",
    "domain_owner": "own_domains",
    "reviewer": "own_domains",
@@ -170,7 +184,7 @@
    "member": "no"
   },
   "eval.read": {
-   "platform_admin": "aggregate",
+   "platform_admin": "grant_or_aggregate",
    "org_admin": "yes",
    "domain_owner": "own_domains",
    "reviewer": "own_domains",
