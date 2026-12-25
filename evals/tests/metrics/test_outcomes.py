@@ -56,7 +56,7 @@ def test_a_good_answer(make_passage: Make, make_trace: Make, gold: Make) -> None
         {"outcome": "incomplete"},
         {"outcome": "access_removed"},
         {"answer": None},
-        {"answer": {"text_ref": "s", "finish": "stop", "tokens": 0}},
+        {"answer": {"text_ref": "s", "finish": "stop", "tokens": 0, "lead_missing": False}},
     ],
 )
 def test_a_failed_request_takes_the_worst_outcome_scores(

@@ -84,6 +84,7 @@ class Claim(_Record):
 class Answer(_Record):
     finish: Literal["stop", "length", "refused", "broken"]
     tokens: int
+    lead_missing: bool
 
 
 class Trace(_Record):
