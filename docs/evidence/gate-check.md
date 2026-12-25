@@ -1,18 +1,18 @@
 # Evidence: gate-check
 
-Commit `f39238c`, 2026-12-25T13:26:05Z
+Commit `4875a33` with uncommitted changes, 2026-12-25T13:30:46Z
 
 ## `uv run pytest evals/tests/gate_check`
 
-Exit code 0, 4 s
+Exit code 0, 5 s
 
 ```
 /Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/gate-b/.venv/lib/python3.14/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
 The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
 
   warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
-.........................................................                [100%]
-57 passed in 4.45s
+.....................................................................    [100%]
+69 passed in 5.15s
 ```
 
 ## `uv run ruff check .`
@@ -28,7 +28,7 @@ All checks passed!
 Exit code 0, 0 s
 
 ```
-41 files already formatted
+65 files already formatted
 ```
 
 ## `uv run mypy evals platform`
@@ -36,7 +36,7 @@ Exit code 0, 0 s
 Exit code 0, 1 s
 
 ```
-Success: no issues found in 13 source files
+Success: no issues found in 36 source files
 ```
 
 ## `uv run python scripts/check_boundaries.py`
@@ -44,5 +44,5 @@ Success: no issues found in 13 source files
 Exit code 0, 0 s
 
 ```
-Boundaries hold in 48 files.
+Boundaries hold in 71 files.
 ```
