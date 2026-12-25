@@ -68,9 +68,10 @@ services:
 
   rerank:
     <<: *limits
+    # The server cuts long input by default. The model layer turns that off in every request.
     # On Intel and AMD machines set RERANK_IMAGE_TAG=cpu-1.10.1 (make does this).
     image: ghcr.io/huggingface/text-embeddings-inference:${RERANK_IMAGE_TAG:-cpu-arm64-1.10.1}
-    command: ["--model-id", "Alibaba-NLP/gte-reranker-modernbert-base", "--revision", "f7481e6055501a30fb19d090657df9ec1f79ab2c", "--port", "80", "--max-client-batch-size", "200", "--auto-truncate", "false"]
+    command: ["--model-id", "cross-encoder/ms-marco-MiniLM-L6-v2", "--revision", "233902d25c440f23af6f7d6e94d2946bac0bee0a", "--port", "80", "--max-client-batch-size", "200", "--max-batch-tokens", "2048", "--auto-truncate", "true"]
     environment: { HF_HUB_DISABLE_TELEMETRY: "1" }
     ports: ["127.0.0.1:58080:80"]
     volumes: ["model-cache:/data"]
@@ -80,6 +81,6 @@ services:
       timeout: 5s
       retries: 60
       start_period: 300s # the first start downloads the model
-    mem_limit: 2g
+    mem_limit: 1g
 
 volumes: { postgres: {}, qdrant: {}, seaweedfs: {}, model-cache: {} }

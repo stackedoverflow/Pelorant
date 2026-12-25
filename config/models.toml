@@ -60,8 +60,9 @@ price = { input = 130 }
 [connections.local-rerank]
 adapter = "tei_rerank"
 base_url = "http://rerank:80"
-model = "Alibaba-NLP/gte-reranker-modernbert-base@f7481e605550"
-family = "gte"
+model = "cross-encoder/ms-marco-MiniLM-L6-v2@233902d25c44"
+family = "minilm"
+max_input_tokens = 512 # question and passage together
 hosted = false
 pinned = true
 
