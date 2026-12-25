@@ -151,7 +151,7 @@ async fn run(pool: &PgPool, sql: &'static str, binds: &[&str]) {
     query.execute(pool).await.unwrap();
 }
 
-/// The family of each test user's sign-in, so tests can name either ID.
+/// The family of each test user's sign-in, which is not what `sid` holds.
 pub fn family(user: Uuid) -> Uuid {
     Uuid::new_v5(&user, b"family")
 }

@@ -312,14 +312,8 @@ async fn signing_out_ends_access_at_once_stubbed() {
     };
     let token = g.token(&a, a.member);
     assert_eq!(g.post(&token, &body).await.status, 200);
-    assert_eq!(
-        g.post(&with_sid(world::family(a.member)), &body)
-            .await
-            .status,
-        200
-    );
-    // Another person's sign-in, and one that never was.
-    for sid in [a.admin, Uuid::now_v7()] {
+    // Another person's sign-in, one that never was, and the family rather than the session.
+    for sid in [a.admin, Uuid::now_v7(), world::family(a.member)] {
         assert_eq!(g.post(&with_sid(sid), &body).await.status, 401);
     }
     let mut no_org = claims(a.org_id, a.member);
