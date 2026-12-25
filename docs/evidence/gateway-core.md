@@ -1,6 +1,6 @@
 # Evidence: gateway-core
 
-Commit `460a859` with uncommitted changes, 2026-12-25T13:52:08Z
+Commit `44aebfa` with uncommitted changes, 2026-12-25T13:54:20Z
 
 ## `cargo fmt --all --check`
 
@@ -16,79 +16,79 @@ Exit code 0, 2 s
 
 ```
     Checking assay-gateway v0.1.0 (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/gateway-core/gateway)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.34s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.67s
 ```
 
 ## `cargo test --workspace -j 6`
 
-Exit code 101, 25 s
+Exit code 101, 20 s
 
 ```
+event: stage
+data: {"ms":11,"name":"scope","seq":3,"status":"ok"}
+
+event: stage
+data: {"ms":53,"name":"release","seq":4,"status":"ok"}
+
+event: stage
+data: {"ms":1,"name":"embed","seq":5,"status":"ok"}
+
+event: stage
+data: {"ms":2,"name":"dense","seq":6,"status":"ok"}
+
+event: stage
+data: {"ms":3,"name":"keyword","seq":7,"status":"ok"}
+
+event: stage
+data: {"ms":0,"name":"fusion","seq":8,"status":"ok"}
+
+event: stage
+data: {"ms":5,"name":"access_filter","seq":9,"status":"ok"}
+
+event: stage
+data: {"ms":2,"name":"rerank","seq":10,"status":"ok"}
+
+event: stage
+data: {"ms":0,"name":"pack","seq":11,"status":"ok"}
+
+event: stage
+data: {"ms":0,"name":"refusal","seq":12,"status":"ok"}
+
+event: sources
+data: {"passages":[{"document_id":"01a2ad7b-740b-741a-a9bd-022aa54f2966","page":1,"passage":1,"text":"Parental leave is 18 weeks for all staff.","title":"Leave","version":"1"}],"seq":13}
+
+event: delta
+data: {"seq":14,"text":"18 weeks"}
+
+event: citation
+data: {"check":"not_checked","end":8,"passages":[1],"seq":15,"start":0}
+
+event: delta
+data: {"seq":16,"text":"."}
+
+event: stage
+data: {"ms":1273,"name":"generate","seq":17,"status":"timed_out"}
+
+event: done
+data: {"degraded":false,"outcome":"access_removed","seq":18,"timing":{"first_token_ms":83,"total_ms":1502},"usage":{"cost_nano":0,"input_tokens":22,"output_tokens":14},"why":[{"code":"access_removed","values":{}},{"code":"top_source","values":{"dense":1,"final":1,"keyword":1,"title":"Leave","version":"1"}},{"code":"slowest_stage","values":{"ms":1273,"stage":"generate","total":1502}}]}
 
 
-test [0m[1mtests/compile_fail/client_is_private.rs[0m ... [0m[32mok
-[0mtest [0m[1mtests/compile_fail/no_fetch_by_id_and_no_caller_filter.rs[0m ... [0m[32mok
-[0mtest [0m[1mtests/compile_fail/scope_cannot_be_built.rs[0m ... [0m[32mok
-[0mtest [0m[1mtests/compile_fail/search_needs_a_verified_scope.rs[0m ... [0m[32mok
-[0m
-
-test a_caller_cannot_make_or_bypass_a_verified_scope ... ok
-test isolation::signing_out_ends_access_at_once_stubbed ... FAILED
-test isolation::row_security_blocks_what_the_vector_filter_lets_through_stubbed ... ok
-test isolation::only_a_current_ed25519_token_for_this_service_is_accepted_stubbed ... ok
-test isolation::a_trace_that_cannot_be_written_is_counted_and_shown_by_readiness_stubbed ... ok
-test isolation::logs_carry_the_trace_id_and_no_question_or_document_text_stubbed ... ok
-test isolation::a_group_removed_between_questions_applies_to_the_next_one_stubbed ... ok
-test isolation::keyword_scores_do_not_move_when_another_tenant_adds_documents ... ok
-test isolation::one_tenants_answer_and_record_hold_nothing_of_another_stubbed ... ok
-test isolation::another_tenants_objects_look_exactly_like_missing_ones_stubbed ... ok
-test isolation::the_search_filter_keeps_tenants_access_dates_and_deletions_apart ... ok
-test lifecycle::a_release_that_does_not_match_its_id_is_not_used_stubbed ... ok
-test lifecycle::naming_a_release_is_for_owners_and_marks_an_experiment_stubbed ... ok
-test lifecycle::canary_sessions_keep_their_side_until_the_experiment_ends_stubbed ... ok
-test lifecycle::a_source_removed_before_the_first_token_is_never_answered_from_stubbed ... ok
-test outcomes::a_disconnect_cancels_upstream_work_and_is_recorded_stubbed ... ok
-test lifecycle::a_release_change_mid_request_does_not_mix_releases_stubbed ... ok
-test outcomes::a_full_prompt_leaves_passages_out_and_says_so_stubbed ... ok
-test lifecycle::the_real_model_layer_with_stub_connections_answers_stubbed ... ok
-test lifecycle::a_tombstone_during_the_answer_withdraws_it_stubbed ... ok
-test outcomes::an_answer_streams_in_order_and_is_fully_explained_stubbed ... ok
-test outcomes::a_slow_embedding_leaves_keyword_search_stubbed ... ok
-test outcomes::both_searches_failing_is_an_error_with_a_record_stubbed ... ok
-test outcomes::a_slow_reranker_is_cut_off_at_its_budget_stubbed ... ok
-test overhead::measure_the_gateways_own_time_stubbed ... ignored, a measurement, run by hand in a release build
-test outcomes::bad_requests_are_refused_without_echoing_them_stubbed ... ok
-test outcomes::a_low_score_refuses_without_calling_the_model_stubbed ... ok
-test outcomes::broken_long_and_failed_generation_each_end_as_the_contract_says_stubbed ... ok
-test outcomes::invented_sources_and_unsupported_numbers_are_caught_stubbed ... ok
-test outcomes::a_stopped_reranker_gives_fused_order_marked_degraded_stubbed ... ok
-test outcomes::the_refusal_signal_is_never_shown_stubbed ... ok
-test outcomes::searches_running_side_by_side_are_waited_for_once_stubbed ... ok
-test outcomes::the_reranker_decides_the_order_and_what_is_cut_stubbed ... ok
-test outcomes::no_stage_outlives_the_request_deadline_stubbed ... ok
-
-failures:
-
----- isolation::signing_out_ends_access_at_once_stubbed stdout ----
-
-thread 'isolation::signing_out_ends_access_at_once_stubbed' (6379495) panicked at gateway/tests/it/isolation.rs:315:5:
-assertion `left == right` failed
-  left: 401
- right: 200
+  left: String("access_removed")
+ right: "incomplete"
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
 failures:
-    isolation::signing_out_ends_access_at_once_stubbed
+    outcomes::no_stage_outlives_the_request_deadline_stubbed
 
-test result: FAILED. 39 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 18.82s
+test result: FAILED. 39 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 16.37s
 
 error: test failed, to rerun pass `-p assay-gateway --test it`
 ```
 
 ## `cargo deny check`
 
-Exit code 0, 1 s
+Exit code 0, 2 s
 
 ```
       └── zerovec-derive v0.11.7
@@ -155,7 +155,7 @@ advisories ok, bans ok, licenses ok, sources ok
 
 ## `python3 scripts/check_boundaries.py`
 
-Exit code 0, 1 s
+Exit code 0, 0 s
 
 ```
 Boundaries hold in 147 files.
@@ -163,21 +163,20 @@ Boundaries hold in 147 files.
 
 ## `scripts/heavy cargo test --release -p assay-gateway -j 6 --test it -- --ignored --nocapture`
 
-Exit code 0, 91 s
+Exit code 0, 69 s
 
 ```
-heavy: waiting for process 98430
    Compiling assay-gateway v0.1.0 (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/gateway-core/gateway)
-    Finished `release` profile [optimized] target(s) in 1m 16s
+    Finished `release` profile [optimized] target(s) in 58.39s
      Running tests/it/main.rs (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/target/release/build/assay-gateway/04f7441083c67ce9/out/it-04f7441083c67ce9)
 
 running 1 test
 15 passages found, 8 packed
 200 requests one after another
-client, request to last byte: p50 13.07 ms, p95 16.67 ms, max 24.78 ms
-trace total_us: p50 12.78 ms, p95 16.36 ms, max 24.48 ms
-gateway own time, total_us - upstream_wait_us: p50 0.45 ms, p95 0.51 ms, max 0.67 ms
+client, request to last byte: p50 11.75 ms, p95 13.38 ms, max 18.74 ms
+trace total_us: p50 11.51 ms, p95 13.13 ms, max 18.40 ms
+gateway own time, total_us - upstream_wait_us: p50 0.30 ms, p95 0.42 ms, max 0.48 ms
 test overhead::measure_the_gateways_own_time_stubbed ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 40 filtered out; finished in 12.40s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 40 filtered out; finished in 9.39s
 ```
