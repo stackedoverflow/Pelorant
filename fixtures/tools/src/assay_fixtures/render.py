@@ -126,16 +126,29 @@ def build(source: Document, out: Path) -> dict[str, Any]:
 
     text_block("title", meta["title"], str(meta["title"]).replace("&", "&amp;"), TITLE)
     text_block("meta", meta_line(meta), meta_line(meta), META)
-    after = [*source.blocks[1:], None]
-    for block, following in zip(source.blocks, after, strict=False):
+    after: list[Block | None] = [*source.blocks[1:], None]
+    built: dict[str, tuple[Flowable, list[int], float]] = {}
+    for block in source.blocks:
+        if block.kind == "table":
+            pages: list[int] = []
+            table = _table(block, pages)
+            height = table.wrap(WIDTH, A4[1])[1]
+            # A short table moves to the next page whole; a long one may split after a few rows.
+            built[block.table_id] = (table, pages, height + 10 * mm if height < 90 * mm else 28 * mm)
+    previous = ""
+    for block, following in zip(source.blocks, after, strict=True):
         # keepWithNext would push a long table to a new page, so reserve room ahead of it instead.
         if block.kind == "heading" and following and following.kind == "table":
-            story.append(CondPageBreak(45 * mm))
+            story.append(CondPageBreak(built[following.table_id][2] + 12 * mm))
+        if previous in ("bullet", "step") and block.kind not in ("bullet", "step"):
+            story.append(Spacer(1, 4))
+        previous = block.kind
         if block.kind == "table":
-            story.append(CondPageBreak(28 * mm))
-            text_block("table_caption", block.text, block.markup, CAPTION)
-            pages: list[int] = []
-            story += [_table(block, pages), Spacer(1, 8)]
+            table, pages, room = built[block.table_id]
+            story.append(CondPageBreak(room))
+            caption = f"Table {block.table_id}. {block.text}"
+            text_block("table_caption", caption, f"Table {block.table_id}. {block.markup}", CAPTION)
+            story += [table, Spacer(1, 8)]
             records.append({"kind": "table", "table_id": block.table_id, "caption": block.text,
                             "rows": block.rows, "pages": pages})
         elif block.kind == "heading":

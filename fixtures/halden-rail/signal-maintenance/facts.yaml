@@ -1,0 +1,6577 @@
+# Ledger for Halden Rail signal maintenance. All fictional. Keys follow contracts/answer-key.schema.json.
+documents:
+- doc_id: SM-101
+  title: TM-40 point machine routine maintenance
+  family: point-machine
+  split: sealed
+  versions:
+  - version: 1
+    effective_from: 2025-01-06
+    effective_to: 2026-03-31
+  - version: 2
+    effective_from: 2026-04-01
+  access:
+  - all-staff
+- doc_id: SM-102
+  title: TM-40 motor and gearbox replacement
+  family: point-machine
+  split: sealed
+  versions:
+  - version: 1
+    effective_from: 2026-05-04
+  access:
+  - all-staff
+- doc_id: SM-103
+  title: Facing point lock and detection adjustment
+  family: point-machine
+  split: sealed
+  versions:
+  - version: 1
+    effective_from: 2024-11-01
+    effective_to: 2026-06-30
+  - version: 2
+    effective_from: 2026-07-01
+  access:
+  - all-staff
+- doc_id: SM-104
+  title: SH-2 LED signal head inspection and module replacement
+  family: signal-head
+  split: dev
+  versions:
+  - version: 1
+    effective_from: 2025-03-10
+  access:
+  - all-staff
+- doc_id: SM-105
+  title: Signal head alignment and sighting check
+  family: signal-head
+  split: dev
+  versions:
+  - version: 1
+    effective_from: 2026-02-02
+  access:
+  - all-staff
+- doc_id: SM-106
+  title: TCJ-5 audio frequency track circuit adjustment
+  family: track-circuit
+  split: sealed
+  versions:
+  - version: 1
+    effective_from: 2025-02-17
+    effective_to: 2026-08-31
+  - version: 2
+    effective_from: 2026-09-01
+  access:
+  - all-staff
+- doc_id: SM-107
+  title: Track circuit bonding and rail connections
+  family: track-circuit
+  split: sealed
+  versions:
+  - version: 1
+    effective_from: 2025-06-02
+  access:
+  - all-staff
+- doc_id: SM-108
+  title: WC-2 axle counter wheel sensor replacement
+  family: axle-counter
+  split: sealed
+  versions:
+  - version: 1
+    effective_from: 2025-04-01
+    effective_to: 2026-01-31
+  - version: 2
+    effective_from: 2026-02-01
+  access:
+  - all-staff
+- doc_id: SM-109
+  title: Axle counter evaluator reset and restoration
+  family: axle-counter
+  split: sealed
+  versions:
+  - version: 1
+    effective_from: 2026-03-16
+  access:
+  - signal-leads
+- doc_id: SM-110
+  title: LCB level crossing barrier machine maintenance
+  family: level-crossing
+  split: dev
+  versions:
+  - version: 1
+    effective_from: 2025-05-01
+    effective_to: 2026-09-30
+  - version: 2
+    effective_from: 2026-10-01
+  access:
+  - all-staff
+- doc_id: SM-111
+  title: Level crossing controller timings and manual override
+  family: level-crossing
+  split: dev
+  versions:
+  - version: 1
+    effective_from: 2025-08-11
+  access:
+  - signal-leads
+- doc_id: SM-112
+  title: Signalling power supply and battery maintenance
+  family: power
+  split: sealed
+  versions:
+  - version: 1
+    effective_from: 2025-01-20
+    effective_to: 2026-05-31
+  - version: 2
+    effective_from: 2026-06-01
+  access:
+  - all-staff
+- doc_id: SM-113
+  title: Standby generator monthly test
+  family: power
+  split: sealed
+  versions:
+  - version: 1
+    effective_from: 2025-07-07
+  access:
+  - all-staff
+- doc_id: SM-114
+  title: NR-24 safety relay inspection and change-out
+  family: relays
+  split: sealed
+  versions:
+  - version: 1
+    effective_from: 2025-09-01
+  access:
+  - signal-leads
+- doc_id: SM-115
+  title: Interlocking data change and wire count
+  family: interlocking
+  split: sealed
+  versions:
+  - version: 1
+    effective_from: 2026-01-12
+  access:
+  - signal-leads
+- doc_id: SM-116
+  title: Lineside cable insulation testing
+  family: cables
+  split: dev
+  versions:
+  - version: 1
+    effective_from: 2024-09-02
+    effective_to: 2026-04-30
+  - version: 2
+    effective_from: 2026-05-01
+  access:
+  - all-staff
+- doc_id: SM-117
+  title: Cable jointing and gland fitting
+  family: cables
+  split: dev
+  versions:
+  - version: 1
+    effective_from: 2026-06-15
+  access:
+  - all-staff
+- doc_id: SM-118
+  title: Earthing and surge protection checks
+  family: earthing
+  split: sealed
+  versions:
+  - version: 1
+    effective_from: 2025-10-06
+  access:
+  - all-staff
+- doc_id: SM-119
+  title: Temporary disconnection, bridging and testing back into use
+  family: disconnection
+  split: sealed
+  versions:
+  - version: 1
+    effective_from: 2026-02-23
+  access:
+  - signal-leads
+- doc_id: SM-120
+  title: Fault response and fault codes for trackside equipment
+  family: fault-response
+  split: dev
+  versions:
+  - version: 1
+    effective_from: 2025-11-03
+  access:
+  - engineers
+  - signal-leads
+conflicts:
+- docs:
+  - SM-101
+  - SM-102
+  kind: supersedes
+  about: Motor mounting torque, thread-locking compound and number of proving throws after motor replacement
+  resolution: SM-102 governs motor replacement work from 2026-05-04; SM-101 governs routine maintenance
+- docs:
+  - SM-112
+  - SM-113
+  kind: conflict
+  about: Charger float voltage and changeover time
+  resolution: SM-112 says it applies to battery, charger and changeover values
+- docs:
+  - SM-104
+  - SM-105
+  kind: supersedes
+  about: Alignment check distance, aim tolerance, hood bolt torque and number of signatories
+  resolution: SM-105 replaces section 6 of SM-104
+- docs:
+  - SM-106
+  - SM-107
+  kind: conflict
+  about: Rail bond resistance, lead cable size, connection torque and number of shunt test places
+  resolution: SM-107 takes precedence for bonds and rail connections
+- docs:
+  - SM-116
+  - SM-117
+  kind: supersedes
+  about: Minimum insulation, test voltage and bend radius for new joints
+  resolution: SM-117 governs new joints; SM-116 governs cables in service
+- docs:
+  - SM-108
+  - SM-109
+  kind: supersedes
+  about: Wait time before an axle counter reset
+  resolution: SM-109 overrides SM-108 on reset timing
+facts:
+- fact_id: 101.motor40.1
+  doc_id: SM-101
+  version: 1
+  statement: 'Motor mounting bolt torque, TM-40, version 1: 45 Nm.'
+  quote: Motor mounting bolt | M10 | 45 | 58
+  key:
+    type: number
+    value: '45'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T1
+    row: Motor mounting bolt
+    column: TM-40 (Nm)
+- fact_id: 101.motor40h.1
+  doc_id: SM-101
+  version: 1
+  statement: 'Motor mounting bolt torque, TM-40H, version 1: 58 Nm.'
+  quote: Motor mounting bolt | M10 | 45 | 58
+  key:
+    type: number
+    value: '58'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T1
+    row: Motor mounting bolt
+    column: TM-40H (Nm)
+- fact_id: 101.gbx40.1
+  doc_id: SM-101
+  version: 1
+  statement: 'Gearbox cover screw torque, TM-40, version 1: 12 Nm.'
+  quote: Gearbox cover screw | M6 | 12 | 12
+  key:
+    type: number
+    value: '12'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T1
+    row: Gearbox cover screw
+    column: TM-40 (Nm)
+- fact_id: 101.gbx40h.1
+  doc_id: SM-101
+  version: 1
+  statement: 'Gearbox cover screw torque, TM-40H, version 1: 12 Nm.'
+  quote: Gearbox cover screw | M6 | 12 | 12
+  key:
+    type: number
+    value: '12'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T1
+    row: Gearbox cover screw
+    column: TM-40H (Nm)
+- fact_id: 101.clevis40.1
+  doc_id: SM-101
+  version: 1
+  statement: 'Drive rod clevis pin nut torque, TM-40, version 1: 85 Nm.'
+  quote: Drive rod clevis pin nut | M16 | 85 | 110
+  key:
+    type: number
+    value: '85'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T1
+    row: Drive rod clevis pin nut
+    column: TM-40 (Nm)
+- fact_id: 101.clevis40h.1
+  doc_id: SM-101
+  version: 1
+  statement: 'Drive rod clevis pin nut torque, TM-40H, version 1: 110 Nm.'
+  quote: Drive rod clevis pin nut | M16 | 85 | 110
+  key:
+    type: number
+    value: '110'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T1
+    row: Drive rod clevis pin nut
+    column: TM-40H (Nm)
+- fact_id: 101.motor40.2
+  doc_id: SM-101
+  version: 2
+  statement: 'Motor mounting bolt torque, TM-40, version 2: 48 Nm.'
+  quote: Motor mounting bolt | M10 | 48 | 62
+  key:
+    type: number
+    value: '48'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T1
+    row: Motor mounting bolt
+    column: TM-40 (Nm)
+- fact_id: 101.motor40h.2
+  doc_id: SM-101
+  version: 2
+  statement: 'Motor mounting bolt torque, TM-40H, version 2: 62 Nm.'
+  quote: Motor mounting bolt | M10 | 48 | 62
+  key:
+    type: number
+    value: '62'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T1
+    row: Motor mounting bolt
+    column: TM-40H (Nm)
+- fact_id: 101.gbx40.2
+  doc_id: SM-101
+  version: 2
+  statement: 'Gearbox cover screw torque, TM-40, version 2: 10 Nm.'
+  quote: Gearbox cover screw | M6 | 10 | 14
+  key:
+    type: number
+    value: '10'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T1
+    row: Gearbox cover screw
+    column: TM-40 (Nm)
+- fact_id: 101.gbx40h.2
+  doc_id: SM-101
+  version: 2
+  statement: 'Gearbox cover screw torque, TM-40H, version 2: 14 Nm.'
+  quote: Gearbox cover screw | M6 | 10 | 14
+  key:
+    type: number
+    value: '14'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T1
+    row: Gearbox cover screw
+    column: TM-40H (Nm)
+- fact_id: 101.clevis40.2
+  doc_id: SM-101
+  version: 2
+  statement: 'Drive rod clevis pin nut torque, TM-40, version 2: 90 Nm.'
+  quote: Drive rod clevis pin nut | M16 | 90 | 120
+  key:
+    type: number
+    value: '90'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T1
+    row: Drive rod clevis pin nut
+    column: TM-40 (Nm)
+- fact_id: 101.clevis40h.2
+  doc_id: SM-101
+  version: 2
+  statement: 'Drive rod clevis pin nut torque, TM-40H, version 2: 120 Nm.'
+  quote: Drive rod clevis pin nut | M16 | 90 | 120
+  key:
+    type: number
+    value: '120'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T1
+    row: Drive rod clevis pin nut
+    column: TM-40H (Nm)
+- fact_id: 101.detcover.1
+  doc_id: SM-101
+  version: 1
+  statement: Detector cover screw torque is 6 Nm on both variants.
+  quote: Detector cover screw | M5 | 6 | 6
+  key:
+    type: number
+    value: '6'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T1
+    row: Detector cover screw
+    column: TM-40 (Nm)
+- fact_id: 101.term.1
+  doc_id: SM-101
+  version: 1
+  statement: Terminal stud nut torque is 3.5 Nm.
+  quote: Terminal stud nut | M4 | 3.5 | 3.5
+  key:
+    type: number
+    value: '3.5'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T1
+    row: Terminal stud nut
+    column: TM-40 (Nm)
+- fact_id: 101.lockbkt40h.1
+  doc_id: SM-101
+  version: 1
+  statement: Lock blade bracket bolt torque on TM-40H is 95 Nm.
+  quote: Lock blade bracket bolt | M12 | 70 | 95
+  key:
+    type: number
+    value: '95'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T1
+    row: Lock blade bracket bolt
+    column: TM-40H (Nm)
+- fact_id: 101.lockbkt40.1
+  doc_id: SM-101
+  version: 1
+  statement: Lock blade bracket bolt torque on TM-40 is 70 Nm.
+  quote: Lock blade bracket bolt | M12 | 70 | 95
+  key:
+    type: number
+    value: '70'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T1
+    row: Lock blade bracket bolt
+    column: TM-40 (Nm)
+- fact_id: 101.motorpn40.1
+  doc_id: SM-101
+  version: 1
+  statement: Drive motor for TM-40 is KV-4471A.
+  quote: Drive motor | KV-4471A | KV-4471B
+  key:
+    type: id
+    value: KV-4471A
+  topic: part number
+  table:
+    table_id: T3
+    row: Drive motor
+    column: TM-40
+- fact_id: 101.motorpn40h.1
+  doc_id: SM-101
+  version: 1
+  statement: Drive motor for TM-40H is KV-4471B.
+  quote: Drive motor | KV-4471A | KV-4471B
+  key:
+    type: id
+    value: KV-4471B
+  topic: part number
+  table:
+    table_id: T3
+    row: Drive motor
+    column: TM-40H
+- fact_id: 101.brush40.1
+  doc_id: SM-101
+  version: 1
+  statement: Brush set for TM-40 is KV-4480A.
+  quote: Brush set | KV-4480A | KV-4488A
+  key:
+    type: id
+    value: KV-4480A
+  topic: part number
+  table:
+    table_id: T3
+    row: Brush set
+    column: TM-40
+- fact_id: 101.brush40h.1
+  doc_id: SM-101
+  version: 1
+  statement: Brush set for TM-40H is KV-4488A.
+  quote: Brush set | KV-4480A | KV-4488A
+  key:
+    type: id
+    value: KV-4488A
+  topic: part number
+  table:
+    table_id: T3
+    row: Brush set
+    column: TM-40H
+- fact_id: 101.lidgasket.1
+  doc_id: SM-101
+  version: 1
+  statement: Lid gasket for TM-40 is KV-4502.
+  quote: Lid gasket | KV-4502 | KV-4502
+  key:
+    type: id
+    value: KV-4502
+  topic: part number
+  table:
+    table_id: T3
+    row: Lid gasket
+    column: TM-40
+- fact_id: 101.micro40.1
+  doc_id: SM-101
+  version: 1
+  statement: Detector microswitch for TM-40 is KV-4519C.
+  quote: Detector microswitch | KV-4519C | KV-4519E
+  key:
+    type: id
+    value: KV-4519C
+  topic: part number
+  table:
+    table_id: T3
+    row: Detector microswitch
+    column: TM-40
+- fact_id: 101.micro40h.1
+  doc_id: SM-101
+  version: 1
+  statement: Detector microswitch for TM-40H is KV-4519E.
+  quote: Detector microswitch | KV-4519C | KV-4519E
+  key:
+    type: id
+    value: KV-4519E
+  topic: part number
+  table:
+    table_id: T3
+    row: Detector microswitch
+    column: TM-40H
+- fact_id: 101.clutch40.1
+  doc_id: SM-101
+  version: 1
+  statement: Friction clutch pack for TM-40 is KV-4533.
+  quote: Friction clutch pack | KV-4533 | KV-4538
+  key:
+    type: id
+    value: KV-4533
+  topic: part number
+  table:
+    table_id: T3
+    row: Friction clutch pack
+    column: TM-40
+- fact_id: 101.clutch40h.1
+  doc_id: SM-101
+  version: 1
+  statement: Friction clutch pack for TM-40H is KV-4538.
+  quote: Friction clutch pack | KV-4533 | KV-4538
+  key:
+    type: id
+    value: KV-4538
+  topic: part number
+  table:
+    table_id: T3
+    row: Friction clutch pack
+    column: TM-40H
+- fact_id: 101.detcover.2
+  doc_id: SM-101
+  version: 2
+  statement: Detector cover screw torque is 6 Nm on both variants.
+  quote: Detector cover screw | M5 | 6 | 6
+  key:
+    type: number
+    value: '6'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T1
+    row: Detector cover screw
+    column: TM-40 (Nm)
+- fact_id: 101.term.2
+  doc_id: SM-101
+  version: 2
+  statement: Terminal stud nut torque is 3.5 Nm.
+  quote: Terminal stud nut | M4 | 3.5 | 3.5
+  key:
+    type: number
+    value: '3.5'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T1
+    row: Terminal stud nut
+    column: TM-40 (Nm)
+- fact_id: 101.lockbkt40h.2
+  doc_id: SM-101
+  version: 2
+  statement: Lock blade bracket bolt torque on TM-40H is 95 Nm.
+  quote: Lock blade bracket bolt | M12 | 70 | 95
+  key:
+    type: number
+    value: '95'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T1
+    row: Lock blade bracket bolt
+    column: TM-40H (Nm)
+- fact_id: 101.lockbkt40.2
+  doc_id: SM-101
+  version: 2
+  statement: Lock blade bracket bolt torque on TM-40 is 70 Nm.
+  quote: Lock blade bracket bolt | M12 | 70 | 95
+  key:
+    type: number
+    value: '70'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T1
+    row: Lock blade bracket bolt
+    column: TM-40 (Nm)
+- fact_id: 101.motorpn40.2
+  doc_id: SM-101
+  version: 2
+  statement: Drive motor for TM-40 is KV-4471A.
+  quote: Drive motor | KV-4471A | KV-4471B
+  key:
+    type: id
+    value: KV-4471A
+  topic: part number
+  table:
+    table_id: T3
+    row: Drive motor
+    column: TM-40
+- fact_id: 101.motorpn40h.2
+  doc_id: SM-101
+  version: 2
+  statement: Drive motor for TM-40H is KV-4471B.
+  quote: Drive motor | KV-4471A | KV-4471B
+  key:
+    type: id
+    value: KV-4471B
+  topic: part number
+  table:
+    table_id: T3
+    row: Drive motor
+    column: TM-40H
+- fact_id: 101.brush40.2
+  doc_id: SM-101
+  version: 2
+  statement: Brush set for TM-40 is KV-4480A.
+  quote: Brush set | KV-4480A | KV-4488A
+  key:
+    type: id
+    value: KV-4480A
+  topic: part number
+  table:
+    table_id: T3
+    row: Brush set
+    column: TM-40
+- fact_id: 101.brush40h.2
+  doc_id: SM-101
+  version: 2
+  statement: Brush set for TM-40H is KV-4488A.
+  quote: Brush set | KV-4480A | KV-4488A
+  key:
+    type: id
+    value: KV-4488A
+  topic: part number
+  table:
+    table_id: T3
+    row: Brush set
+    column: TM-40H
+- fact_id: 101.lidgasket.2
+  doc_id: SM-101
+  version: 2
+  statement: Lid gasket for TM-40 is KV-4502.
+  quote: Lid gasket | KV-4502 | KV-4502
+  key:
+    type: id
+    value: KV-4502
+  topic: part number
+  table:
+    table_id: T3
+    row: Lid gasket
+    column: TM-40
+- fact_id: 101.micro40.2
+  doc_id: SM-101
+  version: 2
+  statement: Detector microswitch for TM-40 is KV-4519C.
+  quote: Detector microswitch | KV-4519C | KV-4519E
+  key:
+    type: id
+    value: KV-4519C
+  topic: part number
+  table:
+    table_id: T3
+    row: Detector microswitch
+    column: TM-40
+- fact_id: 101.micro40h.2
+  doc_id: SM-101
+  version: 2
+  statement: Detector microswitch for TM-40H is KV-4519E.
+  quote: Detector microswitch | KV-4519C | KV-4519E
+  key:
+    type: id
+    value: KV-4519E
+  topic: part number
+  table:
+    table_id: T3
+    row: Detector microswitch
+    column: TM-40H
+- fact_id: 101.clutch40.2
+  doc_id: SM-101
+  version: 2
+  statement: Friction clutch pack for TM-40 is KV-4533.
+  quote: Friction clutch pack | KV-4533 | KV-4538
+  key:
+    type: id
+    value: KV-4533
+  topic: part number
+  table:
+    table_id: T3
+    row: Friction clutch pack
+    column: TM-40
+- fact_id: 101.clutch40h.2
+  doc_id: SM-101
+  version: 2
+  statement: Friction clutch pack for TM-40H is KV-4538.
+  quote: Friction clutch pack | KV-4533 | KV-4538
+  key:
+    type: id
+    value: KV-4538
+  topic: part number
+  table:
+    table_id: T3
+    row: Friction clutch pack
+    column: TM-40H
+- fact_id: 101.grease40.1
+  doc_id: SM-101
+  version: 1
+  statement: TM-40 slide grease is TG-2210A (version 1).
+  quote: Slide grease | TG-2210A | TG-2210H
+  key:
+    type: id
+    value: TG-2210A
+  topic: lubricant
+  table:
+    table_id: T3
+    row: Slide grease
+    column: TM-40
+- fact_id: 101.grease40h.1
+  doc_id: SM-101
+  version: 1
+  statement: TM-40H slide grease is TG-2210H (version 1).
+  quote: Slide grease | TG-2210A | TG-2210H
+  key:
+    type: id
+    value: TG-2210H
+  topic: lubricant
+  table:
+    table_id: T3
+    row: Slide grease
+    column: TM-40H
+- fact_id: 101.grease40.2
+  doc_id: SM-101
+  version: 2
+  statement: TM-40 slide grease is TG-2215A (version 2).
+  quote: Slide grease | TG-2215A | TG-2210H
+  key:
+    type: id
+    value: TG-2215A
+  topic: lubricant
+  table:
+    table_id: T3
+    row: Slide grease
+    column: TM-40
+- fact_id: 101.grease40h.2
+  doc_id: SM-101
+  version: 2
+  statement: TM-40H slide grease is TG-2210H (version 2).
+  quote: Slide grease | TG-2215A | TG-2210H
+  key:
+    type: id
+    value: TG-2210H
+  topic: lubricant
+  table:
+    table_id: T3
+    row: Slide grease
+    column: TM-40H
+- fact_id: 101.visual.1
+  doc_id: SM-101
+  version: 1
+  statement: Visual inspection every 4 weeks.
+  quote: Visual inspection | 4 weeks | Technician
+  key:
+    type: number
+    value: '4'
+    unit: week
+  topic: interval
+  table:
+    table_id: T2
+    row: Visual inspection
+    column: Interval
+- fact_id: 101.lube.1
+  doc_id: SM-101
+  version: 1
+  statement: Drive screw lubrication every 13 weeks (version 1).
+  quote: Drive screw lubrication | 13 weeks | Technician
+  key:
+    type: number
+    value: '13'
+    unit: week
+  topic: interval
+  table:
+    table_id: T2
+    row: Drive screw lubrication
+    column: Interval
+- fact_id: 101.curtest.1
+  doc_id: SM-101
+  version: 1
+  statement: Motor current test every 26 weeks (version 1).
+  quote: Motor current test | 26 weeks | Technician and assistant
+  key:
+    type: number
+    value: '26'
+    unit: week
+  topic: interval
+  table:
+    table_id: T2
+    row: Motor current test
+    column: Interval
+- fact_id: 101.overhaul.1
+  doc_id: SM-101
+  version: 1
+  statement: Workshop overhaul every 8 years (version 1).
+  quote: Workshop overhaul | 8 years | Depot workshop
+  key:
+    type: number
+    value: '8'
+    unit: year
+  topic: interval
+  table:
+    table_id: T2
+    row: Workshop overhaul
+    column: Interval
+- fact_id: 101.amp40.1
+  doc_id: SM-101
+  version: 1
+  statement: TM-40 running current limit is 3.2 A (version 1).
+  quote: Running current, maximum | 3.2 A | 4.6 A
+  key:
+    type: number
+    value: '3.2'
+    unit: ampere
+  topic: limit
+  table:
+    table_id: T4
+    row: Running current, maximum
+    column: TM-40
+- fact_id: 101.amp40h.1
+  doc_id: SM-101
+  version: 1
+  statement: TM-40H running current limit is 4.6 A (version 1).
+  quote: Running current, maximum | 3.2 A | 4.6 A
+  key:
+    type: number
+    value: '4.6'
+    unit: ampere
+  topic: limit
+  table:
+    table_id: T4
+    row: Running current, maximum
+    column: TM-40H
+- fact_id: 101.throw40.1
+  doc_id: SM-101
+  version: 1
+  statement: TM-40 throw time limit is 4.5 s (version 1).
+  quote: Throw time, maximum | 4.5 s | 5.5 s
+  key:
+    type: number
+    value: '4.5'
+    unit: second
+  topic: limit
+  table:
+    table_id: T4
+    row: Throw time, maximum
+    column: TM-40
+- fact_id: 101.throw40h.1
+  doc_id: SM-101
+  version: 1
+  statement: TM-40H throw time limit is 5.5 s (version 1).
+  quote: Throw time, maximum | 4.5 s | 5.5 s
+  key:
+    type: number
+    value: '5.5'
+    unit: second
+  topic: limit
+  table:
+    table_id: T4
+    row: Throw time, maximum
+    column: TM-40H
+- fact_id: 101.proof.1
+  doc_id: SM-101
+  version: 1
+  statement: After maintenance, operate the points through 5 full throws in each direction.
+  quote: operate the points through 5 full throws in each direction
+  key:
+    type: number
+    value: '5'
+  topic: test
+- fact_id: 101.nolock.1
+  doc_id: SM-101
+  version: 1
+  statement: Do not apply thread-locking compound to motor mounting bolts.
+  quote: Do not apply thread-locking compound to the motor mounting bolts.
+  key:
+    type: choice
+    value: 'no'
+    options:
+      'yes':
+      - 'yes'
+      - compound is required
+      'no':
+      - 'no'
+      - do not apply
+  topic: fastening
+- fact_id: 101.order.1
+  doc_id: SM-101
+  version: 1
+  statement: 'Isolation order: possession, detection disconnect, motor fuse, lock-off.'
+  quote: 1. Confirm protection of the line with the signaller. 2. Open the detection disconnection links. 3. Remove the motor fuse. 4. Fit your personal lock-off to the fuse holder.
+  key:
+    type: list
+    ordered: true
+    items:
+    - - protection of the line
+    - - detection
+    - - motor fuse
+    - - lock-off
+  topic: step order
+- fact_id: 101.visual.2
+  doc_id: SM-101
+  version: 2
+  statement: Visual inspection every 4 weeks.
+  quote: Visual inspection | 4 weeks | Technician
+  key:
+    type: number
+    value: '4'
+    unit: week
+  topic: interval
+  table:
+    table_id: T2
+    row: Visual inspection
+    column: Interval
+- fact_id: 101.lube.2
+  doc_id: SM-101
+  version: 2
+  statement: Drive screw lubrication every 12 weeks (version 2).
+  quote: Drive screw lubrication | 12 weeks | Technician
+  key:
+    type: number
+    value: '12'
+    unit: week
+  topic: interval
+  table:
+    table_id: T2
+    row: Drive screw lubrication
+    column: Interval
+- fact_id: 101.curtest.2
+  doc_id: SM-101
+  version: 2
+  statement: Motor current test every 13 weeks (version 2).
+  quote: Motor current test | 13 weeks | Technician and assistant
+  key:
+    type: number
+    value: '13'
+    unit: week
+  topic: interval
+  table:
+    table_id: T2
+    row: Motor current test
+    column: Interval
+- fact_id: 101.overhaul.2
+  doc_id: SM-101
+  version: 2
+  statement: Workshop overhaul every 6 years (version 2).
+  quote: Workshop overhaul | 6 years | Depot workshop
+  key:
+    type: number
+    value: '6'
+    unit: year
+  topic: interval
+  table:
+    table_id: T2
+    row: Workshop overhaul
+    column: Interval
+- fact_id: 101.amp40.2
+  doc_id: SM-101
+  version: 2
+  statement: TM-40 running current limit is 2.9 A (version 2).
+  quote: Running current, maximum | 2.9 A | 4.4 A
+  key:
+    type: number
+    value: '2.9'
+    unit: ampere
+  topic: limit
+  table:
+    table_id: T4
+    row: Running current, maximum
+    column: TM-40
+- fact_id: 101.amp40h.2
+  doc_id: SM-101
+  version: 2
+  statement: TM-40H running current limit is 4.4 A (version 2).
+  quote: Running current, maximum | 2.9 A | 4.4 A
+  key:
+    type: number
+    value: '4.4'
+    unit: ampere
+  topic: limit
+  table:
+    table_id: T4
+    row: Running current, maximum
+    column: TM-40H
+- fact_id: 101.throw40.2
+  doc_id: SM-101
+  version: 2
+  statement: TM-40 throw time limit is 4.2 s (version 2).
+  quote: Throw time, maximum | 4.2 s | 5.5 s
+  key:
+    type: number
+    value: '4.2'
+    unit: second
+  topic: limit
+  table:
+    table_id: T4
+    row: Throw time, maximum
+    column: TM-40
+- fact_id: 101.throw40h.2
+  doc_id: SM-101
+  version: 2
+  statement: TM-40H throw time limit is 5.5 s (version 2).
+  quote: Throw time, maximum | 4.2 s | 5.5 s
+  key:
+    type: number
+    value: '5.5'
+    unit: second
+  topic: limit
+  table:
+    table_id: T4
+    row: Throw time, maximum
+    column: TM-40H
+- fact_id: 101.proof.2
+  doc_id: SM-101
+  version: 2
+  statement: After maintenance, operate the points through 5 full throws in each direction.
+  quote: operate the points through 5 full throws in each direction
+  key:
+    type: number
+    value: '5'
+  topic: test
+- fact_id: 101.nolock.2
+  doc_id: SM-101
+  version: 2
+  statement: Do not apply thread-locking compound to motor mounting bolts.
+  quote: Do not apply thread-locking compound to the motor mounting bolts.
+  key:
+    type: choice
+    value: 'no'
+    options:
+      'yes':
+      - 'yes'
+      - compound is required
+      'no':
+      - 'no'
+      - do not apply
+  topic: fastening
+- fact_id: 101.order.2
+  doc_id: SM-101
+  version: 2
+  statement: 'Isolation order: possession, detection disconnect, motor fuse, lock-off.'
+  quote: 1. Confirm protection of the line with the signaller. 2. Open the detection disconnection links. 3. Remove the motor fuse. 4. Fit your personal lock-off to the fuse holder.
+  key:
+    type: list
+    ordered: true
+    items:
+    - - protection of the line
+    - - detection
+    - - motor fuse
+    - - lock-off
+  topic: step order
+- fact_id: 101.signoff.2
+  doc_id: SM-101
+  version: 2
+  statement: Record the work on form SF-21.
+  quote: Record the readings on form SF-21
+  key:
+    type: id
+    value: SF-21
+  topic: record
+- fact_id: 101.signoff.1
+  doc_id: SM-101
+  version: 1
+  statement: Record the work on form SF-21.
+  quote: Record the readings on form SF-21
+  key:
+    type: id
+    value: SF-21
+  topic: record
+- fact_id: 101.crew.2
+  doc_id: SM-101
+  version: 2
+  statement: Current testing with the lid off needs two people.
+  quote: Current testing with the lid off needs two people
+  key:
+    type: number
+    value: '2'
+  topic: staffing
+- fact_id: 102.motor40.1
+  doc_id: SM-102
+  version: 1
+  statement: 'TM-40 motor mounting bolts: 52 Nm.'
+  quote: Motor mounting bolt | 52 | 66
+  key:
+    type: number
+    value: '52'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T2
+    row: Motor mounting bolt
+    column: TM-40 (Nm)
+- fact_id: 102.motor40h.1
+  doc_id: SM-102
+  version: 1
+  statement: 'TM-40H motor mounting bolts: 66 Nm.'
+  quote: Motor mounting bolt | 52 | 66
+  key:
+    type: number
+    value: '66'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T2
+    row: Motor mounting bolt
+    column: TM-40H (Nm)
+- fact_id: 102.earth.1
+  doc_id: SM-102
+  version: 1
+  statement: 'Motor earth lead stud: 8 Nm.'
+  quote: Motor earth lead stud | 8 | 8
+  key:
+    type: number
+    value: '8'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T2
+    row: Motor earth lead stud
+    column: TM-40 (Nm)
+- fact_id: 102.grub.1
+  doc_id: SM-102
+  version: 1
+  statement: 'Coupling grub screw: 4.5 Nm.'
+  quote: Coupling grub screw | 4.5 | 4.5
+  key:
+    type: number
+    value: '4.5'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T2
+    row: Coupling grub screw
+    column: TM-40 (Nm)
+- fact_id: 102.gbxpn40.1
+  doc_id: SM-102
+  version: 1
+  statement: TM-40 gearbox assembly KV-4610A.
+  quote: Gearbox assembly | KV-4610A | KV-4610H
+  key:
+    type: id
+    value: KV-4610A
+  topic: part number
+  table:
+    table_id: T1
+    row: Gearbox assembly
+    column: TM-40
+- fact_id: 102.gbxpn40h.1
+  doc_id: SM-102
+  version: 1
+  statement: TM-40H gearbox assembly KV-4610H.
+  quote: Gearbox assembly | KV-4610A | KV-4610H
+  key:
+    type: id
+    value: KV-4610H
+  topic: part number
+  table:
+    table_id: T1
+    row: Gearbox assembly
+    column: TM-40H
+- fact_id: 102.coupling40.1
+  doc_id: SM-102
+  version: 1
+  statement: TM-40 motor coupling KV-4622.
+  quote: Motor coupling | KV-4622 | KV-4627
+  key:
+    type: id
+    value: KV-4622
+  topic: part number
+  table:
+    table_id: T1
+    row: Motor coupling
+    column: TM-40
+- fact_id: 102.coupling40h.1
+  doc_id: SM-102
+  version: 1
+  statement: TM-40H motor coupling KV-4627.
+  quote: Motor coupling | KV-4622 | KV-4627
+  key:
+    type: id
+    value: KV-4627
+  topic: part number
+  table:
+    table_id: T1
+    row: Motor coupling
+    column: TM-40H
+- fact_id: 102.gbxgasket.1
+  doc_id: SM-102
+  version: 1
+  statement: Gearbox gasket is KV-4503.
+  quote: Gearbox gasket | KV-4503 | KV-4503
+  key:
+    type: id
+    value: KV-4503
+  topic: part number
+  table:
+    table_id: T1
+    row: Gearbox gasket
+    column: TM-40
+- fact_id: 102.oil40.1
+  doc_id: SM-102
+  version: 1
+  statement: TM-40 gearbox oil fill 0.35 litre.
+  quote: Gearbox oil GO-118, litres | 0.35 | 0.5
+  key:
+    type: number
+    value: '0.35'
+    unit: litre
+  topic: lubricant
+  table:
+    table_id: T1
+    row: Gearbox oil GO-118, litres
+    column: TM-40
+- fact_id: 102.oil40h.1
+  doc_id: SM-102
+  version: 1
+  statement: TM-40H gearbox oil fill 0.5 litre.
+  quote: Gearbox oil GO-118, litres | 0.35 | 0.5
+  key:
+    type: number
+    value: '0.5'
+    unit: litre
+  topic: lubricant
+  table:
+    table_id: T1
+    row: Gearbox oil GO-118, litres
+    column: TM-40H
+- fact_id: 102.float.1
+  doc_id: SM-102
+  version: 1
+  statement: Shaft end float 0.2 to 0.5 mm; maximum 0.5 mm.
+  quote: Shaft end float must be between 0.2 mm and 0.5 mm
+  key:
+    type: number
+    value: '0.5'
+    unit: millimetre
+  topic: tolerance
+- fact_id: 102.floatmin.1
+  doc_id: SM-102
+  version: 1
+  statement: Minimum shaft end float 0.2 mm.
+  quote: Shaft end float must be between 0.2 mm and 0.5 mm
+  key:
+    type: number
+    value: '0.2'
+    unit: millimetre
+  topic: tolerance
+- fact_id: 102.align.1
+  doc_id: SM-102
+  version: 1
+  statement: Coupling alignment within 0.15 mm.
+  quote: aligned to within 0.15 mm
+  key:
+    type: number
+    value: '0.15'
+    unit: millimetre
+  topic: tolerance
+- fact_id: 102.proof.1
+  doc_id: SM-102
+  version: 1
+  statement: After motor replacement, 10 full throws in each direction.
+  quote: operate the points through 10 full throws in each direction
+  key:
+    type: number
+    value: '10'
+  topic: test
+- fact_id: 102.lock.1
+  doc_id: SM-102
+  version: 1
+  statement: Apply TL-242 thread-locking compound to motor mounting bolts.
+  quote: Apply TL-242 medium thread-locking compound to the motor mounting bolts.
+  key:
+    type: choice
+    value: 'yes'
+    options:
+      'yes':
+      - 'yes'
+      - apply TL-242
+      'no':
+      - 'no'
+      - do not apply
+  topic: fastening
+- fact_id: 102.compound.1
+  doc_id: SM-102
+  version: 1
+  statement: The thread-locking compound is TL-242.
+  quote: Apply TL-242 medium thread-locking compound to the motor mounting bolts.
+  key:
+    type: id
+    value: TL-242
+  topic: fastening
+- fact_id: 102.precedence.1
+  doc_id: SM-102
+  version: 1
+  statement: From 4 May 2026 this procedure governs motor replacement over SM-101.
+  quote: From 4 May 2026, where this procedure and SM-101 give different values for motor replacement work, this procedure (SM-102) applies.
+  key:
+    type: id
+    value: SM-102
+  topic: precedence
+- fact_id: 102.bedamp40.1
+  doc_id: SM-102
+  version: 1
+  statement: New TM-40 motor running current must not exceed 2.7 A.
+  quote: A new TM-40 motor must not draw more than 2.7 A
+  key:
+    type: number
+    value: '2.7'
+    unit: ampere
+  topic: limit
+- fact_id: 102.bedamp40h.1
+  doc_id: SM-102
+  version: 1
+  statement: New TM-40H motor running current must not exceed 4.1 A.
+  quote: a new TM-40H motor must not draw more than 4.1 A
+  key:
+    type: number
+    value: '4.1'
+    unit: ampere
+  topic: limit
+- fact_id: 102.weight.1
+  doc_id: SM-102
+  version: 1
+  statement: The motor weighs 24 kg and needs two people.
+  quote: The motor weighs 24 kg. Two people must lift it
+  key:
+    type: number
+    value: '2'
+  topic: safety
+- fact_id: 102.order.1
+  doc_id: SM-102
+  version: 1
+  statement: 'Removal order: label leads, disconnect leads, remove coupling guard, slacken coupling, remove bolts, lift motor.'
+  quote: 1. Label each motor lead. 2. Disconnect the leads at the motor terminal block. 3. Remove the coupling guard. 4. Slacken the coupling grub screw. 5. Remove the four motor mounting bolts. 6. With two people, lift the motor clear.
+  key:
+    type: list
+    ordered: true
+    items:
+    - - label
+    - - disconnect
+    - - coupling guard
+    - - grub screw
+    - - mounting bolts
+    - - lift
+  topic: step order
+- fact_id: 102.form.1
+  doc_id: SM-102
+  version: 1
+  statement: Record replacement on form SF-22.
+  quote: Complete form SF-22
+  key:
+    type: id
+    value: SF-22
+  topic: record
+- fact_id: 103.must.1
+  doc_id: SM-103
+  version: 1
+  statement: The lock must engage with a 1.5 mm gauge (version 1).
+  quote: Lock must engage | 1.5 | Lock enters and detection is made
+  key:
+    type: number
+    value: '1.5'
+    unit: millimetre
+  topic: lock test
+  table:
+    table_id: T1
+    row: Lock must engage
+    column: Gauge (mm)
+- fact_id: 103.mustnot.1
+  doc_id: SM-103
+  version: 1
+  statement: The lock must not engage with a 3.5 mm gauge (version 1).
+  quote: Lock must not engage | 3.5 | Lock is refused and detection stays open
+  key:
+    type: number
+    value: '3.5'
+    unit: millimetre
+  topic: lock test
+  table:
+    table_id: T1
+    row: Lock must not engage
+    column: Gauge (mm)
+- fact_id: 103.detgap.1
+  doc_id: SM-103
+  version: 1
+  statement: Detector contact clearance 1.0 mm (version 1).
+  quote: Detector contact clearance | 1.0 | Feeler gauge with points fully home
+  key:
+    type: number
+    value: '1.0'
+    unit: millimetre
+  topic: tolerance
+  table:
+    table_id: T2
+    row: Detector contact clearance
+    column: Setting (mm)
+- fact_id: 103.depth.1
+  doc_id: SM-103
+  version: 1
+  statement: Minimum lock blade engagement 12 mm (version 1).
+  quote: Lock blade engagement, minimum | 12 | Scale against the lock blade witness line
+  key:
+    type: number
+    value: '12'
+    unit: millimetre
+  topic: tolerance
+  table:
+    table_id: T2
+    row: Lock blade engagement, minimum
+    column: Setting (mm)
+- fact_id: 103.wear.1
+  doc_id: SM-103
+  version: 1
+  statement: Stretcher bar pin wear limit 1.0 mm.
+  quote: Stretcher bar pin wear, maximum | 1.0 | Lever the joint and read the free movement
+  key:
+    type: number
+    value: '1.0'
+    unit: millimetre
+  topic: wear
+  table:
+    table_id: T2
+    row: Stretcher bar pin wear, maximum
+    column: Setting (mm)
+- fact_id: 103.interval.1
+  doc_id: SM-103
+  version: 1
+  statement: Lock test every 4 weeks on ordinary facing points.
+  quote: Test ordinary facing points every 4 weeks
+  key:
+    type: number
+    value: '4'
+    unit: week
+  topic: interval
+- fact_id: 103.gaugepn.1
+  doc_id: SM-103
+  version: 1
+  statement: Gauge set part number is FG-310.
+  quote: gauge set FG-310
+  key:
+    type: id
+    value: FG-310
+  topic: tooling
+- fact_id: 103.fail.1
+  doc_id: SM-103
+  version: 1
+  statement: If either gauge test fails, book the points out of use.
+  quote: book the points out of use
+  key:
+    type: choice
+    value: out_of_use
+    options:
+      out_of_use:
+      - book the points out of use
+      - out of use
+      - out of service
+      adjust:
+      - adjust and continue in service
+      - keep in service
+  topic: action
+- fact_id: 103.must.2
+  doc_id: SM-103
+  version: 2
+  statement: The lock must engage with a 2.0 mm gauge (version 2).
+  quote: Lock must engage | 2.0 | Lock enters and detection is made
+  key:
+    type: number
+    value: '2.0'
+    unit: millimetre
+  topic: lock test
+  table:
+    table_id: T1
+    row: Lock must engage
+    column: Gauge (mm)
+- fact_id: 103.mustnot.2
+  doc_id: SM-103
+  version: 2
+  statement: The lock must not engage with a 4.0 mm gauge (version 2).
+  quote: Lock must not engage | 4.0 | Lock is refused and detection stays open
+  key:
+    type: number
+    value: '4.0'
+    unit: millimetre
+  topic: lock test
+  table:
+    table_id: T1
+    row: Lock must not engage
+    column: Gauge (mm)
+- fact_id: 103.detgap.2
+  doc_id: SM-103
+  version: 2
+  statement: Detector contact clearance 0.8 mm (version 2).
+  quote: Detector contact clearance | 0.8 | Feeler gauge with points fully home
+  key:
+    type: number
+    value: '0.8'
+    unit: millimetre
+  topic: tolerance
+  table:
+    table_id: T2
+    row: Detector contact clearance
+    column: Setting (mm)
+- fact_id: 103.depth.2
+  doc_id: SM-103
+  version: 2
+  statement: Minimum lock blade engagement 15 mm (version 2).
+  quote: Lock blade engagement, minimum | 15 | Scale against the lock blade witness line
+  key:
+    type: number
+    value: '15'
+    unit: millimetre
+  topic: tolerance
+  table:
+    table_id: T2
+    row: Lock blade engagement, minimum
+    column: Setting (mm)
+- fact_id: 103.wear.2
+  doc_id: SM-103
+  version: 2
+  statement: Stretcher bar pin wear limit 1.0 mm.
+  quote: Stretcher bar pin wear, maximum | 1.0 | Lever the joint and read the free movement
+  key:
+    type: number
+    value: '1.0'
+    unit: millimetre
+  topic: wear
+  table:
+    table_id: T2
+    row: Stretcher bar pin wear, maximum
+    column: Setting (mm)
+- fact_id: 103.interval.2
+  doc_id: SM-103
+  version: 2
+  statement: Lock test every 4 weeks on ordinary facing points.
+  quote: Test ordinary facing points every 4 weeks
+  key:
+    type: number
+    value: '4'
+    unit: week
+  topic: interval
+- fact_id: 103.gaugepn.2
+  doc_id: SM-103
+  version: 2
+  statement: Gauge set part number is FG-312.
+  quote: gauge set FG-312
+  key:
+    type: id
+    value: FG-312
+  topic: tooling
+- fact_id: 103.fail.2
+  doc_id: SM-103
+  version: 2
+  statement: If either gauge test fails, book the points out of use.
+  quote: book the points out of use
+  key:
+    type: choice
+    value: out_of_use
+    options:
+      out_of_use:
+      - book the points out of use
+      - out of use
+      - out of service
+      adjust:
+      - adjust and continue in service
+      - keep in service
+  topic: action
+- fact_id: 103.fast.2
+  doc_id: SM-103
+  version: 2
+  statement: Facing points on lines over 90 km/h are tested every 2 weeks (version 2).
+  quote: Test facing points on lines with a permitted speed above 90 km/h every 2 weeks
+  key:
+    type: number
+    value: '2'
+    unit: week
+  topic: interval
+- fact_id: 103.form.1
+  doc_id: SM-103
+  version: 1
+  statement: Record results on form SF-23.
+  quote: Enter both results on form SF-23
+  key:
+    type: id
+    value: SF-23
+  topic: record
+- fact_id: 103.form.2
+  doc_id: SM-103
+  version: 2
+  statement: Record results on form SF-23.
+  quote: Enter both results on form SF-23
+  key:
+    type: id
+    value: SF-23
+  topic: record
+- fact_id: 103.order.2
+  doc_id: SM-103
+  version: 2
+  statement: Adjust detection only after the lock is adjusted and proven.
+  quote: Adjust the lock first and prove it with both gauges. Only then adjust the detection.
+  key:
+    type: choice
+    value: lock_first
+    options:
+      lock_first:
+      - Adjust the lock first
+      - lock first
+      detection_first:
+      - Adjust the detection first
+      - detection first
+  topic: step order
+- fact_id: 103.order.1
+  doc_id: SM-103
+  version: 1
+  statement: Adjust the lock before the detection.
+  quote: Adjust the lock first and prove it with both gauges. Only then adjust the detection.
+  key:
+    type: choice
+    value: lock_first
+    options:
+      lock_first:
+      - Adjust the lock first
+      - lock first
+      detection_first:
+      - Adjust the detection first
+      - detection first
+  topic: step order
+- fact_id: 104.pn_red.1
+  doc_id: SM-104
+  version: 1
+  statement: SH-2 red LED module is SH2-R24.
+  quote: Red | SH2-R24 | 310 | 390
+  key:
+    type: id
+    value: SH2-R24
+  topic: part number
+  table:
+    table_id: T1
+    row: Red
+    column: Module part number
+- fact_id: 104.pn_yellow.1
+  doc_id: SM-104
+  version: 1
+  statement: SH-2 yellow LED module is SH2-Y24.
+  quote: Yellow | SH2-Y24 | 330 | 410
+  key:
+    type: id
+    value: SH2-Y24
+  topic: part number
+  table:
+    table_id: T1
+    row: Yellow
+    column: Module part number
+- fact_id: 104.pn_green.1
+  doc_id: SM-104
+  version: 1
+  statement: SH-2 green LED module is SH2-G24.
+  quote: Green | SH2-G24 | 290 | 370
+  key:
+    type: id
+    value: SH2-G24
+  topic: part number
+  table:
+    table_id: T1
+    row: Green
+    column: Module part number
+- fact_id: 104.imin_red.1
+  doc_id: SM-104
+  version: 1
+  statement: SH-2 red module minimum current 310 mA.
+  quote: Red | SH2-R24 | 310 | 390
+  key:
+    type: number
+    value: '310'
+    unit: milliampere
+  topic: limit
+  table:
+    table_id: T1
+    row: Red
+    column: Current, minimum (mA)
+- fact_id: 104.imax_red.1
+  doc_id: SM-104
+  version: 1
+  statement: SH-2 red module maximum current 390 mA.
+  quote: Red | SH2-R24 | 310 | 390
+  key:
+    type: number
+    value: '390'
+    unit: milliampere
+  topic: limit
+  table:
+    table_id: T1
+    row: Red
+    column: Current, maximum (mA)
+- fact_id: 104.imin_yellow.1
+  doc_id: SM-104
+  version: 1
+  statement: SH-2 yellow module minimum current 330 mA.
+  quote: Yellow | SH2-Y24 | 330 | 410
+  key:
+    type: number
+    value: '330'
+    unit: milliampere
+  topic: limit
+  table:
+    table_id: T1
+    row: Yellow
+    column: Current, minimum (mA)
+- fact_id: 104.imax_yellow.1
+  doc_id: SM-104
+  version: 1
+  statement: SH-2 yellow module maximum current 410 mA.
+  quote: Yellow | SH2-Y24 | 330 | 410
+  key:
+    type: number
+    value: '410'
+    unit: milliampere
+  topic: limit
+  table:
+    table_id: T1
+    row: Yellow
+    column: Current, maximum (mA)
+- fact_id: 104.imin_green.1
+  doc_id: SM-104
+  version: 1
+  statement: SH-2 green module minimum current 290 mA.
+  quote: Green | SH2-G24 | 290 | 370
+  key:
+    type: number
+    value: '290'
+    unit: milliampere
+  topic: limit
+  table:
+    table_id: T1
+    row: Green
+    column: Current, minimum (mA)
+- fact_id: 104.imax_green.1
+  doc_id: SM-104
+  version: 1
+  statement: SH-2 green module maximum current 370 mA.
+  quote: Green | SH2-G24 | 290 | 370
+  key:
+    type: number
+    value: '370'
+    unit: milliampere
+  topic: limit
+  table:
+    table_id: T1
+    row: Green
+    column: Current, maximum (mA)
+- fact_id: 104.fail.1
+  doc_id: SM-104
+  version: 1
+  statement: Replace the module if more than 20 percent of the LEDs are dark.
+  quote: Replace the module if more than 20 percent of its LEDs are dark
+  key:
+    type: number
+    value: '20'
+    unit: percent
+  topic: rejection
+- fact_id: 104.clean.1
+  doc_id: SM-104
+  version: 1
+  statement: Clean SH-2 lenses every 26 weeks.
+  quote: Clean lenses every 26 weeks
+  key:
+    type: number
+    value: '26'
+    unit: week
+  topic: interval
+- fact_id: 104.torque.1
+  doc_id: SM-104
+  version: 1
+  statement: 'SH-2 hood bolts: 25 Nm.'
+  quote: Hood bolt | 25
+  key:
+    type: number
+    value: '25'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T2
+    row: Hood bolt
+    column: Torque (Nm)
+- fact_id: 104.torque_mod.1
+  doc_id: SM-104
+  version: 1
+  statement: 'SH-2 module retaining screws: 2.5 Nm.'
+  quote: Module retaining screw | 2.5
+  key:
+    type: number
+    value: '2.5'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T2
+    row: Module retaining screw
+    column: Torque (Nm)
+- fact_id: 104.torque_brk.1
+  doc_id: SM-104
+  version: 1
+  statement: 'SH-2 post bracket clamp bolt: 60 Nm.'
+  quote: Post bracket clamp bolt | 60
+  key:
+    type: number
+    value: '60'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T2
+    row: Post bracket clamp bolt
+    column: Torque (Nm)
+- fact_id: 104.sight.1
+  doc_id: SM-104
+  version: 1
+  statement: Alignment check after module replacement is made from 200 m.
+  quote: check the aspect from a point 200 m in rear of the signal
+  key:
+    type: number
+    value: '200'
+    unit: metre
+  topic: sighting
+- fact_id: 104.tol.1
+  doc_id: SM-104
+  version: 1
+  statement: Aim tolerance after module replacement is 1.5 degrees.
+  quote: within 1.5 degrees of the recorded bearing
+  key:
+    type: number
+    value: '1.5'
+    unit: degree
+  topic: tolerance
+- fact_id: 104.staff.1
+  doc_id: SM-104
+  version: 1
+  statement: One competent technician may sign off the alignment.
+  quote: One competent technician may sign off the alignment
+  key:
+    type: number
+    value: '1'
+  topic: staffing
+- fact_id: 104.order.1
+  doc_id: SM-104
+  version: 1
+  statement: 'Module change order: isolate, photograph, open, disconnect, release, fit.'
+  quote: 1. Isolate the aspect circuit and prove it dead. 2. Photograph the wiring. 3. Open the rear door. 4. Disconnect the module plug. 5. Release the three retaining screws. 6. Fit the new module and tighten to Table T2.
+  key:
+    type: list
+    ordered: true
+    items:
+    - - isolate
+    - - photograph
+    - - open the rear door
+    - - disconnect
+    - - retaining screws
+    - - fit
+  topic: step order
+- fact_id: 104.form.1
+  doc_id: SM-104
+  version: 1
+  statement: Record on form SF-31.
+  quote: Record the old and new module serial numbers on form SF-31
+  key:
+    type: id
+    value: SF-31
+  topic: record
+- fact_id: 104.cool.1
+  doc_id: SM-104
+  version: 1
+  statement: Wait 5 minutes before opening a head that has been lit.
+  quote: wait 5 minutes before opening a head that has been lit
+  key:
+    type: number
+    value: '5'
+    unit: minute
+  topic: safety
+- fact_id: 105.sight_150.1
+  doc_id: SM-105
+  version: 1
+  statement: Minimum sighting distance for line speed 60 km/h or less is 150 m.
+  quote: 60 km/h or less | 150 | 9
+  key:
+    type: number
+    value: '150'
+    unit: metre
+  topic: sighting
+  table:
+    table_id: T1
+    row: 60 km/h or less
+    column: Minimum sighting distance (m)
+- fact_id: 105.sight_250.1
+  doc_id: SM-105
+  version: 1
+  statement: Minimum sighting distance for line speed 61 to 100 km/h is 250 m.
+  quote: 61 to 100 km/h | 250 | 9
+  key:
+    type: number
+    value: '250'
+    unit: metre
+  topic: sighting
+  table:
+    table_id: T1
+    row: 61 to 100 km/h
+    column: Minimum sighting distance (m)
+- fact_id: 105.sight_400.1
+  doc_id: SM-105
+  version: 1
+  statement: Minimum sighting distance for line speed Over 100 km/h is 400 m.
+  quote: Over 100 km/h | 400 | 12
+  key:
+    type: number
+    value: '400'
+    unit: metre
+  topic: sighting
+  table:
+    table_id: T1
+    row: Over 100 km/h
+    column: Minimum sighting distance (m)
+- fact_id: 105.view_60.1
+  doc_id: SM-105
+  version: 1
+  statement: Uninterrupted view time for 60 km/h or less is at least 9 s.
+  quote: 60 km/h or less | 150 | 9
+  key:
+    type: number
+    value: '9'
+    unit: second
+  topic: sighting
+  table:
+    table_id: T1
+    row: 60 km/h or less
+    column: Uninterrupted view (s)
+- fact_id: 105.view_61.1
+  doc_id: SM-105
+  version: 1
+  statement: Uninterrupted view time for 61 to 100 km/h is at least 9 s.
+  quote: 61 to 100 km/h | 250 | 9
+  key:
+    type: number
+    value: '9'
+    unit: second
+  topic: sighting
+  table:
+    table_id: T1
+    row: 61 to 100 km/h
+    column: Uninterrupted view (s)
+- fact_id: 105.view_Ov.1
+  doc_id: SM-105
+  version: 1
+  statement: Uninterrupted view time for Over 100 km/h is at least 12 s.
+  quote: Over 100 km/h | 400 | 12
+  key:
+    type: number
+    value: '12'
+    unit: second
+  topic: sighting
+  table:
+    table_id: T1
+    row: Over 100 km/h
+    column: Uninterrupted view (s)
+- fact_id: 105.check.1
+  doc_id: SM-105
+  version: 1
+  statement: Alignment check after module replacement is made from 250 m.
+  quote: the alignment check is made from 250 m
+  key:
+    type: number
+    value: '250'
+    unit: metre
+  topic: sighting
+- fact_id: 105.tol.1
+  doc_id: SM-105
+  version: 1
+  statement: Aim tolerance is 1.0 degree.
+  quote: must be within 1.0 degree of the recorded bearing
+  key:
+    type: number
+    value: '1.0'
+    unit: degree
+  topic: tolerance
+- fact_id: 105.torque.1
+  doc_id: SM-105
+  version: 1
+  statement: Hood bolts are tightened to 30 Nm.
+  quote: Hood bolts are tightened to 30 Nm
+  key:
+    type: number
+    value: '30'
+    unit: newton metre
+  topic: torque
+- fact_id: 105.staff.1
+  doc_id: SM-105
+  version: 1
+  statement: Two people must sign off the alignment.
+  quote: Two people must sign off the alignment
+  key:
+    type: number
+    value: '2'
+  topic: staffing
+- fact_id: 105.precedence.1
+  doc_id: SM-105
+  version: 1
+  statement: SM-105 replaces the alignment check in SM-104.
+  quote: This procedure (SM-105) replaces the alignment check in section 6 of SM-104
+  key:
+    type: id
+    value: SM-105
+  topic: precedence
+- fact_id: 105.weather.1
+  doc_id: SM-105
+  version: 1
+  statement: Do not judge sighting when visibility is under 500 m.
+  quote: Do not judge sighting when visibility is less than 500 m
+  key:
+    type: number
+    value: '500'
+    unit: metre
+  topic: condition
+- fact_id: 105.veg.1
+  doc_id: SM-105
+  version: 1
+  statement: Keep vegetation clear to 2 m either side of the sight line.
+  quote: Cut back vegetation to at least 2 m either side of the sight line
+  key:
+    type: number
+    value: '2'
+    unit: metre
+  topic: vegetation
+- fact_id: 105.form.1
+  doc_id: SM-105
+  version: 1
+  statement: Record on form SF-32.
+  quote: Complete form SF-32
+  key:
+    type: id
+    value: SF-32
+  topic: record
+- fact_id: 105.resight.1
+  doc_id: SM-105
+  version: 1
+  statement: Full sighting survey every 3 years.
+  quote: A full sighting survey is made every 3 years
+  key:
+    type: number
+    value: '3'
+    unit: year
+  topic: interval
+- fact_id: 106.hz_F1.1
+  doc_id: SM-106
+  version: 1
+  statement: TCJ-5 channel F1 frequency is 1699 Hz.
+  quote: F1 | 1699 | TX-5101 | RX-5201
+  key:
+    type: number
+    value: '1699'
+    unit: hertz
+  topic: frequency
+  table:
+    table_id: T1
+    row: F1
+    column: Frequency (Hz)
+- fact_id: 106.tx_F1.1
+  doc_id: SM-106
+  version: 1
+  statement: Channel F1 transmitter is TX-5101.
+  quote: F1 | 1699 | TX-5101 | RX-5201
+  key:
+    type: id
+    value: TX-5101
+  topic: part number
+  table:
+    table_id: T1
+    row: F1
+    column: Transmitter
+- fact_id: 106.rx_F1.1
+  doc_id: SM-106
+  version: 1
+  statement: Channel F1 receiver is RX-5201.
+  quote: F1 | 1699 | TX-5101 | RX-5201
+  key:
+    type: id
+    value: RX-5201
+  topic: part number
+  table:
+    table_id: T1
+    row: F1
+    column: Receiver
+- fact_id: 106.hz_F2.1
+  doc_id: SM-106
+  version: 1
+  statement: TCJ-5 channel F2 frequency is 2296 Hz.
+  quote: F2 | 2296 | TX-5102 | RX-5202
+  key:
+    type: number
+    value: '2296'
+    unit: hertz
+  topic: frequency
+  table:
+    table_id: T1
+    row: F2
+    column: Frequency (Hz)
+- fact_id: 106.tx_F2.1
+  doc_id: SM-106
+  version: 1
+  statement: Channel F2 transmitter is TX-5102.
+  quote: F2 | 2296 | TX-5102 | RX-5202
+  key:
+    type: id
+    value: TX-5102
+  topic: part number
+  table:
+    table_id: T1
+    row: F2
+    column: Transmitter
+- fact_id: 106.rx_F2.1
+  doc_id: SM-106
+  version: 1
+  statement: Channel F2 receiver is RX-5202.
+  quote: F2 | 2296 | TX-5102 | RX-5202
+  key:
+    type: id
+    value: RX-5202
+  topic: part number
+  table:
+    table_id: T1
+    row: F2
+    column: Receiver
+- fact_id: 106.hz_F3.1
+  doc_id: SM-106
+  version: 1
+  statement: TCJ-5 channel F3 frequency is 1996 Hz.
+  quote: F3 | 1996 | TX-5103 | RX-5203
+  key:
+    type: number
+    value: '1996'
+    unit: hertz
+  topic: frequency
+  table:
+    table_id: T1
+    row: F3
+    column: Frequency (Hz)
+- fact_id: 106.tx_F3.1
+  doc_id: SM-106
+  version: 1
+  statement: Channel F3 transmitter is TX-5103.
+  quote: F3 | 1996 | TX-5103 | RX-5203
+  key:
+    type: id
+    value: TX-5103
+  topic: part number
+  table:
+    table_id: T1
+    row: F3
+    column: Transmitter
+- fact_id: 106.rx_F3.1
+  doc_id: SM-106
+  version: 1
+  statement: Channel F3 receiver is RX-5203.
+  quote: F3 | 1996 | TX-5103 | RX-5203
+  key:
+    type: id
+    value: RX-5203
+  topic: part number
+  table:
+    table_id: T1
+    row: F3
+    column: Receiver
+- fact_id: 106.hz_F4.1
+  doc_id: SM-106
+  version: 1
+  statement: TCJ-5 channel F4 frequency is 2593 Hz.
+  quote: F4 | 2593 | TX-5104 | RX-5204
+  key:
+    type: number
+    value: '2593'
+    unit: hertz
+  topic: frequency
+  table:
+    table_id: T1
+    row: F4
+    column: Frequency (Hz)
+- fact_id: 106.tx_F4.1
+  doc_id: SM-106
+  version: 1
+  statement: Channel F4 transmitter is TX-5104.
+  quote: F4 | 2593 | TX-5104 | RX-5204
+  key:
+    type: id
+    value: TX-5104
+  topic: part number
+  table:
+    table_id: T1
+    row: F4
+    column: Transmitter
+- fact_id: 106.rx_F4.1
+  doc_id: SM-106
+  version: 1
+  statement: Channel F4 receiver is RX-5204.
+  quote: F4 | 2593 | TX-5104 | RX-5204
+  key:
+    type: id
+    value: RX-5204
+  topic: part number
+  table:
+    table_id: T1
+    row: F4
+    column: Receiver
+- fact_id: 106.pick.1
+  doc_id: SM-106
+  version: 1
+  statement: Receiver must pick up at 240 mV or more (version 1).
+  quote: Receiver level, clear track, minimum | 240 mV | Measure at the receiver terminals
+  key:
+    type: number
+    value: '240'
+    unit: millivolt
+  topic: level
+  table:
+    table_id: T3
+    row: Receiver level, clear track, minimum
+    column: Value
+- fact_id: 106.drop.1
+  doc_id: SM-106
+  version: 1
+  statement: Receiver must drop at 180 mV or less (version 1).
+  quote: Receiver level, shunted, maximum | 180 mV | With the test shunt applied
+  key:
+    type: number
+    value: '180'
+    unit: millivolt
+  topic: level
+  table:
+    table_id: T3
+    row: Receiver level, shunted, maximum
+    column: Value
+- fact_id: 106.shunt.1
+  doc_id: SM-106
+  version: 1
+  statement: Test shunt resistance is 0.15 ohm (version 1).
+  quote: Test shunt resistance | 0.15 ohm | Set on the shunt box
+  key:
+    type: number
+    value: '0.15'
+    unit: ohm
+  topic: test
+  table:
+    table_id: T3
+    row: Test shunt resistance
+    column: Value
+- fact_id: 106.interval.1
+  doc_id: SM-106
+  version: 1
+  statement: Measure levels every 13 weeks (version 1).
+  quote: Measure and record the levels every 13 weeks
+  key:
+    type: number
+    value: '13'
+    unit: week
+  topic: interval
+- fact_id: 106.len_5.1
+  doc_id: SM-106
+  version: 1
+  statement: Maximum TCJ-5 circuit length is 900 m.
+  quote: TCJ-5 | 900
+  key:
+    type: number
+    value: '900'
+    unit: metre
+  topic: limit
+  table:
+    table_id: T2
+    row: TCJ-5
+    column: Maximum length (m)
+- fact_id: 106.len_L.1
+  doc_id: SM-106
+  version: 1
+  statement: Maximum TCJ-5L circuit length is 600 m.
+  quote: TCJ-5L | 600
+  key:
+    type: number
+    value: '600'
+    unit: metre
+  topic: limit
+  table:
+    table_id: T2
+    row: TCJ-5L
+    column: Maximum length (m)
+- fact_id: 106.bond.1
+  doc_id: SM-106
+  version: 1
+  statement: A rail joint bond must measure no more than 0.40 milliohm.
+  quote: A rail joint bond must measure no more than 0.40 milliohm
+  key:
+    type: number
+    value: '0.40'
+    unit: milliohm
+  topic: bond
+- fact_id: 106.cable.1
+  doc_id: SM-106
+  version: 1
+  statement: Track connection leads must be at least 35 mm2.
+  quote: Track connection leads must be at least 35 mm² in cross-section
+  key:
+    type: number
+    value: '35'
+    unit: square millimetre
+  topic: bond
+- fact_id: 106.torque.1
+  doc_id: SM-106
+  version: 1
+  statement: Rail connection nuts are tightened to 40 Nm.
+  quote: tighten rail connection nuts to 40 Nm
+  key:
+    type: number
+    value: '40'
+    unit: newton metre
+  topic: torque
+- fact_id: 106.points.1
+  doc_id: SM-106
+  version: 1
+  statement: 'Test shunt at both ends of the circuit: 2 places.'
+  quote: apply the test shunt at 2 places, one at each end
+  key:
+    type: number
+    value: '2'
+  topic: test
+- fact_id: 106.form.1
+  doc_id: SM-106
+  version: 1
+  statement: Record on form SF-33.
+  quote: Record both levels on form SF-33
+  key:
+    type: id
+    value: SF-33
+  topic: record
+- fact_id: 106.order.1
+  doc_id: SM-106
+  version: 1
+  statement: 'Adjustment order: check bonds, measure supply, measure receiver, set tap, shunt test.'
+  quote: 1. Check the bonds and rail connections. 2. Measure the supply voltage. 3. Measure the receiver level with the track clear. 4. Change the transmitter tap if needed. 5. Carry out the shunt test.
+  key:
+    type: list
+    ordered: true
+    items:
+    - - bonds
+    - - supply
+    - - receiver level
+    - - tap
+    - - shunt
+  topic: step order
+- fact_id: 106.supply.1
+  doc_id: SM-106
+  version: 1
+  statement: Transmitter supply 24 V DC, 22.0 to 28.8 V.
+  quote: The transmitter supply must be between 22.0 V and 28.8 V
+  key:
+    type: number
+    value: '28.8'
+    unit: volt
+  topic: supply
+- fact_id: 106.supplymin.1
+  doc_id: SM-106
+  version: 1
+  statement: Minimum transmitter supply 22.0 V.
+  quote: The transmitter supply must be between 22.0 V and 28.8 V
+  key:
+    type: number
+    value: '22.0'
+    unit: volt
+  topic: supply
+- fact_id: 106.hz_F1.2
+  doc_id: SM-106
+  version: 2
+  statement: TCJ-5 channel F1 frequency is 1699 Hz.
+  quote: F1 | 1699 | TX-5101 | RX-5201
+  key:
+    type: number
+    value: '1699'
+    unit: hertz
+  topic: frequency
+  table:
+    table_id: T1
+    row: F1
+    column: Frequency (Hz)
+- fact_id: 106.tx_F1.2
+  doc_id: SM-106
+  version: 2
+  statement: Channel F1 transmitter is TX-5101.
+  quote: F1 | 1699 | TX-5101 | RX-5201
+  key:
+    type: id
+    value: TX-5101
+  topic: part number
+  table:
+    table_id: T1
+    row: F1
+    column: Transmitter
+- fact_id: 106.rx_F1.2
+  doc_id: SM-106
+  version: 2
+  statement: Channel F1 receiver is RX-5201.
+  quote: F1 | 1699 | TX-5101 | RX-5201
+  key:
+    type: id
+    value: RX-5201
+  topic: part number
+  table:
+    table_id: T1
+    row: F1
+    column: Receiver
+- fact_id: 106.hz_F2.2
+  doc_id: SM-106
+  version: 2
+  statement: TCJ-5 channel F2 frequency is 2296 Hz.
+  quote: F2 | 2296 | TX-5102 | RX-5202
+  key:
+    type: number
+    value: '2296'
+    unit: hertz
+  topic: frequency
+  table:
+    table_id: T1
+    row: F2
+    column: Frequency (Hz)
+- fact_id: 106.tx_F2.2
+  doc_id: SM-106
+  version: 2
+  statement: Channel F2 transmitter is TX-5102.
+  quote: F2 | 2296 | TX-5102 | RX-5202
+  key:
+    type: id
+    value: TX-5102
+  topic: part number
+  table:
+    table_id: T1
+    row: F2
+    column: Transmitter
+- fact_id: 106.rx_F2.2
+  doc_id: SM-106
+  version: 2
+  statement: Channel F2 receiver is RX-5202.
+  quote: F2 | 2296 | TX-5102 | RX-5202
+  key:
+    type: id
+    value: RX-5202
+  topic: part number
+  table:
+    table_id: T1
+    row: F2
+    column: Receiver
+- fact_id: 106.hz_F3.2
+  doc_id: SM-106
+  version: 2
+  statement: TCJ-5 channel F3 frequency is 1996 Hz.
+  quote: F3 | 1996 | TX-5103 | RX-5203
+  key:
+    type: number
+    value: '1996'
+    unit: hertz
+  topic: frequency
+  table:
+    table_id: T1
+    row: F3
+    column: Frequency (Hz)
+- fact_id: 106.tx_F3.2
+  doc_id: SM-106
+  version: 2
+  statement: Channel F3 transmitter is TX-5103.
+  quote: F3 | 1996 | TX-5103 | RX-5203
+  key:
+    type: id
+    value: TX-5103
+  topic: part number
+  table:
+    table_id: T1
+    row: F3
+    column: Transmitter
+- fact_id: 106.rx_F3.2
+  doc_id: SM-106
+  version: 2
+  statement: Channel F3 receiver is RX-5203.
+  quote: F3 | 1996 | TX-5103 | RX-5203
+  key:
+    type: id
+    value: RX-5203
+  topic: part number
+  table:
+    table_id: T1
+    row: F3
+    column: Receiver
+- fact_id: 106.hz_F4.2
+  doc_id: SM-106
+  version: 2
+  statement: TCJ-5 channel F4 frequency is 2593 Hz.
+  quote: F4 | 2593 | TX-5104 | RX-5204
+  key:
+    type: number
+    value: '2593'
+    unit: hertz
+  topic: frequency
+  table:
+    table_id: T1
+    row: F4
+    column: Frequency (Hz)
+- fact_id: 106.tx_F4.2
+  doc_id: SM-106
+  version: 2
+  statement: Channel F4 transmitter is TX-5104.
+  quote: F4 | 2593 | TX-5104 | RX-5204
+  key:
+    type: id
+    value: TX-5104
+  topic: part number
+  table:
+    table_id: T1
+    row: F4
+    column: Transmitter
+- fact_id: 106.rx_F4.2
+  doc_id: SM-106
+  version: 2
+  statement: Channel F4 receiver is RX-5204.
+  quote: F4 | 2593 | TX-5104 | RX-5204
+  key:
+    type: id
+    value: RX-5204
+  topic: part number
+  table:
+    table_id: T1
+    row: F4
+    column: Receiver
+- fact_id: 106.pick.2
+  doc_id: SM-106
+  version: 2
+  statement: Receiver must pick up at 260 mV or more (version 2).
+  quote: Receiver level, clear track, minimum | 260 mV | Measure at the receiver terminals
+  key:
+    type: number
+    value: '260'
+    unit: millivolt
+  topic: level
+  table:
+    table_id: T3
+    row: Receiver level, clear track, minimum
+    column: Value
+- fact_id: 106.drop.2
+  doc_id: SM-106
+  version: 2
+  statement: Receiver must drop at 190 mV or less (version 2).
+  quote: Receiver level, shunted, maximum | 190 mV | With the test shunt applied
+  key:
+    type: number
+    value: '190'
+    unit: millivolt
+  topic: level
+  table:
+    table_id: T3
+    row: Receiver level, shunted, maximum
+    column: Value
+- fact_id: 106.shunt.2
+  doc_id: SM-106
+  version: 2
+  statement: Test shunt resistance is 0.25 ohm (version 2).
+  quote: Test shunt resistance | 0.25 ohm | Set on the shunt box
+  key:
+    type: number
+    value: '0.25'
+    unit: ohm
+  topic: test
+  table:
+    table_id: T3
+    row: Test shunt resistance
+    column: Value
+- fact_id: 106.interval.2
+  doc_id: SM-106
+  version: 2
+  statement: Measure levels every 8 weeks (version 2).
+  quote: Measure and record the levels every 8 weeks
+  key:
+    type: number
+    value: '8'
+    unit: week
+  topic: interval
+- fact_id: 106.len_5.2
+  doc_id: SM-106
+  version: 2
+  statement: Maximum TCJ-5 circuit length is 900 m.
+  quote: TCJ-5 | 900
+  key:
+    type: number
+    value: '900'
+    unit: metre
+  topic: limit
+  table:
+    table_id: T2
+    row: TCJ-5
+    column: Maximum length (m)
+- fact_id: 106.len_L.2
+  doc_id: SM-106
+  version: 2
+  statement: Maximum TCJ-5L circuit length is 600 m.
+  quote: TCJ-5L | 600
+  key:
+    type: number
+    value: '600'
+    unit: metre
+  topic: limit
+  table:
+    table_id: T2
+    row: TCJ-5L
+    column: Maximum length (m)
+- fact_id: 106.bond.2
+  doc_id: SM-106
+  version: 2
+  statement: A rail joint bond must measure no more than 0.40 milliohm.
+  quote: A rail joint bond must measure no more than 0.40 milliohm
+  key:
+    type: number
+    value: '0.40'
+    unit: milliohm
+  topic: bond
+- fact_id: 106.cable.2
+  doc_id: SM-106
+  version: 2
+  statement: Track connection leads must be at least 35 mm2.
+  quote: Track connection leads must be at least 35 mm² in cross-section
+  key:
+    type: number
+    value: '35'
+    unit: square millimetre
+  topic: bond
+- fact_id: 106.torque.2
+  doc_id: SM-106
+  version: 2
+  statement: Rail connection nuts are tightened to 40 Nm.
+  quote: tighten rail connection nuts to 40 Nm
+  key:
+    type: number
+    value: '40'
+    unit: newton metre
+  topic: torque
+- fact_id: 106.points.2
+  doc_id: SM-106
+  version: 2
+  statement: 'Test shunt at both ends of the circuit: 2 places.'
+  quote: apply the test shunt at 2 places, one at each end
+  key:
+    type: number
+    value: '2'
+  topic: test
+- fact_id: 106.form.2
+  doc_id: SM-106
+  version: 2
+  statement: Record on form SF-33.
+  quote: Record both levels on form SF-33
+  key:
+    type: id
+    value: SF-33
+  topic: record
+- fact_id: 106.order.2
+  doc_id: SM-106
+  version: 2
+  statement: 'Adjustment order: check bonds, measure supply, measure receiver, set tap, shunt test.'
+  quote: 1. Check the bonds and rail connections. 2. Measure the supply voltage. 3. Measure the receiver level with the track clear. 4. Change the transmitter tap if needed. 5. Carry out the shunt test.
+  key:
+    type: list
+    ordered: true
+    items:
+    - - bonds
+    - - supply
+    - - receiver level
+    - - tap
+    - - shunt
+  topic: step order
+- fact_id: 106.supply.2
+  doc_id: SM-106
+  version: 2
+  statement: Transmitter supply 24 V DC, 22.0 to 28.8 V.
+  quote: The transmitter supply must be between 22.0 V and 28.8 V
+  key:
+    type: number
+    value: '28.8'
+    unit: volt
+  topic: supply
+- fact_id: 106.supplymin.2
+  doc_id: SM-106
+  version: 2
+  statement: Minimum transmitter supply 22.0 V.
+  quote: The transmitter supply must be between 22.0 V and 28.8 V
+  key:
+    type: number
+    value: '22.0'
+    unit: volt
+  topic: supply
+- fact_id: 107.size_070A.1
+  doc_id: SM-107
+  version: 1
+  statement: Rail joint bond cable size is 50 mm2.
+  quote: Rail joint bond | 50 | BD-070A | 10.0 | 45
+  key:
+    type: number
+    value: '50'
+    unit: square millimetre
+  topic: bond
+  table:
+    table_id: T1
+    row: Rail joint bond
+    column: Cable (mm²)
+- fact_id: 107.pn_070A.1
+  doc_id: SM-107
+  version: 1
+  statement: Rail joint bond part number is BD-070A.
+  quote: Rail joint bond | 50 | BD-070A | 10.0 | 45
+  key:
+    type: id
+    value: BD-070A
+  topic: part number
+  table:
+    table_id: T1
+    row: Rail joint bond
+    column: Part number
+- fact_id: 107.drill_070A.1
+  doc_id: SM-107
+  version: 1
+  statement: Rail joint bond pin hole drill is 10.0 mm.
+  quote: Rail joint bond | 50 | BD-070A | 10.0 | 45
+  key:
+    type: number
+    value: '10.0'
+    unit: millimetre
+  topic: tooling
+  table:
+    table_id: T1
+    row: Rail joint bond
+    column: Drill (mm)
+- fact_id: 107.tq_070A.1
+  doc_id: SM-107
+  version: 1
+  statement: Rail joint bond connection torque is 45 Nm.
+  quote: Rail joint bond | 50 | BD-070A | 10.0 | 45
+  key:
+    type: number
+    value: '45'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T1
+    row: Rail joint bond
+    column: Torque (Nm)
+- fact_id: 107.size_070B.1
+  doc_id: SM-107
+  version: 1
+  statement: Track connection lead cable size is 50 mm2.
+  quote: Track connection lead | 50 | BD-070B | 10.0 | 45
+  key:
+    type: number
+    value: '50'
+    unit: square millimetre
+  topic: bond
+  table:
+    table_id: T1
+    row: Track connection lead
+    column: Cable (mm²)
+- fact_id: 107.pn_070B.1
+  doc_id: SM-107
+  version: 1
+  statement: Track connection lead part number is BD-070B.
+  quote: Track connection lead | 50 | BD-070B | 10.0 | 45
+  key:
+    type: id
+    value: BD-070B
+  topic: part number
+  table:
+    table_id: T1
+    row: Track connection lead
+    column: Part number
+- fact_id: 107.drill_070B.1
+  doc_id: SM-107
+  version: 1
+  statement: Track connection lead pin hole drill is 10.0 mm.
+  quote: Track connection lead | 50 | BD-070B | 10.0 | 45
+  key:
+    type: number
+    value: '10.0'
+    unit: millimetre
+  topic: tooling
+  table:
+    table_id: T1
+    row: Track connection lead
+    column: Drill (mm)
+- fact_id: 107.tq_070B.1
+  doc_id: SM-107
+  version: 1
+  statement: Track connection lead connection torque is 45 Nm.
+  quote: Track connection lead | 50 | BD-070B | 10.0 | 45
+  key:
+    type: number
+    value: '45'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T1
+    row: Track connection lead
+    column: Torque (Nm)
+- fact_id: 107.size_071A.1
+  doc_id: SM-107
+  version: 1
+  statement: Traction return jumper cable size is 70 mm2.
+  quote: Traction return jumper | 70 | BD-071A | 13.0 | 60
+  key:
+    type: number
+    value: '70'
+    unit: square millimetre
+  topic: bond
+  table:
+    table_id: T1
+    row: Traction return jumper
+    column: Cable (mm²)
+- fact_id: 107.pn_071A.1
+  doc_id: SM-107
+  version: 1
+  statement: Traction return jumper part number is BD-071A.
+  quote: Traction return jumper | 70 | BD-071A | 13.0 | 60
+  key:
+    type: id
+    value: BD-071A
+  topic: part number
+  table:
+    table_id: T1
+    row: Traction return jumper
+    column: Part number
+- fact_id: 107.drill_071A.1
+  doc_id: SM-107
+  version: 1
+  statement: Traction return jumper pin hole drill is 13.0 mm.
+  quote: Traction return jumper | 70 | BD-071A | 13.0 | 60
+  key:
+    type: number
+    value: '13.0'
+    unit: millimetre
+  topic: tooling
+  table:
+    table_id: T1
+    row: Traction return jumper
+    column: Drill (mm)
+- fact_id: 107.tq_071A.1
+  doc_id: SM-107
+  version: 1
+  statement: Traction return jumper connection torque is 60 Nm.
+  quote: Traction return jumper | 70 | BD-071A | 13.0 | 60
+  key:
+    type: number
+    value: '60'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T1
+    row: Traction return jumper
+    column: Torque (Nm)
+- fact_id: 107.size_071B.1
+  doc_id: SM-107
+  version: 1
+  statement: Points stretcher jumper cable size is 35 mm2.
+  quote: Points stretcher jumper | 35 | BD-071B | 10.0 | 45
+  key:
+    type: number
+    value: '35'
+    unit: square millimetre
+  topic: bond
+  table:
+    table_id: T1
+    row: Points stretcher jumper
+    column: Cable (mm²)
+- fact_id: 107.pn_071B.1
+  doc_id: SM-107
+  version: 1
+  statement: Points stretcher jumper part number is BD-071B.
+  quote: Points stretcher jumper | 35 | BD-071B | 10.0 | 45
+  key:
+    type: id
+    value: BD-071B
+  topic: part number
+  table:
+    table_id: T1
+    row: Points stretcher jumper
+    column: Part number
+- fact_id: 107.drill_071B.1
+  doc_id: SM-107
+  version: 1
+  statement: Points stretcher jumper pin hole drill is 10.0 mm.
+  quote: Points stretcher jumper | 35 | BD-071B | 10.0 | 45
+  key:
+    type: number
+    value: '10.0'
+    unit: millimetre
+  topic: tooling
+  table:
+    table_id: T1
+    row: Points stretcher jumper
+    column: Drill (mm)
+- fact_id: 107.tq_071B.1
+  doc_id: SM-107
+  version: 1
+  statement: Points stretcher jumper connection torque is 45 Nm.
+  quote: Points stretcher jumper | 35 | BD-071B | 10.0 | 45
+  key:
+    type: number
+    value: '45'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T1
+    row: Points stretcher jumper
+    column: Torque (Nm)
+- fact_id: 107.res.1
+  doc_id: SM-107
+  version: 1
+  statement: A rail joint bond must measure no more than 0.25 milliohm.
+  quote: A rail joint bond must not measure more than 0.25 milliohm
+  key:
+    type: number
+    value: '0.25'
+    unit: milliohm
+  topic: bond
+- fact_id: 107.points.1
+  doc_id: SM-107
+  version: 1
+  statement: Shunt test after bonding at 3 places.
+  quote: 'apply the test shunt at 3 places: both ends and the middle'
+  key:
+    type: number
+    value: '3'
+  topic: test
+- fact_id: 107.precedence.1
+  doc_id: SM-107
+  version: 1
+  statement: For bonds and rail connections SM-107 governs over SM-106.
+  quote: For bonds and rail connections, this procedure (SM-107) takes precedence over SM-106
+  key:
+    type: id
+    value: SM-107
+  topic: precedence
+- fact_id: 107.interval.1
+  doc_id: SM-107
+  version: 1
+  statement: Inspect bonds every 26 weeks.
+  quote: Inspect every bond at least every 26 weeks
+  key:
+    type: number
+    value: '26'
+    unit: week
+  topic: interval
+- fact_id: 107.edge.1
+  doc_id: SM-107
+  version: 1
+  statement: Drill hole centre at least 80 mm from the rail end.
+  quote: no closer than 80 mm to the rail end
+  key:
+    type: number
+    value: '80'
+    unit: millimetre
+  topic: tooling
+- fact_id: 107.strands.1
+  doc_id: SM-107
+  version: 1
+  statement: Replace a bond with more than 2 broken strands.
+  quote: Replace a bond that has more than 2 broken strands
+  key:
+    type: number
+    value: '2'
+  topic: rejection
+- fact_id: 107.temp.1
+  doc_id: SM-107
+  version: 1
+  statement: A temporary bond may stay at most 7 days.
+  quote: A temporary bond may stay in place for no more than 7 days
+  key:
+    type: number
+    value: '7'
+    unit: day
+  topic: temporary
+- fact_id: 107.form.1
+  doc_id: SM-107
+  version: 1
+  statement: Record on form SF-34.
+  quote: Record the reading for each bond on form SF-34
+  key:
+    type: id
+    value: SF-34
+  topic: record
+- fact_id: 108.tq.1
+  doc_id: SM-108
+  version: 1
+  statement: WC-2 clamp bolts 30 Nm (version 1).
+  quote: Clamp bolt torque (Nm) | 30 | 35
+  key:
+    type: number
+    value: '30'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T1
+    row: Clamp bolt torque (Nm)
+    column: WC-2
+- fact_id: 108.tqs.1
+  doc_id: SM-108
+  version: 1
+  statement: WC-2S clamp bolts 35 Nm (version 1).
+  quote: Clamp bolt torque (Nm) | 30 | 35
+  key:
+    type: number
+    value: '35'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T1
+    row: Clamp bolt torque (Nm)
+    column: WC-2S
+- fact_id: 108.ht.1
+  doc_id: SM-108
+  version: 1
+  statement: WC-2 sensor top 40 mm below railhead (version 1).
+  quote: Top of sensor below railhead (mm) | 40 | 45
+  key:
+    type: number
+    value: '40'
+    unit: millimetre
+  topic: setting
+  table:
+    table_id: T1
+    row: Top of sensor below railhead (mm)
+    column: WC-2
+- fact_id: 108.hts.1
+  doc_id: SM-108
+  version: 1
+  statement: WC-2S sensor top 45 mm below railhead (version 1).
+  quote: Top of sensor below railhead (mm) | 40 | 45
+  key:
+    type: number
+    value: '45'
+    unit: millimetre
+  topic: setting
+  table:
+    table_id: T1
+    row: Top of sensor below railhead (mm)
+    column: WC-2S
+- fact_id: 108.cable.1
+  doc_id: SM-108
+  version: 1
+  statement: WC-2 tail cable CB-908.
+  quote: Tail cable | CB-908 | CB-908S
+  key:
+    type: id
+    value: CB-908
+  topic: part number
+  table:
+    table_id: T1
+    row: Tail cable
+    column: WC-2
+- fact_id: 108.cables.1
+  doc_id: SM-108
+  version: 1
+  statement: WC-2S tail cable CB-908S.
+  quote: Tail cable | CB-908 | CB-908S
+  key:
+    type: id
+    value: CB-908S
+  topic: part number
+  table:
+    table_id: T1
+    row: Tail cable
+    column: WC-2S
+- fact_id: 108.sensor.1
+  doc_id: SM-108
+  version: 1
+  statement: WC-2 sensor AC-2210.
+  quote: Sensor | AC-2210 | AC-2210S
+  key:
+    type: id
+    value: AC-2210
+  topic: part number
+  table:
+    table_id: T1
+    row: Sensor
+    column: WC-2
+- fact_id: 108.sensors.1
+  doc_id: SM-108
+  version: 1
+  statement: WC-2S sensor AC-2210S.
+  quote: Sensor | AC-2210 | AC-2210S
+  key:
+    type: id
+    value: AC-2210S
+  topic: part number
+  table:
+    table_id: T1
+    row: Sensor
+    column: WC-2S
+- fact_id: 108.sweeps.1
+  doc_id: SM-108
+  version: 1
+  statement: After replacement make 4 test sweeps (version 1).
+  quote: make 4 passes of the sweep tool over the sensor
+  key:
+    type: number
+    value: '4'
+  topic: test
+- fact_id: 108.wear.1
+  doc_id: SM-108
+  version: 1
+  statement: Do not fit a sensor where railhead wear exceeds 4 mm.
+  quote: Do not fit a sensor where the railhead wear exceeds 4 mm
+  key:
+    type: number
+    value: '4'
+    unit: millimetre
+  topic: limit
+- fact_id: 108.wait.1
+  doc_id: SM-108
+  version: 1
+  statement: Wait 5 minutes after the last sweep before asking for reset.
+  quote: wait 5 minutes after the last sweep before asking the signaller for a reset
+  key:
+    type: number
+    value: '5'
+    unit: minute
+  topic: reset
+- fact_id: 108.order.1
+  doc_id: SM-108
+  version: 1
+  statement: 'Removal order: tell signaller, unplug at box, cut ties, remove clamp, lift sensor.'
+  quote: 1. Tell the signaller the section will show occupied. 2. Unplug the tail cable at the trackside box. 3. Cut the cable ties along the run. 4. Remove the two clamp bolts. 5. Lift the sensor and clamp away from the rail.
+  key:
+    type: list
+    ordered: true
+    items:
+    - - signaller
+    - - unplug
+    - - cable ties
+    - - clamp bolts
+    - - lift
+  topic: step order
+- fact_id: 108.form.1
+  doc_id: SM-108
+  version: 1
+  statement: Record on form SF-41.
+  quote: Complete form SF-41
+  key:
+    type: id
+    value: SF-41
+  topic: record
+- fact_id: 108.tq.2
+  doc_id: SM-108
+  version: 2
+  statement: WC-2 clamp bolts 35 Nm (version 2).
+  quote: Clamp bolt torque (Nm) | 35 | 40
+  key:
+    type: number
+    value: '35'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T1
+    row: Clamp bolt torque (Nm)
+    column: WC-2
+- fact_id: 108.tqs.2
+  doc_id: SM-108
+  version: 2
+  statement: WC-2S clamp bolts 40 Nm (version 2).
+  quote: Clamp bolt torque (Nm) | 35 | 40
+  key:
+    type: number
+    value: '40'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T1
+    row: Clamp bolt torque (Nm)
+    column: WC-2S
+- fact_id: 108.ht.2
+  doc_id: SM-108
+  version: 2
+  statement: WC-2 sensor top 42 mm below railhead (version 2).
+  quote: Top of sensor below railhead (mm) | 42 | 47
+  key:
+    type: number
+    value: '42'
+    unit: millimetre
+  topic: setting
+  table:
+    table_id: T1
+    row: Top of sensor below railhead (mm)
+    column: WC-2
+- fact_id: 108.hts.2
+  doc_id: SM-108
+  version: 2
+  statement: WC-2S sensor top 47 mm below railhead (version 2).
+  quote: Top of sensor below railhead (mm) | 42 | 47
+  key:
+    type: number
+    value: '47'
+    unit: millimetre
+  topic: setting
+  table:
+    table_id: T1
+    row: Top of sensor below railhead (mm)
+    column: WC-2S
+- fact_id: 108.cable.2
+  doc_id: SM-108
+  version: 2
+  statement: WC-2 tail cable CB-908.
+  quote: Tail cable | CB-908 | CB-908S
+  key:
+    type: id
+    value: CB-908
+  topic: part number
+  table:
+    table_id: T1
+    row: Tail cable
+    column: WC-2
+- fact_id: 108.cables.2
+  doc_id: SM-108
+  version: 2
+  statement: WC-2S tail cable CB-908S.
+  quote: Tail cable | CB-908 | CB-908S
+  key:
+    type: id
+    value: CB-908S
+  topic: part number
+  table:
+    table_id: T1
+    row: Tail cable
+    column: WC-2S
+- fact_id: 108.sensor.2
+  doc_id: SM-108
+  version: 2
+  statement: WC-2 sensor AC-2210.
+  quote: Sensor | AC-2210 | AC-2210S
+  key:
+    type: id
+    value: AC-2210
+  topic: part number
+  table:
+    table_id: T1
+    row: Sensor
+    column: WC-2
+- fact_id: 108.sensors.2
+  doc_id: SM-108
+  version: 2
+  statement: WC-2S sensor AC-2210S.
+  quote: Sensor | AC-2210 | AC-2210S
+  key:
+    type: id
+    value: AC-2210S
+  topic: part number
+  table:
+    table_id: T1
+    row: Sensor
+    column: WC-2S
+- fact_id: 108.sweeps.2
+  doc_id: SM-108
+  version: 2
+  statement: After replacement make 6 test sweeps (version 2).
+  quote: make 6 passes of the sweep tool over the sensor
+  key:
+    type: number
+    value: '6'
+  topic: test
+- fact_id: 108.wear.2
+  doc_id: SM-108
+  version: 2
+  statement: Do not fit a sensor where railhead wear exceeds 4 mm.
+  quote: Do not fit a sensor where the railhead wear exceeds 4 mm
+  key:
+    type: number
+    value: '4'
+    unit: millimetre
+  topic: limit
+- fact_id: 108.wait.2
+  doc_id: SM-108
+  version: 2
+  statement: Wait 5 minutes after the last sweep before asking for reset.
+  quote: wait 5 minutes after the last sweep before asking the signaller for a reset
+  key:
+    type: number
+    value: '5'
+    unit: minute
+  topic: reset
+- fact_id: 108.order.2
+  doc_id: SM-108
+  version: 2
+  statement: 'Removal order: tell signaller, unplug at box, cut ties, remove clamp, lift sensor.'
+  quote: 1. Tell the signaller the section will show occupied. 2. Unplug the tail cable at the trackside box. 3. Cut the cable ties along the run. 4. Remove the two clamp bolts. 5. Lift the sensor and clamp away from the rail.
+  key:
+    type: list
+    ordered: true
+    items:
+    - - signaller
+    - - unplug
+    - - cable ties
+    - - clamp bolts
+    - - lift
+  topic: step order
+- fact_id: 108.form.2
+  doc_id: SM-108
+  version: 2
+  statement: Record on form SF-41.
+  quote: Complete form SF-41
+  key:
+    type: id
+    value: SF-41
+  topic: record
+- fact_id: 108.spacing.2
+  doc_id: SM-108
+  version: 2
+  statement: Keep at least 2000 mm between sensor and rail joint (version 2).
+  quote: at least 2000 mm from any rail joint
+  key:
+    type: number
+    value: '2000'
+    unit: millimetre
+  topic: setting
+- fact_id: 108.spacing.1
+  doc_id: SM-108
+  version: 1
+  statement: Keep at least 1500 mm between sensor and rail joint (version 1).
+  quote: at least 1500 mm from any rail joint
+  key:
+    type: number
+    value: '1500'
+    unit: millimetre
+  topic: setting
+- fact_id: 109.wait.1
+  doc_id: SM-109
+  version: 1
+  statement: Wait 10 minutes after the last sweep before a reset.
+  quote: wait 10 minutes after the last sweep before any reset
+  key:
+    type: number
+    value: '10'
+    unit: minute
+  topic: reset
+- fact_id: 109.precedence.1
+  doc_id: SM-109
+  version: 1
+  statement: SM-109 governs reset timing over SM-108.
+  quote: On reset timing this procedure (SM-109) overrides SM-108
+  key:
+    type: id
+    value: SM-109
+  topic: precedence
+- fact_id: 109.speed.1
+  doc_id: SM-109
+  version: 1
+  statement: First train after a preparatory reset passes at no more than 25 km/h.
+  quote: The first train through passes at no more than 25 km/h
+  key:
+    type: number
+    value: '25'
+    unit: kilometre per hour
+  topic: reset
+- fact_id: 109.persons.1
+  doc_id: SM-109
+  version: 1
+  statement: A reset needs two people.
+  quote: Two people are needed for any reset
+  key:
+    type: number
+    value: '2'
+  topic: staffing
+- fact_id: 109.code_cond.1
+  doc_id: SM-109
+  version: 1
+  statement: Conditional reset code is RC-11.
+  quote: Conditional | Count disturbed, last count movement was outward | Technician | RC-11
+  key:
+    type: id
+    value: RC-11
+  topic: authorisation
+  table:
+    table_id: T1
+    row: Conditional
+    column: Log code
+- fact_id: 109.code_prep.1
+  doc_id: SM-109
+  version: 1
+  statement: Preparatory reset code is RC-12.
+  quote: Preparatory | Count uncertain; section proved by a restricted-speed movement | Signal lead | RC-12
+  key:
+    type: id
+    value: RC-12
+  topic: authorisation
+  table:
+    table_id: T1
+    row: Preparatory
+    column: Log code
+- fact_id: 109.code_dire.1
+  doc_id: SM-109
+  version: 1
+  statement: Direct reset code is RC-19.
+  quote: Direct | Evaluator replaced or configuration reloaded | Signal engineer | RC-19
+  key:
+    type: id
+    value: RC-19
+  topic: authorisation
+  table:
+    table_id: T1
+    row: Direct
+    column: Log code
+- fact_id: 109.who_cond.1
+  doc_id: SM-109
+  version: 1
+  statement: Conditional reset is authorised by the Technician.
+  quote: Conditional | Count disturbed, last count movement was outward | Technician | RC-11
+  key:
+    type: choice
+    value: technician
+    options:
+      technician:
+      - technician
+      signal lead:
+      - signal lead
+      signal engineer:
+      - signal engineer
+  topic: authorisation
+  table:
+    table_id: T1
+    row: Conditional
+    column: Authorised by
+- fact_id: 109.who_prep.1
+  doc_id: SM-109
+  version: 1
+  statement: Preparatory reset is authorised by the Signal lead.
+  quote: Preparatory | Count uncertain; section proved by a restricted-speed movement | Signal lead | RC-12
+  key:
+    type: choice
+    value: signal lead
+    options:
+      technician:
+      - technician
+      signal lead:
+      - signal lead
+      signal engineer:
+      - signal engineer
+  topic: authorisation
+  table:
+    table_id: T1
+    row: Preparatory
+    column: Authorised by
+- fact_id: 109.who_dire.1
+  doc_id: SM-109
+  version: 1
+  statement: Direct reset is authorised by the Signal engineer.
+  quote: Direct | Evaluator replaced or configuration reloaded | Signal engineer | RC-19
+  key:
+    type: choice
+    value: signal engineer
+    options:
+      technician:
+      - technician
+      signal lead:
+      - signal lead
+      signal engineer:
+      - signal engineer
+  topic: authorisation
+  table:
+    table_id: T1
+    row: Direct
+    column: Authorised by
+- fact_id: 109.e21.1
+  doc_id: SM-109
+  version: 1
+  statement: 'E21: counter disturbed by tool or debris.'
+  quote: E21 | counter disturbed by tool or debris | Sweep and count the section, then consider reset
+  key:
+    type: choice
+    value: counter disturbed by tool or debris
+    options:
+      counter disturbed by tool or debris:
+      - disturbed
+      - tool or debris
+      sensor cable fault:
+      - cable fault
+      evaluator card fault:
+      - card fault
+  topic: fault code
+  table:
+    table_id: T2
+    row: E21
+    column: Meaning
+- fact_id: 109.e27.1
+  doc_id: SM-109
+  version: 1
+  statement: 'E27: sensor cable fault.'
+  quote: E27 | sensor cable fault | Check the tail cable and the trackside box
+  key:
+    type: choice
+    value: sensor cable fault
+    options:
+      counter disturbed by tool or debris:
+      - disturbed
+      - tool or debris
+      sensor cable fault:
+      - cable fault
+      evaluator card fault:
+      - card fault
+  topic: fault code
+  table:
+    table_id: T2
+    row: E27
+    column: Meaning
+- fact_id: 109.e33.1
+  doc_id: SM-109
+  version: 1
+  statement: 'E33: evaluator card fault.'
+  quote: E33 | evaluator card fault | Change the card, then direct reset
+  key:
+    type: choice
+    value: evaluator card fault
+    options:
+      counter disturbed by tool or debris:
+      - disturbed
+      - tool or debris
+      sensor cable fault:
+      - cable fault
+      evaluator card fault:
+      - card fault
+  topic: fault code
+  table:
+    table_id: T2
+    row: E33
+    column: Meaning
+- fact_id: 109.card.1
+  doc_id: SM-109
+  version: 1
+  statement: Evaluator card part number is AC-7741.
+  quote: Replacement evaluator cards are part number AC-7741
+  key:
+    type: id
+    value: AC-7741
+  topic: part number
+- fact_id: 109.form.1
+  doc_id: SM-109
+  version: 1
+  statement: Record resets on form SF-42.
+  quote: Every reset is logged on form SF-42
+  key:
+    type: id
+    value: SF-42
+  topic: record
+- fact_id: 109.limit.1
+  doc_id: SM-109
+  version: 1
+  statement: No more than 2 conditional resets on one section in 24 hours.
+  quote: No more than 2 conditional resets may be made on one section in any 24 hours
+  key:
+    type: number
+    value: '2'
+  topic: limit
+- fact_id: 110.lower6.1
+  doc_id: SM-110
+  version: 1
+  statement: LCB-6 lowering time 6 to 8 s (version 1).
+  quote: Lowering time (s) | 6 to 8 | 8 to 10
+  key:
+    type: number
+    value: '8'
+    unit: second
+  topic: timing
+  table:
+    table_id: T1
+    row: Lowering time (s)
+    column: LCB-6
+- fact_id: 110.lower8.1
+  doc_id: SM-110
+  version: 1
+  statement: LCB-8 lowering time 8 to 10 s (version 1).
+  quote: Lowering time (s) | 6 to 8 | 8 to 10
+  key:
+    type: number
+    value: '10'
+    unit: second
+  topic: timing
+  table:
+    table_id: T1
+    row: Lowering time (s)
+    column: LCB-8
+- fact_id: 110.raise6.1
+  doc_id: SM-110
+  version: 1
+  statement: LCB-6 raising time no more than 8 s.
+  quote: Raising time, maximum (s) | 8 | 10
+  key:
+    type: number
+    value: '8'
+    unit: second
+  topic: timing
+  table:
+    table_id: T1
+    row: Raising time, maximum (s)
+    column: LCB-6
+- fact_id: 110.raise8.1
+  doc_id: SM-110
+  version: 1
+  statement: LCB-8 raising time no more than 10 s.
+  quote: Raising time, maximum (s) | 8 | 10
+  key:
+    type: number
+    value: '10'
+    unit: second
+  topic: timing
+  table:
+    table_id: T1
+    row: Raising time, maximum (s)
+    column: LCB-8
+- fact_id: 110.press6.1
+  doc_id: SM-110
+  version: 1
+  statement: LCB-6 system pressure 55 bar (version 1).
+  quote: System pressure (bar) | 55 | 70
+  key:
+    type: number
+    value: '55'
+    unit: bar
+  topic: hydraulic
+  table:
+    table_id: T1
+    row: System pressure (bar)
+    column: LCB-6
+- fact_id: 110.press8.1
+  doc_id: SM-110
+  version: 1
+  statement: LCB-8 system pressure 70 bar.
+  quote: System pressure (bar) | 55 | 70
+  key:
+    type: number
+    value: '70'
+    unit: bar
+  topic: hydraulic
+  table:
+    table_id: T1
+    row: System pressure (bar)
+    column: LCB-8
+- fact_id: 110.oil6.1
+  doc_id: SM-110
+  version: 1
+  statement: LCB-6 hydraulic oil HO-32.
+  quote: Hydraulic oil | HO-32 | HO-46
+  key:
+    type: id
+    value: HO-32
+  topic: lubricant
+  table:
+    table_id: T2
+    row: Hydraulic oil
+    column: LCB-6
+- fact_id: 110.oil8.1
+  doc_id: SM-110
+  version: 1
+  statement: LCB-8 hydraulic oil HO-46.
+  quote: Hydraulic oil | HO-32 | HO-46
+  key:
+    type: id
+    value: HO-46
+  topic: lubricant
+  table:
+    table_id: T2
+    row: Hydraulic oil
+    column: LCB-8
+- fact_id: 110.shear6.1
+  doc_id: SM-110
+  version: 1
+  statement: LCB-6 boom shear pin SP-611.
+  quote: Boom shear pin | SP-611 | SP-618
+  key:
+    type: id
+    value: SP-611
+  topic: part number
+  table:
+    table_id: T2
+    row: Boom shear pin
+    column: LCB-6
+- fact_id: 110.shear8.1
+  doc_id: SM-110
+  version: 1
+  statement: LCB-8 boom shear pin SP-618.
+  quote: Boom shear pin | SP-611 | SP-618
+  key:
+    type: id
+    value: SP-618
+  topic: part number
+  table:
+    table_id: T2
+    row: Boom shear pin
+    column: LCB-8
+- fact_id: 110.seal6.1
+  doc_id: SM-110
+  version: 1
+  statement: LCB-6 ram seal kit SK-606.
+  quote: Ram seal kit | SK-606 | SK-608
+  key:
+    type: id
+    value: SK-606
+  topic: part number
+  table:
+    table_id: T2
+    row: Ram seal kit
+    column: LCB-6
+- fact_id: 110.seal8.1
+  doc_id: SM-110
+  version: 1
+  statement: LCB-8 ram seal kit SK-608.
+  quote: Ram seal kit | SK-606 | SK-608
+  key:
+    type: id
+    value: SK-608
+  topic: part number
+  table:
+    table_id: T2
+    row: Ram seal kit
+    column: LCB-8
+- fact_id: 110.clamp6.1
+  doc_id: SM-110
+  version: 1
+  statement: LCB-6 boom clamp bolts 75 Nm.
+  quote: Boom clamp torque (Nm) | 75 | 95
+  key:
+    type: number
+    value: '75'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T1
+    row: Boom clamp torque (Nm)
+    column: LCB-6
+- fact_id: 110.clamp8.1
+  doc_id: SM-110
+  version: 1
+  statement: LCB-8 boom clamp bolts 95 Nm.
+  quote: Boom clamp torque (Nm) | 75 | 95
+  key:
+    type: number
+    value: '95'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T1
+    row: Boom clamp torque (Nm)
+    column: LCB-8
+- fact_id: 110.interval.1
+  doc_id: SM-110
+  version: 1
+  statement: Inspect barrier machines every 4 weeks (version 1).
+  quote: Inspect each barrier machine every 4 weeks
+  key:
+    type: number
+    value: '4'
+    unit: week
+  topic: interval
+- fact_id: 110.form.1
+  doc_id: SM-110
+  version: 1
+  statement: Record on form SF-51.
+  quote: Enter the timings and pressure on form SF-51
+  key:
+    type: id
+    value: SF-51
+  topic: record
+- fact_id: 110.order.1
+  doc_id: SM-110
+  version: 1
+  statement: 'Boom change order: close road, isolate, prop, remove shear pin, unbolt, lift.'
+  quote: 1. Close the road with the traffic controller. 2. Isolate the machine at its switch. 3. Prop the boom on trestles. 4. Withdraw the shear pin. 5. Slacken the clamp bolts. 6. Lift the boom clear with two people.
+  key:
+    type: list
+    ordered: true
+    items:
+    - - road
+    - - isolate
+    - - prop
+    - - shear pin
+    - - clamp bolts
+    - - lift
+  topic: step order
+- fact_id: 110.lower6.2
+  doc_id: SM-110
+  version: 2
+  statement: LCB-6 lowering time 7 to 9 s (version 2).
+  quote: Lowering time (s) | 7 to 9 | 9 to 11
+  key:
+    type: number
+    value: '9'
+    unit: second
+  topic: timing
+  table:
+    table_id: T1
+    row: Lowering time (s)
+    column: LCB-6
+- fact_id: 110.lower8.2
+  doc_id: SM-110
+  version: 2
+  statement: LCB-8 lowering time 9 to 11 s (version 2).
+  quote: Lowering time (s) | 7 to 9 | 9 to 11
+  key:
+    type: number
+    value: '11'
+    unit: second
+  topic: timing
+  table:
+    table_id: T1
+    row: Lowering time (s)
+    column: LCB-8
+- fact_id: 110.raise6.2
+  doc_id: SM-110
+  version: 2
+  statement: LCB-6 raising time no more than 8 s.
+  quote: Raising time, maximum (s) | 8 | 10
+  key:
+    type: number
+    value: '8'
+    unit: second
+  topic: timing
+  table:
+    table_id: T1
+    row: Raising time, maximum (s)
+    column: LCB-6
+- fact_id: 110.raise8.2
+  doc_id: SM-110
+  version: 2
+  statement: LCB-8 raising time no more than 10 s.
+  quote: Raising time, maximum (s) | 8 | 10
+  key:
+    type: number
+    value: '10'
+    unit: second
+  topic: timing
+  table:
+    table_id: T1
+    row: Raising time, maximum (s)
+    column: LCB-8
+- fact_id: 110.press6.2
+  doc_id: SM-110
+  version: 2
+  statement: LCB-6 system pressure 60 bar (version 2).
+  quote: System pressure (bar) | 60 | 70
+  key:
+    type: number
+    value: '60'
+    unit: bar
+  topic: hydraulic
+  table:
+    table_id: T1
+    row: System pressure (bar)
+    column: LCB-6
+- fact_id: 110.press8.2
+  doc_id: SM-110
+  version: 2
+  statement: LCB-8 system pressure 70 bar.
+  quote: System pressure (bar) | 60 | 70
+  key:
+    type: number
+    value: '70'
+    unit: bar
+  topic: hydraulic
+  table:
+    table_id: T1
+    row: System pressure (bar)
+    column: LCB-8
+- fact_id: 110.oil6.2
+  doc_id: SM-110
+  version: 2
+  statement: LCB-6 hydraulic oil HO-32.
+  quote: Hydraulic oil | HO-32 | HO-46
+  key:
+    type: id
+    value: HO-32
+  topic: lubricant
+  table:
+    table_id: T2
+    row: Hydraulic oil
+    column: LCB-6
+- fact_id: 110.oil8.2
+  doc_id: SM-110
+  version: 2
+  statement: LCB-8 hydraulic oil HO-46.
+  quote: Hydraulic oil | HO-32 | HO-46
+  key:
+    type: id
+    value: HO-46
+  topic: lubricant
+  table:
+    table_id: T2
+    row: Hydraulic oil
+    column: LCB-8
+- fact_id: 110.shear6.2
+  doc_id: SM-110
+  version: 2
+  statement: LCB-6 boom shear pin SP-611.
+  quote: Boom shear pin | SP-611 | SP-618
+  key:
+    type: id
+    value: SP-611
+  topic: part number
+  table:
+    table_id: T2
+    row: Boom shear pin
+    column: LCB-6
+- fact_id: 110.shear8.2
+  doc_id: SM-110
+  version: 2
+  statement: LCB-8 boom shear pin SP-618.
+  quote: Boom shear pin | SP-611 | SP-618
+  key:
+    type: id
+    value: SP-618
+  topic: part number
+  table:
+    table_id: T2
+    row: Boom shear pin
+    column: LCB-8
+- fact_id: 110.seal6.2
+  doc_id: SM-110
+  version: 2
+  statement: LCB-6 ram seal kit SK-606.
+  quote: Ram seal kit | SK-606 | SK-608
+  key:
+    type: id
+    value: SK-606
+  topic: part number
+  table:
+    table_id: T2
+    row: Ram seal kit
+    column: LCB-6
+- fact_id: 110.seal8.2
+  doc_id: SM-110
+  version: 2
+  statement: LCB-8 ram seal kit SK-608.
+  quote: Ram seal kit | SK-606 | SK-608
+  key:
+    type: id
+    value: SK-608
+  topic: part number
+  table:
+    table_id: T2
+    row: Ram seal kit
+    column: LCB-8
+- fact_id: 110.clamp6.2
+  doc_id: SM-110
+  version: 2
+  statement: LCB-6 boom clamp bolts 75 Nm.
+  quote: Boom clamp torque (Nm) | 75 | 95
+  key:
+    type: number
+    value: '75'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T1
+    row: Boom clamp torque (Nm)
+    column: LCB-6
+- fact_id: 110.clamp8.2
+  doc_id: SM-110
+  version: 2
+  statement: LCB-8 boom clamp bolts 95 Nm.
+  quote: Boom clamp torque (Nm) | 75 | 95
+  key:
+    type: number
+    value: '95'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T1
+    row: Boom clamp torque (Nm)
+    column: LCB-8
+- fact_id: 110.interval.2
+  doc_id: SM-110
+  version: 2
+  statement: Inspect barrier machines every 2 weeks (version 2).
+  quote: Inspect each barrier machine every 2 weeks
+  key:
+    type: number
+    value: '2'
+    unit: week
+  topic: interval
+- fact_id: 110.form.2
+  doc_id: SM-110
+  version: 2
+  statement: Record on form SF-51.
+  quote: Enter the timings and pressure on form SF-51
+  key:
+    type: id
+    value: SF-51
+  topic: record
+- fact_id: 110.order.2
+  doc_id: SM-110
+  version: 2
+  statement: 'Boom change order: close road, isolate, prop, remove shear pin, unbolt, lift.'
+  quote: 1. Close the road with the traffic controller. 2. Isolate the machine at its switch. 3. Prop the boom on trestles. 4. Withdraw the shear pin. 5. Slacken the clamp bolts. 6. Lift the boom clear with two people.
+  key:
+    type: list
+    ordered: true
+    items:
+    - - road
+    - - isolate
+    - - prop
+    - - shear pin
+    - - clamp bolts
+    - - lift
+  topic: step order
+- fact_id: 111.warn_40.1
+  doc_id: SM-111
+  version: 1
+  statement: Total warning time at 40 km/h line speed is at least 30 s.
+  quote: 40 km/h | 30 | 340
+  key:
+    type: number
+    value: '30'
+    unit: second
+  topic: timing
+  table:
+    table_id: T1
+    row: 40 km/h
+    column: Minimum total warning (s)
+- fact_id: 111.strike_40.1
+  doc_id: SM-111
+  version: 1
+  statement: Strike-in distance at 40 km/h is 340 m.
+  quote: 40 km/h | 30 | 340
+  key:
+    type: number
+    value: '340'
+    unit: metre
+  topic: strike-in
+  table:
+    table_id: T1
+    row: 40 km/h
+    column: Strike-in distance (m)
+- fact_id: 111.warn_70.1
+  doc_id: SM-111
+  version: 1
+  statement: Total warning time at 70 km/h line speed is at least 32 s.
+  quote: 70 km/h | 32 | 630
+  key:
+    type: number
+    value: '32'
+    unit: second
+  topic: timing
+  table:
+    table_id: T1
+    row: 70 km/h
+    column: Minimum total warning (s)
+- fact_id: 111.strike_70.1
+  doc_id: SM-111
+  version: 1
+  statement: Strike-in distance at 70 km/h is 630 m.
+  quote: 70 km/h | 32 | 630
+  key:
+    type: number
+    value: '630'
+    unit: metre
+  topic: strike-in
+  table:
+    table_id: T1
+    row: 70 km/h
+    column: Strike-in distance (m)
+- fact_id: 111.warn_100.1
+  doc_id: SM-111
+  version: 1
+  statement: Total warning time at 100 km/h line speed is at least 35 s.
+  quote: 100 km/h | 35 | 980
+  key:
+    type: number
+    value: '35'
+    unit: second
+  topic: timing
+  table:
+    table_id: T1
+    row: 100 km/h
+    column: Minimum total warning (s)
+- fact_id: 111.strike_100.1
+  doc_id: SM-111
+  version: 1
+  statement: Strike-in distance at 100 km/h is 980 m.
+  quote: 100 km/h | 35 | 980
+  key:
+    type: number
+    value: '980'
+    unit: metre
+  topic: strike-in
+  table:
+    table_id: T1
+    row: 100 km/h
+    column: Strike-in distance (m)
+- fact_id: 111.amber.1
+  doc_id: SM-111
+  version: 1
+  statement: Amber road light shows for 3 s.
+  quote: The amber road light shows for 3 s
+  key:
+    type: number
+    value: '3'
+    unit: second
+  topic: timing
+- fact_id: 111.delay.1
+  doc_id: SM-111
+  version: 1
+  statement: Barriers start to lower 8 s after the red lights begin.
+  quote: The barriers start to lower 8 s after the red lights begin to flash
+  key:
+    type: number
+    value: '8'
+    unit: second
+  topic: timing
+- fact_id: 111.flash.1
+  doc_id: SM-111
+  version: 1
+  statement: Red lamps flash 70 to 90 times a minute; target 80.
+  quote: The target flash rate is 80 per minute
+  key:
+    type: number
+    value: '80'
+    unit: flash per minute
+  topic: limit
+- fact_id: 111.sound.1
+  doc_id: SM-111
+  version: 1
+  statement: Audible warning at least 85 dB at 3 m.
+  quote: at least 85 dB(A) measured 3 m from the sounder
+  key:
+    type: number
+    value: '85'
+    unit: decibel
+  topic: limit
+- fact_id: 111.battery.1
+  doc_id: SM-111
+  version: 1
+  statement: Crossing standby battery must run the crossing for 8 hours.
+  quote: The standby battery must run the crossing for at least 8 hours
+  key:
+    type: number
+    value: '8'
+    unit: hour
+  topic: limit
+- fact_id: 111.key.1
+  doc_id: SM-111
+  version: 1
+  statement: The override key is type CK-3.
+  quote: The manual override uses key type CK-3
+  key:
+    type: id
+    value: CK-3
+  topic: part number
+- fact_id: 111.override.1
+  doc_id: SM-111
+  version: 1
+  statement: Manual override needs the signaller's permission and a signal lead.
+  quote: only a signal lead may turn it, and only with the signaller's permission
+  key:
+    type: choice
+    value: signal lead
+    options:
+      signal lead:
+      - signal lead
+      any technician:
+      - any technician
+  topic: authorisation
+- fact_id: 111.form.1
+  doc_id: SM-111
+  version: 1
+  statement: Log each override on form SF-52.
+  quote: Log each use on form SF-52
+  key:
+    type: id
+    value: SF-52
+  topic: record
+- fact_id: 111.config.1
+  doc_id: SM-111
+  version: 1
+  statement: Controller configuration version label is LX-CFG-4.
+  quote: The approved controller configuration is LX-CFG-4
+  key:
+    type: id
+    value: LX-CFG-4
+  topic: configuration
+- fact_id: 112.float.1
+  doc_id: SM-112
+  version: 1
+  statement: Battery float voltage 27.3 V (version 1).
+  quote: Float voltage | 27.3 V | Across the whole string
+  key:
+    type: number
+    value: '27.3'
+    unit: volt
+  topic: voltage
+  table:
+    table_id: T2
+    row: Float voltage
+    column: Value
+- fact_id: 112.alarm.1
+  doc_id: SM-112
+  version: 1
+  statement: Low voltage alarm at 23.5 V (version 1).
+  quote: Low voltage alarm | 23.5 V | Charger alarm contact
+  key:
+    type: number
+    value: '23.5'
+    unit: volt
+  topic: voltage
+  table:
+    table_id: T2
+    row: Low voltage alarm
+    column: Value
+- fact_id: 112.term.1
+  doc_id: SM-112
+  version: 1
+  statement: Battery terminal bolts 9 Nm (version 1).
+  quote: Terminal bolt torque | 9 Nm | Each terminal
+  key:
+    type: number
+    value: '9'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T2
+    row: Terminal bolt torque
+    column: Value
+- fact_id: 112.cap.1
+  doc_id: SM-112
+  version: 1
+  statement: Replace a battery below 80 percent of rated capacity (version 1).
+  quote: Replace below rated capacity | 80 percent | Discharge test result
+  key:
+    type: number
+    value: '80'
+    unit: percent
+  topic: limit
+  table:
+    table_id: T2
+    row: Replace below rated capacity
+    column: Value
+- fact_id: 112.disc.1
+  doc_id: SM-112
+  version: 1
+  statement: Capacity discharge test every 12 months (version 1).
+  quote: Capacity discharge test | 12 months
+  key:
+    type: number
+    value: '12'
+    unit: month
+  topic: interval
+  table:
+    table_id: T3
+    row: Capacity discharge test
+    column: Interval
+- fact_id: 112.bt100.1
+  doc_id: SM-112
+  version: 1
+  statement: 100 Ah battery block is BT-2405A.
+  quote: 100 Ah | BT-2405A | FL-63
+  key:
+    type: id
+    value: BT-2405A
+  topic: part number
+  table:
+    table_id: T1
+    row: 100 Ah
+    column: Battery block
+- fact_id: 112.bt150.1
+  doc_id: SM-112
+  version: 1
+  statement: 150 Ah battery block is BT-2405B.
+  quote: 150 Ah | BT-2405B | FL-80
+  key:
+    type: id
+    value: BT-2405B
+  topic: part number
+  table:
+    table_id: T1
+    row: 150 Ah
+    column: Battery block
+- fact_id: 112.fuse100.1
+  doc_id: SM-112
+  version: 1
+  statement: 100 Ah string fuse is FL-63.
+  quote: 100 Ah | BT-2405A | FL-63
+  key:
+    type: id
+    value: FL-63
+  topic: part number
+  table:
+    table_id: T1
+    row: 100 Ah
+    column: String fuse
+- fact_id: 112.fuse150.1
+  doc_id: SM-112
+  version: 1
+  statement: 150 Ah string fuse is FL-80.
+  quote: 150 Ah | BT-2405B | FL-80
+  key:
+    type: id
+    value: FL-80
+  topic: part number
+  table:
+    table_id: T1
+    row: 150 Ah
+    column: String fuse
+- fact_id: 112.cells.1
+  doc_id: SM-112
+  version: 1
+  statement: Twelve cells in series make the 24 V string.
+  quote: twelve cells in series
+  key:
+    type: number
+    value: '12'
+  topic: arrangement
+- fact_id: 112.xfer.1
+  doc_id: SM-112
+  version: 1
+  statement: Changeover to standby must happen within 10 s.
+  quote: Changeover to the standby supply must happen within 10 s
+  key:
+    type: number
+    value: '10'
+    unit: second
+  topic: timing
+- fact_id: 112.vis.1
+  doc_id: SM-112
+  version: 1
+  statement: Visual check every 3 months.
+  quote: Visual and terminal check | 3 months
+  key:
+    type: number
+    value: '3'
+    unit: month
+  topic: interval
+  table:
+    table_id: T3
+    row: Visual and terminal check
+    column: Interval
+- fact_id: 112.form.1
+  doc_id: SM-112
+  version: 1
+  statement: Record on form SF-61.
+  quote: Record the voltages on form SF-61
+  key:
+    type: id
+    value: SF-61
+  topic: record
+- fact_id: 112.precedence.1
+  doc_id: SM-112
+  version: 1
+  statement: SM-112 applies over SM-113 for battery, charger and changeover values.
+  quote: Where this procedure and SM-113 differ on battery, charger or changeover values, this procedure (SM-112) applies
+  key:
+    type: id
+    value: SM-112
+  topic: precedence
+- fact_id: 112.float.2
+  doc_id: SM-112
+  version: 2
+  statement: Battery float voltage 27.0 V (version 2).
+  quote: Float voltage | 27.0 V | Across the whole string
+  key:
+    type: number
+    value: '27.0'
+    unit: volt
+  topic: voltage
+  table:
+    table_id: T2
+    row: Float voltage
+    column: Value
+- fact_id: 112.alarm.2
+  doc_id: SM-112
+  version: 2
+  statement: Low voltage alarm at 23.8 V (version 2).
+  quote: Low voltage alarm | 23.8 V | Charger alarm contact
+  key:
+    type: number
+    value: '23.8'
+    unit: volt
+  topic: voltage
+  table:
+    table_id: T2
+    row: Low voltage alarm
+    column: Value
+- fact_id: 112.term.2
+  doc_id: SM-112
+  version: 2
+  statement: Battery terminal bolts 11 Nm (version 2).
+  quote: Terminal bolt torque | 11 Nm | Each terminal
+  key:
+    type: number
+    value: '11'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T2
+    row: Terminal bolt torque
+    column: Value
+- fact_id: 112.cap.2
+  doc_id: SM-112
+  version: 2
+  statement: Replace a battery below 85 percent of rated capacity (version 2).
+  quote: Replace below rated capacity | 85 percent | Discharge test result
+  key:
+    type: number
+    value: '85'
+    unit: percent
+  topic: limit
+  table:
+    table_id: T2
+    row: Replace below rated capacity
+    column: Value
+- fact_id: 112.disc.2
+  doc_id: SM-112
+  version: 2
+  statement: Capacity discharge test every 6 months (version 2).
+  quote: Capacity discharge test | 6 months
+  key:
+    type: number
+    value: '6'
+    unit: month
+  topic: interval
+  table:
+    table_id: T3
+    row: Capacity discharge test
+    column: Interval
+- fact_id: 112.bt100.2
+  doc_id: SM-112
+  version: 2
+  statement: 100 Ah battery block is BT-2405A.
+  quote: 100 Ah | BT-2405A | FL-63
+  key:
+    type: id
+    value: BT-2405A
+  topic: part number
+  table:
+    table_id: T1
+    row: 100 Ah
+    column: Battery block
+- fact_id: 112.bt150.2
+  doc_id: SM-112
+  version: 2
+  statement: 150 Ah battery block is BT-2405B.
+  quote: 150 Ah | BT-2405B | FL-80
+  key:
+    type: id
+    value: BT-2405B
+  topic: part number
+  table:
+    table_id: T1
+    row: 150 Ah
+    column: Battery block
+- fact_id: 112.fuse100.2
+  doc_id: SM-112
+  version: 2
+  statement: 100 Ah string fuse is FL-63.
+  quote: 100 Ah | BT-2405A | FL-63
+  key:
+    type: id
+    value: FL-63
+  topic: part number
+  table:
+    table_id: T1
+    row: 100 Ah
+    column: String fuse
+- fact_id: 112.fuse150.2
+  doc_id: SM-112
+  version: 2
+  statement: 150 Ah string fuse is FL-80.
+  quote: 150 Ah | BT-2405B | FL-80
+  key:
+    type: id
+    value: FL-80
+  topic: part number
+  table:
+    table_id: T1
+    row: 150 Ah
+    column: String fuse
+- fact_id: 112.cells.2
+  doc_id: SM-112
+  version: 2
+  statement: Twelve cells in series make the 24 V string.
+  quote: twelve cells in series
+  key:
+    type: number
+    value: '12'
+  topic: arrangement
+- fact_id: 112.xfer.2
+  doc_id: SM-112
+  version: 2
+  statement: Changeover to standby must happen within 10 s.
+  quote: Changeover to the standby supply must happen within 10 s
+  key:
+    type: number
+    value: '10'
+    unit: second
+  topic: timing
+- fact_id: 112.vis.2
+  doc_id: SM-112
+  version: 2
+  statement: Visual check every 3 months.
+  quote: Visual and terminal check | 3 months
+  key:
+    type: number
+    value: '3'
+    unit: month
+  topic: interval
+  table:
+    table_id: T3
+    row: Visual and terminal check
+    column: Interval
+- fact_id: 112.form.2
+  doc_id: SM-112
+  version: 2
+  statement: Record on form SF-61.
+  quote: Record the voltages on form SF-61
+  key:
+    type: id
+    value: SF-61
+  topic: record
+- fact_id: 112.precedence.2
+  doc_id: SM-112
+  version: 2
+  statement: SM-112 applies over SM-113 for battery, charger and changeover values.
+  quote: Where this procedure and SM-113 differ on battery, charger or changeover values, this procedure (SM-112) applies
+  key:
+    type: id
+    value: SM-112
+  topic: precedence
+- fact_id: 112.ripple.2
+  doc_id: SM-112
+  version: 2
+  statement: Charger ripple must be below 100 mV (version 2).
+  quote: Charger ripple must be below 100 mV
+  key:
+    type: number
+    value: '100'
+    unit: millivolt
+  topic: limit
+- fact_id: 112.temp.2
+  doc_id: SM-112
+  version: 2
+  statement: Battery room temperature 10 to 25 °C (version 2); upper limit 25.
+  quote: Keep the battery room between 10 °C and 25 °C
+  key:
+    type: number
+    value: '25'
+    unit: degree celsius
+  topic: condition
+- fact_id: 112.order.2
+  doc_id: SM-112
+  version: 2
+  statement: 'Block change order: isolate charger, pull fuse, remove negative link, remove positive, lift.'
+  quote: 1. Switch off the charger. 2. Pull the string fuse. 3. Disconnect the negative lead. 4. Disconnect the positive lead. 5. Lift the block out.
+  key:
+    type: list
+    ordered: true
+    items:
+    - - charger
+    - - string fuse
+    - - negative
+    - - positive
+    - - lift
+  topic: step order
+- fact_id: 113.run.1
+  doc_id: SM-113
+  version: 1
+  statement: Monthly test run lasts 30 minutes.
+  quote: Run the generator for 30 minutes
+  key:
+    type: number
+    value: '30'
+    unit: minute
+  topic: test
+- fact_id: 113.load.1
+  doc_id: SM-113
+  version: 1
+  statement: Load during the test is at least 40 percent.
+  quote: at least 40 percent of rated load
+  key:
+    type: number
+    value: '40'
+    unit: percent
+  topic: test
+- fact_id: 113.fuel.1
+  doc_id: SM-113
+  version: 1
+  statement: Keep the fuel tank at least 75 percent full.
+  quote: Fuel level, minimum | 75 percent
+  key:
+    type: number
+    value: '75'
+    unit: percent
+  topic: limit
+  table:
+    table_id: T1
+    row: Fuel level, minimum
+    column: Limit
+- fact_id: 113.oilp.1
+  doc_id: SM-113
+  version: 1
+  statement: Oil pressure at least 2.5 bar.
+  quote: Oil pressure, running, minimum | 2.5 bar
+  key:
+    type: number
+    value: '2.5'
+    unit: bar
+  topic: limit
+  table:
+    table_id: T1
+    row: Oil pressure, running, minimum
+    column: Limit
+- fact_id: 113.coolant.1
+  doc_id: SM-113
+  version: 1
+  statement: Coolant temperature no more than 95 °C.
+  quote: Coolant temperature, maximum | 95 °C
+  key:
+    type: number
+    value: '95'
+    unit: degree celsius
+  topic: limit
+  table:
+    table_id: T1
+    row: Coolant temperature, maximum
+    column: Limit
+- fact_id: 113.freq.1
+  doc_id: SM-113
+  version: 1
+  statement: Output frequency 49.5 to 50.5 Hz; minimum 49.5.
+  quote: Output frequency, minimum | 49.5 Hz
+  key:
+    type: number
+    value: '49.5'
+    unit: hertz
+  topic: limit
+  table:
+    table_id: T1
+    row: Output frequency, minimum
+    column: Limit
+- fact_id: 113.float.1
+  doc_id: SM-113
+  version: 1
+  statement: Charger float voltage 27.6 V (in SM-113).
+  quote: the charger should float at 27.6 V
+  key:
+    type: number
+    value: '27.6'
+    unit: volt
+  topic: voltage
+- fact_id: 113.xfer.1
+  doc_id: SM-113
+  version: 1
+  statement: Changeover within 15 s (in SM-113).
+  quote: the load should transfer within 15 s
+  key:
+    type: number
+    value: '15'
+    unit: second
+  topic: timing
+- fact_id: 113.filter.1
+  doc_id: SM-113
+  version: 1
+  statement: Fuel filter is GF-118.
+  quote: Fuel filter | GF-118
+  key:
+    type: id
+    value: GF-118
+  topic: part number
+  table:
+    table_id: T2
+    row: Fuel filter
+    column: Part number
+- fact_id: 113.oilf.1
+  doc_id: SM-113
+  version: 1
+  statement: Oil filter is GF-181.
+  quote: Oil filter | GF-181
+  key:
+    type: id
+    value: GF-181
+  topic: part number
+  table:
+    table_id: T2
+    row: Oil filter
+    column: Part number
+- fact_id: 113.airf.1
+  doc_id: SM-113
+  version: 1
+  statement: Air filter is GF-188.
+  quote: Air filter | GF-188
+  key:
+    type: id
+    value: GF-188
+  topic: part number
+  table:
+    table_id: T2
+    row: Air filter
+    column: Part number
+- fact_id: 113.belt.1
+  doc_id: SM-113
+  version: 1
+  statement: Drive belt is GB-442.
+  quote: Drive belt | GB-442
+  key:
+    type: id
+    value: GB-442
+  topic: part number
+  table:
+    table_id: T2
+    row: Drive belt
+    column: Part number
+- fact_id: 113.oilint.1
+  doc_id: SM-113
+  version: 1
+  statement: Change engine oil every 12 months or 250 hours; 250 hours.
+  quote: every 12 months or 250 running hours
+  key:
+    type: number
+    value: '250'
+    unit: hour
+  topic: interval
+- fact_id: 113.cooldown.1
+  doc_id: SM-113
+  version: 1
+  statement: Let the engine cool down off load for 5 minutes.
+  quote: let the engine run off load for 5 minutes
+  key:
+    type: number
+    value: '5'
+    unit: minute
+  topic: test
+- fact_id: 113.form.1
+  doc_id: SM-113
+  version: 1
+  statement: Record on form SF-62.
+  quote: Fill in form SF-62
+  key:
+    type: id
+    value: SF-62
+  topic: record
+- fact_id: 113.order.1
+  doc_id: SM-113
+  version: 1
+  statement: 'Test order: check levels, tell control, fail the mains, watch transfer, run, restore.'
+  quote: 1. Check fuel, oil and coolant levels. 2. Tell the control centre a test is starting. 3. Open the mains test switch. 4. Time the transfer. 5. Run on load and record readings. 6. Restore the mains and watch the return transfer.
+  key:
+    type: list
+    ordered: true
+    items:
+    - - levels
+    - - control
+    - - mains
+    - - transfer
+    - - run
+    - - restore
+  topic: step order
+- fact_id: 114.pn_24A.1
+  doc_id: SM-114
+  version: 1
+  statement: NR-24A relay part number is QR-2401.
+  quote: NR-24A | QR-2401 | 8F 4B | 136 | 17 | 5
+  key:
+    type: id
+    value: QR-2401
+  topic: part number
+  table:
+    table_id: T1
+    row: NR-24A
+    column: Part number
+- fact_id: 114.pick_24A.1
+  doc_id: SM-114
+  version: 1
+  statement: NR-24A maximum pick-up voltage 17 V.
+  quote: NR-24A | QR-2401 | 8F 4B | 136 | 17 | 5
+  key:
+    type: number
+    value: '17'
+    unit: volt
+  topic: limit
+  table:
+    table_id: T1
+    row: NR-24A
+    column: Pick-up, maximum (V)
+- fact_id: 114.drop_24A.1
+  doc_id: SM-114
+  version: 1
+  statement: NR-24A minimum drop-away voltage 5 V.
+  quote: NR-24A | QR-2401 | 8F 4B | 136 | 17 | 5
+  key:
+    type: number
+    value: '5'
+    unit: volt
+  topic: limit
+  table:
+    table_id: T1
+    row: NR-24A
+    column: Drop-away, minimum (V)
+- fact_id: 114.contacts_24A.1
+  doc_id: SM-114
+  version: 1
+  statement: 'NR-24A contacts: 8F front, 4B back.'
+  quote: NR-24A | QR-2401 | 8F 4B | 136 | 17 | 5
+  key:
+    type: id
+    value: 8F 4B
+  topic: arrangement
+  table:
+    table_id: T1
+    row: NR-24A
+    column: Contacts
+- fact_id: 114.pn_24AR.1
+  doc_id: SM-114
+  version: 1
+  statement: NR-24AR relay part number is QR-2401R.
+  quote: NR-24AR | QR-2401R | 6F 6B | 148 | 17 | 8
+  key:
+    type: id
+    value: QR-2401R
+  topic: part number
+  table:
+    table_id: T1
+    row: NR-24AR
+    column: Part number
+- fact_id: 114.pick_24AR.1
+  doc_id: SM-114
+  version: 1
+  statement: NR-24AR maximum pick-up voltage 17 V.
+  quote: NR-24AR | QR-2401R | 6F 6B | 148 | 17 | 8
+  key:
+    type: number
+    value: '17'
+    unit: volt
+  topic: limit
+  table:
+    table_id: T1
+    row: NR-24AR
+    column: Pick-up, maximum (V)
+- fact_id: 114.drop_24AR.1
+  doc_id: SM-114
+  version: 1
+  statement: NR-24AR minimum drop-away voltage 8 V.
+  quote: NR-24AR | QR-2401R | 6F 6B | 148 | 17 | 8
+  key:
+    type: number
+    value: '8'
+    unit: volt
+  topic: limit
+  table:
+    table_id: T1
+    row: NR-24AR
+    column: Drop-away, minimum (V)
+- fact_id: 114.contacts_24AR.1
+  doc_id: SM-114
+  version: 1
+  statement: 'NR-24AR contacts: 6F front, 6B back.'
+  quote: NR-24AR | QR-2401R | 6F 6B | 148 | 17 | 8
+  key:
+    type: id
+    value: 6F 6B
+  topic: arrangement
+  table:
+    table_id: T1
+    row: NR-24AR
+    column: Contacts
+- fact_id: 114.pn_24B.1
+  doc_id: SM-114
+  version: 1
+  statement: NR-24B relay part number is QR-2410.
+  quote: NR-24B | QR-2410 | 12F 4B | 257 | 19 | 5
+  key:
+    type: id
+    value: QR-2410
+  topic: part number
+  table:
+    table_id: T1
+    row: NR-24B
+    column: Part number
+- fact_id: 114.pick_24B.1
+  doc_id: SM-114
+  version: 1
+  statement: NR-24B maximum pick-up voltage 19 V.
+  quote: NR-24B | QR-2410 | 12F 4B | 257 | 19 | 5
+  key:
+    type: number
+    value: '19'
+    unit: volt
+  topic: limit
+  table:
+    table_id: T1
+    row: NR-24B
+    column: Pick-up, maximum (V)
+- fact_id: 114.drop_24B.1
+  doc_id: SM-114
+  version: 1
+  statement: NR-24B minimum drop-away voltage 5 V.
+  quote: NR-24B | QR-2410 | 12F 4B | 257 | 19 | 5
+  key:
+    type: number
+    value: '5'
+    unit: volt
+  topic: limit
+  table:
+    table_id: T1
+    row: NR-24B
+    column: Drop-away, minimum (V)
+- fact_id: 114.contacts_24B.1
+  doc_id: SM-114
+  version: 1
+  statement: 'NR-24B contacts: 12F front, 4B back.'
+  quote: NR-24B | QR-2410 | 12F 4B | 257 | 19 | 5
+  key:
+    type: id
+    value: 12F 4B
+  topic: arrangement
+  table:
+    table_id: T1
+    row: NR-24B
+    column: Contacts
+- fact_id: 114.pin_24A.1
+  doc_id: SM-114
+  version: 1
+  statement: NR-24A plugboard pin code is 136.
+  quote: NR-24A | QR-2401 | 8F 4B | 136 | 17 | 5
+  key:
+    type: id
+    value: '136'
+  topic: pin code
+  table:
+    table_id: T1
+    row: NR-24A
+    column: Pin code
+- fact_id: 114.pin_24AR.1
+  doc_id: SM-114
+  version: 1
+  statement: NR-24AR plugboard pin code is 148.
+  quote: NR-24AR | QR-2401R | 6F 6B | 148 | 17 | 8
+  key:
+    type: id
+    value: '148'
+  topic: pin code
+  table:
+    table_id: T1
+    row: NR-24AR
+    column: Pin code
+- fact_id: 114.pin_24B.1
+  doc_id: SM-114
+  version: 1
+  statement: NR-24B plugboard pin code is 257.
+  quote: NR-24B | QR-2410 | 12F 4B | 257 | 19 | 5
+  key:
+    type: id
+    value: '257'
+  topic: pin code
+  table:
+    table_id: T1
+    row: NR-24B
+    column: Pin code
+- fact_id: 114.res.1
+  doc_id: SM-114
+  version: 1
+  statement: Contact resistance no more than 0.1 ohm front.
+  quote: Front contact resistance must not exceed 0.1 ohm
+  key:
+    type: number
+    value: '0.1'
+    unit: ohm
+  topic: limit
+- fact_id: 114.resb.1
+  doc_id: SM-114
+  version: 1
+  statement: Back contact resistance no more than 0.2 ohm.
+  quote: and back contact resistance must not exceed 0.2 ohm
+  key:
+    type: number
+    value: '0.2'
+    unit: ohm
+  topic: limit
+- fact_id: 114.life.1
+  doc_id: SM-114
+  version: 1
+  statement: Change relays at 15 years.
+  quote: Relays are changed at 15 years from the overhaul date
+  key:
+    type: number
+    value: '15'
+    unit: year
+  topic: interval
+- fact_id: 114.ops.1
+  doc_id: SM-114
+  version: 1
+  statement: Or at 1,000,000 operations.
+  quote: or at 1,000,000 operations
+  key:
+    type: number
+    value: '1000000'
+  topic: interval
+- fact_id: 114.seal.1
+  doc_id: SM-114
+  version: 1
+  statement: A relay with a broken or missing seal is rejected.
+  quote: A relay with a broken or missing seal must not be used
+  key:
+    type: choice
+    value: reject
+    options:
+      reject:
+      - must not be used
+      - reject
+      use:
+      - may be used
+      - can be used
+  topic: rejection
+- fact_id: 114.order.1
+  doc_id: SM-114
+  version: 1
+  statement: 'Change order: protect, record, remove retaining clip, withdraw, check pin code, insert, test.'
+  quote: 1. Protect the line and switch off the relay supply. 2. Record the circuit and position. 3. Release the retaining clip. 4. Withdraw the relay straight out. 5. Check the pin code of the new relay against the plugboard. 6. Insert it and refit the clip. 7. Test every function the relay controls.
+  key:
+    type: list
+    ordered: true
+    items:
+    - - protect
+    - - record
+    - - retaining clip
+    - - withdraw
+    - - pin code
+    - - insert
+    - - test
+  topic: step order
+- fact_id: 114.form.1
+  doc_id: SM-114
+  version: 1
+  statement: Record on form SF-71.
+  quote: Record both serial numbers on form SF-71
+  key:
+    type: id
+    value: SF-71
+  topic: record
+- fact_id: 115.window.1
+  doc_id: SM-115
+  version: 1
+  statement: Roll back window is 4 hours.
+  quote: The old data must remain ready to reload for 4 hours
+  key:
+    type: number
+    value: '4'
+    unit: hour
+  topic: limit
+- fact_id: 115.retain.1
+  doc_id: SM-115
+  version: 1
+  statement: Keep test logs for 10 years.
+  quote: Test logs are kept for 10 years
+  key:
+    type: number
+    value: '10'
+    unit: year
+  topic: record
+- fact_id: 115.form.1
+  doc_id: SM-115
+  version: 1
+  statement: Data change certificate is form SF-90.
+  quote: data change certificate, form SF-90
+  key:
+    type: id
+    value: SF-90
+  topic: record
+- fact_id: 115.persons.1
+  doc_id: SM-115
+  version: 1
+  statement: Installer and tester are two different people.
+  quote: The installer and the tester are 2 different people
+  key:
+    type: number
+    value: '2'
+  topic: staffing
+- fact_id: 115.tolerance.1
+  doc_id: SM-115
+  version: 1
+  statement: A wire count allows no difference.
+  quote: The permitted difference is 0
+  key:
+    type: number
+    value: '0'
+  topic: wire count
+- fact_id: 115.tag.1
+  doc_id: SM-115
+  version: 1
+  statement: Spare wires are tagged yellow.
+  quote: Tag each spare wire in yellow
+  key:
+    type: choice
+    value: yellow
+    options:
+      yellow:
+      - yellow
+      red:
+      - red
+      blue:
+      - blue
+  topic: wire count
+- fact_id: 115.checksum.1
+  doc_id: SM-115
+  version: 1
+  statement: Read back the checksum twice.
+  quote: read the checksum back 2 times
+  key:
+    type: number
+    value: '2'
+  topic: check
+- fact_id: 115.order.1
+  doc_id: SM-115
+  version: 1
+  statement: 'Order: verify approval, back up old data, verify checksum, load, read back, principle test, sign.'
+  quote: 1. Check the approval reference. 2. Back up the running data. 3. Verify the new image checksum against the certificate. 4. Load the new image. 5. Read back the version and checksum. 6. Run the principle tests. 7. Sign the certificate.
+  key:
+    type: list
+    ordered: true
+    items:
+    - - approval
+    - - back up
+    - - checksum
+    - - load
+    - - read back
+    - - principle tests
+    - - sign
+  topic: step order
+- fact_id: 115.lead.1
+  doc_id: SM-115
+  version: 1
+  statement: Only a signal engineer may authorise loading.
+  quote: Only a signal engineer may authorise the load
+  key:
+    type: choice
+    value: signal engineer
+    options:
+      signal engineer:
+      - signal engineer
+      signal lead:
+      - signal lead
+  topic: authorisation
+- fact_id: 115.media.1
+  doc_id: SM-115
+  version: 1
+  statement: Data media part number is DM-64K.
+  quote: media part number DM-64K
+  key:
+    type: id
+    value: DM-64K
+  topic: part number
+- fact_id: 116.min.1
+  doc_id: SM-116
+  version: 1
+  statement: Minimum insulation resistance 5 megohm (version 1).
+  quote: Any core to earth | 5 | Locate the fault before returning to service
+  key:
+    type: number
+    value: '5'
+    unit: megohm
+  topic: limit
+  table:
+    table_id: T3
+    row: Any core to earth
+    column: Minimum (MΩ)
+- fact_id: 116.mincc.1
+  doc_id: SM-116
+  version: 1
+  statement: Core to core minimum 5 megohm (version 1).
+  quote: Core to core | 5 | Locate the fault before returning to service
+  key:
+    type: number
+    value: '5'
+    unit: megohm
+  topic: limit
+  table:
+    table_id: T3
+    row: Core to core
+    column: Minimum (MΩ)
+- fact_id: 116.interval.1
+  doc_id: SM-116
+  version: 1
+  statement: Test each cable every 5 years (version 1).
+  quote: Test every lineside cable every 5 years
+  key:
+    type: number
+    value: '5'
+    unit: year
+  topic: interval
+- fact_id: 116.volt.1
+  doc_id: SM-116
+  version: 1
+  statement: Test voltage 500 V for circuits up to 120 V.
+  quote: Up to 120 V | 500
+  key:
+    type: number
+    value: '500'
+    unit: volt
+  topic: test
+  table:
+    table_id: T2
+    row: Up to 120 V
+    column: Test voltage (V)
+- fact_id: 116.volth.1
+  doc_id: SM-116
+  version: 1
+  statement: Test voltage 1000 V for 121 to 650 V circuits.
+  quote: 121 to 650 V | 1000
+  key:
+    type: number
+    value: '1000'
+    unit: volt
+  topic: test
+  table:
+    table_id: T2
+    row: 121 to 650 V
+    column: Test voltage (V)
+- fact_id: 116.dur.1
+  doc_id: SM-116
+  version: 1
+  statement: Apply the voltage for 60 seconds.
+  quote: Apply the voltage for 60 seconds
+  key:
+    type: number
+    value: '60'
+    unit: second
+  topic: test
+- fact_id: 116.bend.1
+  doc_id: SM-116
+  version: 1
+  statement: Minimum bend radius is 10 times the cable diameter.
+  quote: not less than 10 times the overall diameter
+  key:
+    type: number
+    value: '10'
+  topic: handling
+- fact_id: 116.form.1
+  doc_id: SM-116
+  version: 1
+  statement: Record on form SF-81.
+  quote: Record every core on form SF-81
+  key:
+    type: id
+    value: SF-81
+  topic: record
+- fact_id: 116.temp.1
+  doc_id: SM-116
+  version: 1
+  statement: Do not test below 0 °C.
+  quote: Do not test when the cable is below 0 °C
+  key:
+    type: number
+    value: '0'
+    unit: degree celsius
+  topic: condition
+- fact_id: 116.pn_7core.1
+  doc_id: SM-116
+  version: 1
+  statement: 7 core cable is CAB-07C.
+  quote: 7 core | CAB-07C | Signal heads
+  key:
+    type: id
+    value: CAB-07C
+  topic: part number
+  table:
+    table_id: T1
+    row: 7 core
+    column: Part number
+- fact_id: 116.pn_12core.1
+  doc_id: SM-116
+  version: 1
+  statement: 12 core cable is CAB-12C.
+  quote: 12 core | CAB-12C | Point machines and crossings
+  key:
+    type: id
+    value: CAB-12C
+  topic: part number
+  table:
+    table_id: T1
+    row: 12 core
+    column: Part number
+- fact_id: 116.pn_19core.1
+  doc_id: SM-116
+  version: 1
+  statement: 19 core cable is CAB-19C.
+  quote: 19 core | CAB-19C | Location case links
+  key:
+    type: id
+    value: CAB-19C
+  topic: part number
+  table:
+    table_id: T1
+    row: 19 core
+    column: Part number
+- fact_id: 116.pn_12corearmoured.1
+  doc_id: SM-116
+  version: 1
+  statement: 12 core armoured cable is CAB-12CA.
+  quote: 12 core armoured | CAB-12CA | Under-track crossings
+  key:
+    type: id
+    value: CAB-12CA
+  topic: part number
+  table:
+    table_id: T1
+    row: 12 core armoured
+    column: Part number
+- fact_id: 116.min.2
+  doc_id: SM-116
+  version: 2
+  statement: Minimum insulation resistance 10 megohm (version 2).
+  quote: Any core to earth | 10 | Locate the fault before returning to service
+  key:
+    type: number
+    value: '10'
+    unit: megohm
+  topic: limit
+  table:
+    table_id: T3
+    row: Any core to earth
+    column: Minimum (MΩ)
+- fact_id: 116.mincc.2
+  doc_id: SM-116
+  version: 2
+  statement: Core to core minimum 10 megohm (version 2).
+  quote: Core to core | 10 | Locate the fault before returning to service
+  key:
+    type: number
+    value: '10'
+    unit: megohm
+  topic: limit
+  table:
+    table_id: T3
+    row: Core to core
+    column: Minimum (MΩ)
+- fact_id: 116.interval.2
+  doc_id: SM-116
+  version: 2
+  statement: Test each cable every 3 years (version 2).
+  quote: Test every lineside cable every 3 years
+  key:
+    type: number
+    value: '3'
+    unit: year
+  topic: interval
+- fact_id: 116.volt.2
+  doc_id: SM-116
+  version: 2
+  statement: Test voltage 500 V for circuits up to 120 V.
+  quote: Up to 120 V | 500
+  key:
+    type: number
+    value: '500'
+    unit: volt
+  topic: test
+  table:
+    table_id: T2
+    row: Up to 120 V
+    column: Test voltage (V)
+- fact_id: 116.volth.2
+  doc_id: SM-116
+  version: 2
+  statement: Test voltage 1000 V for 121 to 650 V circuits.
+  quote: 121 to 650 V | 1000
+  key:
+    type: number
+    value: '1000'
+    unit: volt
+  topic: test
+  table:
+    table_id: T2
+    row: 121 to 650 V
+    column: Test voltage (V)
+- fact_id: 116.dur.2
+  doc_id: SM-116
+  version: 2
+  statement: Apply the voltage for 60 seconds.
+  quote: Apply the voltage for 60 seconds
+  key:
+    type: number
+    value: '60'
+    unit: second
+  topic: test
+- fact_id: 116.bend.2
+  doc_id: SM-116
+  version: 2
+  statement: Minimum bend radius is 10 times the cable diameter.
+  quote: not less than 10 times the overall diameter
+  key:
+    type: number
+    value: '10'
+  topic: handling
+- fact_id: 116.form.2
+  doc_id: SM-116
+  version: 2
+  statement: Record on form SF-81.
+  quote: Record every core on form SF-81
+  key:
+    type: id
+    value: SF-81
+  topic: record
+- fact_id: 116.temp.2
+  doc_id: SM-116
+  version: 2
+  statement: Do not test below 0 °C.
+  quote: Do not test when the cable is below 0 °C
+  key:
+    type: number
+    value: '0'
+    unit: degree celsius
+  topic: condition
+- fact_id: 116.pn_7core.2
+  doc_id: SM-116
+  version: 2
+  statement: 7 core cable is CAB-07C.
+  quote: 7 core | CAB-07C | Signal heads
+  key:
+    type: id
+    value: CAB-07C
+  topic: part number
+  table:
+    table_id: T1
+    row: 7 core
+    column: Part number
+- fact_id: 116.pn_12core.2
+  doc_id: SM-116
+  version: 2
+  statement: 12 core cable is CAB-12C.
+  quote: 12 core | CAB-12C | Point machines and crossings
+  key:
+    type: id
+    value: CAB-12C
+  topic: part number
+  table:
+    table_id: T1
+    row: 12 core
+    column: Part number
+- fact_id: 116.pn_19core.2
+  doc_id: SM-116
+  version: 2
+  statement: 19 core cable is CAB-19C.
+  quote: 19 core | CAB-19C | Location case links
+  key:
+    type: id
+    value: CAB-19C
+  topic: part number
+  table:
+    table_id: T1
+    row: 19 core
+    column: Part number
+- fact_id: 116.pn_12corearmoured.2
+  doc_id: SM-116
+  version: 2
+  statement: 12 core armoured cable is CAB-12CA.
+  quote: 12 core armoured | CAB-12CA | Under-track crossings
+  key:
+    type: id
+    value: CAB-12CA
+  topic: part number
+  table:
+    table_id: T1
+    row: 12 core armoured
+    column: Part number
+- fact_id: 116.trend.2
+  doc_id: SM-116
+  version: 2
+  statement: A fall of more than 50 percent since the last test must be investigated (version 2).
+  quote: a fall of more than 50 percent since the last test
+  key:
+    type: number
+    value: '50'
+    unit: percent
+  topic: rejection
+- fact_id: 116.discharge.1
+  doc_id: SM-116
+  version: 1
+  statement: Discharge each core for at least as long as it was tested (v1).
+  quote: Discharge each core to earth for 60 seconds
+  key:
+    type: number
+    value: '60'
+    unit: second
+  topic: safety
+- fact_id: 116.discharge.2
+  doc_id: SM-116
+  version: 2
+  statement: Discharge each core for 120 seconds (v2).
+  quote: Discharge each core to earth for 120 seconds
+  key:
+    type: number
+    value: '120'
+    unit: second
+  topic: safety
+- fact_id: 116.order.2
+  doc_id: SM-116
+  version: 2
+  statement: 'Test order: isolate both ends, prove dead, disconnect, test, discharge, reconnect.'
+  quote: 1. Isolate the circuit at both ends. 2. Prove each core dead. 3. Disconnect the cores from terminals and surge devices. 4. Test core to earth and core to core. 5. Discharge each core. 6. Reconnect and function test.
+  key:
+    type: list
+    ordered: true
+    items:
+    - - isolate
+    - - prove
+    - - disconnect
+    - - test
+    - - discharge
+    - - reconnect
+  topic: step order
+- fact_id: 117.min.1
+  doc_id: SM-117
+  version: 1
+  statement: A new joint must measure at least 20 megohm.
+  quote: A new joint must measure at least 20 MΩ
+  key:
+    type: number
+    value: '20'
+    unit: megohm
+  topic: limit
+- fact_id: 117.volt.1
+  doc_id: SM-117
+  version: 1
+  statement: New joints are tested at 1,000 V.
+  quote: Test new joints at 1,000 V DC
+  key:
+    type: number
+    value: '1000'
+    unit: volt
+  topic: test
+- fact_id: 117.bend.1
+  doc_id: SM-117
+  version: 1
+  statement: Minimum bend radius at a joint is 12 times the cable diameter.
+  quote: must be at least 12 times the overall diameter
+  key:
+    type: number
+    value: '12'
+  topic: handling
+- fact_id: 117.precedence.1
+  doc_id: SM-117
+  version: 1
+  statement: For new joints SM-117 governs over SM-116.
+  quote: For new joints this procedure (SM-117) governs where it differs from SM-116
+  key:
+    type: id
+    value: SM-117
+  topic: precedence
+- fact_id: 117.dur.1
+  doc_id: SM-117
+  version: 1
+  statement: Hold the new joint test for 60 seconds.
+  quote: Hold the test for 60 seconds
+  key:
+    type: number
+    value: '60'
+    unit: second
+  topic: test
+- fact_id: 117.cure.1
+  doc_id: SM-117
+  version: 1
+  statement: Resin cures for 4 hours before the joint is moved.
+  quote: Do not move or bury the joint for 4 hours
+  key:
+    type: number
+    value: '4'
+    unit: hour
+  topic: time
+- fact_id: 117.coldcure.1
+  doc_id: SM-117
+  version: 1
+  statement: Below 5 °C, cure for 8 hours.
+  quote: Below 5 °C allow 8 hours
+  key:
+    type: number
+    value: '8'
+    unit: hour
+  topic: time
+- fact_id: 117.shelf.1
+  doc_id: SM-117
+  version: 1
+  statement: Do not use resin past its expiry date; store below 30 °C.
+  quote: Store resin packs below 30 °C
+  key:
+    type: number
+    value: '30'
+    unit: degree celsius
+  topic: rejection
+- fact_id: 117.pn_20A.1
+  doc_id: SM-117
+  version: 1
+  statement: GL-20 gland is GL-20A.
+  quote: GL-20 | GL-20A | 8 to 14 | 20
+  key:
+    type: id
+    value: GL-20A
+  topic: part number
+  table:
+    table_id: T1
+    row: GL-20
+    column: Part number
+- fact_id: 117.tq_20A.1
+  doc_id: SM-117
+  version: 1
+  statement: GL-20 gland nut torque 20 Nm.
+  quote: GL-20 | GL-20A | 8 to 14 | 20
+  key:
+    type: number
+    value: '20'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T1
+    row: GL-20
+    column: Nut torque (Nm)
+- fact_id: 117.pn_25A.1
+  doc_id: SM-117
+  version: 1
+  statement: GL-25 gland is GL-25A.
+  quote: GL-25 | GL-25A | 13 to 18 | 25
+  key:
+    type: id
+    value: GL-25A
+  topic: part number
+  table:
+    table_id: T1
+    row: GL-25
+    column: Part number
+- fact_id: 117.tq_25A.1
+  doc_id: SM-117
+  version: 1
+  statement: GL-25 gland nut torque 25 Nm.
+  quote: GL-25 | GL-25A | 13 to 18 | 25
+  key:
+    type: number
+    value: '25'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T1
+    row: GL-25
+    column: Nut torque (Nm)
+- fact_id: 117.pn_32A.1
+  doc_id: SM-117
+  version: 1
+  statement: GL-32 gland is GL-32A.
+  quote: GL-32 | GL-32A | 18 to 25 | 35
+  key:
+    type: id
+    value: GL-32A
+  topic: part number
+  table:
+    table_id: T1
+    row: GL-32
+    column: Part number
+- fact_id: 117.tq_32A.1
+  doc_id: SM-117
+  version: 1
+  statement: GL-32 gland nut torque 35 Nm.
+  quote: GL-32 | GL-32A | 18 to 25 | 35
+  key:
+    type: number
+    value: '35'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T1
+    row: GL-32
+    column: Nut torque (Nm)
+- fact_id: 117.pn_25B.1
+  doc_id: SM-117
+  version: 1
+  statement: GL-25 armoured gland is GL-25B.
+  quote: GL-25 armoured | GL-25B | 13 to 18 | 30
+  key:
+    type: id
+    value: GL-25B
+  topic: part number
+  table:
+    table_id: T1
+    row: GL-25 armoured
+    column: Part number
+- fact_id: 117.tq_25B.1
+  doc_id: SM-117
+  version: 1
+  statement: GL-25 armoured gland nut torque 30 Nm.
+  quote: GL-25 armoured | GL-25B | 13 to 18 | 30
+  key:
+    type: number
+    value: '30'
+    unit: newton metre
+  topic: torque
+  table:
+    table_id: T1
+    row: GL-25 armoured
+    column: Nut torque (Nm)
+- fact_id: 117.strip.1
+  doc_id: SM-117
+  version: 1
+  statement: Strip the outer sheath 250 mm.
+  quote: Strip the outer sheath back 250 mm
+  key:
+    type: number
+    value: '250'
+    unit: millimetre
+  topic: preparation
+- fact_id: 117.stagger.1
+  doc_id: SM-117
+  version: 1
+  statement: Stagger core connectors by 25 mm.
+  quote: Stagger the core connectors by 25 mm
+  key:
+    type: number
+    value: '25'
+    unit: millimetre
+  topic: preparation
+- fact_id: 117.form.1
+  doc_id: SM-117
+  version: 1
+  statement: Record on form SF-82.
+  quote: Record the joint position on form SF-82
+  key:
+    type: id
+    value: SF-82
+  topic: record
+- fact_id: 117.kit.1
+  doc_id: SM-117
+  version: 1
+  statement: Resin joint kit for 12 core cable is JK-12.
+  quote: 12 core | JK-12 | 0.9
+  key:
+    type: id
+    value: JK-12
+  topic: part number
+  table:
+    table_id: T2
+    row: 12 core
+    column: Joint kit
+- fact_id: 117.kit7.1
+  doc_id: SM-117
+  version: 1
+  statement: Resin joint kit for 7 core cable is JK-07.
+  quote: 7 core | JK-07 | 0.6
+  key:
+    type: id
+    value: JK-07
+  topic: part number
+  table:
+    table_id: T2
+    row: 7 core
+    column: Joint kit
+- fact_id: 117.kit19.1
+  doc_id: SM-117
+  version: 1
+  statement: Resin joint kit for 19 core cable is JK-19.
+  quote: 19 core | JK-19 | 1.4
+  key:
+    type: id
+    value: JK-19
+  topic: part number
+  table:
+    table_id: T2
+    row: 19 core
+    column: Joint kit
+- fact_id: 118.earth_loca.1
+  doc_id: SM-118
+  version: 1
+  statement: Location case earth resistance no more than 10 ohm.
+  quote: Location case | 10 | Case earth bar, link open
+  key:
+    type: number
+    value: '10'
+    unit: ohm
+  topic: limit
+  table:
+    table_id: T1
+    row: Location case
+    column: Maximum (ohm)
+- fact_id: 118.earth_equi.1
+  doc_id: SM-118
+  version: 1
+  statement: Equipment room earth resistance no more than 2 ohm.
+  quote: Equipment room | 2 | Main earth terminal, link open
+  key:
+    type: number
+    value: '2'
+    unit: ohm
+  topic: limit
+  table:
+    table_id: T1
+    row: Equipment room
+    column: Maximum (ohm)
+- fact_id: 118.earth_sign.1
+  doc_id: SM-118
+  version: 1
+  statement: Signal post earth resistance no more than 20 ohm.
+  quote: Signal post | 20 | Post base stud
+  key:
+    type: number
+    value: '20'
+    unit: ohm
+  topic: limit
+  table:
+    table_id: T1
+    row: Signal post
+    column: Maximum (ohm)
+- fact_id: 118.spd_24N.1
+  doc_id: SM-118
+  version: 1
+  statement: Surge arrester for 24 V supply is SPD-24N.
+  quote: 24 V supply | SPD-24N | 36
+  key:
+    type: id
+    value: SPD-24N
+  topic: part number
+  table:
+    table_id: T2
+    row: 24 V supply
+    column: Arrester
+- fact_id: 118.clamp_24N.1
+  doc_id: SM-118
+  version: 1
+  statement: SPD-24N clamping voltage 36 V.
+  quote: 24 V supply | SPD-24N | 36
+  key:
+    type: number
+    value: '36'
+    unit: volt
+  topic: limit
+  table:
+    table_id: T2
+    row: 24 V supply
+    column: Clamping voltage (V)
+- fact_id: 118.spd_24M.1
+  doc_id: SM-118
+  version: 1
+  statement: Surge arrester for 24 V data is SPD-24M.
+  quote: 24 V data | SPD-24M | 30
+  key:
+    type: id
+    value: SPD-24M
+  topic: part number
+  table:
+    table_id: T2
+    row: 24 V data
+    column: Arrester
+- fact_id: 118.clamp_24M.1
+  doc_id: SM-118
+  version: 1
+  statement: SPD-24M clamping voltage 30 V.
+  quote: 24 V data | SPD-24M | 30
+  key:
+    type: number
+    value: '30'
+    unit: volt
+  topic: limit
+  table:
+    table_id: T2
+    row: 24 V data
+    column: Clamping voltage (V)
+- fact_id: 118.spd_110N.1
+  doc_id: SM-118
+  version: 1
+  statement: Surge arrester for 110 V supply is SPD-110N.
+  quote: 110 V supply | SPD-110N | 150
+  key:
+    type: id
+    value: SPD-110N
+  topic: part number
+  table:
+    table_id: T2
+    row: 110 V supply
+    column: Arrester
+- fact_id: 118.clamp_110N.1
+  doc_id: SM-118
+  version: 1
+  statement: SPD-110N clamping voltage 150 V.
+  quote: 110 V supply | SPD-110N | 150
+  key:
+    type: number
+    value: '150'
+    unit: volt
+  topic: limit
+  table:
+    table_id: T2
+    row: 110 V supply
+    column: Clamping voltage (V)
+- fact_id: 118.window.1
+  doc_id: SM-118
+  version: 1
+  statement: A red indicator window means replace.
+  quote: If the window shows red, replace the module
+  key:
+    type: choice
+    value: red
+    options:
+      red:
+      - red
+      green:
+      - green
+      yellow:
+      - yellow
+  topic: rejection
+- fact_id: 118.interval.1
+  doc_id: SM-118
+  version: 1
+  statement: Inspect every 12 months.
+  quote: Inspect every 12 months
+  key:
+    type: number
+    value: '12'
+    unit: month
+  topic: interval
+- fact_id: 118.storm.1
+  doc_id: SM-118
+  version: 1
+  statement: Also inspect within 48 hours of a lightning storm.
+  quote: within 48 hours of a lightning storm
+  key:
+    type: number
+    value: '48'
+    unit: hour
+  topic: interval
+- fact_id: 118.lead.1
+  doc_id: SM-118
+  version: 1
+  statement: Earth leads shorter than 500 mm.
+  quote: no longer than 500 mm
+  key:
+    type: number
+    value: '500'
+    unit: millimetre
+  topic: installation
+- fact_id: 118.csa.1
+  doc_id: SM-118
+  version: 1
+  statement: Main earth conductor at least 16 mm2.
+  quote: at least 16 mm²
+  key:
+    type: number
+    value: '16'
+    unit: square millimetre
+  topic: installation
+- fact_id: 118.bolt.1
+  doc_id: SM-118
+  version: 1
+  statement: Earth bar bolts 12 Nm.
+  quote: tighten earth bar bolts to 12 Nm
+  key:
+    type: number
+    value: '12'
+    unit: newton metre
+  topic: torque
+- fact_id: 118.dry.1
+  doc_id: SM-118
+  version: 1
+  statement: Note ground conditions; test after 3 dry days if possible.
+  quote: after at least 3 dry days
+  key:
+    type: number
+    value: '3'
+    unit: day
+  topic: condition
+- fact_id: 118.form.1
+  doc_id: SM-118
+  version: 1
+  statement: Record on form SF-83.
+  quote: Record each reading on form SF-83
+  key:
+    type: id
+    value: SF-83
+  topic: record
+- fact_id: 119.max.1
+  doc_id: SM-119
+  version: 1
+  statement: A temporary disconnection lasts no more than 12 hours.
+  quote: No temporary disconnection or bridge may remain for more than 12 hours
+  key:
+    type: number
+    value: '12'
+    unit: hour
+  topic: limit
+- fact_id: 119.form.1
+  doc_id: SM-119
+  version: 1
+  statement: Disconnection record is form SF-12.
+  quote: disconnection record, form SF-12
+  key:
+    type: id
+    value: SF-12
+  topic: record
+- fact_id: 119.colour.1
+  doc_id: SM-119
+  version: 1
+  statement: Bridging straps are red and numbered.
+  quote: Only the red numbered straps from the depot kit may be used
+  key:
+    type: choice
+    value: red
+    options:
+      red:
+      - red
+      yellow:
+      - yellow
+      blue:
+      - blue
+  topic: equipment
+- fact_id: 119.persons.1
+  doc_id: SM-119
+  version: 1
+  statement: Testing back into use needs a tester who did not fit the strap.
+  quote: 'This needs 2 people: the tester must not be the person who fitted the strap'
+  key:
+    type: number
+    value: '2'
+  topic: staffing
+- fact_id: 119.count.1
+  doc_id: SM-119
+  version: 1
+  statement: No more than 4 straps per location case.
+  quote: No more than 4 straps may be in one location case at one time
+  key:
+    type: number
+    value: '4'
+  topic: limit
+- fact_id: 119.never.1
+  doc_id: SM-119
+  version: 1
+  statement: Never bridge a track relay or detection contact.
+  quote: Track relay contacts and point detection contacts must never be bridged
+  key:
+    type: choice
+    value: 'no'
+    options:
+      'yes':
+      - may be bridged
+      - 'yes'
+      'no':
+      - never be bridged
+      - 'no'
+  topic: prohibition
+- fact_id: 119.order.1
+  doc_id: SM-119
+  version: 1
+  statement: 'Restore order: remove strap, check strap number, reconnect, wire check, function test, tell signaller.'
+  quote: 1. Remove the strap. 2. Check the strap number off against form SF-12. 3. Reconnect the original wiring. 4. Carry out a wire count at the terminals. 5. Function test the circuit. 6. Tell the signaller the equipment is back in use.
+  key:
+    type: list
+    ordered: true
+    items:
+    - - remove
+    - - strap number
+    - - reconnect
+    - - wire count
+    - - function test
+    - - signaller
+  topic: step order
+- fact_id: 120.resp_P1.1
+  doc_id: SM-120
+  version: 1
+  statement: P1 response time 45 minutes.
+  quote: P1 | Trains stopped or a crossing unsafe | 45 | Signal lead
+  key:
+    type: number
+    value: '45'
+    unit: minute
+  topic: response
+  table:
+    table_id: T1
+    row: P1
+    column: Attend within (minutes)
+- fact_id: 120.resp_P2.1
+  doc_id: SM-120
+  version: 1
+  statement: P2 response time 120 minutes.
+  quote: P2 | Delays or loss of standby | 120 | Technician
+  key:
+    type: number
+    value: '120'
+    unit: minute
+  topic: response
+  table:
+    table_id: T1
+    row: P2
+    column: Attend within (minutes)
+- fact_id: 120.resp_P3.1
+  doc_id: SM-120
+  version: 1
+  statement: P3 response time 1440 minutes.
+  quote: P3 | No service effect yet | 1440 | Technician
+  key:
+    type: number
+    value: '1440'
+    unit: minute
+  topic: response
+  table:
+    table_id: T1
+    row: P3
+    column: Attend within (minutes)
+- fact_id: 120.prio_PME1.1
+  doc_id: SM-120
+  version: 1
+  statement: PM-E1 (throw time exceeded) is priority P1.
+  quote: PM-E1 | throw time exceeded | P1 | check for obstruction
+  key:
+    type: id
+    value: P1
+  topic: fault code
+  table:
+    table_id: T2
+    row: PM-E1
+    column: Priority
+- fact_id: 120.mean_PME1.1
+  doc_id: SM-120
+  version: 1
+  statement: PM-E1 means throw time exceeded.
+  quote: PM-E1 | throw time exceeded | P1 | check for obstruction
+  key:
+    type: choice
+    value: throw time exceeded
+    options:
+      throw time exceeded:
+      - throw time exceeded
+      other:
+      - unknown fault
+  topic: fault code
+  table:
+    table_id: T2
+    row: PM-E1
+    column: Meaning
+- fact_id: 120.first_PME1.1
+  doc_id: SM-120
+  version: 1
+  statement: 'PM-E1 first action: check for obstruction.'
+  quote: PM-E1 | throw time exceeded | P1 | check for obstruction
+  key:
+    type: choice
+    value: check for obstruction
+    options:
+      check for obstruction:
+      - check for obstruction
+      other:
+      - reset and monitor
+  topic: fault code
+  table:
+    table_id: T2
+    row: PM-E1
+    column: First check
+- fact_id: 120.prio_PME2.1
+  doc_id: SM-120
+  version: 1
+  statement: PM-E2 (motor overcurrent) is priority P2.
+  quote: PM-E2 | motor overcurrent | P2 | measure running current
+  key:
+    type: id
+    value: P2
+  topic: fault code
+  table:
+    table_id: T2
+    row: PM-E2
+    column: Priority
+- fact_id: 120.mean_PME2.1
+  doc_id: SM-120
+  version: 1
+  statement: PM-E2 means motor overcurrent.
+  quote: PM-E2 | motor overcurrent | P2 | measure running current
+  key:
+    type: choice
+    value: motor overcurrent
+    options:
+      motor overcurrent:
+      - motor overcurrent
+      other:
+      - unknown fault
+  topic: fault code
+  table:
+    table_id: T2
+    row: PM-E2
+    column: Meaning
+- fact_id: 120.first_PME2.1
+  doc_id: SM-120
+  version: 1
+  statement: 'PM-E2 first action: measure running current.'
+  quote: PM-E2 | motor overcurrent | P2 | measure running current
+  key:
+    type: choice
+    value: measure running current
+    options:
+      measure running current:
+      - measure running current
+      other:
+      - reset and monitor
+  topic: fault code
+  table:
+    table_id: T2
+    row: PM-E2
+    column: First check
+- fact_id: 120.prio_PME5.1
+  doc_id: SM-120
+  version: 1
+  statement: PM-E5 (detection lost at rest) is priority P1.
+  quote: PM-E5 | detection lost at rest | P1 | check detector contacts
+  key:
+    type: id
+    value: P1
+  topic: fault code
+  table:
+    table_id: T2
+    row: PM-E5
+    column: Priority
+- fact_id: 120.mean_PME5.1
+  doc_id: SM-120
+  version: 1
+  statement: PM-E5 means detection lost at rest.
+  quote: PM-E5 | detection lost at rest | P1 | check detector contacts
+  key:
+    type: choice
+    value: detection lost at rest
+    options:
+      detection lost at rest:
+      - detection lost at rest
+      other:
+      - unknown fault
+  topic: fault code
+  table:
+    table_id: T2
+    row: PM-E5
+    column: Meaning
+- fact_id: 120.first_PME5.1
+  doc_id: SM-120
+  version: 1
+  statement: 'PM-E5 first action: check detector contacts.'
+  quote: PM-E5 | detection lost at rest | P1 | check detector contacts
+  key:
+    type: choice
+    value: check detector contacts
+    options:
+      check detector contacts:
+      - check detector contacts
+      other:
+      - reset and monitor
+  topic: fault code
+  table:
+    table_id: T2
+    row: PM-E5
+    column: First check
+- fact_id: 120.prio_TCE1.1
+  doc_id: SM-120
+  version: 1
+  statement: TC-E1 (low receiver level) is priority P2.
+  quote: TC-E1 | low receiver level | P2 | check bonds
+  key:
+    type: id
+    value: P2
+  topic: fault code
+  table:
+    table_id: T2
+    row: TC-E1
+    column: Priority
+- fact_id: 120.mean_TCE1.1
+  doc_id: SM-120
+  version: 1
+  statement: TC-E1 means low receiver level.
+  quote: TC-E1 | low receiver level | P2 | check bonds
+  key:
+    type: choice
+    value: low receiver level
+    options:
+      low receiver level:
+      - low receiver level
+      other:
+      - unknown fault
+  topic: fault code
+  table:
+    table_id: T2
+    row: TC-E1
+    column: Meaning
+- fact_id: 120.first_TCE1.1
+  doc_id: SM-120
+  version: 1
+  statement: 'TC-E1 first action: check bonds.'
+  quote: TC-E1 | low receiver level | P2 | check bonds
+  key:
+    type: choice
+    value: check bonds
+    options:
+      check bonds:
+      - check bonds
+      other:
+      - reset and monitor
+  topic: fault code
+  table:
+    table_id: T2
+    row: TC-E1
+    column: First check
+- fact_id: 120.prio_TCE3.1
+  doc_id: SM-120
+  version: 1
+  statement: TC-E3 (transmitter failed) is priority P1.
+  quote: TC-E3 | transmitter failed | P1 | change transmitter
+  key:
+    type: id
+    value: P1
+  topic: fault code
+  table:
+    table_id: T2
+    row: TC-E3
+    column: Priority
+- fact_id: 120.mean_TCE3.1
+  doc_id: SM-120
+  version: 1
+  statement: TC-E3 means transmitter failed.
+  quote: TC-E3 | transmitter failed | P1 | change transmitter
+  key:
+    type: choice
+    value: transmitter failed
+    options:
+      transmitter failed:
+      - transmitter failed
+      other:
+      - unknown fault
+  topic: fault code
+  table:
+    table_id: T2
+    row: TC-E3
+    column: Meaning
+- fact_id: 120.first_TCE3.1
+  doc_id: SM-120
+  version: 1
+  statement: 'TC-E3 first action: change transmitter.'
+  quote: TC-E3 | transmitter failed | P1 | change transmitter
+  key:
+    type: choice
+    value: change transmitter
+    options:
+      change transmitter:
+      - change transmitter
+      other:
+      - reset and monitor
+  topic: fault code
+  table:
+    table_id: T2
+    row: TC-E3
+    column: First check
+- fact_id: 120.prio_LXE2.1
+  doc_id: SM-120
+  version: 1
+  statement: LX-E2 (boom not proved down) is priority P1.
+  quote: LX-E2 | boom not proved down | P1 | attend crossing
+  key:
+    type: id
+    value: P1
+  topic: fault code
+  table:
+    table_id: T2
+    row: LX-E2
+    column: Priority
+- fact_id: 120.mean_LXE2.1
+  doc_id: SM-120
+  version: 1
+  statement: LX-E2 means boom not proved down.
+  quote: LX-E2 | boom not proved down | P1 | attend crossing
+  key:
+    type: choice
+    value: boom not proved down
+    options:
+      boom not proved down:
+      - boom not proved down
+      other:
+      - unknown fault
+  topic: fault code
+  table:
+    table_id: T2
+    row: LX-E2
+    column: Meaning
+- fact_id: 120.first_LXE2.1
+  doc_id: SM-120
+  version: 1
+  statement: 'LX-E2 first action: attend crossing.'
+  quote: LX-E2 | boom not proved down | P1 | attend crossing
+  key:
+    type: choice
+    value: attend crossing
+    options:
+      attend crossing:
+      - attend crossing
+      other:
+      - reset and monitor
+  topic: fault code
+  table:
+    table_id: T2
+    row: LX-E2
+    column: First check
+- fact_id: 120.prio_LXE7.1
+  doc_id: SM-120
+  version: 1
+  statement: LX-E7 (lamp circuit fault) is priority P2.
+  quote: LX-E7 | lamp circuit fault | P2 | check lamp currents
+  key:
+    type: id
+    value: P2
+  topic: fault code
+  table:
+    table_id: T2
+    row: LX-E7
+    column: Priority
+- fact_id: 120.mean_LXE7.1
+  doc_id: SM-120
+  version: 1
+  statement: LX-E7 means lamp circuit fault.
+  quote: LX-E7 | lamp circuit fault | P2 | check lamp currents
+  key:
+    type: choice
+    value: lamp circuit fault
+    options:
+      lamp circuit fault:
+      - lamp circuit fault
+      other:
+      - unknown fault
+  topic: fault code
+  table:
+    table_id: T2
+    row: LX-E7
+    column: Meaning
+- fact_id: 120.first_LXE7.1
+  doc_id: SM-120
+  version: 1
+  statement: 'LX-E7 first action: check lamp currents.'
+  quote: LX-E7 | lamp circuit fault | P2 | check lamp currents
+  key:
+    type: choice
+    value: check lamp currents
+    options:
+      check lamp currents:
+      - check lamp currents
+      other:
+      - reset and monitor
+  topic: fault code
+  table:
+    table_id: T2
+    row: LX-E7
+    column: First check
+- fact_id: 120.prio_PSE4.1
+  doc_id: SM-120
+  version: 1
+  statement: PS-E4 (charger failed) is priority P2.
+  quote: PS-E4 | charger failed | P2 | check charger output
+  key:
+    type: id
+    value: P2
+  topic: fault code
+  table:
+    table_id: T2
+    row: PS-E4
+    column: Priority
+- fact_id: 120.mean_PSE4.1
+  doc_id: SM-120
+  version: 1
+  statement: PS-E4 means charger failed.
+  quote: PS-E4 | charger failed | P2 | check charger output
+  key:
+    type: choice
+    value: charger failed
+    options:
+      charger failed:
+      - charger failed
+      other:
+      - unknown fault
+  topic: fault code
+  table:
+    table_id: T2
+    row: PS-E4
+    column: Meaning
+- fact_id: 120.first_PSE4.1
+  doc_id: SM-120
+  version: 1
+  statement: 'PS-E4 first action: check charger output.'
+  quote: PS-E4 | charger failed | P2 | check charger output
+  key:
+    type: choice
+    value: check charger output
+    options:
+      check charger output:
+      - check charger output
+      other:
+      - reset and monitor
+  topic: fault code
+  table:
+    table_id: T2
+    row: PS-E4
+    column: First check
+- fact_id: 120.esc.1
+  doc_id: SM-120
+  version: 1
+  statement: Escalate to the signal engineer if not fixed within 2 hours.
+  quote: If a P1 fault is not fixed within 2 hours of attendance, call the signal engineer
+  key:
+    type: number
+    value: '2'
+    unit: hour
+  topic: escalation
+- fact_id: 120.repeat.1
+  doc_id: SM-120
+  version: 1
+  statement: Three of the same code in 30 days triggers investigation.
+  quote: three times in 30 days
+  key:
+    type: number
+    value: '30'
+    unit: day
+  topic: escalation
+- fact_id: 120.form.1
+  doc_id: SM-120
+  version: 1
+  statement: Record on form SF-95.
+  quote: Close each fault on form SF-95
+  key:
+    type: id
+    value: SF-95
+  topic: record
