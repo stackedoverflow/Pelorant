@@ -234,7 +234,11 @@ export function ReportScreen({
   );
 
   return (
-    <div className="app" data-docked={(wide && !!inspector) || undefined}>
+    <div
+      className="app"
+      data-docked={(wide && !!inspector) || undefined}
+      data-fixture={run.data === "fixture" || undefined}
+    >
       <header className="rail">
         <div className="rail-inner">
           <p className="org">{names.organisation}</p>

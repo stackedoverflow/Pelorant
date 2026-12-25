@@ -640,7 +640,6 @@ caption {
   .looks,
   .section-head .button,
   .readout,
-  .fixture-mark,
   .hit {
     display: none;
   }
@@ -684,13 +683,24 @@ caption {
     grid-column: 1 / -1;
   }
 
-  /* Every page of a printout carries the mark, so no sheet can pass as measured. */
+  .app[data-fixture] {
+    page: fixture;
+  }
+
   .print-only {
     display: block;
-    position: fixed;
-    right: 0;
-    bottom: 0;
+    margin-top: var(--space-6);
     font-size: 12px;
     font-weight: 650;
+  }
+}
+
+/* Every sheet of a fixture printout carries the mark in its margin, so none can pass as measured. */
+@page fixture {
+  @bottom-right {
+    content: "Fixture data. Not a measured result.";
+    font:
+      650 9pt Archivo,
+      sans-serif;
   }
 }
