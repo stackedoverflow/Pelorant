@@ -57,6 +57,7 @@ def data(
             "stage": "offline",
             "decided_at": "2026-12-25T10:00:00Z",
             "state": state,
+            "judge_same_family": None,
         }
         | run,
         "hard_checks": PASS if hard_checks is None else hard_checks,

@@ -1,19 +1,20 @@
 """A second, independent implementation of the release gate, used to check the first."""
 
-from .decide import config_sha256, decide, evaluate
+from .decide import config_sha256, decide
 from .interval import BETS, interval, log_capital
-from .order import label_order, labelled_units, unit_order
+from .order import is_labelled, label_order, unit_order
 from .recheck import recheck
+from .schema import schema_errors
 
 __all__ = [
     "BETS",
     "config_sha256",
     "decide",
-    "evaluate",
     "interval",
+    "is_labelled",
     "label_order",
-    "labelled_units",
     "log_capital",
     "recheck",
+    "schema_errors",
     "unit_order",
 ]

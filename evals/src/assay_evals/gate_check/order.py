@@ -17,11 +17,11 @@ def unit_order(seed: int, unit_ids: Iterable[str]) -> list[str]:
 
 
 def label_order(seed: int, unit_ids: Iterable[str]) -> list[str]:
-    """Units in the order they are chosen for labelling."""
+    """The label order of golden/order.json. No gate rule reads it: units are chosen one by one."""
     return _ordered(f"label:{seed}:", unit_ids)
 
 
-def labelled_units(seed: int, unit_ids: Iterable[str], share_bp: int) -> set[str]:
-    """The first ceil(share * units) units of the label order."""
-    ordered = label_order(seed, unit_ids)
-    return set(ordered[: (len(ordered) * share_bp + 9999) // 10000])
+def is_labelled(seed: int, unit_id: str, share_bp: int) -> bool:
+    """Whether people label this unit. Each unit is chosen on its own, whatever the others are."""
+    digest = hashlib.sha256(f"label:{seed}:{unit_id}".encode()).digest()
+    return int.from_bytes(digest[:8], "big") % 10000 < share_bp

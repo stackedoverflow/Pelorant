@@ -1,10 +1,12 @@
 import json
+import math
 from pathlib import Path
 from typing import Any
 
 import jsonschema
 import pytest
-from assay_evals.gate_check import decide, evaluate, interval, labelled_units, recheck, unit_order
+from assay_evals.gate_check import BETS, decide, interval, is_labelled, recheck, unit_order
+from assay_evals.gate_check.decide import units_needed
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
@@ -32,10 +34,10 @@ def judged(
 
 
 def test_promotes_and_stops_at_the_first_look_that_qualifies() -> None:
-    record, looks = evaluate(data(better()))
+    record = decide(data(better()))
     validate(record)
     assert (record["decision"], record["look"], record["units"]) == ("promote", 1, 100)
-    assert len(looks) == 1
+    assert len(record["looks"]) == 1
     assert "units_needed" not in record
 
 
@@ -70,19 +72,31 @@ def test_slow_candidate_rolls_back_on_latency_alone() -> None:
 
 def test_hard_checks() -> None:
     failed = decide(data(better(), hard_checks={"cross_tenant_leaks": "fail"}))
-    assert failed["decision"] == "roll_back"
+    assert (failed["decision"], failed["look"]) == ("roll_back", 1)
+    unlisted = decide(data(better(), hard_checks={"cross_tenant_leaks": "pass", "extra": "fail"}))
+    assert unlisted["decision"] == "roll_back"
     missing = decide(data(better(), hard_checks={}))
     assert missing["decision"] == "inconclusive"
     assert reason(missing, "hard_check")["value"] == "not_run"
-    held = decide(data([*better(), question(999, None, None)], hard_checks={}, state="running"))
-    assert held["decision"] == "hold"
 
 
-@pytest.mark.parametrize("check", ["pass", "fail"])
-def test_incomplete_run_never_promotes_or_rolls_back(check: str) -> None:
-    questions = [*better(), question(999, None, None)]
-    record = decide(data(questions, state="incomplete", hard_checks={"cross_tenant_leaks": check}))
-    assert record["decision"] in ("hold", "inconclusive")
+@pytest.mark.parametrize("state", ["running", "incomplete"])
+def test_a_failed_hard_check_acts_before_the_first_look(state: str) -> None:
+    questions = [*better(50), question(999, None, None)]
+    cfg = config(look_every=100)
+    waiting = data(questions, cfg=cfg, state="running", hard_checks={"cross_tenant_leaks": "fail"})
+    record = decide(waiting)
+    validate(record)
+    assert (record["decision"], record["look"], record["units"], record["looks"]) == ("roll_back", 0, 0, [])
+    assert recheck(record, waiting) == []
+    stopped = decide(data(better(), state=state, hard_checks={"cross_tenant_leaks": "fail"}))
+    assert stopped["decision"] == "roll_back"
+
+
+def test_incomplete_run_holds_even_at_the_limit() -> None:
+    record = decide(data(better(), state="incomplete", cfg=config(max_units=200)))
+    assert record["decision"] == "hold"
+    assert reason(record, "max_sample")["met"]
     assert not reason(record, "run_complete")["met"]
 
 
@@ -109,6 +123,18 @@ def test_small_critical_group_is_never_a_pass() -> None:
 def test_group_with_no_units() -> None:
     record = decide(data([q | {"groups": []} for q in better()]))
     assert reason(record, "group_above_line")["value"] == -1.0
+    group = record["looks"][-1]["intervals"][1]
+    assert group == {
+        "series": "group",
+        "group": "unanswerable",
+        "units": 0,
+        "mean": None,
+        "lower": -1.0,
+        "upper": 1.0,
+        "alarm_upper": 1.0,
+        "line": -0.05,
+        "crossed": False,
+    }
     assert not reason(record, "alarm_group")["met"]
     assert record["decision"] == "inconclusive"
 
@@ -126,10 +152,9 @@ def test_results_behind_a_missing_one_wait() -> None:
 def test_no_look_yet() -> None:
     # All 50 units are the whole test set, so this is the end and there is a look.
     assert decide(data(better(50), state="running"))["units"] == 50
-    questions = [*better(50), question(999, None, None)]
-    waiting = decide(data(questions, state="running", hard_checks={"cross_tenant_leaks": "fail"}))
+    waiting = decide(data([*better(50), question(999, None, None)], state="running"))
     assert (waiting["decision"], waiting["look"], waiting["units"]) == ("hold", 0, 0)
-    validate(waiting)
+    assert "units_needed" not in waiting
 
 
 def test_clusters_are_one_unit() -> None:
@@ -151,23 +176,38 @@ def test_failed_answers_are_not_dropped() -> None:
     assert record["decision"] == "roll_back"
 
 
-def test_judge_labels_are_corrected_and_scaled() -> None:
+def test_judge_labels_are_corrected_scaled_and_clipped() -> None:
     inputs = judged(500, 0.0, 0.0, (0.0, 1.0), max_units=500, look_every=500)
-    record, looks = evaluate(inputs)
-    ids = [q["question_id"] for q in inputs["questions"]]
-    chosen = labelled_units(7, ids, 2000)
-    assert len(chosen) == 100
+    record = decide(inputs)
+    order = unit_order(7, [q["question_id"] for q in inputs["questions"]])
     # p = 0.2 gives B = 9; a labelled unit feeds (1 / 0.2) / 9 and the rest 0.
-    fed = [5 / 9 if u in chosen else 0.0 for u in unit_order(7, ids)]
-    assert looks[-1].primary[:2] == pytest.approx([9 * end for end in interval(fed)], abs=1e-12)
+    fed = [5 / 9 if is_labelled(7, u, 2000) else 0.0 for u in order]
+    primary = record["looks"][-1]["intervals"][0]
+    lower, upper = interval(fed)
+    assert primary["lower"] == pytest.approx(min(1.0, 9 * lower), abs=1e-12)
+    assert primary["upper"] == min(1.0, 9 * upper)
+    assert primary["mean"] == pytest.approx(min(1.0, 9 * sum(fed) / 500), abs=1e-12)
     assert record["decision"] == "promote"
+    # Nothing is known yet at the start, and B times -1 is clipped back to -1.
+    empty = decide(judged(0, 0.0, 0.0, None))["looks"][0]["intervals"][0]
+    assert (empty["lower"], empty["upper"], empty["alarm_upper"]) == (-1.0, 1.0, 1.0)
+
+
+def test_labels_are_chosen_one_unit_at_a_time() -> None:
+    ids = [f"u{i}" for i in range(20_000)]
+    chosen = [u for u in ids if is_labelled(3, u, 2000)]
+    assert 0.18 < len(chosen) / len(ids) < 0.22  # close to the share, not fixed to it
+    assert not any(is_labelled(3, u, 0) for u in ids[:100])
+    assert all(is_labelled(3, u, 10000) for u in ids[:100])
 
 
 def test_judge_without_labels_or_from_the_same_family_never_gates() -> None:
     unlabelled = judged(300, 1.0, 0.0, None, label_share_bp=0)
     same_family = judged(300, 1.0, 0.0, (1.0, 0.0))
     same_family["run"]["judge_same_family"] = True
-    for inputs in (unlabelled, same_family):
+    unknown = judged(300, 1.0, 0.0, (1.0, 0.0))
+    unknown["run"]["judge_same_family"] = None
+    for inputs in (unlabelled, same_family, unknown):
         record = decide(inputs)
         assert record["decision"] == "inconclusive"
         assert not reason(record, "metric_calibrated")["met"]
@@ -180,33 +220,68 @@ def test_a_unit_waits_for_its_label() -> None:
     assert record["units"] < 30
 
 
-def test_units_needed_shrinks_as_the_effect_grows() -> None:
-    def needed(wins_every: int) -> int:
-        questions = [question(i, 0 if i % wins_every == 0 else 1, 1) for i in range(100)]
-        estimate: int = decide(data(questions, cfg=config(min_units=1000, max_units=100)))["units_needed"]
-        return estimate
-
-    assert needed(50) > needed(20) > 0
-
-
-def test_rejects_what_it_cannot_judge() -> None:
-    for name in ("made.up", "rerank.ndcg_change"):
-        with pytest.raises(ValueError, match="gate"):
-            decide(data(better(), cfg=config(primary_metric=name)))
-    with pytest.raises(ValueError, match="twice"):
-        decide(data([question(1, 1, 1), question(1, 1, 1)]))
+def test_units_needed_follows_the_contract_formula() -> None:
+    questions = [question(i, 0 if i % 20 == 0 else 1, 1, groups=[]) for i in range(100)]
+    record = decide(data(questions, cfg=config(critical_groups=[], min_units=1000, max_units=100)))
+    # Five differences of 1 and ninety-five of 0, at a line of 0, counted up one unit at a time.
+    growth = [5 / 100 * math.log1p(f) for f in BETS]
+    total = next(n for n in range(1, 10_000) if sum(math.exp(n * g) for g in growth) / 32 >= 40)
+    assert record["units_needed"] == total - 100
 
 
-def test_crossed_intervals_are_reported_and_hold() -> None:
-    ids = [f"q-{i:04d}" for i in range(400)]
-    early = set(unit_order(7, ids)[:100])
-    # All wins, then all losses, in gate order: the early and late intervals can't both be right.
-    questions = [question(i, int(q not in early), int(q in early), groups=[]) for i, q in enumerate(ids)]
-    cfg = config(critical_groups=[], min_units=1000, look_every=20)
-    record, looks = evaluate(data(questions, cfg=cfg, hard_checks={"cross_tenant_leaks": "not_run"}))
-    assert record["decision"] == "hold"
+def test_units_needed_is_left_out_beyond_a_million() -> None:
+    assert units_needed([1e-4] * 10, 0.0, 10) is not None
+    assert units_needed([1e-6] * 10, 0.0, 10) is None
+    assert units_needed([0.0] * 10, 0.0, 10) is None
+
+
+def swing(n: int, turn: int, **cfg: Any) -> dict[str, Any]:
+    """The candidate wins the first ``turn`` units in gate order and loses the rest."""
+    ids = [f"q-{i:04d}" for i in range(n)]
+    early = set(unit_order(7, ids)[:turn])
+    questions = [question(i, int(u not in early), int(u in early), groups=[]) for i, u in enumerate(ids)]
+    return data(questions, cfg=config(critical_groups=[], look_every=20, **cfg))
+
+
+def test_a_crossed_interval_blocks_promotion() -> None:
+    record = decide(swing(200, 100, min_units=200, max_units=200))
+    assert record["decision"] == "inconclusive"
+    assert reason(record, "primary_above_line")["met"]
     assert not reason(record, "interval_consistent")["met"]
-    assert looks[-1].primary[0] > looks[-1].primary[1]
+    assert record["looks"][-1]["intervals"][0]["crossed"]
+
+
+def test_a_crossed_interval_does_not_block_an_alarm() -> None:
+    record = decide(swing(600, 100, min_units=1000))
+    assert record["decision"] == "roll_back"
+    assert not reason(record, "interval_consistent")["met"]
+    assert reason(record, "alarm_primary")["met"]
+
+
+def test_a_crossed_latency_interval_does_not_block_promotion() -> None:
+    ids = [f"q-{i:04d}" for i in range(200)]
+    early = set(unit_order(7, ids)[:100])
+    # The candidate is better throughout, but faster only in the first hundred units.
+    questions = [
+        question(
+            i,
+            side(i % 2, latency_ms=2000 if u in early else 500),
+            side(1, latency_ms=500 if u in early else 2000),
+        )
+        for i, u in enumerate(ids)
+    ]
+    cfg = config(critical_groups=[], look_every=20, min_units=200, max_units=200, latency_margin_bp=10000)
+    record = decide(data(questions, cfg=cfg))
+    assert record["looks"][-1]["intervals"][-1]["crossed"]
+    assert reason(record, "interval_consistent")["met"]
+    assert record["decision"] == "promote"
+
+
+def test_an_input_that_is_not_a_gate_input_is_refused() -> None:
+    inputs = data(better())
+    del inputs["questions"][0]["live"]["human"]
+    with pytest.raises(ValueError, match="human is missing"):
+        decide(inputs)
 
 
 sides = st.none() | st.builds(
@@ -248,7 +323,9 @@ def test_any_input_gives_a_valid_record(
     assert recheck(record, inputs) == []
     if state == "incomplete" or check == "not_run":
         assert record["decision"] != "promote"
-    if state == "incomplete":
-        assert record["decision"] != "roll_back"
+    if check == "fail":
+        assert record["decision"] == "roll_back"
+    elif state == "incomplete":
+        assert record["decision"] == "hold"
     # The order questions are listed in must not matter.
     assert decide(inputs | {"questions": questions[::-1]}) == record

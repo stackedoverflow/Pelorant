@@ -8,10 +8,10 @@ from collections.abc import Mapping
 from typing import Any
 
 from .decide import Json, prepare, run_looks
+from .schema import schema_errors
 
 # The agreement the two implementations owe each other.
 _TOLERANCE = 1e-9
-_FIELDS = ("run_id", "config_sha256", "stage", "decision", "look", "units", "units_needed")
 
 
 def _same(stored: object, recomputed: object) -> bool:
@@ -22,23 +22,52 @@ def _same(stored: object, recomputed: object) -> bool:
     return stored == recomputed
 
 
-def _by_key(reasons: list[Mapping[str, Any]]) -> dict[str, Mapping[str, Any]]:
+def _label(item: Mapping[str, Any]) -> str:
+    name = str(item["code"] if "code" in item else item["series"])
+    return f"{name}[{item['group']}]" if "group" in item else name
+
+
+def _keyed(items: list[Mapping[str, Any]]) -> dict[str, Mapping[str, Any]]:
     keyed: dict[str, Mapping[str, Any]] = {}
-    for reason in reasons:
-        key = f"{reason['code']}[{reason['group']}]" if "group" in reason else str(reason["code"])
-        while key in keyed:  # a repeated condition must show up, not overwrite the first
+    for item in items:
+        key = _label(item)
+        while key in keyed:  # a repeated entry must show up, not overwrite the first
             key += " (repeated)"
-        keyed[key] = reason
+        # A reason may leave out a null value or line; that says the same as writing it.
+        keyed[key] = {"value": None, "line": None, **item} if "code" in item else item
     return keyed
+
+
+def _compare(where: str, stored: Mapping[str, Any], expected: Mapping[str, Any]) -> list[str]:
+    """Compare two objects field by field. Lists of reasons and intervals are matched by name."""
+    found: list[str] = []
+    for name in sorted(stored.keys() | expected.keys()):
+        here = f"{where}{name}"
+        if name not in stored:
+            found.append(f"{here}: missing from the record.")
+        elif name not in expected:
+            found.append(f"{here}: in the record but not produced by recomputing.")
+        elif name in ("reasons", "intervals"):
+            found += _compare(f"{here} ", _keyed(stored[name]), _keyed(expected[name]))
+        elif name == "looks":
+            numbered = [{f"look {i}": look for i, look in enumerate(r[name], 1)} for r in (stored, expected)]
+            found += _compare(where, *numbered)
+        elif isinstance(expected[name], dict):
+            found += _compare(f"{here} ", stored[name], expected[name])
+        elif not _same(stored[name], expected[name]):
+            found.append(f"{here}: the record says {stored[name]!r}, recomputing gives {expected[name]!r}.")
+    return found
 
 
 def recheck(record: Json, results: Json) -> list[str]:
     """Return one sentence per disagreement; an empty list means the record holds up.
 
-    ``results`` is the input of ``decide``. Results that arrived after the decision are ignored: the gate
-    is replayed only up to the number of units the record says it used. ``decision_id`` and
-    ``decided_at`` can't be recomputed and are not checked.
+    ``results`` is a ``gate_input``. Results that arrived after the decision are ignored: the gate is
+    replayed only up to the number of units the record says it used. ``decision_id`` and ``decided_at``
+    can't be recomputed and are not compared.
     """
+    if problems := schema_errors(record, "gate_decision"):
+        return [f"schema: {problem}." for problem in problems]
     problem = prepare(results)
     every, maximum = problem.config["look_every"], problem.config["max_units"]
     stored_units = record["units"]
@@ -54,24 +83,6 @@ def recheck(record: Json, results: Json) -> list[str]:
     # A look between two multiples happens only when a run ends. A record with look 0 made none.
     if record["look"] > 0 and (not points or points[-1] != upto):
         points.append(upto)
-    expected, _ = run_looks(problem, results["run"], points)
-
-    for field in _FIELDS:
-        stored, recomputed = record.get(field), expected.get(field)
-        if not _same(stored, recomputed):
-            found.append(f"{field}: the record says {stored!r}, recomputing gives {recomputed!r}.")
-
-    mine, theirs = _by_key(expected["reasons"]), _by_key(record["reasons"])
-    for key in sorted(mine.keys() | theirs.keys()):
-        if key not in theirs:
-            found.append(f"reason {key}: missing from the record.")
-        elif key not in mine:
-            found.append(f"reason {key}: in the record but not produced by recomputing.")
-        else:
-            for part in ("met", "value", "line"):
-                stored, recomputed = theirs[key].get(part), mine[key].get(part)
-                if not _same(stored, recomputed):
-                    found.append(
-                        f"reason {key} {part}: the record says {stored!r}, recomputing gives {recomputed!r}."
-                    )
-    return found
+    expected = run_looks(problem, results["run"], points)
+    echoed = {"decision_id": record["decision_id"], "decided_at": record["decided_at"]}
+    return found + _compare("", record, expected | echoed)

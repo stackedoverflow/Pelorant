@@ -1,41 +1,7 @@
 """The release gate decision, written independently of the main gate from the contracts alone.
 
-Input (plain JSON)::
-
-    {
-      "config": <gate_config of records.schema.json>,
-      "run": {
-        "run_id": str, "decision_id": str, "stage": "offline" | "canary",
-        "decided_at": RFC 3339 str,
-        "state": "running" | "complete" | "incomplete",
-        "judge_same_family": bool          # judge-scored primary only; missing counts as true
-      },
-      "hard_checks": {<check name>: "pass" | "fail" | "not_run"},   # a missing name is "not_run"
-      "questions": [                       # the whole test set, including questions not yet run
-        {
-          "question_id": str,
-          "unit_id": str | null,           # session or cluster_id; null means the question id
-          "groups": [str],
-          "accepted": bool,                # accepted by a person; missing counts as false
-          "live": side | null,             # null: no result yet
-          "candidate": side | null
-        }
-      ]
-    }
-
-    side = {
-      "score": number | null,      # primary metric in [0, 1], as metrics.json defines it (not flipped).
-                                   # From the judge for a judge-scored metric. null: does not apply.
-      "latency_ms": int | null,    # null: not measured, so the pair is left out of the latency alarm
-      "failed": str | null,        # any string: timeout, error or empty answer; gets the worst score
-      "human": number | null       # human score in [0, 1]; read only for units chosen for labelling
-    }
-
-``decide`` returns a ``gate_decision`` record. ``evaluate`` returns the record and every interval.
-
-In ``reasons``, ``met`` on the three ``alarm_*`` codes means the alarm fired, and on ``max_sample`` that
-the limit was reached. On every other code it means the condition is satisfied. Intervals and margins are
-in the metric's own units, so judge-scored values are already multiplied by B.
+``decide`` reads a ``gate_input`` and returns a ``gate_decision``, both as in records.schema.json. The
+rules are contracts/gate.md.
 """
 
 import hashlib
@@ -45,18 +11,17 @@ import unicodedata
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from functools import cache
-from pathlib import Path
 from typing import Any
 
 import rfc8785
 
 from .interval import BETS, interval
-from .order import labelled_units, unit_order
+from .order import is_labelled, unit_order
+from .schema import CONTRACTS, schema_errors
 
-_METRICS = Path(__file__).resolve().parents[4] / "contracts" / "metrics.json"
 _GROUP_MINIMUM = 30
 _FINAL = ("promote", "roll_back", "inconclusive")
-_HUGE = 10**9  # an estimate beyond this many units says nothing useful
+_MOST_NEEDED = 1_000_000
 
 type Json = Mapping[str, Any]
 # (live, candidate) values of one question, already oriented so that higher is better.
@@ -66,7 +31,7 @@ type Pair = tuple[float, float]
 @cache
 def _metric(name: str) -> tuple[bool, bool]:
     """Return (lower is better, scored by a judge)."""
-    listed = json.loads(_METRICS.read_text(encoding="utf-8"))["metrics"]
+    listed = json.loads((CONTRACTS / "metrics.json").read_text(encoding="utf-8"))["metrics"]
     if name not in listed:
         raise ValueError(f"'{name}' is not in contracts/metrics.json, so the gate can't use it.")
     entry = listed[name]
@@ -162,8 +127,6 @@ def _check_config(config: Json) -> None:
     groups = [g["group"] for g in config["critical_groups"]]
     if len(groups) != len(set(groups)):
         raise ValueError("A critical group is listed twice.")
-    if config["mode"] not in ("improve", "no_worse"):
-        raise ValueError(f"Unknown mode {config['mode']!r}.")
     if config["look_every"] < 1 or config["max_units"] < 1 or config["seed"] < 0:
         raise ValueError("look_every and max_units must be at least 1, and seed at least 0.")
     if not 0 <= config["label_share_bp"] <= 10000:
@@ -172,11 +135,11 @@ def _check_config(config: Json) -> None:
 
 def prepare(data: Json) -> Problem:
     """Read the input and work out which units have entered the gate."""
+    if problems := schema_errors(data, "gate_input"):
+        raise ValueError(f"The input is not a gate_input: {'; '.join(problems[:5])}.")
     config, run = data["config"], data["run"]
     _check_config(config)
     state = run["state"]
-    if state not in ("running", "complete", "incomplete"):
-        raise ValueError(f"Unknown run state {state!r}.")
     lower_is_better, judged = _metric(config["primary_metric"])
     share = config["label_share_bp"]
     corrected = judged and share > 0
@@ -190,7 +153,7 @@ def prepare(data: Json) -> Problem:
         seen.add(question_id)
         unit_id = raw.get("unit_id")
         by_unit.setdefault(question_id if unit_id is None else unit_id, []).append(raw)
-    chosen = labelled_units(config["seed"], by_unit, share) if corrected else set()
+    chosen = {u for u in by_unit if corrected and is_labelled(config["seed"], u, share)}
 
     units: list[Unit] = []
     exhausted = True
@@ -199,7 +162,7 @@ def prepare(data: Json) -> Problem:
             exhausted = False
             break
         raws = by_unit[unit_id]
-        paired = [r for r in raws if r.get("live") is not None and r.get("candidate") is not None]
+        paired = [r for r in raws if r["live"] is not None and r["candidate"] is not None]
         questions = tuple(_question(r, lower_is_better, judged, config["latency_budget_ms"]) for r in paired)
         waits_for_result = state != "complete" and len(paired) < len(raws)
         waits_for_label = unit_id in chosen and any(q.needs_label for q in questions)
@@ -210,17 +173,15 @@ def prepare(data: Json) -> Problem:
         if questions:
             units.append(Unit(unit_id, questions))
 
-    given = data.get("hard_checks", {})
+    given = data["hard_checks"]
     names = [*config["hard_checks"], *sorted(set(given) - set(config["hard_checks"]))]
     checks = tuple((name, given.get(name, "not_run")) for name in dict.fromkeys(names))
-    if any(result not in ("pass", "fail", "not_run") for _, result in checks):
-        raise ValueError("A hard check is 'pass', 'fail' or 'not_run'.")
     return Problem(
         config=config,
         state=state,
         hard_checks=checks,
         judged=judged,
-        calibrated=not judged or (corrected and run.get("judge_same_family", True) is False),
+        calibrated=not judged or (corrected and run["judge_same_family"] is False),
         scale=20000 / share - 1 if corrected else 1.0,
         labelled=frozenset(chosen),
         units=tuple(units),
@@ -283,33 +244,32 @@ class Series:
         return self.lower > self.upper
 
 
-def units_needed(differences: Sequence[float], line: float) -> int | None:
-    """Estimate how many more units until the interval clears ``line``.
+def units_needed(differences: Sequence[float], line: float, units: int) -> int | None:
+    """Estimate how many more units until the capital at ``line`` reaches 40.
 
-    Assumes future units repeat the current spread, so each bet keeps its average log growth, and finds
-    the first total at which the capital at ``line`` would reach 40.
+    Each bet keeps its average log growth per unit. ``units`` is how many have entered the gate.
     """
-    n = len(differences)
-    if n == 0 or line <= -1.0 or _mean(differences) <= line:
+    if not differences or line <= -1.0 or _mean(differences) <= line:
         return None
     growth = [_mean([math.log1p(f * (d - line) / (1.0 + line)) for d in differences]) for f in BETS]
     best = max(growth)
-    if best <= 0.0:
-        return None
 
     def reaches(total: int) -> bool:
         mean = math.fsum(math.exp(total * (g - best)) for g in growth) / len(growth)
         return total * best + math.log(mean) >= math.log(40)
 
-    low, high = 0, 1
-    while not reaches(high):
-        low, high = high, high * 2
-        if high > _HUGE:
-            return None
+    # The mean of exponentials is convex and starts at 1, so it passes 40 once or never.
+    low, high = 0, units + _MOST_NEEDED
+    if not reaches(high):
+        return None
     while high - low > 1:
         middle = (low + high) // 2
         low, high = (low, middle) if reaches(middle) else (middle, high)
-    return max(1, high - n)
+    return max(1, high - units)
+
+
+def _clip(value: float) -> float:
+    return max(-1.0, min(1.0, value))
 
 
 def _reason(
@@ -325,7 +285,35 @@ def _alarm(
     code: str, series: Series, line: float, scale: float, gates: bool, group: str | None = None
 ) -> dict[str, Any]:
     fired = gates and series.alarm_upper < line / scale
-    return _reason(code, fired, series.alarm_upper * scale, line, group)
+    return _reason(code, fired, _clip(series.alarm_upper * scale), line, group)
+
+
+def _interval_record(
+    name: str, series: Series, values: Sequence[float], line: float, scale: float, group: str | None = None
+) -> dict[str, Any]:
+    record: dict[str, Any] = {"series": name}
+    if group is not None:
+        record["group"] = group
+    record |= {
+        "units": len(values),
+        "mean": _clip(_mean(values) * scale) if values else None,
+        "lower": _clip(series.lower * scale),
+        "upper": _clip(series.upper * scale),
+        "alarm_upper": _clip(series.alarm_upper * scale),
+        "line": line,
+        "crossed": series.crossed,
+    }
+    return record
+
+
+@dataclass(frozen=True)
+class Outcome:
+    """What the gate concluded at one look."""
+
+    decision: str
+    reasons: list[dict[str, Any]]
+    needed: int | None
+    intervals: list[dict[str, Any]]
 
 
 class Gate:
@@ -349,36 +337,32 @@ class Gate:
         found = (_metric_difference(self.problem, u, group) for u in units)
         return [v for v in found if v is not None]
 
-    def look(self, n: int) -> tuple[str, list[dict[str, Any]], int | None]:
+    def look(self, n: int) -> Outcome:
         """Update the intervals with the first ``n`` units and apply the decision table."""
         problem, config = self.problem, self.problem.config
         units = problem.units[:n]
         scale = problem.scale
         primary = self._values(units, None)
         self.primary.look(primary, self.alarm_at)
-        for name, _ in self.groups:
-            self.by_group[name].look(self._values(units, name), self.alarm_at)
+        by_group = {name: self._values(units, name) for name, _ in self.groups}
+        for name, values in by_group.items():
+            self.by_group[name].look(values, self.alarm_at)
         latency = [v for v in (_latency_difference(u) for u in units) if v is not None]
         self.latency.look(latency, self.alarm_at)
 
         unaccepted = sum(not q.accepted for u in units for q in u.questions)
-        consistent = not any(s.crossed for s in (self.primary, self.latency, *self.by_group.values()))
+        # Latency is no promotion condition, so its interval crossing doesn't block one.
+        consistent = not any(s.crossed for s in (self.primary, *self.by_group.values()))
         at_limit = n >= config["max_units"] or (problem.exhausted and n == len(problem.units))
         complete = problem.state != "incomplete"
 
-        conditions = [
-            _reason(
-                "primary_above_line",
-                self.primary.lower > self.line / scale,
-                self.primary.lower * scale,
-                self.line,
-            )
-        ]
+        above_line = self.primary.lower > self.line / scale
+        conditions = [_reason("primary_above_line", above_line, _clip(self.primary.lower * scale), self.line)]
         for name, line in self.groups:
             series = self.by_group[name]
             size = sum(q.primary is not None and name in q.groups for u in units for q in u.questions)
             above = series.lower > line / scale
-            conditions.append(_reason("group_above_line", above, series.lower * scale, line, name))
+            conditions.append(_reason("group_above_line", above, _clip(series.lower * scale), line, name))
             conditions.append(_reason("group_size", size >= _GROUP_MINIMUM, size, _GROUP_MINIMUM, name))
         conditions.append(_reason("min_units", n >= config["min_units"], n, config["min_units"]))
         conditions += [
@@ -388,9 +372,9 @@ class Gate:
         kind = "judge" if problem.judged else "code"
         conditions.append(_reason("metric_calibrated", problem.calibrated, kind, None))
         conditions.append(_reason("questions_accepted", unaccepted == 0, unaccepted, 0))
-        promotable = all(c["met"] for c in conditions)
+        promotable = consistent and all(c["met"] for c in conditions)
 
-        # SPEC 4.5: a judge that may not gate may not roll a release back either.
+        # A judge that may not gate may not roll a release back either.
         gates = problem.calibrated
         alarms = [_alarm("alarm_primary", self.primary, self.line, scale, gates)]
         alarms += [
@@ -398,13 +382,13 @@ class Gate:
         ]
         alarms.append(_alarm("alarm_latency", self.latency, self.latency_line, 1.0, True))
 
-        if complete and any(result == "fail" for _, result in problem.hard_checks):
+        if any(result == "fail" for _, result in problem.hard_checks):
             decision = "roll_back"
-        elif unaccepted or not consistent:
+        elif not complete or unaccepted:
             decision = "hold"
-        elif complete and any(a["met"] for a in alarms):
+        elif any(a["met"] for a in alarms):
             decision = "roll_back"
-        elif complete and promotable:
+        elif promotable:
             decision = "promote"
         elif at_limit:
             decision = "inconclusive"
@@ -419,69 +403,56 @@ class Gate:
             _reason("interval_consistent", consistent, None, None),
         ]
         needed = None
-        if decision in ("hold", "inconclusive") and not conditions[0]["met"]:
-            needed = units_needed(primary, self.line / scale)
-        return decision, reasons, needed
+        if decision in ("hold", "inconclusive") and not above_line:
+            needed = units_needed(primary, self.line / scale, n)
+
+        intervals = [_interval_record("primary", self.primary, primary, self.line, scale)]
+        intervals += [
+            _interval_record("group", self.by_group[name], by_group[name], line, scale, name)
+            for name, line in self.groups
+        ]
+        intervals.append(_interval_record("latency", self.latency, latency, self.latency_line, 1.0))
+        return Outcome(decision, reasons, needed, intervals)
 
 
-@dataclass(frozen=True)
-class Look:
-    """What the gate saw at one look, in the metric's own units."""
-
-    units: int
-    decision: str
-    primary: tuple[float, float, float]  # lower, upper, alarm_upper
-    groups: dict[str, tuple[float, float, float]]
-    latency: tuple[float, float, float]
-
-
-def _shown(series: Series, scale: float) -> tuple[float, float, float]:
-    return series.lower * scale, series.upper * scale, series.alarm_upper * scale
-
-
-def run_looks(problem: Problem, run: Json, points: Sequence[int]) -> tuple[dict[str, Any], list[Look]]:
-    """Look at each point in turn, stopping at the first final decision."""
+def run_looks(problem: Problem, run: Json, points: Sequence[int]) -> dict[str, Any]:
+    """Look at each point in turn, stopping at the first final decision, and write the record."""
     gate = Gate(problem)
-    looks: list[Look] = []
-    decision, needed, units = "hold", None, 0
-    reasons: list[dict[str, Any]] = []
+    looks: list[dict[str, Any]] = []
+    outcome, units = None, 0
     for units in points:
-        decision, reasons, needed = gate.look(units)
+        outcome = gate.look(units)
         looks.append(
-            Look(
-                units=units,
-                decision=decision,
-                primary=_shown(gate.primary, problem.scale),
-                groups={name: _shown(s, problem.scale) for name, s in gate.by_group.items()},
-                latency=_shown(gate.latency, 1.0),
-            )
+            {
+                "look": len(looks) + 1,
+                "units": units,
+                "decision": outcome.decision,
+                "intervals": outcome.intervals,
+            }
         )
-        if decision in _FINAL:
+        if outcome.decision in _FINAL:
             break
-    if not looks:
-        # No look is due yet. Report the state of an empty gate, and never act on it.
-        _, reasons, needed = gate.look(0)
+    if outcome is None:
+        # No look is due. An empty gate can only hold, or roll back on a failed hard check.
+        outcome = gate.look(0)
     record: dict[str, Any] = {
         "decision_id": run["decision_id"],
         "run_id": run["run_id"],
         "config_sha256": config_sha256(problem.config),
         "stage": run["stage"],
-        "decision": decision,
+        "decision": outcome.decision,
         "look": len(looks),
         "units": units,
         "decided_at": run["decided_at"],
-        "reasons": reasons,
+        "reasons": outcome.reasons,
+        "looks": looks,
     }
-    if needed is not None:
-        record["units_needed"] = needed
-    return record, looks
-
-
-def evaluate(data: Json) -> tuple[dict[str, Any], list[Look]]:
-    problem = prepare(data)
-    return run_looks(problem, data["run"], look_points(problem))
+    if outcome.needed is not None:
+        record["units_needed"] = outcome.needed
+    return record
 
 
 def decide(data: Json) -> dict[str, Any]:
-    """Return the gate decision record for the input described in the module docstring."""
-    return evaluate(data)[0]
+    """Return the ``gate_decision`` for a ``gate_input``."""
+    problem = prepare(data)
+    return run_looks(problem, data["run"], look_points(problem))
