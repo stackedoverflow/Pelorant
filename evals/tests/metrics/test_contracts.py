@@ -33,6 +33,7 @@ MODELLED: list[tuple[type[BaseModel], dict[str, Any]]] = [
     (records.Claim, TRACE["$defs"]["claim"]),
     (records.Check, TRACE["$defs"]["claim"]["properties"]["checks"]["items"]),
     (records.Answer, TRACE["$defs"]["answer"]),
+    (records.Call, TRACE["$defs"]["call"]),
     (records.Span, TRACE["$defs"]["claim"]["properties"]["span"]),
 ]
 

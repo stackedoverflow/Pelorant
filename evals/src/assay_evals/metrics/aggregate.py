@@ -12,7 +12,6 @@ from typing import Literal
 import numpy as np
 
 from .answer_key import Verdict, VerdictKind
-from .records import Trace
 from .result import METRICS, MetricResult, Reason
 
 RESAMPLES = 10_000
@@ -194,33 +193,3 @@ def unclear_share(verdicts: Mapping[str, Verdict]) -> tuple[float | None, bool, 
         return None, False, unclear
     share = len(unclear) / len(verdicts)
     return share, share > UNCLEAR_WARNING_SHARE, unclear
-
-
-@dataclass(frozen=True, slots=True)
-class Latency:
-    stage: str
-    samples: int
-    p50_ms: float
-    p95_ms: float
-    p99_ms: float
-    slowest_trace: str
-
-
-def latency(traces: Sequence[Trace]) -> list[Latency]:
-    """p50, p95 and p99 per stage, first token and total, each pointing at its worst trace.
-
-    Failed requests stay in: the time was spent.
-    """
-    samples: dict[str, list[tuple[int, str]]] = {}
-    for trace in traces:
-        for stage in trace.stages:
-            if stage.status != "skipped":
-                samples.setdefault(stage.name, []).append((stage.duration_us, trace.trace_id))
-        if trace.first_token_us is not None:
-            samples.setdefault("first_token", []).append((trace.first_token_us, trace.trace_id))
-        samples.setdefault("total", []).append((trace.total_us, trace.trace_id))
-    out = []
-    for name, rows in sorted(samples.items()):
-        p50, p95, p99 = (float(p) / 1000 for p in np.percentile([r[0] for r in rows], [50, 95, 99]))
-        out.append(Latency(name, len(rows), p50, p95, p99, max(rows)[1]))
-    return out
