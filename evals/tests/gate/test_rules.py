@@ -277,3 +277,18 @@ def test_both_lines_are_strict(
     state = LookState([primary, latency], {}, "code", 0, "complete", False, 1000)
     reasons = reasons_for(GateConfig.model_validate(helpers.config()), state)
     assert decide(reasons, end=False) == expected
+
+
+def test_latency_alarms_only_past_its_own_margin(helpers: SimpleNamespace) -> None:
+    units = [helpers.Q(0.0, 1.0, ms=(100, 2000))] * 20 + [helpers.Q(0.0, 1.0)] * 80
+    strict = helpers.decide(units)
+    assert strict.reason("alarm_latency").line == -0.05
+    assert strict.look.decision == "roll_back"
+    lenient = helpers.decide(units, latency_margin_bp=3000)
+    assert lenient.reason("alarm_latency").line == -0.3
+    assert lenient.look.decision == "promote"
+    # A slowdown inside the margin does not fire, even though it is clearly below zero.
+    slight = helpers.decide(
+        [helpers.Q(0.0, 1.0, ms=(100, 2000))] * 3 + [helpers.Q(0.0, 1.0)] * 97, latency_margin_bp=2000
+    )
+    assert not slight.reason("alarm_latency").met
