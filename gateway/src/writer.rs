@@ -1,10 +1,12 @@
 //! Writes traces after the answer has gone, so recording never delays it. A record that can't
 //! be written is logged with its ID, counted and shown by readiness: never dropped quietly.
 
+use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
+use futures_util::StreamExt;
 use tokio::sync::{Semaphore, mpsc};
 use uuid::Uuid;
 
@@ -15,6 +17,7 @@ use crate::trace::Trace;
 
 const QUEUE: usize = 1024;
 const AT_ONCE: usize = 8;
+const FILES_AT_ONCE: usize = 8;
 const TRIES: u32 = 3;
 /// How long a lost record keeps readiness failing. It passes on its own, so a gateway that is
 /// sent no traffic while unready still comes back.
@@ -170,14 +173,28 @@ async fn once(
     let org = job.org.to_string();
     match files.data_key(&org, &wrapped) {
         Ok(key) => {
-            for blob in &job.blobs {
-                let kind = if blob.kind == "prompt" {
-                    "prompt"
-                } else {
-                    "artifact"
-                };
-                let name = object_key(&org, kind, &sha256_hex(blob.text.as_bytes()));
-                if files.put(&key, &name, blob.text.as_bytes()).await.is_err() {
+            // One file per distinct text, several at a time: one after another, the files of a
+            // record took longer than requests arrived, and records were lost to a full queue.
+            let named: BTreeMap<String, &str> = job
+                .blobs
+                .iter()
+                .map(|blob| {
+                    let kind = if blob.kind == "prompt" {
+                        "prompt"
+                    } else {
+                        "artifact"
+                    };
+                    let name = object_key(&org, kind, &sha256_hex(blob.text.as_bytes()));
+                    (name, blob.text.as_str())
+                })
+                .collect();
+            let uploads: Vec<_> = named
+                .iter()
+                .map(|(name, text)| files.put(&key, name, text.as_bytes()))
+                .collect();
+            let mut puts = futures_util::stream::iter(uploads).buffer_unordered(FILES_AT_ONCE);
+            while let Some(put) = puts.next().await {
+                if put.is_err() {
                     counters.failed_files.fetch_add(1, Ordering::SeqCst);
                     tracing::error!(trace_id = job.trace.trace_id, "a trace file was not stored");
                 }

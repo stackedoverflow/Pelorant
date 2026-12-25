@@ -143,7 +143,7 @@ async fn run(g: &std::sync::Arc<Gateway>, a: &std::sync::Arc<Org>, rate: u64, ki
                     latency,
                     status,
                     trace_id: text("accepted", "/trace_id"),
-                    outcome: text("done", "/outcome"),
+                    outcome: format!("{}{}", text("done", "/outcome"), text("error", "/code")),
                     release: text("accepted", "/release/id"),
                 }
             })
