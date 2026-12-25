@@ -20,7 +20,7 @@ pub(super) async fn send_sources(run: &mut Run, sources: &[Chunk]) {
         .zip(sources)
         .map(|(n, c)| {
             json!({
-                "passage": n, "document_id": c.document_id, "title": c.title,
+                "passage": n, "chunk_id": c.chunk_id, "document_id": c.document_id, "title": c.title,
                 "version": c.version, "page": c.page, "text": c.text,
             })
         })

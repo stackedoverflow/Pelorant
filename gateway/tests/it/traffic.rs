@@ -252,3 +252,118 @@ async fn every_file_a_record_points_to_is_stored_stubbed() {
     g.settled().await;
     assert!(stored().await, "the new document's file was not sent");
 }
+
+/// The column lists are sorted by, against what the record itself holds.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_stored_best_score_is_the_one_the_refusal_check_compared_stubbed() {
+    let g = Gateway::with(Options {
+        cache_bytes: 1 << 24,
+        ..Options::default()
+    })
+    .await;
+    let a = g
+        .organisation(&[
+            doc("Alpha", "Parental leave alpha: 18 weeks."),
+            doc("Bravo", "Parental leave bravo: book early."),
+        ])
+        .await;
+    let scored = |best| Script {
+        rerank_scores: vec![("bravo", best)],
+        rerank_default: 100_000,
+        ..Script::default()
+    };
+    let degraded = Script {
+        rerank_error: Some("provider_error"),
+        ..Script::default()
+    };
+    // Script, question, the score expected, outcome.
+    let cases = [
+        (scored(812_345), "first", Some(812_345), "answered"),
+        (scored(1), "first", Some(812_345), "answered"),
+        (scored(499_999), "second", Some(499_999), "refused"),
+        (degraded, "third", None, "answered"),
+    ];
+    for (n, (script, question, expected, outcome)) in cases.into_iter().enumerate() {
+        g.stub.set(script);
+        let reply = g.ask(&a, a.member, &format!("{QUESTION} {question}")).await;
+        assert_eq!(reply.outcome(), outcome, "{}", reply.body);
+        assert_eq!(reply.one("done")["cached"], n == 1);
+        let trace = g.trace(reply.trace_id()).await;
+        let recorded = trace["passages"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|p| !p["prompt_position"].is_null())
+            .filter_map(|p| p["rerank_score"].as_i64())
+            .max();
+        let column: Option<i32> =
+            sqlx::query_scalar("SELECT best_score FROM traces WHERE trace_id = $1::uuid")
+                .bind(reply.trace_id())
+                .fetch_one(&g.owner)
+                .await
+                .unwrap();
+        assert_eq!(column.map(i64::from), expected, "case {n}");
+        assert_eq!(recorded, expected, "case {n}");
+    }
+}
+
+/// Each stage's own waiting, which tells its time apart from the gateway's.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn stage_waiting_fits_inside_each_stage_and_agrees_with_the_total_stubbed() {
+    let g = Gateway::with(Options {
+        cache_bytes: 1 << 24,
+        ..Options::default()
+    })
+    .await;
+    let a = g
+        .organisation(&[doc("Leave", "Parental leave is 18 weeks.")])
+        .await;
+    g.stub.set(Script {
+        embed_delay_ms: 200,
+        rerank_delay_ms: 100,
+        ..Script::default()
+    });
+    let reply = g.ask(&a, a.member, QUESTION).await;
+    let trace = g.trace(reply.trace_id()).await;
+    let number = |v: &serde_json::Value| v.as_u64().unwrap();
+    let waiting = |name| number(&stage(&trace, name)["waiting_us"]);
+    let length = |name| number(&stage(&trace, name)["duration_us"]);
+    for s in trace["stages"].as_array().unwrap() {
+        assert!(number(&s["waiting_us"]) <= number(&s["duration_us"]), "{s}");
+    }
+    // No call is out while the gateway packs and decides.
+    for name in ["auth", "fusion", "pack", "refusal"] {
+        assert_eq!(waiting(name), 0, "{name}");
+    }
+    assert!(waiting("embed") >= 200_000 && waiting("rerank") >= 100_000);
+    // Keyword search ran while the question was being embedded: that embedding was
+    // outstanding for all of it.
+    assert!(waiting("keyword") + 1_000 >= length("keyword"));
+    // These follow one another, so their waiting adds up to the total, less what was spent
+    // outside any stage (the last access check).
+    let apart = [
+        "scope",
+        "release",
+        "embed",
+        "dense",
+        "access_filter",
+        "rerank",
+        "generate",
+    ];
+    let staged: u64 = apart.iter().map(|n| waiting(n)).sum();
+    let outside = number(&trace["total_us"]) - apart.iter().map(|n| length(n)).sum::<u64>();
+    let total = number(&trace["upstream_wait_us"]);
+    assert!(staged <= total + 100, "{staged} of {total}");
+    assert!(total <= staged + outside, "{total}: {staged} and {outside}");
+    // A reused stage did no work, so there is nothing to report about it.
+    let again = g.ask(&a, a.member, QUESTION).await;
+    let trace = g.trace(again.trace_id()).await;
+    assert!(stage(&trace, "embed").get("waiting_us").is_none());
+    assert!(stage(&trace, "scope")["waiting_us"].as_u64() > Some(0));
+    let shown = &again.one("sources")["passages"][0];
+    assert_eq!(shown["chunk_id"], a.chunk("Leave"));
+    assert_eq!(
+        reply.one("sources")["passages"][0]["chunk_id"],
+        a.chunk("Leave")
+    );
+}

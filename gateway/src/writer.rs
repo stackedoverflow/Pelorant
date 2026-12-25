@@ -240,6 +240,29 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_record_the_queue_has_no_room_for_is_counted_and_fails_readiness() {
+        // Nothing takes from the queue, as when storage has stalled.
+        let (queue, _jobs) = mpsc::channel(1);
+        let counters = Arc::new(Counters::default());
+        let writer = Writer {
+            queue,
+            counters: counters.clone(),
+        };
+        let job = || Job {
+            org: Uuid::nil(),
+            user: Uuid::nil(),
+            trace: Trace::default(),
+            blobs: Vec::new(),
+        };
+        writer.submit(job());
+        assert!(counters.healthy());
+        writer.submit(job());
+        assert_eq!(counters.failed.load(Ordering::SeqCst), 1);
+        assert_eq!(counters.pending.load(Ordering::SeqCst), 1);
+        assert!(!counters.healthy(), "readiness says so");
+    }
+
+    #[test]
     fn a_lost_record_fails_readiness_for_thirty_seconds_and_no_longer() {
         let counters = Counters::default();
         let lost = Instant::now();

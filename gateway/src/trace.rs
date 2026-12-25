@@ -96,6 +96,9 @@ pub struct Stage {
     pub settings: Option<Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub retries: Option<u64>,
+    /// How much of the stage had a call outstanding. `None` for a stage that did not run.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub waiting_us: Option<u64>,
 }
 
 #[derive(Serialize, Clone, Copy, PartialEq, Eq, Debug, Default)]
@@ -298,6 +301,9 @@ pub struct Trace {
     pub missing: Vec<&'static str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cached_from: Option<String>,
+    /// The number the refusal check compared. A column of its own, not part of the record.
+    #[serde(skip)]
+    pub best_score: Option<u32>,
 }
 
 /// What the `why` sentences need that the record itself doesn't hold: titles stay with content.

@@ -95,6 +95,7 @@ pub async fn replay(app: &App, run: &mut Run, plan: &Plan, key: &str, mark: &str
     run.trace.cached_from = Some(source.trace_id.clone());
     run.titles.cached_at = Some(source.started_at.clone());
     run.trace.used = source.used.clone();
+    run.trace.best_score = source.best_score;
     run.trace.passages = source.passages.clone();
     let filtered = chunks.len();
     for p in &run.trace.passages {

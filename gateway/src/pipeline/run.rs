@@ -198,6 +198,7 @@ impl Run {
             skip_reason: end.skip_reason,
             settings: end.settings,
             retries: end.retries,
+            waiting_us: None,
         };
         self.trace.stages.push(stage.clone());
         stage
@@ -414,8 +415,21 @@ impl Run {
         self.trace.cost_nano = self.trace.calls.iter().map(|c| c.cost_nano).sum();
         let over = Instant::now();
         self.trace.total_us = micros(over.saturating_duration_since(self.t0));
-        let calls = self.calls.iter().map(|&(a, b)| (a, b.unwrap_or(over)));
-        self.trace.upstream_wait_us = Some(micros(union(calls.collect())));
+        let since = |at: Instant| micros(at.saturating_duration_since(self.t0));
+        let calls: Vec<(u64, u64)> = self
+            .calls
+            .iter()
+            .map(|&(a, b)| (since(a), since(b.unwrap_or(over))))
+            .collect();
+        for stage in &mut self.trace.stages {
+            // A skipped or reused stage did no work, so nothing about it was measured.
+            if !matches!(stage.status, Status::Skipped | Status::Cached) {
+                let (from, to) = (stage.start_us, stage.start_us + stage.duration_us);
+                let within = calls.iter().map(|&(a, b)| (a.max(from), b.min(to)));
+                stage.waiting_us = Some(union(within.filter(|(a, b)| a < b).collect()));
+            }
+        }
+        self.trace.upstream_wait_us = Some(union(calls));
         self.trace.explain(&self.titles);
     }
 
@@ -468,14 +482,13 @@ pub fn message(code: &str) -> &'static str {
 }
 
 /// Time covered by at least one of the intervals, so calls made side by side count once.
-fn union(mut intervals: Vec<(Instant, Instant)>) -> Duration {
+fn union(mut intervals: Vec<(u64, u64)>) -> u64 {
     intervals.sort_unstable();
-    let mut total = Duration::ZERO;
-    let mut covered: Option<Instant> = None;
+    let mut total = 0;
+    let mut covered = 0;
     for (start, end) in intervals {
-        let from = covered.map_or(start, |c| c.max(start));
-        total += end.saturating_duration_since(from);
-        covered = Some(covered.map_or(end, |c| c.max(end)));
+        total += end.saturating_sub(start.max(covered));
+        covered = covered.max(end);
     }
     total
 }
@@ -486,12 +499,9 @@ mod tests {
 
     #[test]
     fn calls_made_side_by_side_are_counted_once() {
-        let t0 = Instant::now();
-        let at = |ms| t0 + Duration::from_millis(ms);
         // Overlapping, nested, touching and separate calls, out of order.
-        let calls = [(40, 50), (0, 10), (5, 20), (6, 8), (20, 25), (45, 47)];
-        let calls = calls.iter().map(|&(a, b)| (at(a), at(b))).collect();
-        assert_eq!(union(calls), Duration::from_millis(35));
-        assert_eq!(union(Vec::new()), Duration::ZERO);
+        let calls = vec![(40, 50), (0, 10), (5, 20), (6, 8), (20, 25), (45, 47)];
+        assert_eq!(union(calls), 35);
+        assert_eq!(union(Vec::new()), 0);
     }
 }

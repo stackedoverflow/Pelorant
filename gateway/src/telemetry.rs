@@ -101,6 +101,7 @@ fn of_stage(t: &Trace, s: &Stage) -> Vec<KeyValue> {
         ("assay.out_count", s.out_count),
         ("assay.budget_ms", s.budget_ms),
         ("assay.retries", s.retries),
+        ("assay.waiting_us", s.waiting_us),
     ] {
         a.extend(count.map(|c| attribute(key, int(c))));
     }

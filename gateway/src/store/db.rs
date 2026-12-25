@@ -516,9 +516,9 @@ impl Db {
         sqlx::query(
             "INSERT INTO traces (org_id, trace_id, domain_id, session_id, user_id, kind, traffic, \
              role, release_id, started_at, outcome, complete, degraded, total_us, first_token_us, \
-             cost_nano, slowest_stage, documents, record, run_id, question_id) VALUES \
+             cost_nano, slowest_stage, documents, record, run_id, question_id, best_score) VALUES \
              ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::timestamptz,$11,$12,$13,$14,$15,$16,$17,$18,$19,\
-              $20,$21)",
+              $20,$21,$22)",
         )
         .bind(org)
         .bind(id(&t.trace_id)?)
@@ -541,6 +541,7 @@ impl Db {
         .bind(Json(t))
         .bind(t.run_id.as_deref().map(id).transpose()?)
         .bind(&t.question_id)
+        .bind(t.best_score.and_then(|s| i32::try_from(s).ok()))
         .execute(&mut *tx)
         .await?;
         tx.commit().await?;

@@ -199,6 +199,8 @@ pub fn qdrant() -> Qdrant {
     Qdrant::from_url(QDRANT)
         .api_key(secret("qdrant_key"))
         .skip_compatibility_check()
+        // The stack is shared; making a collection on a busy machine can take a while.
+        .timeout(Duration::from_secs(60))
         .build()
         .unwrap()
 }
@@ -333,6 +335,8 @@ impl Gateway {
             .execute(&mut admin)
             .await
             .unwrap();
+        // Counted before the guard exists: it uncounts, also when set-up fails half way.
+        *USERS.lock().await += 1;
         let cleanup = Cleanup {
             database: database.clone(),
             collection: collection.clone(),
@@ -351,9 +355,9 @@ impl Gateway {
         let qdrant = qdrant();
         world::collection(&qdrant, &collection).await;
         {
-            let mut users = USERS.lock().await;
+            // Held so no other test can be removing the bucket meanwhile.
+            let _users = USERS.lock().await;
             files.create_bucket().await.unwrap();
-            *users += 1;
         }
 
         let stub = Arc::new(Stub::default());

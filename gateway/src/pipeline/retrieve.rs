@@ -459,6 +459,7 @@ pub async fn select(app: &App, run: &mut Run, plan: &Plan, mut found: Vec<Found>
     run.close(StageName::Pack, end).await;
 
     run.open(StageName::Refusal, Duration::from_secs(1));
+    run.trace.best_score = best;
     let line = m.refusal_threshold;
     let verdict = retrieval::refusal(
         packed.len(),
