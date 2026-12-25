@@ -104,6 +104,18 @@ a {
   overflow-wrap: anywhere;
 }
 
+.rail nav ul {
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.rail-group {
+  padding: 0 var(--space-2) var(--space-1);
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
 .rail nav a {
   display: flex;
   align-items: center;
@@ -527,6 +539,7 @@ a {
   }
 
   .scope,
+  .rail-group,
   .rail-tools kbd {
     display: none;
   }

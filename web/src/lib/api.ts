@@ -80,14 +80,38 @@ export async function token(kind: "access" | "gateway"): Promise<string> {
   throw new Problem(401, "unauthorised", "Your sign-in has ended. Sign in again.");
 }
 
-export async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
+/** A signed-in request. An expired token is renewed once, and every refusal keeps the server's words. */
+async function request(path: string, init: RequestInit): Promise<Response> {
   const call = async () =>
     send(`/api${path}`, {
-      headers: { authorization: `Bearer ${await token("access")}` },
-      ...(signal && { signal }),
+      ...init,
+      headers: {
+        authorization: `Bearer ${await token("access")}`,
+        ...(typeof init.body === "string" && { "content-type": "application/json" }),
+      },
     });
   let response = await call();
   if (response.status === 401 && (await refresh())) response = await call();
   if (!response.ok) throw await problemFrom(response);
-  return (await response.json()) as T;
+  return response;
 }
+
+export async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
+  return (await (await request(path, { ...(signal && { signal }) })).json()) as T;
+}
+
+/** A change. A `FormData` body goes as it is, anything else as JSON. */
+export async function change<T>(method: "POST" | "PUT" | "DELETE", path: string, body?: unknown): Promise<T> {
+  const response = await request(path, {
+    method,
+    ...(body !== undefined && { body: body instanceof FormData ? body : JSON.stringify(body) }),
+  });
+  return (response.status === 204 ? undefined : await response.json()) as T;
+}
+
+/** A file behind the sign-in, which an ordinary link or image address can't reach. */
+export const file = async (path: string, signal?: AbortSignal): Promise<Blob> =>
+  (await request(path, { ...(signal && { signal }) })).blob();
+
+export const said = (error: unknown) =>
+  error instanceof Error ? error.message : "Something went wrong. Try again.";

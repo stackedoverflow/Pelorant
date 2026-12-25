@@ -50,6 +50,12 @@ const css = `/* Generated from SPEC.md 5.2 by codegen/tokens.mjs. Do not edit. *
 ${block(2)}
 }
 
+/* A document's page is paper in every theme, and what is marked on it keeps the light colours. */
+.paper {
+  color-scheme: light;
+${block(2)}
+}
+
 :root[data-theme="dark"] {
   color-scheme: dark;
 ${block(3)}

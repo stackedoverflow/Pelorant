@@ -4,6 +4,7 @@
 // sentence and claim is worked out from the record below it.
 
 import type { TraceView } from "../../../contracts/api";
+import words from "../../../contracts/words.json" with { type: "json" };
 import type { Claim, Passage, Stage, StageName, TraceRecord } from "../../src/lib/record";
 
 export type Scenario =
@@ -341,6 +342,7 @@ export function trace(id: string, scenario: Scenario): TraceView {
               code: "access_recheck",
               result: removed ? "removed" : "unchanged",
               reason: `at the end: ${removed ? 1 : 0} used passages out of reach`,
+              value: removed ? 1 : 0,
             },
           ]),
     ],
@@ -408,12 +410,13 @@ export function trace(id: string, scenario: Scenario): TraceView {
         ? OTHER_QUESTION
         : QUESTION;
   const moved = passages.find((p) => p.chunk_id === main);
+  const stageNames = words.stages as Record<string, string>;
   const why: [string, string][] = [];
   const cited = passages.filter((p) => p.fate === "cited").length;
   if (refused)
     why.push([
       "refused_low_score",
-      `Refused, because the best passage scored ${(best ?? 0) / 1e6} and this release needs ${threshold / 1e6}.`,
+      `Refused, because the best passage scored ${((best ?? 0) / 1e6).toFixed(3)} and this release needs ${(threshold / 1e6).toFixed(3)}.`,
     ]);
   else if (removed)
     why.push(["access_removed", "Withdrawn, because a source was removed while it was being written."]);
@@ -426,11 +429,11 @@ export function trace(id: string, scenario: Scenario): TraceView {
       `Reranking moved the passage cited most from ${moved.fused_rank} to ${moved.rerank_rank}.`,
     ]);
   if (scenario === "degraded")
-    why.push(["degraded", "rerank did not return a result, so it used the search order."]);
-  if (scenario === "cached") why.push(["cached", "Served from an answer stored at 2026-12-24T13:58:03Z."]);
+    why.push(["degraded", "Reranking did not return a result, so it used the search order."]);
+  if (scenario === "cached") why.push(["cached", "Served from an answer stored at 24 Dec 2026, 13:58 UTC."]);
   why.push([
     "slowest_stage",
-    `It took ${Math.floor(total / 1000)} ms. The slowest part was ${slow.name}, at ${Math.floor(slow.duration_us / 1000)} ms.`,
+    `It took ${Math.floor(total / 1000)} ms. The slowest part was ${stageNames[slow.name]}, at ${Math.floor(slow.duration_us / 1000)} ms.`,
   ]);
 
   let end = 0;

@@ -17,6 +17,7 @@ export const test = base.extend<{ signedIn: boolean; served: undefined }>({
       await context.route(/^https?:\/\/[^/]+\/(api|v1)\//, (route) => {
         const request = route.request();
         const reply = handle(request.method(), request.url(), request.postData());
+        if (reply.png) return route.fulfill({ contentType: "image/png", body: reply.png });
         return route.fulfill({
           status: reply.status,
           headers: reply.headers ?? {},

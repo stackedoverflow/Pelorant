@@ -56,10 +56,9 @@ function inputs(d: Decision): string[] {
     if (d.line !== undefined) out.push(`Line ${score(d.line)}`);
     return out;
   }
-  if (d.code === "access_recheck") {
-    const lost = d.reason.match(/(\d+) used passages out of reach/)?.[1];
-    return [...out, lost === undefined ? d.reason : `Used passages out of reach: ${lost}`];
-  }
+  // The count is the decision's value. A record without one keeps the gateway's own words.
+  if (d.code === "access_recheck")
+    return [...out, d.value === undefined ? d.reason : `Used passages out of reach: ${count(d.value)}`];
   if (d.code === "cache_hit") return [...out, `From trace ${d.result}`, words(d.reason)];
   if (d.value !== undefined) out.push(`Value ${count(d.value)}`);
   if (d.line !== undefined) out.push(`Line ${count(d.line)}`);
@@ -70,8 +69,9 @@ export function Decisions({ view, record }: { view: TraceView; record: TraceReco
   const release = view.release ? `Release ${view.release.number}` : record.used.release_display;
   return (
     <ol className="decisions">
-      {record.decisions.map((d) => (
-        <li key={`${d.code}-${d.stage}-${d.result}`}>
+      {record.decisions.map((d, i) => (
+        // The same check runs before the first word and again at the end, with the same result.
+        <li key={i}>
           <p>{decided(d, release)}</p>
           <p className="sub">{inputs(d).join(" · ")}</p>
         </li>

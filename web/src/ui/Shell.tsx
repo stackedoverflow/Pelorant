@@ -31,8 +31,10 @@ export function useAppearance() {
 export interface NavItem {
   label: string;
   href: string;
-  icon: "report" | "ask";
+  icon: "report" | "ask" | "overview" | "answers" | "documents" | "releases" | "testsets" | "analytics";
   current?: boolean;
+  /** What these entries are for. Entries with the same words sit together. */
+  group?: string;
 }
 
 export interface Rail {
@@ -94,11 +96,28 @@ export function Shell({
             </dd>
           </dl>
           <nav aria-label="Main">
-            {rail.nav.map((item) => (
-              <Link key={item.href} to={item.href} aria-current={item.current ? "page" : undefined}>
-                <Icon name={item.icon} />
-                <span>{item.label}</span>
-              </Link>
+            {[...new Set(rail.nav.map((item) => item.group ?? ""))].map((group) => (
+              <ul key={group} aria-label={group || undefined}>
+                {group && (
+                  <li className="rail-group" aria-hidden="true">
+                    {group}
+                  </li>
+                )}
+                {rail.nav
+                  .filter((item) => (item.group ?? "") === group)
+                  .map((item) => (
+                    <li key={item.href}>
+                      <Link
+                        to={item.href}
+                        aria-current={item.current ? "page" : undefined}
+                        title={item.label}
+                      >
+                        <Icon name={item.icon} />
+                        <span>{item.label}</span>
+                      </Link>
+                    </li>
+                  ))}
+              </ul>
             ))}
           </nav>
           <div className="rail-tools">

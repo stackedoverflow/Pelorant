@@ -1,0 +1,13 @@
+# The rest of the screens. Run from the repo root after `npm ci` in web/.
+cd web && npm run lint
+cd web && npm test
+cd web && npm run build && ls -l dist/assets/*.js | awk '{printf "%.2f kB %s\n", $5/1000, $9}' | sort -rn
+# Lines of CSS, before this order (a1265ed) and now.
+for f in $(git ls-tree -r --name-only a1265ed web/src/styles); do git show a1265ed:$f; done | wc -l; cat web/src/styles/*.css | wc -l; wc -l web/src/styles/*.css
+# No example data may reach the built site: this must find nothing.
+! grep -rlE "Halden|fixture-access|fixture-0137|Bereavement|Expense policy" web/dist
+cd web && ../scripts/heavy npx playwright test work.spec.ts
+cd web && ../scripts/heavy npx playwright test app.spec.ts
+cd web && ../scripts/heavy npx playwright test report.spec.ts
+cd web && ../scripts/heavy npx playwright test edge.spec.ts
+cd web && ../scripts/heavy npx playwright test axe.spec.ts

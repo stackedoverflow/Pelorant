@@ -1,0 +1,96 @@
+import { describe, expect, it } from "vitest";
+import type { ReleaseRow, RunRow, Traffic } from "../../../contracts/api";
+import { analytics, CHANGES, overview, releaseRows, traffic, view } from "../../fixtures/api/work";
+import { answer, ceiling } from "../analytics/model";
+import { query } from "../answers/filters";
+import { lost, table } from "../documents/model";
+import { need, waiting } from "../overview/model";
+import { differences, gateRun, spans } from "../releases/model";
+
+describe("a parsed document", () => {
+  it("finds text in no passage, counting code points", () => {
+    const chars = Array.from("😀 kept. lost part. kept");
+    expect(lost(chars, [{ spans: [{ start: 0, end: 7 }] }, { spans: [{ start: 19, end: 23 }] }])).toEqual([
+      { start: 8, end: 18 },
+    ]);
+    const parsed = view();
+    const gone = lost(Array.from(parsed.text), parsed.chunks);
+    expect(gone.map((s) => Array.from(parsed.text).slice(s.start, s.end).join(""))).toEqual([
+      "Claims without a receipt are refused, except for tolls and parking meters under £10.",
+    ]);
+  });
+
+  it("reads a table's rows and says how many cells a row should have", () => {
+    const t = table("| City | Meals | Hotel |\n|---|---|---|\n| London | £45 | £180 |\n| Remote | £35 |");
+    expect(t.cells).toBe(3);
+    expect(t.rows.map((r) => r.length)).toEqual([3, 3, 2]);
+    // An empty cell is a cell.
+    expect(table("a | | c").rows).toEqual([["a", "", "c"]]);
+  });
+});
+
+describe("releases", () => {
+  const rows = releaseRows();
+  const [, candidate, live] = rows as [ReleaseRow, ReleaseRow, ReleaseRow];
+
+  it("reads a replaced version as one difference and a score as a score", () => {
+    expect(differences(CHANGES).map((d) => `${d.what}: ${d.before} → ${d.after}`)).toEqual([
+      "Expense policy: version 2 → version 3",
+      "Remote working: not included → version 1",
+      "Passages kept after reranking: 8 → 10",
+      "Refusal threshold: not tuned → 0.300",
+    ]);
+  });
+
+  it("ends each stretch of the history where the next begins", () => {
+    const now = Date.parse("2026-12-26T00:00:00Z");
+    const out = spans(traffic().history, now);
+    expect(out.map((s) => [s.release, s.live])).toEqual([
+      [10, false],
+      [11, false],
+      [12, true],
+    ]);
+    expect(out[0]?.to).toBe(out[1]?.from);
+    expect(out[2]?.to).toBe(now);
+    expect(spans([] as Traffic["history"], now)).toEqual([]);
+  });
+
+  it("lets the gate promote only on the newest run of exactly this pair", () => {
+    const run = (at: string, decision: RunRow["decision"], against = live) =>
+      ({ run_id: at, started_at: at, decision, live: against, candidate }) as unknown as RunRow;
+    expect(gateRun(candidate, live, [run("2026-12-01", "promote")])?.run_id).toBe("2026-12-01");
+    expect(gateRun(candidate, live, [run("2026-12-01", "promote"), run("2026-12-02", "hold")])).toBeNull();
+    expect(gateRun(candidate, live, [run("2026-12-01", "promote", rows[3])])).toBeNull();
+    expect(gateRun(candidate, null, [run("2026-12-01", "promote")])).toBeNull();
+  });
+});
+
+describe("the overview", () => {
+  it("counts what waits for a person, not work under way", () => {
+    expect(waiting(overview())).toBe(4);
+    expect(need({ code: "documents_failed", count: 1, subject: null }).text).toBe(
+      "1 document couldn't be read.",
+    );
+    expect(need({ code: "threshold_not_tuned", count: null, subject: "4" }).text).toMatch(
+      /^Refusal threshold not tuned: release 4/,
+    );
+  });
+});
+
+describe("answers and analytics", () => {
+  it("sends the address as the server's query", () => {
+    expect(query({ outcome: "refused", from: "2026-12-01", unknown: "x", q: "" })).toBe(
+      "outcome=refused&from=2026-12-01T00%3A00%3A00Z",
+    );
+  });
+
+  it("answers the question with how many answers it comes from", () => {
+    expect(answer(analytics("time.total", false))).toBe(
+      "Half take 640 ms or less, and 19 in 20 take 1,536 ms or less. From 318 answers.",
+    );
+    expect(answer(analytics("tokens.input", false))).toContain("Half use 1,800 or less");
+    expect(answer(analytics("check.unclear", false))).toBe("Not measured: no check has run.");
+    expect(ceiling([0, 1536], "ms")).toBe(2000);
+    expect(ceiling([], "ms")).toBe(1);
+  });
+});

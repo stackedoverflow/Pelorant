@@ -5,12 +5,15 @@ import type { AnswerRow, Release, RunRow, TraceComparison } from "../../../contr
 import type { Me, TraceRecord } from "../../src/lib/record";
 import type { Report } from "../../src/lib/types";
 import { type Scenario, trace } from "./trace.ts";
+import * as work from "./work.ts";
 
 export interface Reply {
   status: number;
   body?: unknown;
   events?: [string, Record<string, unknown>][];
   headers?: Record<string, string>;
+  /** A picture, sent as it is. */
+  png?: Buffer;
 }
 
 const ORG = "org-halden";
@@ -31,7 +34,22 @@ const SCENARIOS: Scenario[] = [
   "many",
 ];
 
-const actions = { "question.ask": "yes" };
+const member = { "question.ask": "full", "trace.read_own": "full", "document.read": "readable" };
+const actions = Object.fromEntries(
+  [
+    ...Object.keys(member),
+    "trace.read_all",
+    "domain.read",
+    "document.upload",
+    "document.delete",
+    "document.set_access",
+    "eval.read",
+    "eval.run",
+    "release.create",
+    "release.promote",
+    "release.roll_back",
+  ].map((a) => [a, "full"]),
+);
 export const ME: Me = {
   user: { user_id: "user-1", name: "Priya Shah", email: "priya@halden.example", platform_admin: false },
   organisation: { org_id: ORG, slug: "halden", name: "Halden Rail" },
@@ -39,7 +57,7 @@ export const ME: Me = {
   actions: {},
   domains: [
     { domain_id: "domain-hr", slug: "hr", name: "HR policy", roles: ["domain_owner"], actions },
-    { domain_id: "domain-safety", slug: "safety", name: "Safety rules", roles: ["member"], actions },
+    { domain_id: "domain-safety", slug: "safety", name: "Safety rules", roles: ["member"], actions: member },
   ],
 };
 
@@ -143,6 +161,11 @@ const release: Release = {
   ],
 };
 
+const keepOf = (record: TraceRecord) => {
+  const keep = record.stages.find((s) => s.name === "pack")?.settings?.keep;
+  return typeof keep === "number" ? keep : null;
+};
+
 const comparison = (a: Scenario, b: Scenario): TraceComparison => {
   const [one, two] = [trace(`t-${a}`, a), trace(`t-${b}`, b)];
   const [x, y] = [one, two].map((t) => t.record as unknown as TraceRecord) as [TraceRecord, TraceRecord];
@@ -214,6 +237,7 @@ const comparison = (a: Scenario, b: Scenario): TraceComparison => {
       a_us: stage(x, name)?.duration_us ?? null,
       b_us: stage(y, name)?.duration_us ?? null,
     })),
+    keep: { a: keepOf(x), b: keepOf(y) },
     passages: chunks.map((chunk_id) => ({
       chunk_id,
       title: one.passages[chunk_id]?.title ?? two.passages[chunk_id]?.title ?? null,
@@ -225,7 +249,7 @@ const comparison = (a: Scenario, b: Scenario): TraceComparison => {
         ? []
         : [
             {
-              path: "refusal.threshold",
+              path: "refusal_threshold",
               before: String(x.used.threshold / 1e6),
               after: String(y.used.threshold / 1e6),
             },
@@ -399,11 +423,28 @@ export function server(options: { signedIn?: boolean } = {}) {
     if (!signedIn) return error(401, "unauthorised", "You are not signed in. Sign in again.");
     if (path === "/api/me") return { status: 200, body: ME };
     const missing = error(404, "not_found", "There is nothing here by that name. Check the address.");
+    if (path === "/api/organisations/org-halden/overview") return { status: 200, body: work.overview() };
+    if (path === "/api/organisations/org-halden/groups") return { status: 200, body: work.GROUPS };
     const rest = path.match(/^\/api\/organisations\/org-halden\/domains\/(domain-hr|domain-safety)\/(.*)$/);
     if (!rest) return missing;
     const empty = rest[1] === "domain-safety";
     const [what, id, sub] = (rest[2] ?? "").split("/");
     if (what === "runs") {
+      if (id === "estimate")
+        return {
+          status: 200,
+          body: {
+            questions: 1180,
+            answers: 2360,
+            units: 1100,
+            highest_cost_nano: 210_000_000,
+            budget_left_nano: 600_000_000,
+            allowed: true,
+            reason: null,
+          },
+        };
+      if (method === "POST")
+        return { status: id ? 204 : 202, body: id ? undefined : { run_id: "ready", job_id: "j" } };
       if (!id) return { status: 200, body: empty ? [] : RUNS.map(row) };
       if (id === "queued" && !empty) return error(409, "no_report", "This run has no report yet.");
       if (empty || !RUNS.includes(id)) return missing;
@@ -434,6 +475,37 @@ export function server(options: { signedIn?: boolean } = {}) {
       if (!SCENARIOS.includes(s)) return missing;
       return { status: 200, body: sub === "export" ? trace(id, s).record : trace(id, s) };
     }
+    if (what === "documents") return documents(method, rest[2] ?? "", url, payload, empty);
+    if (what === "deletions") return { status: 200, body: empty ? [] : [work.deletion(true)] };
+    if (what === "jobs") return { status: 200, body: empty ? [] : work.jobs };
+    if (what === "traffic")
+      return {
+        status: 200,
+        body: empty ? { live: null, candidate: null, share_bp: 0, history: [] } : work.traffic(),
+      };
+    if (what === "test-sets") {
+      if (method === "POST")
+        return {
+          status: 200,
+          body: {
+            added: 3,
+            changed: 0,
+            unchanged: 1,
+            problems: [
+              { question_id: "hr-dev-0004", problem: "unknown_group", detail: "No group is named drivers." },
+            ],
+          },
+        };
+      return { status: 200, body: empty ? [] : work.testSets };
+    }
+    if (what === "analytics")
+      return { status: 200, body: work.analytics(url.searchParams.get("metric") ?? "", empty) };
+    if (what === "releases" && !id)
+      return method === "POST"
+        ? { status: 202, body: release }
+        : { status: 200, body: empty ? [] : work.releaseRows() };
+    if (what === "releases" && id === "draft") return { status: 200, body: work.draft };
+    if (what === "releases" && method === "POST") return { status: 200, body: work.traffic() };
     if (what === "releases" && id && !empty)
       return {
         status: 200,
@@ -455,6 +527,32 @@ export function server(options: { signedIn?: boolean } = {}) {
       };
     return missing;
   };
+}
+
+function documents(method: string, rest: string, url: URL, payload: string | null, empty: boolean): Reply {
+  const [, id, sub, version, pages] = rest.split("/");
+  const missing = error(404, "not_found", "There is nothing here by that name. Check the address.");
+  if (!id) {
+    if (method === "POST")
+      return {
+        status: 202,
+        body: { document_id: "doc-new", version: "1", job_id: "job-parse", unchanged: false },
+      };
+    const q = url.searchParams.get("q")?.toLowerCase() ?? "";
+    const state = url.searchParams.get("state");
+    const items = empty
+      ? []
+      : work.documentRows().filter((d) => d.title.toLowerCase().includes(q) && (!state || d.state === state));
+    return { status: 200, body: { items, next_cursor: null } };
+  }
+  const found = empty ? null : work.detail(id);
+  if (!found) return missing;
+  if (method === "DELETE") return { status: 202, body: work.deletion(false) };
+  if (sub === "access")
+    return { status: 200, body: { ...found, ...(JSON.parse(payload ?? "{}") as object) } };
+  if (sub === "versions" && pages === "pages") return { status: 200, png: work.picture() };
+  if (sub === "versions") return version ? { status: 200, body: work.view() } : missing;
+  return { status: 200, body: found };
 }
 
 export const frame = ([name, data]: [string, Record<string, unknown>]) =>

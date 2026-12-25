@@ -1,0 +1,52 @@
+[
+  {
+    "kind": "other",
+    "text": "Fictional document for the Assay demo",
+    "box": [1, 91, 59, 362, 71]
+  },
+  {
+    "kind": "heading",
+    "text": "Expense policy",
+    "box": [1, 91, 74, 909, 108]
+  },
+  {
+    "kind": "paragraph",
+    "text": "This policy sets out what staff may claim when they travel or buy things for work. Claims are made within 30 days of the spend.",
+    "box": [1, 91, 124, 909, 165]
+  },
+  {
+    "kind": "heading",
+    "text": "Meals and lodging",
+    "box": [1, 91, 188, 909, 212]
+  },
+  {
+    "kind": "paragraph",
+    "text": "Meals are paid back up to the daily limit for the city. Alcohol is never paid back.",
+    "box": [1, 91, 219, 909, 239]
+  },
+  {
+    "kind": "table",
+    "text": "City | Meals a day | Hotel a night\nLondon | £45 | £180\nLeeds | £35 | £110\nRemote sites | £35, lodging provided",
+    "box": [1, 91, 250, 909, 364]
+  },
+  {
+    "kind": "caption",
+    "text": "Table 1. Limits from 1 April 2026.",
+    "box": [1, 91, 377, 324, 389]
+  },
+  {
+    "kind": "heading",
+    "text": "Approval",
+    "box": [1, 91, 415, 909, 439]
+  },
+  {
+    "kind": "paragraph",
+    "text": "A manager approves claims up to £500. Larger claims need the finance lead as well.",
+    "box": [1, 91, 446, 909, 466]
+  },
+  {
+    "kind": "paragraph",
+    "text": "Claims without a receipt are refused, except for tolls and parking meters under £10.",
+    "box": [1, 91, 477, 909, 497]
+  }
+]

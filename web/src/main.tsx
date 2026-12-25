@@ -12,20 +12,36 @@ import {
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import type {
+  Analytics,
+  AnswerRow,
+  Deletion,
+  DocumentDetail,
+  DocumentRow,
+  DomainOverview,
+  Draft,
+  Job,
+  Page as Listed,
+  ParsedView,
   Release,
+  ReleaseRow,
   RunRow,
   Change as SettingChange,
+  TestSet,
   TraceComparison,
   TraceView,
+  Traffic,
 } from "../../contracts/api";
+import { KEYS, query } from "./answers/filters";
 import { Failed, Reading } from "./app/Fallbacks";
-import type { Scope } from "./app/scope";
+import { can, type Scope } from "./app/scope";
 import { whoAmI } from "./app/session";
+import type { Group } from "./documents/Upload";
 import { get, Problem } from "./lib/api";
 import { loadReport, NoSuchReport, REPORTS, STATE_NAMES } from "./lib/data";
 import { apply, printInLight, savedAppearance } from "./lib/theme";
 import type { Change, Questions, Report } from "./lib/types";
 import { CHANGE, LOST, type LostKey } from "./lib/words";
+import { gateRun, type Way } from "./releases/model";
 import type { Search } from "./report/ReportScreen";
 import "./styles/tokens.css";
 import "./styles/base.css";
@@ -121,18 +137,19 @@ const home = createRoute({
   path: "/",
   pendingComponent: Reading,
   errorComponent: Failed,
-  beforeLoad: async ({ location }) => {
+  beforeLoad: async ({ location }): Promise<{ scope: Scope }> => {
     const me = await signedInOr(location.href);
+    // The rail's links need a domain to point into, though this screen covers them all.
     const first = me.domains[0];
-    if (first) throw redirect({ to: "/d/$domain/ask", params: { domain: first.slug } });
+    if (!first || !me.organisation) throw new Problem(403, "forbidden", NO_DOMAIN);
+    const base = `/organisations/${me.organisation.org_id}/domains/${first.domain_id}`;
+    return { scope: { me, domain: first, base } };
   },
-  component: () => (
-    <main className="problem">
-      <h1>No domain yet.</h1>
-      <p>Your account isn't part of a domain. Ask an organisation admin to add you to one.</p>
-    </main>
-  ),
+  loader: ({ context }) =>
+    get<DomainOverview[]>(`/organisations/${context.scope.me.organisation?.org_id}/overview`),
+  component: lazyRouteComponent(() => import("./overview/Overview")),
 });
+const NO_DOMAIN = "Your account isn't part of a domain. Ask an organisation admin to add you to one.";
 
 const domain = createRoute({
   getParentRoute: () => rootRoute,
@@ -207,6 +224,148 @@ const compare = createRoute({
   component: lazyRouteComponent(() => import("./trace/Compare")),
 });
 
+const documents = createRoute({
+  ...screen,
+  path: "/documents",
+  validateSearch: (raw: Record<string, unknown>): { q?: string; state?: string } => ({
+    ...((typeof raw.q === "string" || typeof raw.q === "number") && { q: String(raw.q) }),
+    ...(typeof raw.state === "string" && { state: raw.state }),
+  }),
+  loaderDeps: ({ search }) => search,
+  loader: async ({ context, deps }) => {
+    const { scope } = context;
+    const query = new URLSearchParams(deps as Record<string, string>).toString();
+    const [documents, jobs, deletions] = await Promise.all([
+      get<Listed<DocumentRow>>(`${scope.base}/documents?limit=200&${query}`),
+      get<Job[]>(`${scope.base}/jobs?active=true`),
+      get<Deletion[]>(`${scope.base}/deletions`),
+    ]);
+    return { documents, jobs, deletions, groups: await groupsFor(scope, documents.items) };
+  },
+  component: lazyRouteComponent(() => import("./documents/List")),
+});
+
+/** Only an organisation admin may list the groups. Others are offered the ones documents already name. */
+async function groupsFor(scope: Scope, rows: DocumentRow[]) {
+  const org = `/organisations/${scope.me.organisation?.org_id}`;
+  try {
+    return await get<Group[]>(`${org}/groups`);
+  } catch (error) {
+    if (!(error instanceof Problem && error.status === 403)) throw error;
+    const seen = new Map(rows.flatMap((d) => d.access_groups.map((g) => [g.group_id, g.name] as const)));
+    return [...seen].map(([group_id, name]) => ({ group_id, name }));
+  }
+}
+
+const document_ = createRoute({
+  ...screen,
+  path: "/documents/$document",
+  validateSearch: (raw: Record<string, unknown>): { v?: string; page?: number } => ({
+    ...((typeof raw.v === "string" || typeof raw.v === "number") && { v: String(raw.v) }),
+    ...(typeof raw.page === "number" && { page: raw.page }),
+  }),
+  loaderDeps: ({ search }) => ({ v: search.v }),
+  loader: async ({ context, params, deps }) => {
+    const { scope } = context;
+    const at = `${scope.base}/documents/${params.document}`;
+    const detail = await get<DocumentDetail>(at);
+    const version = deps.v ?? detail.current_version ?? detail.history[0]?.version;
+    const state = detail.history.find((h) => h.version === version)?.state;
+    const view =
+      version && state === "ready"
+        ? await get<ParsedView>(`${at}/versions/${encodeURIComponent(version)}`)
+        : null;
+    return { detail, view, groups: await groupsFor(scope, [detail]) };
+  },
+  component: lazyRouteComponent(() => import("./documents/Document")),
+});
+
+const releases = createRoute({
+  ...screen,
+  path: "/releases",
+  loader: async ({ context }) => {
+    const { scope } = context;
+    const [releases, traffic, jobs, draft, runs] = await Promise.all([
+      get<ReleaseRow[]>(`${scope.base}/releases`),
+      get<Traffic>(`${scope.base}/traffic`),
+      get<Job[]>(`${scope.base}/jobs?active=true`),
+      can(scope, "release.create") ? get<Draft>(`${scope.base}/releases/draft`) : null,
+      can(scope, "eval.read") ? get<RunRow[]>(`${scope.base}/runs`) : [],
+    ]);
+    // Which of the three ways of promoting applies, for each release that could be.
+    const first = !traffic.history.some((h) => h.to);
+    const ways: Record<string, Way> = {};
+    for (const release of releases) {
+      if (release.state !== "ready") continue;
+      const run = gateRun(release, traffic.live, runs);
+      const report = run ? await get<Report>(`${scope.base}/runs/${run.run_id}`) : null;
+      ways[release.release_id] = first
+        ? { kind: "first" }
+        : run && report?.decision && traffic.live
+          ? {
+              kind: "gate",
+              decision_id: report.decision.decision_id,
+              run_id: run.run_id,
+              live: traffic.live.number,
+            }
+          : { kind: "without", live: traffic.live?.number ?? null };
+    }
+    return { releases, traffic, jobs, draft, ways };
+  },
+  component: lazyRouteComponent(() => import("./releases/Releases")),
+});
+
+const answers = createRoute({
+  ...screen,
+  path: "/answers",
+  validateSearch: (raw: Record<string, unknown>) =>
+    Object.fromEntries(
+      [...KEYS, "cursor"]
+        .filter((k) => ["string", "number", "boolean"].includes(typeof raw[k]))
+        .map((k) => [k, String(raw[k])]),
+    ) as Record<string, string>,
+  loaderDeps: ({ search }) => search,
+  loader: ({ context, deps }) => {
+    const cursor = deps.cursor ? `&cursor=${encodeURIComponent(deps.cursor)}` : "";
+    return get<Listed<AnswerRow> & { searched: number | null; total: number }>(
+      `${context.scope.base}/answers?${query(deps)}${cursor}`,
+    );
+  },
+  component: lazyRouteComponent(() => import("./answers/Answers")),
+});
+
+const analytics = createRoute({
+  ...screen,
+  path: "/analytics",
+  validateSearch: (raw: Record<string, unknown>): { m?: string; days?: string; stage?: string } => ({
+    ...(typeof raw.m === "string" && { m: raw.m }),
+    ...((typeof raw.days === "string" || typeof raw.days === "number") && { days: String(raw.days) }),
+    ...(typeof raw.stage === "string" && { stage: raw.stage }),
+  }),
+  loaderDeps: ({ search }) => ({ m: search.m, days: search.days }),
+  loader: ({ context, deps }) => {
+    const from = new Date(Date.now() - Number(deps.days ?? 30) * 86_400_000).toISOString();
+    const metric = encodeURIComponent(deps.m ?? "time.total");
+    return get<Analytics>(`${context.scope.base}/analytics?metric=${metric}&by=day&from=${from}`);
+  },
+  component: lazyRouteComponent(() => import("./analytics/Analytics")),
+});
+
+const tests = createRoute({
+  ...screen,
+  path: "/tests",
+  loader: async ({ context }) => {
+    const { scope } = context;
+    const [sets, runs, releases] = await Promise.all([
+      get<TestSet[]>(`${scope.base}/test-sets`),
+      get<RunRow[]>(`${scope.base}/runs`),
+      get<ReleaseRow[]>(`${scope.base}/releases`),
+    ]);
+    return { sets, runs, releases };
+  },
+  component: lazyRouteComponent(() => import("./tests/TestSets")),
+});
+
 const release = createRoute({
   ...screen,
   path: "/releases/$release",
@@ -215,7 +374,7 @@ const release = createRoute({
     const [detail, changes] = await Promise.all([get<Release>(at), get<SettingChange[]>(`${at}/changes`)]);
     return { detail, changes };
   },
-  component: lazyRouteComponent(() => import("./reports/Release")),
+  component: lazyRouteComponent(() => import("./releases/Release")),
 });
 
 const router = createRouter({
@@ -223,7 +382,20 @@ const router = createRouter({
     home,
     signin,
     example,
-    domain.addChildren([ask, reports, run, trace, compare, release]),
+    domain.addChildren([
+      ask,
+      answers,
+      documents,
+      document_,
+      releases,
+      release,
+      reports,
+      run,
+      trace,
+      compare,
+      tests,
+      analytics,
+    ]),
   ]),
   defaultPreload: false,
 });

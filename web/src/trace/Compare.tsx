@@ -7,40 +7,70 @@ import { useScope } from "../app/scope";
 import { count } from "../lib/format";
 import { FATE, ms, OUTCOME, stageName } from "../lib/say";
 import { settingName, words } from "../lib/words";
+import { settingValue } from "../releases/model";
 
 const route = getRouteApi("/d/$domain/compare");
 
 type Pair = TraceComparison["passages"][number];
 
 const rankOf = (j: Journey | null) => j?.reranked ?? j?.fused ?? null;
-const ended = (j: Journey | null) =>
+/** A refused answer's passages keep their place in the prompt, which was packed and never sent. */
+const ended = (j: Journey | null, sent: boolean) =>
   j === null
     ? "not found"
     : j.prompt !== null
-      ? `prompt ${j.prompt}${j.fate === "cited" ? ", cited" : ""}`
+      ? sent
+        ? `prompt ${j.prompt}${j.fate === "cited" ? ", cited" : ""}`
+        : `place ${j.prompt}, packed, not sent`
       : (FATE[j.fate as keyof typeof FATE] ?? j.fate).toLowerCase();
 // Whether the answer cited it follows from what was written, so only the path itself counts.
 const differs = (p: Pair) => (p.a?.prompt ?? p.a?.fate) !== (p.b?.prompt ?? p.b?.fate);
 const order = (p: Pair) => (p.b?.prompt ?? 100) * 100 + (p.a?.prompt ?? 100);
 const titled = (p: Pair) => p.title ?? "A removed passage";
-/** A threshold is a score, and scores are written one way everywhere. */
-const setting = (path: string, value: string | null) =>
-  value === null ? "Not set" : path === "refusal.threshold" ? Number(value).toFixed(3) : value;
+/** One side of the comparison: what it is called, and whose colour it wears. */
+interface Side {
+  name: string;
+  role: AnswerRow["role"];
+  sent: boolean;
+  keep: number | null;
+}
 
-function Ranks({ rows, names }: { rows: Pair[]; names: [string, string] }) {
-  const last = Math.max(2, ...rows.flatMap((p) => [rankOf(p.a) ?? 0, rankOf(p.b) ?? 0]));
+function Ranks({ rows, sides }: { rows: Pair[]; sides: [Side, Side] }) {
+  const [one, two] = sides;
+  const last = Math.max(
+    2,
+    one.keep ?? 0,
+    two.keep ?? 0,
+    ...rows.flatMap((p) => [rankOf(p.a) ?? 0, rankOf(p.b) ?? 0]),
+  );
   const at = (rank: number) => `${((rank - 1) / (last - 1)) * 100}%`;
+  // Halfway past the last rank kept, so a mark is clearly on one side of it.
+  const cut = (keep: number) => at(Math.min(last, keep + 0.5));
+  const cuts = [...new Set([one.keep, two.keep])].filter((k) => k !== null);
+  const names = [one.name, two.name] as const;
   return (
     <div className="ranks">
-      <p className="key">
-        <span className="rank-mark" data-side="a" /> {names[0]}
-        <span className="rank-mark" data-side="b" /> {names[1]}
-      </p>
+      <ul className="ranks-key">
+        {sides.map((side, i) => (
+          <li key={side.name} data-role={side.role}>
+            <span className="rank-mark" data-side={i ? "b" : "a"} />
+            <b>{side.name}</b>
+            {side.role !== "none" && <span>{side.role === "live" ? "Live" : "Candidate"}</span>}
+            {side.keep !== null && <span>keeps {count(side.keep)}</span>}
+          </li>
+        ))}
+        {cuts.length > 0 && (
+          <li>
+            <span className="cut-key" />
+            Past this line, nothing is packed
+          </li>
+        )}
+      </ul>
       <p className="ranks-axis" aria-hidden="true">
         <span>Rank 1</span>
         <span>{count(last)}</span>
       </p>
-      <ul>
+      <ul className="ranks-rows">
         {rows.map((p) => {
           const [a, b] = [rankOf(p.a), rankOf(p.b)];
           return (
@@ -52,14 +82,31 @@ function Ranks({ rows, names }: { rows: Pair[]; names: [string, string] }) {
                 aria-label={`Rank ${a ?? "none"} in ${names[0]}, ${b ?? "none"} in ${names[1]}.`}
               >
                 <span className="ranks-line">
+                  {sides.map(
+                    (side, i) =>
+                      side.keep !== null && (
+                        <span
+                          key={side.name}
+                          className="ranks-cut"
+                          data-role={side.role}
+                          data-shared={cuts.length === 1 || undefined}
+                          data-side={i ? "b" : "a"}
+                          style={{ left: cut(side.keep) }}
+                        />
+                      ),
+                  )}
                   {a !== null && b !== null && (
                     <span
                       className="ranks-move"
                       style={{ left: at(Math.min(a, b)), right: `calc(100% - ${at(Math.max(a, b))})` }}
                     />
                   )}
-                  {a !== null && <span className="rank-mark" data-side="a" style={{ left: at(a) }} />}
-                  {b !== null && <span className="rank-mark" data-side="b" style={{ left: at(b) }} />}
+                  {a !== null && (
+                    <span className="rank-mark" data-side="a" data-role={one.role} style={{ left: at(a) }} />
+                  )}
+                  {b !== null && (
+                    <span className="rank-mark" data-side="b" data-role={two.role} style={{ left: at(b) }} />
+                  )}
                 </span>
               </span>
               <span className="ranks-ends">
@@ -67,7 +114,7 @@ function Ranks({ rows, names }: { rows: Pair[]; names: [string, string] }) {
                   {a ?? "—"} to {b ?? "—"}
                 </span>
                 <span className="sub">
-                  {ended(p.a)} → {ended(p.b)}
+                  {ended(p.a, one.sent)} → {ended(p.b, two.sent)}
                 </span>
               </span>
             </li>
@@ -84,6 +131,13 @@ export default function Compare() {
   const numbers = [c.a.release?.number, c.b.release?.number];
   const names: [string, string] =
     numbers[0] !== numbers[1] ? [`Release ${numbers[0]}`, `Release ${numbers[1]}`] : ["First", "Second"];
+  const side_ = (row: AnswerRow, name: string, keep: number | null): Side => ({
+    name,
+    role: row.role,
+    sent: row.outcome !== "refused",
+    keep,
+  });
+  const sides: [Side, Side] = [side_(c.a, names[0], c.keep.a), side_(c.b, names[1], c.keep.b)];
   const changed = c.passages.filter(differs).sort((p, q) => order(p) - order(q));
   const same = c.passages.filter((p) => !differs(p));
   const stages = c.stages.filter((s) => !s.same);
@@ -150,7 +204,7 @@ export default function Compare() {
         {changed.length === 0 ? (
           <p>Every passage took the same way into both. The difference comes after them.</p>
         ) : (
-          <Ranks rows={changed} names={names} />
+          <Ranks rows={changed} sides={sides} />
         )}
         {same.length > 0 && (
           <details>
@@ -158,7 +212,7 @@ export default function Compare() {
             <ul>
               {same.map((p) => (
                 <li key={p.chunk_id}>
-                  {titled(p)} <span className="sub">{ended(p.a)}</span>
+                  {titled(p)} <span className="sub">{ended(p.a, c.a.outcome !== "refused")}</span>
                 </li>
               ))}
             </ul>
@@ -180,8 +234,8 @@ export default function Compare() {
               {c.settings.map((s) => (
                 <tr key={s.path}>
                   <th scope="row">{settingName(s.path)}</th>
-                  <td>{setting(s.path, s.before)}</td>
-                  <td>{setting(s.path, s.after)}</td>
+                  <td>{settingValue(s.path, s.before)}</td>
+                  <td>{settingValue(s.path, s.after)}</td>
                 </tr>
               ))}
             </tbody>
