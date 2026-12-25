@@ -1,6 +1,6 @@
 # Evidence: gateway-core
 
-Commit `44aebfa` with uncommitted changes, 2026-12-25T13:54:20Z
+Commit `f739e1f` with uncommitted changes, 2026-12-25T14:01:10Z
 
 ## `cargo fmt --all --check`
 
@@ -12,78 +12,78 @@ Exit code 0, 0 s
 
 ## `cargo clippy --workspace --all-targets -j 6 -- -D warnings`
 
-Exit code 0, 2 s
+Exit code 0, 3 s
 
 ```
     Checking assay-gateway v0.1.0 (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/gateway-core/gateway)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.67s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.33s
 ```
 
 ## `cargo test --workspace -j 6`
 
-Exit code 101, 20 s
+Exit code 0, 29 s
 
 ```
-event: stage
-data: {"ms":11,"name":"scope","seq":3,"status":"ok"}
 
-event: stage
-data: {"ms":53,"name":"release","seq":4,"status":"ok"}
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-event: stage
-data: {"ms":1,"name":"embed","seq":5,"status":"ok"}
+     Running tests/it/main.rs (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/target/debug/build/assay-models/f0f147848595b782/out/it-f0f147848595b782)
 
-event: stage
-data: {"ms":2,"name":"dense","seq":6,"status":"ok"}
+running 40 tests
+test calls::a_local_server_is_reported_as_local_not_as_the_api_it_copies ... ok
+test batch::bad_batches_are_refused_before_any_money_moves ... ok
+test calls::error_bad_request ... ok
+test calls::embeddings_keep_order_and_check_dimensions ... ok
+test calls::a_caller_that_leaves_cancels_the_provider_call_and_pays_the_worst_case ... ok
+test calls::error_local_only_violation_and_not_configured ... ok
+test calls::error_too_long_names_the_position_and_nothing_is_cut ... ok
+test calls::error_unauthorised_and_healthz_is_open ... ok
+test calls::error_unsupported_option ... ok
+test batch::rule_8_each_item_is_charged_by_what_the_provider_says_about_it ... ok
+test batch::a_submit_that_never_appears_is_given_up_at_full_cost ... ok
+test batch::a_batch_returns_every_item_and_settles_at_batch_prices ... ok
+test calls::rerank_returns_millionths_in_input_order ... ok
+test batch::an_unconfirmed_submit_is_found_again_and_never_sent_twice ... ok
+test calls::the_provider_request_is_exactly_what_was_asked ... ok
+test calls::the_token_may_come_from_a_file_and_bad_setups_stop_startup ... ok
+test calls::error_rate_limited_provider_error_and_provider_auth ... ok
+test money::cache_counts_above_the_input_are_charged_on_top ... ok
+test money::rule_1_paid_connections_are_refused_unless_paid_calls_are_on ... ok
+test calls::streams_send_start_deltas_and_one_done ... ok
+test money::rule_2_the_worst_case_is_reserved_and_reserved_again_for_a_retry ... ok
+test calls::keys_request_text_and_provider_bodies_stay_out_of_logs_and_errors ... ok
+test batch::an_expired_batch_says_so_and_a_stub_batch_needs_no_provider ... ok
+test calls::the_stub_answers_every_job_and_follows_its_markers ... ok
+test batch::rule_8_a_failed_validation_is_free_and_a_cancelled_batch_is_not ... ok
+test money::rule_3_budget_and_lifetime_limits_are_enforced ... ok
+test money::rule_4_settles_from_reported_usage_and_counts_reasoning_as_output ... ok
+test money::rule_4_usage_above_the_reservation_is_recorded_as_reported ... ok
+test money::rule_5_the_reservation_is_on_disk_before_the_provider_is_called ... ok
+test money::rule_4_missing_usage_timeouts_and_broken_streams_settle_in_full ... ok
+test money::rule_3_two_hundred_parallel_calls_cannot_pass_a_budget_that_fits_ten ... ok
+test money::rule_6_an_unusable_record_refuses_every_paid_call ... ok
+test money::rule_7_money_is_released_when_nothing_was_sent ... ok
+test money::rule_9_a_half_written_last_line_is_cut_after_copying_the_record ... ok
+test money::rule_7_a_rejection_releases_on_every_try ... ok
+test money::rule_4_server_errors_timeouts_and_unreadable_successes_settle_in_full ... ok
+test calls::the_same_requests_behave_the_same_on_a_hosted_and_a_local_connection ... ok
+test batch::a_refused_batch_create_fails_at_once_releases_and_is_not_sent_again ... ok
+test process::money_reserved_before_a_crash_counts_as_spent ... ok
+test process::a_batch_survives_a_restart_and_is_paid_once ... ok
 
-event: stage
-data: {"ms":3,"name":"keyword","seq":7,"status":"ok"}
+test result: ok. 40 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.40s
 
-event: stage
-data: {"ms":0,"name":"fusion","seq":8,"status":"ok"}
+   Doc-tests assay_gateway
 
-event: stage
-data: {"ms":5,"name":"access_filter","seq":9,"status":"ok"}
+running 0 tests
 
-event: stage
-data: {"ms":2,"name":"rerank","seq":10,"status":"ok"}
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-event: stage
-data: {"ms":0,"name":"pack","seq":11,"status":"ok"}
+   Doc-tests assay_models
 
-event: stage
-data: {"ms":0,"name":"refusal","seq":12,"status":"ok"}
+running 0 tests
 
-event: sources
-data: {"passages":[{"document_id":"01a2ad7b-740b-741a-a9bd-022aa54f2966","page":1,"passage":1,"text":"Parental leave is 18 weeks for all staff.","title":"Leave","version":"1"}],"seq":13}
-
-event: delta
-data: {"seq":14,"text":"18 weeks"}
-
-event: citation
-data: {"check":"not_checked","end":8,"passages":[1],"seq":15,"start":0}
-
-event: delta
-data: {"seq":16,"text":"."}
-
-event: stage
-data: {"ms":1273,"name":"generate","seq":17,"status":"timed_out"}
-
-event: done
-data: {"degraded":false,"outcome":"access_removed","seq":18,"timing":{"first_token_ms":83,"total_ms":1502},"usage":{"cost_nano":0,"input_tokens":22,"output_tokens":14},"why":[{"code":"access_removed","values":{}},{"code":"top_source","values":{"dense":1,"final":1,"keyword":1,"title":"Leave","version":"1"}},{"code":"slowest_stage","values":{"ms":1273,"stage":"generate","total":1502}}]}
-
-
-  left: String("access_removed")
- right: "incomplete"
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-
-
-failures:
-    outcomes::no_stage_outlives_the_request_deadline_stubbed
-
-test result: FAILED. 39 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 16.37s
-
-error: test failed, to rerun pass `-p assay-gateway --test it`
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 ```
 
 ## `cargo deny check`
@@ -155,7 +155,7 @@ advisories ok, bans ok, licenses ok, sources ok
 
 ## `python3 scripts/check_boundaries.py`
 
-Exit code 0, 0 s
+Exit code 0, 1 s
 
 ```
 Boundaries hold in 147 files.
@@ -163,20 +163,21 @@ Boundaries hold in 147 files.
 
 ## `scripts/heavy cargo test --release -p assay-gateway -j 6 --test it -- --ignored --nocapture`
 
-Exit code 0, 69 s
+Exit code 0, 111 s
 
 ```
+heavy: waiting for process 7878
    Compiling assay-gateway v0.1.0 (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/gateway-core/gateway)
-    Finished `release` profile [optimized] target(s) in 58.39s
+    Finished `release` profile [optimized] target(s) in 1m 24s
      Running tests/it/main.rs (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/target/release/build/assay-gateway/04f7441083c67ce9/out/it-04f7441083c67ce9)
 
 running 1 test
 15 passages found, 8 packed
 200 requests one after another
-client, request to last byte: p50 11.75 ms, p95 13.38 ms, max 18.74 ms
-trace total_us: p50 11.51 ms, p95 13.13 ms, max 18.40 ms
-gateway own time, total_us - upstream_wait_us: p50 0.30 ms, p95 0.42 ms, max 0.48 ms
+client, request to last byte: p50 8.15 ms, p95 9.01 ms, max 15.21 ms
+trace total_us: p50 8.00 ms, p95 8.85 ms, max 14.49 ms
+gateway own time, total_us - upstream_wait_us: p50 0.20 ms, p95 0.22 ms, max 0.41 ms
 test overhead::measure_the_gateways_own_time_stubbed ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 40 filtered out; finished in 9.39s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 40 filtered out; finished in 7.67s
 ```
