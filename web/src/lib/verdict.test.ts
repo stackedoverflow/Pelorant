@@ -9,7 +9,8 @@ import stopped from "../../fixtures/report/stopped.json";
 import { condition } from "./conditions";
 import { against, points } from "./format";
 import type { Report } from "./types";
-import { verdict } from "./verdict";
+import { plain, verdict } from "./verdict";
+import { lostKey, releases } from "./words";
 
 const load = (value: unknown) => structuredClone(value) as Report;
 const STATES = {
@@ -44,7 +45,7 @@ function written(report: Report): Set<string> {
 
 const sentences = (report: Report) => {
   const v = verdict(report);
-  return `${v.why} ${v.next}`;
+  return [...v.why, v.next].map(plain).join(" ");
 };
 
 describe.each(Object.entries(STATES))("%s", (_, [report, title]) => {
@@ -91,6 +92,10 @@ describe("claims", () => {
     expect(sentences(STATES.running[0])).toContain("only 980 more");
   });
 
+  it("says which hard check is still to run", () => {
+    expect(sentences(STATES.running[0])).toContain("The tenant isolation check hasn't run.");
+  });
+
   it("states why a run stopped and why a judge can't promote", () => {
     expect(sentences(STATES.stopped[0])).toContain("spending limit");
     expect(sentences(STATES.not_calibrated[0])).toContain("no person has calibrated");
@@ -116,7 +121,36 @@ describe("claims", () => {
     report.decision.reasons = [
       { code: "hard_check", met: false, value: "fail", line: null, group: "isolation" },
     ];
-    expect(verdict(report).why).toBe("The tenant isolation check failed.");
+    expect(verdict(report).why.map(plain).join(" ")).toBe("The tenant isolation check failed.");
+  });
+});
+
+describe("wording", () => {
+  it("links group names to the rows they are about", () => {
+    const parts = verdict(load(ready)).why.flat();
+    expect(parts.filter((p) => typeof p !== "string").map((p) => p.series)).toEqual(
+      ["unanswerable", "access_restricted", "latency"].slice(0, 2),
+    );
+  });
+
+  it("calls releases by their numbers, never candidate or live", () => {
+    for (const [report] of Object.values(STATES)) {
+      expect(sentences(report)).not.toMatch(/candidate|\blive\b|v13/i);
+    }
+    expect(releases(load(ready)).next).toBe("release 13");
+  });
+
+  it("makes no claim from an uncalibrated judge", () => {
+    const report = STATES.not_calibrated[0];
+    expect(sentences(report)).not.toMatch(/95%|fall|rose/);
+    for (const reason of report.decision?.reasons ?? []) {
+      if (reason.code.endsWith("above_line")) expect(condition(reason, report).word).toBe("Not judged");
+    }
+  });
+
+  it("tells the two kinds of refusal failure apart", () => {
+    expect(lostKey({ lost_at: "refusal", expected: "Decline to answer" })).toBe("answered");
+    expect(lostKey({ lost_at: "refusal", expected: "14 days" })).toBe("declined");
   });
 });
 

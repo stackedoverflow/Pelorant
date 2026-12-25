@@ -1,455 +1,581 @@
-/* One grammar for every mark: gold is the candidate, hollow blue is live, ink is the ruler. */
-.section-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
+/* One uncertainty grammar. A line is a 95% interval, a dot the estimate, a dashed rule a limit.
+   Gold dots decide; neutral ink is context. */
+.track {
+  --stroke: var(--ink);
+  --mark: var(--candidate);
+  --weight: 2px;
+  --point: 9px;
+  --cap: 10px;
+
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 20px;
 }
 
-.uncalibrated {
-  margin-left: var(--space-3);
-  padding: 0 var(--space-2);
-  border: 1px dashed var(--ink-2);
-  border-radius: var(--radius-mark);
+.track[data-tone="context"] {
+  --stroke: var(--control);
+  --mark: var(--ink-3);
+  --point: 7px;
+  --cap: 7px;
+}
+
+.track[data-heavy] {
+  --weight: 4px;
+  --point: 16px;
+  --cap: 20px;
+}
+
+.iv,
+.dot,
+.reach {
+  position: absolute;
+  top: 50%;
+  print-color-adjust: exact;
+}
+
+.iv {
+  height: 0;
+  border-top: var(--weight) solid var(--stroke);
+  translate: 0 -50%;
+  transition:
+    left var(--panel),
+    width var(--panel);
+}
+
+.iv::before,
+.iv::after {
+  position: absolute;
+  top: calc((var(--weight) + var(--cap)) / -2);
+  height: var(--cap);
+  border-left: var(--weight) solid var(--stroke);
+  content: "";
+}
+
+.iv::before {
+  left: 0;
+}
+
+.iv::after {
+  right: 0;
+}
+
+.dot {
+  z-index: 1;
+  width: var(--point);
+  height: var(--point);
+  border: calc(var(--point) / 2) solid var(--mark);
+  border-radius: 50%;
+  translate: -50% -50%;
+  outline: 2px solid var(--surface);
+  transition: left var(--panel);
+}
+
+.margin {
+  position: absolute;
+  top: calc(var(--space-2) * -1);
+  bottom: calc(var(--space-2) * -1);
+  border-left: 1px dashed var(--ink-2);
+}
+
+.reach {
+  height: 0;
+  border-top: 2px dotted var(--fail);
+  translate: 0 -50%;
+}
+
+.reach::after {
+  position: absolute;
+  top: -7px;
+  right: 0;
+  height: 12px;
+  border-left: 2px solid var(--fail);
+  content: "";
+}
+
+.alarm {
+  position: absolute;
+  top: 50%;
+  padding: 0 var(--space-3);
+  color: var(--fail);
   font-size: 12px;
-  font-stretch: var(--reading);
+  font-weight: 650;
+  line-height: 16px;
+  white-space: nowrap;
+  translate: 0 -50%;
 }
 
-.readout {
-  display: flex;
-  flex-wrap: wrap;
-  align-content: flex-start;
-  gap: 0 var(--space-4);
-  min-height: 40px;
-  margin-top: var(--space-2);
-  font-size: 13px;
+.release {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  print-color-adjust: exact;
 }
 
-.readout strong {
+.release-live {
+  border: 2px solid var(--live);
+}
+
+.release-candidate {
+  border: 4px solid var(--candidate);
+}
+
+/* The shared ruler */
+.ruler {
+  position: relative;
+  display: block;
+  height: 36px;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.ruler span {
+  position: absolute;
+  white-space: nowrap;
+}
+
+.ruler .side {
+  top: 0;
+  padding: 0 var(--space-2);
+  color: var(--ink-2);
   font-weight: 650;
 }
 
-.readout .what {
-  margin-right: var(--space-1);
-  color: var(--ink-3);
+.ruler .tick {
+  bottom: 0;
+  translate: -50% 0;
 }
 
-.readout .mark {
-  margin-right: var(--space-1);
+.ruler .tick[data-edge="start"] {
+  translate: 0 0;
 }
 
-.mark-live circle,
-.live-ring {
-  fill: none;
-  stroke: var(--live);
-  stroke-width: 1.5;
+.ruler .tick[data-edge="end"] {
+  translate: -100% 0;
 }
 
-.mark-candidate circle,
-.candidate-dot {
-  fill: var(--candidate);
-}
-
-.replay {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  margin-top: var(--space-2);
-  padding: var(--space-2) 0;
-  border-block: 1px dashed var(--ink-2);
-}
-
-.empty {
-  padding: var(--space-8) 0;
-}
-
+/* The plot: a row per series on one scale */
 .plot {
-  container-type: inline-size;
+  container: plot / inline-size;
 }
 
-.plot-cols {
+.cols {
   display: grid;
-  grid-template-columns: 184px minmax(120px, 1fr) minmax(0, 3.2fr) 72px 72px 64px;
-  grid-template-areas: "name level diff change n standing";
-  column-gap: var(--space-4);
+  grid-template-columns: minmax(140px, 1.1fr) 76px 76px minmax(200px, 3fr) 128px 64px 92px;
   align-items: center;
+  column-gap: var(--space-3);
+  padding-inline: var(--space-2);
 }
 
 .c-name {
-  grid-area: name;
+  grid-column: 1;
+  grid-row: 1;
 }
 
-.c-level {
-  grid-area: level;
-  margin-right: var(--space-4);
+.c-live {
+  grid-column: 2;
+  grid-row: 1;
 }
 
-.c-diff {
-  grid-area: diff;
-  min-width: 0;
+.c-next {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+.c-plot {
+  grid-column: 4;
+  grid-row: 1;
+  align-self: stretch;
 }
 
 .c-change {
-  grid-area: change;
-  text-align: right;
+  grid-column: 5;
+  grid-row: 1;
 }
 
 .c-n {
-  grid-area: n;
-  text-align: right;
+  grid-column: 6;
+  grid-row: 1;
 }
 
 .c-standing {
-  grid-area: standing;
+  grid-column: 7;
+  grid-row: 1;
+}
+
+.c-live,
+.c-next,
+.c-change,
+.c-n {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  text-align: right;
+}
+
+.c-change {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0;
+}
+
+.c-change span {
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 16px;
 }
 
 .plot-head {
   align-items: end;
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--ink);
+  color: var(--ink-3);
+  font-size: 12px;
   line-height: 16px;
-  font-size: 12px;
-  color: var(--ink-2);
 }
 
-.plot-head .c-name,
-.plot-head .c-change,
-.plot-head .c-n,
-.plot-head .c-standing {
-  padding-bottom: 5px;
-  white-space: nowrap;
+.plot-head strong {
+  color: var(--ink);
 }
 
-.plot-head .c-name {
-  padding-left: var(--space-1);
-}
-
-.ends {
-  height: 20px;
-  display: flex;
-  justify-content: space-between;
-  color: var(--ink-3);
-}
-
-.directions {
+.plot-body {
   position: relative;
-  display: block;
-  height: 16px;
 }
 
-.directions span {
+/* Release 12: one line from the axis to the last row. It sits over row fills and under the marks. */
+.zero-layer {
   position: absolute;
-  padding: 0 var(--space-2);
-  white-space: nowrap;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
 }
 
-.plot-foot .directions span {
-  transform: translateX(-50%);
-  color: var(--ink-3);
-  font-size: 12px;
+.zero-layer .c-plot {
+  position: relative;
 }
 
-.axis,
-.track {
-  display: block;
-  overflow: visible;
-}
-
-.axis line {
-  stroke: var(--control);
-}
-
-.axis text {
-  fill: var(--ink-3);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
+.zero {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 2px solid var(--live);
+  translate: -1px 0;
 }
 
 .band h3 {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-1) var(--space-3);
-  padding: var(--space-4) 0 var(--space-1);
-  border-bottom: 1px solid var(--control);
-  font-size: 13px;
-  font-stretch: var(--reading);
+  padding-block: var(--space-6) var(--space-2);
 }
 
-.band h3 span {
+.band:first-of-type h3 {
+  padding-top: var(--space-3);
+}
+
+.band-title {
+  grid-column: 1 / 4;
+}
+
+.band-title span {
+  display: inline-block;
+  margin-left: var(--space-2);
   color: var(--ink-3);
   font-size: 12px;
+  font-stretch: var(--reading);
   font-weight: 400;
 }
 
 .row {
-  position: relative;
-  min-height: 36px;
-  border-radius: var(--radius-mark);
-  outline: none;
+  min-height: 52px;
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--sunken);
+  outline-offset: -2px;
   cursor: pointer;
 }
 
-.row .c-name {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2);
-  min-width: 0;
-  padding-left: var(--space-1);
-  line-height: 16px;
-}
-
-.row .label {
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow-wrap: anywhere;
-}
-
-.row[data-primary] .label {
-  font-weight: 650;
-}
-
-.critical {
-  flex: none;
-  padding-left: var(--space-1);
-  color: var(--ink-2);
-  font-size: 12px;
-  font-weight: 650;
-}
-
-.row .c-change {
-  font-weight: 650;
-}
-
-.row .c-n {
-  color: var(--ink-2);
-}
-
-/* Selection and linking are ink outlines, because marks never sit on a sunken ground. */
+.row[data-hovered],
 .row[data-linked] {
-  box-shadow: inset 0 0 0 1px var(--control);
+  background: var(--canvas);
 }
 
 .row[data-current] {
-  box-shadow: inset 0 0 0 2px var(--ink);
+  background: var(--sunken);
 }
 
-.row[data-focus-visible] {
-  outline: 2px solid var(--ink);
+.row .c-plot .track {
+  z-index: 2;
+}
+
+.label {
+  font-weight: 500;
+}
+
+.critical {
+  display: block;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.row[data-weight="headline"] {
+  min-height: 88px;
+  border-bottom-color: var(--control);
+}
+
+.row[data-weight="headline"] .label {
+  font-size: 20px;
+  font-stretch: var(--title);
+  font-weight: 750;
+  line-height: 24px;
+}
+
+.row[data-weight="headline"] .c-change strong {
+  font-size: 28px;
+  font-stretch: var(--title);
+  line-height: 32px;
+}
+
+.row[data-weight="decides"] .c-change strong {
+  font-size: 16px;
+}
+
+.row[data-weight="context"] {
+  min-height: 40px;
+  padding-block: var(--space-1);
+  color: var(--ink-2);
+}
+
+.row[data-weight="context"] .label,
+.row[data-weight="context"] .c-change strong {
+  font-weight: 400;
+}
+
+.row[data-weight="context"] .release-candidate {
+  border-color: var(--ink-3);
+}
+
+.row[data-weight="context"] .release-live {
+  border-color: var(--ink-3);
+}
+
+.row[data-absent] {
+  color: var(--ink-3);
+}
+
+.row[data-alarm] .c-change strong {
+  color: var(--fail);
 }
 
 .c-standing {
   font-size: 12px;
+  font-weight: 650;
   white-space: nowrap;
 }
 
-.c-standing[data-standing="clears"] {
+[data-standing="clears"] {
   color: var(--pass);
 }
 
-.c-standing[data-standing="misses"] {
-  color: var(--ink-2);
+[data-standing="misses"],
+[data-standing="not_judged"] {
+  color: var(--hold);
 }
 
-.c-standing[data-standing="alarm"] {
+[data-standing="alarm"] {
   color: var(--fail);
+}
+
+.replay {
+  margin-bottom: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-left: 2px solid var(--ink);
+  background: var(--canvas);
+}
+
+.uncalibrated {
+  margin-bottom: var(--space-2);
+  color: var(--hold);
   font-weight: 650;
 }
 
-.guide {
-  stroke: var(--ink-3);
-  stroke-opacity: 0.16;
-}
-
-.zero {
-  stroke: var(--ink);
-  stroke-width: 1.5;
-}
-
-.margin {
-  stroke: var(--ink-2);
-  stroke-dasharray: 3 3;
-}
-
-.sight {
-  stroke: var(--ink-3);
-  stroke-dasharray: 1 3;
-}
-
-.mark-interval line {
-  stroke: var(--candidate);
-  stroke-width: 2;
-}
-
-.mark-interval circle {
-  fill: var(--candidate);
-}
-
-.runs-off {
-  overflow: visible;
-}
-
-.runs-off path {
-  fill: none;
-  stroke: var(--candidate);
-  stroke-width: 2;
-}
-
-.difference .mark-interval {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: settle 400ms ease-out;
-}
-
-@keyframes settle {
-  from {
-    transform: scaleX(1.3);
-  }
-}
-
-.alarm-mark line {
-  stroke: var(--ink);
-  stroke-width: 1.5;
-}
-
-.alarm-mark line:first-child {
-  stroke-dasharray: 2 2;
-}
-
-.track text,
-.alarm-mark text {
-  fill: var(--ink-2);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-
-.alarm-mark text {
-  fill: var(--fail);
-  font-weight: 650;
-}
-
-.joint {
-  stroke: var(--control);
-}
-
-.track .live-ring {
-  stroke-width: 1.5;
-}
-
-@container (max-width: 800px) {
-  .plot-cols {
-    grid-template-columns: 176px minmax(0, 1fr) 40px 64px 52px;
-    grid-template-areas: "name diff change n standing";
+/* Where the plot is narrow, counts and words give way; both releases' shares never do. */
+@container plot (max-width: 960px) {
+  .cols {
+    grid-template-columns: minmax(96px, 1.2fr) 52px 52px minmax(140px, 2.4fr) 104px;
     column-gap: var(--space-2);
   }
 
-  .plot-head .c-change {
-    white-space: normal;
-  }
-
-  .plot-cols .c-level {
+  .c-n {
     display: none;
   }
-}
 
-/* A phone gets a ranked list: the name and figures on one line, its mark on the next. */
-@container (max-width: 560px) {
-  .plot-cols {
-    grid-template-columns: minmax(0, 1fr) 56px 60px;
-    grid-template-areas:
-      "name change standing"
-      "diff diff diff";
+  .c-plot {
+    margin-inline: var(--space-2);
   }
 
-  .plot-cols .c-n,
-  .plot-head .c-name,
-  .plot-head .c-change,
+  .c-standing {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
   .plot-head .c-standing {
     display: none;
   }
 
-  .row {
-    padding: var(--space-2) 0 0;
-    min-height: 68px;
-  }
-
-  .axis g:nth-child(even) text {
+  .row .release {
     display: none;
   }
 }
 
-.table-scroll {
-  margin-top: var(--space-4);
-  overflow-x: auto;
+/* A phone keeps the same three columns: what, where on the scale, how much. The line stays whole. */
+@container plot (max-width: 600px) {
+  .cols {
+    grid-template-columns: 52px 52px minmax(0, 1fr) 76px;
+    column-gap: var(--space-1);
+    padding-inline: 0;
+  }
+
+  .plot-head {
+    border: 0;
+  }
+
+  .plot-head > span {
+    display: none;
+  }
+
+  .row .c-name {
+    grid-column: 1 / 3;
+  }
+
+  .plot-head .c-plot {
+    display: block;
+    grid-column: 3;
+  }
+
+  /* Fewer ticks fit: every other label goes. */
+  .ruler .tick:nth-of-type(even) {
+    visibility: hidden;
+  }
+
+  .row .c-plot,
+  .zero-layer .c-plot {
+    grid-column: 3;
+    grid-row: 1 / span 3;
+    margin: 0;
+  }
+
+  .plot-head .side {
+    font-weight: 400;
+  }
+
+  .row .c-live,
+  .row .c-next {
+    grid-row: 2;
+    justify-content: flex-start;
+    gap: 2px;
+    color: var(--ink-2);
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .row .c-live {
+    grid-column: 1;
+  }
+
+  .row .c-next {
+    grid-column: 2;
+  }
+
+  .row .release {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-width: 2px;
+  }
+
+  .row .release-candidate {
+    border-width: 4px;
+  }
+
+  .c-change {
+    display: contents;
+  }
+
+  .c-change strong {
+    grid-column: 4;
+    grid-row: 1;
+    text-align: right;
+  }
+
+  .row .c-change span {
+    grid-column: 4;
+    grid-row: 2 / span 2;
+    align-self: start;
+    text-align: right;
+  }
+
+  .row .c-standing {
+    grid-column: 1 / 3;
+    grid-row: 3;
+  }
+
+  .band h3 {
+    padding-block: var(--space-3) var(--space-1);
+  }
+
+  .band-title {
+    grid-column: 1 / 3;
+    white-space: nowrap;
+  }
+
+  .band-title span {
+    display: none;
+  }
+
+  .row[data-weight="headline"] {
+    min-height: 80px;
+  }
+
+  .row[data-weight="headline"] .label {
+    font-size: 16px;
+    line-height: 20px;
+  }
+
+  .row[data-weight="headline"] .c-change strong {
+    font-size: 20px;
+  }
+
+  /* A large dot would hide a narrow interval. */
+  .track[data-heavy] {
+    --point: 11px;
+    --weight: 3px;
+  }
 }
 
-table {
-  border-collapse: collapse;
-  width: 100%;
-  text-align: left;
-}
-
-th {
-  font-weight: 500;
-  text-align: left;
-}
-
-.data {
-  font-stretch: var(--table);
-}
-
-.data th,
-.data td {
-  height: 36px;
-  padding: 0 var(--space-2);
-  border-bottom: 1px solid var(--sunken);
-  text-align: right;
-  white-space: nowrap;
-}
-
-.data thead th {
-  border-color: var(--control);
-  color: var(--ink-2);
-  font-size: 12px;
-}
-
-.data th:first-child,
-.data td:first-child,
-.data th:last-child,
-.data td:last-child {
-  text-align: left;
-}
-
-.data tbody tr {
-  cursor: pointer;
-}
-
+/* The looks, as small multiples on one scale */
 .looks {
-  display: grid;
-  grid-template-columns: auto minmax(160px, 320px) 1fr;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-4);
-  margin-top: var(--space-3);
-}
-
-.looks label {
-  font-weight: 500;
+  margin-bottom: var(--space-4);
 }
 
 .looks-track {
   position: relative;
+  width: min(280px, 100%);
   height: 24px;
-  margin: 0 var(--space-2);
 }
 
 .looks-track::before {
   position: absolute;
   top: 11px;
-  width: 100%;
-  height: 2px;
-  background: var(--control);
+  right: 0;
+  left: 0;
+  border-top: 2px solid var(--control);
   content: "";
 }
 
@@ -460,136 +586,136 @@ th {
   border: 2px solid var(--surface);
   border-radius: 50%;
   background: var(--ink);
-  cursor: pointer;
 }
 
 .looks-thumb[data-focus-visible] {
   outline: 2px solid var(--ink);
-  outline-offset: 2px;
 }
 
-.looks-said {
-  color: var(--ink-2);
+.history-wait {
+  min-height: 320px;
 }
 
-p.looks-said {
-  margin-top: var(--space-3);
+.chooser {
+  display: none;
 }
 
 .panels {
   display: grid;
   grid-template-columns: repeat(var(--panels), minmax(0, 1fr));
-  gap: var(--space-6);
-  margin-top: var(--space-4);
+  gap: var(--space-8) var(--space-6);
 }
 
 .panel {
-  padding: var(--space-2);
-  margin: 0 calc(-1 * var(--space-2));
-  border-radius: var(--radius-mark);
-}
-
-.panel[data-linked] {
-  box-shadow: inset 0 0 0 1px var(--control);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
 .panel figcaption {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-}
-
-.panel figcaption button {
   font-weight: 650;
-  text-align: left;
 }
 
-.panel figcaption span {
+.panel figcaption .figures {
+  color: var(--ink-2);
+  font-weight: 400;
+}
+
+.panel[data-linked] {
+  background: var(--canvas);
+  box-shadow: 0 0 0 var(--space-2) var(--canvas);
+}
+
+.panel p {
   color: var(--ink-2);
   font-size: 12px;
 }
 
 .chart {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr);
-  column-gap: var(--space-2);
-  margin-top: var(--space-3);
-}
-
-.y-axis {
-  position: relative;
+  grid-template-columns: 32px minmax(0, 1fr);
+  grid-template-rows: 224px 16px;
+  row-gap: var(--space-1);
   color: var(--ink-3);
   font-size: 12px;
+  line-height: 16px;
+}
+
+.y-axis,
+.field {
+  position: relative;
 }
 
 .y-axis span {
   position: absolute;
-  right: 0;
-  transform: translateY(-50%);
+  right: var(--space-1);
+  translate: 0 -50%;
 }
 
-.field {
-  position: relative;
-  height: 160px;
-  margin-right: var(--space-1);
-}
-
-.field svg {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-}
-
-.field svg line,
-.field svg polyline {
-  vector-effect: non-scaling-stroke;
-}
-
-.field svg.over {
-  overflow: visible;
-}
-
-.envelope {
-  fill: var(--candidate);
-  fill-opacity: 0.14;
-}
-
-.trend {
-  fill: none;
-  stroke: var(--candidate);
-  stroke-width: 1;
-}
-
-.over .mark-interval line {
-  stroke-width: 1.5;
-}
-
-.over .mark-interval[data-on] line {
-  stroke-width: 3;
-}
-
-.over .mark-interval[data-on] circle {
-  fill: var(--ink);
-}
-
-.decided,
-.cursor {
-  stroke-width: 1;
-}
-
-line.decided {
-  stroke: var(--ink);
-}
-
-.cursor {
-  stroke: var(--ink-3);
-  stroke-dasharray: 1 3;
-}
-
-.hit {
+.field svg,
+.step,
+.hit,
+.decided-at {
   position: absolute;
   top: 0;
   bottom: 0;
+}
+
+.field svg {
+  width: 100%;
+  height: 100%;
+}
+
+.envelope {
+  fill: var(--ink);
+  opacity: 0.07;
+}
+
+.level {
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-top: 1px dashed var(--ink-2);
+}
+
+.zero-level {
+  border-top: 2px solid var(--live);
+  translate: 0 -1px;
+}
+
+.decided-at {
+  border-left: 1px solid var(--control);
+}
+
+.step .span,
+.step .dot {
+  position: absolute;
+  display: block;
+  left: 0;
+}
+
+.step .span {
+  border-left: 2px solid var(--ink);
+  translate: -1px 0;
+}
+
+.step .dot {
+  --mark: var(--candidate);
+  --point: 6px;
+}
+
+.step[data-on] .span {
+  border-left-width: 4px;
+  translate: -2px 0;
+}
+
+.step[data-on] .dot {
+  --point: 10px;
+}
+
+.hit {
   cursor: pointer;
 }
 
@@ -597,49 +723,44 @@ line.decided {
   display: flex;
   grid-column: 2;
   justify-content: space-between;
-  margin-top: var(--space-1);
-  color: var(--ink-3);
-  font-size: 12px;
 }
 
-.event {
-  margin-top: var(--space-2);
-  font-size: 13px;
-}
-
-@media (max-width: 1199px), (min-width: 1200px) and (max-width: 1500px) {
-  .app[data-docked] .panels {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 800px) {
+@media (max-width: 1100px) {
   .panels {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-4);
   }
 }
 
-@media (max-width: 480px) {
+/* One chart at a time on a phone, chosen by name. */
+@media (max-width: 640px) {
+  .chooser {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-bottom: var(--space-4);
+  }
+
+  .chooser button {
+    min-height: 44px;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--control);
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+  }
+
+  .chooser button[data-selected] {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--surface);
+  }
+
   .panels {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .looks {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .field {
-    height: 112px;
-  }
-
-  /* Each row carries its own figures on a phone, so the readout only pushes the plot down. */
-  .readout {
+  .panel:not([data-chosen]) {
     display: none;
-  }
-
-  .looks-thumb {
-    width: 24px;
-    height: 24px;
   }
 }

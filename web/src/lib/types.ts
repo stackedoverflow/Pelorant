@@ -1,6 +1,6 @@
 // The shapes of `report` and `report_questions` in contracts/records.schema.json.
 export type Decision = "promote" | "roll_back" | "hold" | "inconclusive";
-export type RowState = "better" | "no_worse" | "unclear" | "worse" | "too_few";
+export type RowState = "better" | "no_worse" | "unclear" | "worse" | "too_few" | "not_judged";
 export type LostAt =
   "retrieval" | "access" | "reranking" | "packing" | "refusal" | "generation" | "failed" | "cache";
 export type Change = "fixed" | "introduced" | "still_failing" | "still_right" | "not_compared";
@@ -117,7 +117,33 @@ export interface SpeedCost {
   budget: number | null;
 }
 
+/** Share of questions answered within the time budget, as the gate judges it. */
+export interface OnTime {
+  budget_ms: number;
+  margin_bp: number;
+  units: number;
+  live: number | null;
+  candidate: number | null;
+  change: number | null;
+  lower: number | null;
+  upper: number | null;
+  alarm_upper: number | null;
+}
+
+export interface StageMetric {
+  stage: string;
+  metric: string;
+  k: number | null;
+  group: string;
+  units: number;
+  value: number | null;
+  lower: number | null;
+  upper: number | null;
+}
+
 export interface Report {
+  stage_metrics: StageMetric[];
+  on_time: OnTime | null;
   run: EvalRun;
   config: GateConfig | null;
   decision: GateDecision | null;
@@ -153,6 +179,7 @@ export interface Question {
   candidate: Side;
   change: Change;
   lost_at: LostAt | null;
+  not_compared_because: "not_reached" | "result_missing" | null;
 }
 
 export interface Questions {

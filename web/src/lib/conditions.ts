@@ -1,5 +1,5 @@
 import { against, count, points } from "./format";
-import { ALL, LATENCY, seriesName } from "./series";
+import { ALL, LATENCY, notJudged, seriesName } from "./series";
 import type { Reason, Report } from "./types";
 import { checkName } from "./words";
 
@@ -21,7 +21,10 @@ export function condition(reason: Reason, report: Report): Condition {
   const line = reason.line ?? null;
   const name = group && code !== "hard_check" ? seriesName(group, report) : "";
   const bound = number === null ? "Not measured" : line === null ? points(number) : against(number, line);
-  const base = { id: `${code}:${group ?? ""}`, series: null as string | null };
+  const units = number === null ? "Not measured" : count(number);
+  const floor = line === null ? "" : `at least ${count(line)}`;
+  const above = line === null ? "" : `above ${points(line)}`;
+  const base = { id: `${code}:${group ?? ""}` };
   const needed = (
     statement: string,
     value: string,
@@ -37,38 +40,31 @@ export function condition(reason: Reason, report: Report): Condition {
     word: met ? "Met" : "Not met",
     tone: met ? "good" : "bad",
   });
-  const alarm = (what: string, series: string): Condition => ({
+  // A bound on an uncalibrated judge's scores is in the record, but it is neither met nor missed.
+  const judgedBound = (statement: string, series: string): Condition => {
+    const c = needed(statement, bound, above, series);
+    return notJudged(report) ? { ...c, word: "Not judged", tone: "quiet" } : c;
+  };
+  const alarm = (statement: string, series: string): Condition => ({
     ...base,
     kind: "alarm",
     series,
-    statement: what,
+    statement,
     value: bound,
     line: line === null ? "" : `below ${points(line)}`,
     word: met ? "Fired" : "Quiet",
     tone: met ? "bad" : "quiet",
   });
-  const units = number === null ? "Not measured" : count(number);
-  const floor = line === null ? "" : `at least ${count(line)}`;
 
   switch (code) {
     case "primary_above_line":
-      return needed(
-        "All questions: lower bound above its line",
-        bound,
-        line === null ? "" : `above ${points(line)}`,
-        ALL,
-      );
+      return judgedBound("All questions: lower bound above its line", ALL);
     case "group_above_line":
-      return needed(
-        `${name}: lower bound within margin`,
-        bound,
-        line === null ? "" : `above ${points(line)}`,
-        group,
-      );
+      return judgedBound(`${name}: lower bound within margin`, group ?? "");
     case "group_size":
       return needed(`${name}: enough questions`, units, floor, group);
     case "min_units":
-      return needed("Enough independent units", units, floor);
+      return needed("Enough units", units, floor);
     case "hard_check": {
       const state = reason.value === "pass" ? "Passed" : reason.value === "fail" ? "Failed" : "Not run";
       return needed(`${checkName(group ?? "")} check`, state, "must pass");
@@ -95,10 +91,11 @@ export function condition(reason: Reason, report: Report): Condition {
       return {
         ...base,
         kind: "run",
-        statement: "Sample limit reached",
+        series: null,
+        statement: "The run used up its questions",
         value: units,
         line: line === null ? "" : `of ${count(line)}`,
-        word: met ? "Reached" : "Not reached",
+        word: met ? "Yes" : "No",
         tone: "quiet",
       };
     default:

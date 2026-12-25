@@ -1,15 +1,15 @@
 import type { Interval, Look, Report, Row } from "./types";
 
-/** The series the gate acts on. Everything else in the report is shown for context. */
 export const LATENCY = "latency";
 export const ALL = "all";
 
-export const seriesKey = (i: Interval) =>
+export const seriesKey = (i: Pick<Interval, "series" | "group">) =>
   i.series === "primary" ? ALL : i.series === "latency" ? LATENCY : (i.group ?? "");
 
 export const atLook = (look: Look | undefined, key: string) =>
   look?.intervals.find((i) => seriesKey(i) === key);
 
+/** The series the gate acts on. Everything else in the report is shown for context. */
 export function gatedKeys(report: Report): string[] {
   const last = report.decision?.looks.at(-1);
   if (last) return last.intervals.map(seriesKey);
@@ -18,8 +18,10 @@ export function gatedKeys(report: Report): string[] {
 
 export function seriesName(key: string, report: Report): string {
   if (key === LATENCY) {
-    const budget = report.config?.latency_budget_ms;
-    return budget ? `Answers within ${budget.toLocaleString("en-GB")} ms` : "Answers within the time budget";
+    const budget = report.on_time?.budget_ms ?? report.config?.latency_budget_ms;
+    return budget
+      ? `Answered within ${budget.toLocaleString("en-GB")} ms`
+      : "Answered within the time budget";
   }
   return report.rows.find((r) => r.group === key)?.label ?? key;
 }
@@ -33,14 +35,18 @@ export function alarmFired(report: Report, key: string): boolean {
   );
 }
 
+/** A judge that may not decide gave these scores, so nothing on screen may claim a result from them. */
+export const notJudged = (report: Report) => report.rows.some((r) => r.state === "not_judged");
+
 /** One line of the plot, whether it comes from a report row, a look or both. */
 export interface PlotRow {
   key: string;
   label: string;
   critical: boolean;
-  gated: boolean;
+  /** How much the row matters: the headline, a series the gate acts on, or context. */
+  weight: "headline" | "decides" | "context";
+  judged: boolean;
   questions: number | null;
-  units: number | null;
   live: number | null;
   candidate: number | null;
   estimate: number | null;
@@ -50,89 +56,92 @@ export interface PlotRow {
   alarm: number | null;
   line: number | null;
   tooFew: boolean;
-  replayed: boolean;
+  /** A replayed look holds nothing about this row. */
+  absent: boolean;
 }
 
-const worstFirst = (a: PlotRow, b: PlotRow) =>
-  Number(a.tooFew) - Number(b.tooFew) || (a.estimate ?? 0) - (b.estimate ?? 0);
+// Ordered by the final record, so rows never trade places while looks are replayed.
+const worstFirst = (a: Row, b: Row) =>
+  Number(a.state === "too_few") - Number(b.state === "too_few") || (a.change ?? 0) - (b.change ?? 0);
 
 /** `look` replays an earlier look. Undefined means the final record. */
 export function plotRows(report: Report, look?: number): { gated: PlotRow[]; context: PlotRow[] } {
+  const { config, on_time: speed } = report;
   const looks = report.decision?.looks ?? [];
   const replay = look !== undefined && look < looks.length ? looks[look - 1] : undefined;
   const source = replay ?? looks.at(-1);
-  const gatedSet = new Set(gatedKeys(report));
+  const gated = new Set(gatedKeys(report));
 
   const fromRow = (row: Row): PlotRow => {
-    const gated = gatedSet.has(row.group);
-    const past = replay && gated ? atLook(replay, row.group) : undefined;
-    const last = atLook(source, row.group);
-    const config = report.config;
-    const line =
-      last?.line ??
-      (row.group === ALL && config
-        ? config.mode === "improve"
-          ? 0
-          : -config.margin_bp / 10_000
-        : row.margin_bp === null
-          ? null
-          : -row.margin_bp / 10_000);
+    const past = atLook(replay, row.group);
+    const margin = row.group === ALL ? (config?.mode === "no_worse" ? config.margin_bp : 0) : row.margin_bp;
+    const line = atLook(source, row.group)?.line ?? (margin === null ? null : -margin / 10_000);
     const tooFew = row.state === "too_few" && !replay;
+    // Values only the final record holds are dropped in a replay, so they can't pose as earlier ones.
+    const final = <T>(value: T) => (replay ? null : value);
     return {
       key: row.group,
       label: row.label,
       critical: row.critical,
-      gated,
-      questions: replay ? null : row.questions,
-      // Only gated series are recorded look by look. A final count must not pose as an earlier one.
-      units: replay ? (past?.units ?? null) : row.units,
-      live: replay ? null : row.live,
-      candidate: replay ? null : row.candidate,
+      weight: row.group === ALL ? "headline" : gated.has(row.group) ? "decides" : "context",
+      judged: !notJudged(report),
+      questions: final(row.questions),
+      live: final(row.live),
+      candidate: final(row.candidate),
       estimate: replay ? (past?.mean ?? null) : row.change,
       lower: replay ? (past?.lower ?? null) : tooFew ? null : row.lower,
       upper: replay ? (past?.upper ?? null) : tooFew ? null : row.upper,
-      alarm: alarmFired(report, row.group) && !replay ? (last?.alarm_upper ?? row.alarm_upper) : null,
+      alarm: !replay && alarmFired(report, row.group) ? row.alarm_upper : null,
       line,
       tooFew,
-      replayed: replay !== undefined,
+      absent: replay !== undefined && past === undefined,
     };
   };
 
-  const rows = report.rows.map(fromRow);
-  const primary = rows.filter((r) => r.key === ALL);
-  const critical = rows.filter((r) => r.critical).sort(worstFirst);
-  const gated = [...primary, ...critical];
-  const speed = atLook(source, LATENCY);
-  if (speed) {
-    gated.push({
+  const rows = [...report.rows].sort(worstFirst).map(fromRow);
+  const deciding = [
+    ...rows.filter((r) => r.weight === "headline"),
+    ...rows.filter((r) => r.weight === "decides"),
+  ];
+  const past = atLook(replay, LATENCY);
+  if (speed || atLook(source, LATENCY)) {
+    const now = replay ? past : speed;
+    deciding.push({
       key: LATENCY,
       label: seriesName(LATENCY, report),
       critical: false,
-      gated: true,
+      weight: "decides",
+      judged: true,
       questions: null,
-      units: speed.units,
-      live: null,
-      candidate: null,
-      estimate: speed.mean,
-      lower: speed.lower,
-      upper: speed.upper,
-      alarm: alarmFired(report, LATENCY) && !replay ? speed.alarm_upper : null,
-      line: speed.line,
+      live: replay ? null : (speed?.live ?? null),
+      candidate: replay ? null : (speed?.candidate ?? null),
+      estimate: replay ? (past?.mean ?? null) : (speed?.change ?? null),
+      lower: now?.lower ?? null,
+      upper: now?.upper ?? null,
+      alarm: !replay && alarmFired(report, LATENCY) ? (speed?.alarm_upper ?? null) : null,
+      line: atLook(source, LATENCY)?.line ?? (speed ? -speed.margin_bp / 10_000 : null),
       tooFew: false,
-      replayed: replay !== undefined,
+      absent: false,
     });
   }
-  return { gated, context: rows.filter((r) => r.key !== ALL && !r.critical).sort(worstFirst) };
+  return { gated: deciding, context: rows.filter((r) => r.weight === "context") };
 }
 
-export type Standing = "clears" | "misses" | "alarm" | null;
+export type Standing = "clears" | "misses" | "alarm" | "not_judged" | null;
 
-/** How a gated row stands against its own line. Uses the unrounded bound, like the gate. */
+/** How a deciding row stands against its own line. Uses the unrounded bound, like the gate. */
 export function standing(row: PlotRow): Standing {
-  if (!row.gated || row.line === null) return null;
+  if (row.weight === "context" || row.line === null) return null;
   if (row.alarm !== null) return "alarm";
+  if (!row.judged) return "not_judged";
   // Speed has no promotion condition, only its alarm.
-  if (row.key === LATENCY) return null;
-  if (row.lower === null) return null;
+  if (row.key === LATENCY || row.lower === null) return null;
   return row.lower > row.line ? "clears" : "misses";
 }
+
+export const STANDING = {
+  clears: "✓ Cleared",
+  misses: "Not cleared",
+  alarm: "✕ Alarm",
+  not_judged: "Not judged",
+};

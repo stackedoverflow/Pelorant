@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import notCalibrated from "../../fixtures/report/not_calibrated.json";
 import ready from "../../fixtures/report/ready.json";
 import rolledBack from "../../fixtures/report/rolled_back.json";
 import { scaleFor } from "./scale";
@@ -6,6 +7,7 @@ import { plotRows, standing } from "./series";
 import type { Report, Row } from "./types";
 
 const report = ready as unknown as Report;
+const judged = notCalibrated as unknown as Report;
 const row = (over: Partial<Row>): Row => ({ ...(report.rows[3] as Row), ...over });
 
 describe("rows", () => {
@@ -25,8 +27,8 @@ describe("rows", () => {
 
   it("never carries a final count into an earlier look", () => {
     const { gated, context } = plotRows(report, 1);
-    expect(gated[0]?.units).toBe(report.decision?.looks[0]?.units);
-    expect(context.every((r) => r.units === null && r.estimate === null && r.live === null)).toBe(true);
+    expect(gated[0]?.estimate).toBe(report.decision?.looks[0]?.intervals[0]?.mean);
+    expect(context.every((r) => r.questions === null && r.estimate === null && r.live === null)).toBe(true);
   });
 
   it.each([0, 1, 30])("handles %i rows", (n) => {
@@ -49,9 +51,8 @@ describe("scale", () => {
     expect(scale.x(0)).toBeCloseTo(50);
   });
 
-  it("marks values beyond its limit", () => {
-    const scale = scaleFor([-0.9, 0.9], 0.5);
-    expect(scale.outside(0.9)).toBe(true);
-    expect(scale.x(0.9)).toBe(100);
+  it("is marked as not judged, never cleared, under an uncalibrated judge", () => {
+    const rows = plotRows(judged);
+    expect(rows.gated.filter((r) => r.key !== "latency").map(standing)).toEqual(Array(3).fill("not_judged"));
   });
 });

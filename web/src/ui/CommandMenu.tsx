@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { Autocomplete, useFilter } from "react-aria-components/Autocomplete";
 import { Dialog } from "react-aria-components/Dialog";
 import { Input } from "react-aria-components/Input";
@@ -13,7 +12,7 @@ export interface Command {
   run: () => void;
 }
 
-export function CommandMenu({
+export default function CommandMenu({
   commands,
   isOpen,
   onOpenChange,
@@ -23,17 +22,6 @@ export function CommandMenu({
   onOpenChange: (open: boolean) => void;
 }) {
   const { contains } = useFilter({ sensitivity: "base" });
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey)) {
-        e.preventDefault();
-        onOpenChange(true);
-      }
-    };
-    addEventListener("keydown", onKey);
-    return () => removeEventListener("keydown", onKey);
-  }, [onOpenChange]);
-
   return (
     <ModalOverlay className="overlay" isOpen={isOpen} onOpenChange={onOpenChange} isDismissable>
       <Modal className="command-modal">

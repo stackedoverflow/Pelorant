@@ -25,8 +25,8 @@ p {
 }
 
 h2 {
-  font-size: 16px;
-  line-height: 24px;
+  font-size: 20px;
+  line-height: 28px;
 }
 
 h3,
@@ -41,6 +41,7 @@ code {
     "SF Mono",
     Menlo,
     monospace;
+  overflow-wrap: anywhere;
 }
 
 kbd {
@@ -49,13 +50,8 @@ kbd {
   color: var(--ink-3);
 }
 
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+a {
+  color: var(--ink);
 }
 
 .app {
@@ -78,55 +74,70 @@ kbd {
   top: 0;
   display: flex;
   flex-direction: column;
+  gap: var(--space-8);
   height: 100vh;
   padding: var(--space-6) var(--space-4);
 }
 
-.org {
-  color: var(--ink-2);
+.wordmark {
+  padding: 0 var(--space-2);
+  font:
+    800 20px / 24px Archivo,
+    system-ui,
+    sans-serif;
+  font-stretch: 125%;
+}
+
+.scope {
   padding: 0 var(--space-2);
 }
 
-.domain {
-  padding: 0 var(--space-2);
-  font:
-    650 16px / 24px Archivo,
-    system-ui,
-    sans-serif;
-  font-stretch: var(--title);
+.scope dt {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+.scope dd {
+  margin-bottom: var(--space-3);
+  font-weight: 650;
   overflow-wrap: anywhere;
 }
 
-.rail nav {
-  margin-top: var(--space-8);
-}
-
 .rail nav a {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   padding: var(--space-2);
   border-radius: var(--radius-control);
-  color: var(--ink);
+  background: var(--sunken);
+  font-weight: 650;
   text-decoration: none;
 }
 
-.rail nav a[aria-current="page"] {
-  background: var(--sunken);
-  font-weight: 650;
+.rail nav .icon {
+  display: none;
 }
 
 .rail-tools {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
   gap: var(--space-2);
   margin-top: auto;
+}
+
+.rail-tools .button {
+  justify-content: flex-start;
+}
+
+.rail-tools kbd {
+  margin-left: auto;
 }
 
 .button {
   display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
+  justify-content: center;
+  gap: var(--space-2);
   min-height: 32px;
   padding: 0 var(--space-3);
   border: 1px solid var(--control);
@@ -140,56 +151,72 @@ kbd {
   transition: border-color var(--quick);
 }
 
-.button[data-hovered],
 .button:hover {
   border-color: var(--ink);
 }
 
-.button.primary {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--surface);
-}
-
 .button[data-unavailable] {
-  border-style: dashed;
-  border-color: var(--control);
-  background: transparent;
+  border: 1px dashed var(--control);
   color: var(--ink-2);
   cursor: default;
 }
 
-.quiet-link,
-.path button,
-.close,
-.steps button {
+.button[data-disabled] {
+  border-color: var(--sunken);
+  color: var(--ink-3);
+  cursor: default;
+}
+
+.link {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--ink);
+  color: inherit;
   font: inherit;
+  text-align: inherit;
   text-decoration: underline;
   text-decoration-color: var(--control);
   text-underline-offset: 3px;
   cursor: pointer;
 }
 
+.link:hover {
+  text-decoration-color: currentColor;
+}
+
+/* The page: one considered measure, with a column for notes once there is room for it. */
 .page {
+  container: page / inline-size;
+  width: 100%;
+  max-width: 1520px;
   min-width: 0;
+  margin-inline: auto;
   padding: var(--space-6) var(--space-8) var(--space-16);
 }
 
-.page > * {
-  max-width: 1600px;
-}
-
-.fixture {
+.title {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-3);
-  margin-bottom: var(--space-4);
   color: var(--ink-2);
+}
+
+.title strong {
+  margin-right: var(--space-2);
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-left: auto;
+}
+
+.unavailable {
   font-size: 12px;
 }
 
@@ -207,36 +234,11 @@ kbd {
   cursor: pointer;
 }
 
-.title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-4);
-  color: var(--ink-2);
-}
-
-.title strong {
-  margin-right: var(--space-2);
-  color: var(--ink);
-  font-weight: 650;
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-}
-
-.unavailable {
-  font-size: 12px;
-}
-
 .verdict {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 220px;
-  gap: var(--space-2) var(--space-12);
+  grid-template-columns: minmax(0, 1fr) 232px;
+  grid-template-rows: auto auto 1fr;
+  column-gap: var(--space-12);
   margin-top: var(--space-8);
 }
 
@@ -245,64 +247,152 @@ kbd {
   grid-column: 1 / -1;
   align-items: center;
   gap: var(--space-3);
+  margin-bottom: var(--space-3);
   font-size: 40px;
+  font-weight: 750;
   line-height: 48px;
-  animation: land var(--panel) ease-out;
 }
 
-.tone {
+.icon {
   flex: none;
 }
 
-.tone-pass {
+.verdict[data-tone="pass"] h1 {
   color: var(--pass);
 }
 
-.tone-hold {
+.verdict[data-tone="hold"] h1 {
   color: var(--hold);
 }
 
-.tone-fail {
+.verdict[data-tone="fail"] h1 {
   color: var(--fail);
 }
 
-.verdict-words {
-  max-width: 70ch;
+.why {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  max-width: 68ch;
   font-size: 16px;
   line-height: 26px;
 }
 
-.verdict .next {
-  margin-top: var(--space-2);
+.next {
+  max-width: 76ch;
+  margin-top: var(--space-4);
   color: var(--ink-2);
+}
+
+.next h2 {
+  color: var(--ink);
   font-size: 14px;
   line-height: 20px;
 }
 
-.decided {
+.facts {
+  grid-column: 2;
+  grid-row: 2 / span 2;
   align-self: start;
-  margin-top: var(--space-1);
 }
 
-.decided dt {
+.facts dt {
   color: var(--ink-3);
   font-size: 12px;
 }
 
-.decided dd {
+.facts dd {
   margin-bottom: var(--space-2);
+}
+
+/* With room, why and what would change it sit side by side, so the plot starts higher. */
+@container page (min-width: 960px) {
+  .verdict {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) 232px;
+    grid-template-rows: auto auto;
+  }
+
+  .next {
+    margin-top: 0;
+  }
+
+  .facts {
+    grid-column: 3;
+    grid-row: 2;
+  }
+}
+
+.inspector-body h2:focus {
+  outline: none;
+}
+
+.section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: var(--space-16);
+  scroll-margin-top: var(--space-4);
+}
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.note {
+  max-width: 80ch;
+  margin-top: var(--space-1);
+  color: var(--ink-2);
+}
+
+.section-body {
+  min-width: 0;
+  margin-top: var(--space-4);
+}
+
+@container page (min-width: 1360px) {
+  .section {
+    grid-template-columns: minmax(0, 1fr) 232px;
+    grid-template-rows: auto 1fr;
+    column-gap: var(--space-12);
+  }
+
+  .section-head,
+  .section-body {
+    grid-column: 1;
+  }
+
+  .note {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+    margin-top: var(--space-4);
+  }
+}
+
+/* The one planned moment: the verdict arrives and the intervals settle onto it, once. */
+.app:not([data-landed]) .verdict h1 {
+  animation: land var(--panel) ease-out;
+}
+
+.app:not([data-landed]) #evidence .iv {
+  animation: settle var(--panel) ease-out var(--quick) backwards;
 }
 
 @keyframes land {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(6px);
   }
 }
 
-.page > section,
-.details {
-  margin-top: var(--space-12);
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: scaleX(1.8);
+  }
 }
 
 .overlay {
@@ -377,9 +467,9 @@ kbd {
   overflow: auto;
 }
 
-.popover .tick {
-  width: 20px;
+.tick-mark {
   flex: none;
+  width: 20px;
 }
 
 .problem {
@@ -391,15 +481,55 @@ kbd {
   margin: var(--space-3) 0 var(--space-4);
 }
 
-.problem a {
-  color: var(--ink);
-}
-
 .print-only {
   display: none;
 }
 
+/* The rail keeps its marks. */
 @media (max-width: 1199px) {
+  .app {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+
+  .rail-inner {
+    align-items: center;
+    padding: var(--space-4) var(--space-2);
+  }
+
+  .wordmark {
+    padding: 0;
+  }
+
+  .scope,
+  .rail-tools kbd {
+    display: none;
+  }
+
+  /* Hidden from sight only, so the marks keep their names. */
+  .wordmark span,
+  .rail nav span,
+  .rail-tools span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .rail nav .icon {
+    display: block;
+  }
+
+  .rail-tools .button {
+    justify-content: center;
+    width: 40px;
+    min-height: 40px;
+    padding: 0;
+  }
+}
+
+@media (max-width: 1023px) {
   .app {
     display: block;
   }
@@ -407,16 +537,16 @@ kbd {
   .rail-inner {
     position: static;
     flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2) var(--space-3);
+    gap: var(--space-3);
     height: auto;
-    padding: var(--space-3) var(--space-6);
+    padding: var(--space-1) var(--space-4);
   }
 
-  .org,
-  .domain {
-    padding: 0;
+  .wordmark span {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
   }
 
   .rail nav {
@@ -427,50 +557,32 @@ kbd {
     flex-direction: row;
     margin: 0 0 0 auto;
   }
+
+  .rail-tools .button {
+    width: 44px;
+    min-height: 44px;
+    border-color: transparent;
+  }
 }
 
 @media (max-width: 640px) {
   .page {
-    padding: var(--space-4) var(--space-4) var(--space-12);
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-3) var(--space-4) var(--space-12);
   }
 
-  .rail-inner {
-    padding: var(--space-3) var(--space-4);
+  .title {
+    font-size: 12px;
   }
 
-  .rail .org,
-  .rail kbd {
+  .title strong {
     display: none;
   }
 
-  .fixture {
-    flex-wrap: nowrap;
-    margin-bottom: var(--space-2);
-  }
-
-  .verdict {
-    grid-template-columns: minmax(0, 1fr);
-    margin-top: var(--space-4);
-  }
-
-  .page > .evidence {
-    margin-top: var(--space-8);
-  }
-
-  .verdict h1 {
-    font-size: 28px;
-    line-height: 32px;
-  }
-
-  .decided {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: var(--space-1) var(--space-3);
-    margin-top: var(--space-2);
-  }
-
-  .decided dd {
-    margin: 0;
+  .actions .unavailable,
+  .actions [data-unavailable] {
+    display: none;
   }
 
   .button,
@@ -478,7 +590,75 @@ kbd {
     min-height: 44px;
   }
 
-  .fixture-mark {
-    flex: none;
+  /* Verdict, then the plot. What would change it and the facts follow the evidence. */
+  .verdict {
+    display: contents;
+  }
+
+  .verdict h1 {
+    order: 1;
+    margin: var(--space-4) 0 var(--space-2);
+    font-size: 28px;
+    line-height: 32px;
+  }
+
+  .why {
+    order: 1;
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  #evidence {
+    order: 2;
+    display: flex;
+    flex-direction: column;
+    margin-top: var(--space-4);
+  }
+
+  #evidence h2 {
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  #evidence .section-head {
+    display: contents;
+  }
+
+  #evidence .section-head .button {
+    order: 1;
+    align-self: flex-start;
+    min-height: 44px;
+    margin-top: var(--space-3);
+  }
+
+  #evidence .section-body {
+    margin-top: var(--space-2);
+  }
+
+  #evidence .note {
+    order: 1;
+    margin-top: var(--space-3);
+  }
+
+  .next {
+    order: 3;
+    margin-top: var(--space-8);
+  }
+
+  .facts {
+    order: 4;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: var(--space-1) var(--space-3);
+    margin-top: var(--space-4);
+  }
+
+  .facts dd {
+    margin: 0;
+  }
+
+  .section {
+    order: 5;
+    margin-top: var(--space-12);
   }
 }

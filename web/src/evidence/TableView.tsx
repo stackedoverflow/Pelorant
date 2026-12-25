@@ -1,54 +1,39 @@
-import { Cell, Column, Row, Table, TableBody, TableHeader } from "react-aria-components/Table";
 import { against, count, NOT_MEASURED, percent, points } from "../lib/format";
-import { type PlotRow, standing } from "../lib/series";
+import { type PlotRow, STANDING, standing } from "../lib/series";
+import { DataTable, type Field } from "../ui/DataTable";
 
 const bound = (value: number | null, line: number | null) =>
   value === null ? "Too few" : line === null ? points(value) : against(value, line);
+const maybe = (value: number | null, show: (v: number) => string) => (value === null ? "" : show(value));
 
-const COLUMNS: [string, (row: PlotRow) => string][] = [
-  ["Questions", (r) => (r.questions === null ? "" : count(r.questions))],
-  ["Units", (r) => (r.units === null ? "" : count(r.units))],
-  ["Live", (r) => (r.live === null ? "" : percent(r.live))],
-  ["Candidate", (r) => (r.candidate === null ? "" : percent(r.candidate))],
-  ["Change, pt", (r) => (r.estimate === null ? NOT_MEASURED : points(r.estimate))],
-  ["Lower", (r) => bound(r.lower, r.line)],
-  ["Upper", (r) => bound(r.upper, r.line)],
-  ["Line", (r) => (r.line === null ? "None" : points(r.line))],
-  ["Alarm bound", (r) => (r.alarm === null || r.line === null ? "" : against(r.alarm, r.line))],
-  [
-    "Result",
-    (r) => {
-      const state = standing(r);
-      if (state) return { clears: "Clears its line", misses: "Not cleared yet", alarm: "Alarm fired" }[state];
-      return r.tooFew ? "Too few to judge" : r.gated ? "No alarm" : "Context only";
+export default function TableView({
+  rows,
+  names,
+  onOpen,
+}: {
+  rows: PlotRow[];
+  names: { live: string; next: string };
+  onOpen: (key: string) => void;
+}) {
+  const fields: Field<PlotRow>[] = [
+    { name: "Group", text: true, value: (r) => (r.critical ? `${r.label} (critical)` : r.label) },
+    { name: "Questions", value: (r) => maybe(r.questions, count) },
+    { name: names.live, value: (r) => maybe(r.live, percent) },
+    { name: names.next, value: (r) => maybe(r.candidate, percent) },
+    { name: "Change, pt", value: (r) => (r.estimate === null ? NOT_MEASURED : points(r.estimate)) },
+    { name: "Lower", value: (r) => (r.absent ? "" : bound(r.lower, r.line)) },
+    { name: "Upper", value: (r) => (r.absent ? "" : bound(r.upper, r.line)) },
+    { name: "Line", value: (r) => (r.line === null ? "None" : points(r.line)) },
+    { name: "Alarm bound", value: (r) => (r.alarm === null ? "" : bound(r.alarm, r.line)) },
+    {
+      name: "Result",
+      text: true,
+      value: (r) => {
+        const state = standing(r);
+        if (state) return STANDING[state];
+        return r.tooFew ? "Too few to judge" : r.weight === "context" ? "Context only" : "No alarm";
+      },
     },
-  ],
-];
-
-export function TableView({ rows, onOpen }: { rows: PlotRow[]; onOpen: (key: string) => void }) {
-  return (
-    <div className="table-scroll">
-      <Table aria-label="Change by group" className="data" onRowAction={(key) => onOpen(String(key))}>
-        <TableHeader>
-          <Column isRowHeader>Group</Column>
-          {COLUMNS.map(([name]) => (
-            <Column key={name}>{name}</Column>
-          ))}
-        </TableHeader>
-        <TableBody>
-          {rows.map((row) => (
-            <Row key={row.key} id={row.key}>
-              <Cell>
-                {row.label}
-                {row.critical ? <span className="critical">Critical</span> : null}
-              </Cell>
-              {COLUMNS.map(([name, value]) => (
-                <Cell key={name}>{value(row)}</Cell>
-              ))}
-            </Row>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
-  );
+  ];
+  return <DataTable label="Change by group" rows={rows} fields={fields} onOpen={onOpen} />;
 }

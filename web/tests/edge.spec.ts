@@ -33,7 +33,7 @@ test("copes with one row, thirty rows and none", async ({ page }) => {
     r.rows = r.rows.slice(0, 1);
     r.decision = null;
   });
-  await expect(page.locator("[data-row]")).toHaveCount(1);
+  await expect(page.locator("[data-row]")).toHaveCount(2); // the one report row and speed
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Not measured");
 
   await page.unrouteAll();
@@ -48,6 +48,7 @@ test("copes with one row, thirty rows and none", async ({ page }) => {
   await page.unrouteAll();
   await serve(page, (r) => {
     r.rows = [];
+    r.on_time = null;
     r.decision = null;
   });
   await expect(page.getByText("This run has no results by group yet.")).toBeVisible();

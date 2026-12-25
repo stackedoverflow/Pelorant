@@ -42,7 +42,7 @@ test("works from the keyboard: move, open, go deeper, come back", async ({ page 
   await first.focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/q=fixture-/);
-  await expect(panel(page).getByText("Where the candidate lost it")).toBeVisible();
+  await expect(panel(page).getByText("Where release 13 lost it")).toBeVisible();
 
   await page.keyboard.press("Escape");
   await expect(page).not.toHaveURL(/q=/);
@@ -55,30 +55,36 @@ test("drills from a row to one question and keeps the path back", async ({ page 
   await open(page, "/reports/rejected");
   await row(page, "unanswerable").click();
   await expect(row(page, "unanswerable")).toHaveAttribute("data-current", "true");
-  await expect(panel(page).getByText(/The record lists 30 of the 133 compared questions/)).toBeVisible();
+  await expect(
+    panel(page).getByText(
+      /The record lists \d+ of the 133 compared questions, including every newly broken one/,
+    ),
+  ).toBeVisible();
   // Newly broken questions come first.
-  await expect(panel(page).getByRole("option").first()).toContainText("Refusal check got it wrong");
+  await expect(panel(page).getByRole("option").first()).toContainText(
+    "Answered what it should have declined",
+  );
   await panel(page).getByRole("option").first().click();
   await expect(panel(page).getByText("Expected", { exact: true })).toBeVisible();
   await expect(panel(page).getByText(/fixture-\d+-candidate/)).toBeVisible();
   await expect(panel(page).getByRole("link")).toHaveCount(0);
   await panel(page).getByRole("button", { name: "Next question" }).click();
-  await expect(panel(page).getByText("2 of 30")).toBeVisible();
+  await expect(panel(page).getByText(/^2 of \d+$/)).toBeVisible();
   await panel(page)
     .getByRole("navigation", { name: "Path" })
     .getByRole("button", { name: "Unanswerable" })
     .click();
   await panel(page)
-    .getByRole("radio", { name: /Refusal check/ })
+    .getByRole("radio", { name: /should have declined/ })
     .click();
-  await expect(page).toHaveURL(/lost=refusal/);
+  await expect(page).toHaveURL(/lost=answered/);
 });
 
 test("restores every selection from the address", async ({ page }) => {
   await open(page, "/reports/rejected?row=unanswerable&q=fixture-0137");
   await expect(panel(page).getByRole("heading", { level: 3 }).first()).toContainText("moving house");
   await open(page, "/reports/inconclusive?look=2");
-  await expect(page.getByRole("status")).toContainText("look 2 of 12, at 200 units");
+  await expect(page.getByRole("status")).toContainText("Look 2 of 12, at 200 units");
   await page.getByRole("button", { name: "Back to the final look" }).click();
   await expect(page).not.toHaveURL(/look=/);
   await open(page, "/reports/ready?view=table");
@@ -95,7 +101,8 @@ test("replays earlier looks from the slider", async ({ page }) => {
   await page.keyboard.press("ArrowLeft");
   await expect(page).toHaveURL(/look=4/);
   await expect(row(page, "unanswerable")).toHaveAttribute("aria-label", /95% interval/);
-  await expect(row(page, "lookup")).toContainText("Recorded at the end only");
+  await expect(row(page, "lookup")).toHaveAttribute("data-absent", "true");
+  await expect(page.getByRole("status")).toContainText("Dimmed rows were only recorded at the end");
   await page.keyboard.press("End");
   await expect(page).not.toHaveURL(/look=/);
 });
@@ -131,7 +138,7 @@ test("offers no dead links, and says why promotion is unavailable", async ({ pag
   for (const link of await page.getByRole("link").all()) {
     expect((await request.get((await link.getAttribute("href")) ?? "")).ok()).toBe(true);
   }
-  const promote = page.getByRole("button", { name: "Promote v13" });
+  const promote = page.getByRole("button", { name: "Promote release 13" });
   await expect(promote).toHaveAttribute("aria-disabled", "true");
   await expect(promote).toHaveAccessibleDescription(/server that doesn't exist yet/);
   const download = page.waitForEvent("download");
@@ -160,4 +167,41 @@ test("prints with the fixture mark and without the frame", async ({ page }) => {
   await expect(page.getByText("Fixture data. Not a measured result.")).toBeVisible();
   await expect(page.getByRole("banner")).toBeHidden();
   await expect(page.getByRole("button", { name: "Export" })).toBeHidden();
+});
+
+test("opens each part of the changed-answers bar", async ({ page }) => {
+  await open(page, "/reports/rejected");
+  await expect(page.getByText("Release 13 fixed 62 and newly broke 24, of 500 compared.")).toBeVisible();
+  await page.getByRole("button", { name: /24 Newly broken/ }).click();
+  await expect(page).toHaveURL(/change=introduced/);
+  await expect(panel(page).getByRole("option")).toHaveCount(24);
+  await panel(page).getByRole("button", { name: "Show all" }).click();
+  await expect(page).not.toHaveURL(/change=/);
+});
+
+test("shows one history chart at a time on a phone, chosen by name", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "/reports/rejected");
+  const charts = page.locator("[data-panel]");
+  await expect(charts.filter({ visible: true })).toHaveCount(1);
+  await expect(charts.filter({ visible: true })).toHaveAttribute("data-panel", "all");
+  await page.getByRole("radio", { name: "Speed" }).click();
+  await expect(charts.filter({ visible: true })).toHaveAttribute("data-panel", "latency");
+});
+
+test("opens a group named in the verdict, and calls releases by number", async ({ page }) => {
+  await open(page, "/reports/rejected");
+  await expect(page.getByRole("heading", { name: "What would change it" })).toBeVisible();
+  await expect(page.locator("main")).not.toContainText(/candidate release|\bv13\b/i);
+  await page.getByRole("button", { name: "Unanswerable" }).first().click();
+  await expect(page).toHaveURL(/row=unanswerable/);
+});
+
+test("keeps both releases' shares when the panel is docked and in print", async ({ page }) => {
+  await open(page, "/reports/rejected?row=unanswerable");
+  await expect(panel(page)).toBeVisible();
+  await expect(row(page, "lookup").getByText("62.6%")).toBeVisible();
+  await expect(row(page, "lookup").getByText("82.1%")).toBeVisible();
+  await page.emulateMedia({ media: "print" });
+  await expect(row(page, "lookup").getByText("62.6%")).toBeVisible();
 });

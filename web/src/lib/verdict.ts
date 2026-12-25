@@ -1,79 +1,78 @@
 import { against, count, interval, points } from "./format";
-import { ALL, alarmFired, atLook, gatedKeys, LATENCY } from "./series";
+import { ALL, alarmFired, atLook, gatedKeys, LATENCY, notJudged, seriesName } from "./series";
 import type { Interval, Report } from "./types";
-import { checkName } from "./words";
+import { checkName, releases } from "./words";
 
 export type Kind =
   "ready" | "rejected" | "rolled_back" | "inconclusive" | "running" | "stopped" | "hold" | "none";
+
+/** A sentence is plain text with some names that open the row they are about. */
+export type Part = string | { series: string; text: string };
 
 export interface Verdict {
   kind: Kind;
   tone: "pass" | "hold" | "fail";
   title: string;
-  /** Why, in at most two sentences. */
-  why: string;
-  /** What would change the result. */
-  next: string;
+  /** Why, in at most two short paragraphs. */
+  why: Part[][];
+  /** What would change it. */
+  next: Part[];
 }
 
-const list = (items: string[]) =>
-  items.length < 2 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
+export const plain = (parts: Part[]) => parts.map((p) => (typeof p === "string" ? p : p.text)).join("");
 
-const pt = (value: number) =>
+const list = (items: Part[]): Part[] =>
+  items.flatMap((item, i) => (i === 0 ? [item] : [i === items.length - 1 ? " and " : ", ", item]));
+
+const pts = (value: number) =>
   `${points(Math.abs(value)).replace("+", "")} ${Math.abs(value) === 0.01 ? "point" : "points"}`;
 
 /** Every sentence here is assembled from the record. None claims more than a bound supports. */
 export function verdict(report: Report): Verdict {
-  const { decision, config, run, rows, names } = report;
+  const { decision, config, run } = report;
   if (!decision || !config) {
     return {
       kind: "none",
       tone: "hold",
       title: "Not measured",
-      why: "There is no gate decision for this run yet.",
-      next: "Run the release gate to get one.",
+      why: [["There is no gate decision for this run yet."]],
+      next: ["Run the release gate to get one."],
     };
   }
+  const { live, next: release } = releases(report);
   const last = decision.looks.at(-1);
   const primary = atLook(last, ALL);
-  const live = names.live ? `release ${names.live}` : "the live release";
-  const nameOf = (key: string) => rows.find((r) => r.group === key)?.label ?? key;
-  const gatedGroups = gatedKeys(report).filter((k) => k !== ALL && k !== LATENCY);
+  const link = (series: string): Part => ({
+    series,
+    text: series === ALL ? "all questions" : seriesName(series, report),
+  });
+  const groups = gatedKeys(report).filter((k) => k !== ALL && k !== LATENCY);
   const reasons = decision.reasons;
-  const failedChecks = reasons.filter((r) => r.code === "hard_check" && r.value === "fail");
-  const uncalibrated = reasons.some((r) => r.code === "metric_calibrated" && !r.met);
-
-  const overall = (i: Interval | undefined) =>
-    i?.mean === null || i === undefined
-      ? "The overall change is not measured."
-      : `All questions changed by ${points(i.mean)} pt, 95% interval ${interval(i.lower, i.upper)}.`;
-
-  /** Critical groups and the primary metric that haven't met their promotion condition. */
+  const judged = !notJudged(report);
   const open = reasons.filter(
     (r) => (r.code === "primary_above_line" || r.code === "group_above_line") && !r.met,
   );
-  const short = reasons.filter((r) => r.code === "group_size" && !r.met);
-  const openNames = open.map((r) => (r.group ? nameOf(r.group) : "all questions"));
+
+  const overall = (i: Interval | undefined) =>
+    !judged || i === undefined || i.mean === null
+      ? ""
+      : `All questions changed by ${points(i.mean)} pt, 95% interval ${interval(i.lower, i.upper)}.`;
 
   const more = () => {
     const needed = decision.units_needed;
-    if (needed === undefined) return "";
+    if (needed === undefined || !judged) return "";
     const left = config.max_units - decision.units;
     const about = `About ${count(needed)} more units would show the gain, if the mean and spread stay as they are`;
-    return needed > left
-      ? `${about}. This run allows ${left > 0 ? `only ${count(left)} more` : "no more"}.`
-      : `${about}.`;
+    if (needed <= left) return `${about}. `;
+    return `${about}. This run allows ${left > 0 ? `only ${count(left)} more` : "no more"}. `;
   };
 
   if (decision.decision === "promote") {
     const gain =
       config.mode === "improve"
-        ? `Right answers improved: the whole 95% interval is above zero, at ${interval(primary?.lower ?? 0, primary?.upper ?? 0)} pt.`
-        : `Overall quality held: the lower bound, ${points(primary?.lower ?? null)} pt, is inside the margin.`;
-    const margins = gatedGroups.length
-      ? ` The data rules out a fall past the margin in ${list(gatedGroups.map(nameOf))}.`
-      : "";
-    const closest = gatedGroups
+        ? `The whole 95% interval for the change is above zero: ${interval(primary?.lower ?? 0, primary?.upper ?? 0)} pt.`
+        : `Quality held: the lower bound, ${points(primary?.lower ?? null)} pt, is inside the margin.`;
+    const closest = groups
       .map((key) => ({ key, i: atLook(last, key) }))
       .filter((g): g is { key: string; i: Interval } => g.i !== undefined)
       .sort((a, b) => a.i.lower - a.i.line - (b.i.lower - b.i.line))[0];
@@ -81,91 +80,137 @@ export function verdict(report: Report): Verdict {
       kind: "ready",
       tone: "pass",
       title: "Ready to promote",
-      why: `${config.primary_metric === "answer.correct" ? gain : gain.replace("Right answers", "The score")}${margins}`,
-      next: closest
-        ? `Closest call: ${nameOf(closest.key)}, whose lower bound of ${against(closest.i.lower, closest.i.line)} pt is ${pt(closest.i.lower - closest.i.line)} inside its ${points(closest.i.line)} margin.`
-        : "This decision is final for this run.",
+      why: [
+        [
+          `${config.primary_metric === "answer.correct" ? "Right answers went up. " : "The score went up. "}${gain}`,
+        ],
+        groups.length
+          ? ["The data rules out a fall past the margin in ", ...list(groups.map(link)), "."]
+          : [],
+      ],
+      next: [
+        ...(closest
+          ? [
+              "The closest call was ",
+              link(closest.key),
+              `: its lower bound, ${against(closest.i.lower, closest.i.line)} pt, is ${pts(closest.i.lower - closest.i.line)} inside the ${points(closest.i.line)} margin. `,
+            ]
+          : []),
+        "Only a hard check that fails later can now reverse this.",
+      ],
     };
   }
 
   if (decision.decision === "roll_back") {
     const canary = decision.stage === "canary";
-    const causes: string[] = failedChecks.map(
-      (r) => `The ${checkName(r.group ?? "").toLowerCase()} check failed.`,
-    );
+    const causes: Part[][] = reasons
+      .filter((r) => r.code === "hard_check" && r.value === "fail")
+      .map((r) => [`The ${checkName(r.group ?? "").toLowerCase()} check failed.`]);
     for (const key of gatedKeys(report)) {
       const i = atLook(last, key);
       if (!i || !alarmFired(report, key)) continue;
-      const bound = `even the alarm's stricter upper bound, ${against(i.alarm_upper, i.line)} pt, is below the ${points(i.line)} line`;
+      const bound = `Even the alarm's stricter upper bound, ${against(i.alarm_upper, i.line)} pt, is below the ${points(i.line)} line.`;
       if (key === LATENCY) {
-        causes.push(
-          `Too many answers were slow: the share within ${count(config.latency_budget_ms)} ms fell by ${pt(i.mean ?? 0)}, and ${bound}.`,
-        );
-      } else if (key === ALL) causes.push(`Quality fell overall: ${bound}.`);
-      else causes.push(`${nameOf(key)} got worse by ${pt(i.mean ?? 0)}: ${bound}.`);
+        causes.push([
+          "Too many answers were slow. The share ",
+          { series: key, text: `answered within ${count(config.latency_budget_ms)} ms` },
+          ` fell by ${pts(i.mean ?? 0)}. ${bound}`,
+        ]);
+      } else if (key === ALL) causes.push([`Quality fell overall. ${bound}`]);
+      else causes.push([link(key), ` got worse by ${pts(i.mean ?? 0)}. ${bound}`]);
     }
     // A gain elsewhere must not read as if it offsets the alarm.
-    const gain = primary && (primary.mean ?? 0) > 0 && !alarmFired(report, ALL);
+    if (judged && primary && (primary.mean ?? 0) > 0 && !alarmFired(report, ALL)) {
+      causes.push([`All questions rose by ${pts(primary.mean ?? 0)}. That doesn't offset it.`]);
+    }
     return {
       kind: canary ? "rolled_back" : "rejected",
       tone: "fail",
       title: canary ? "Rolled back" : "Rejected",
-      why: `${causes.join(" ")}${gain ? ` The average rose by ${pt(primary.mean ?? 0)}, but that doesn't offset it.` : ""}`,
-      next: `The decision is final for this run, and the gate keeps ${live}. A new release needs a new run.`,
+      why: causes,
+      next: [
+        `Nothing in this run can: the decision is final, and the gate keeps ${live}. Fix the cause and test a new release.`,
+      ],
     };
   }
+
+  const uncalibrated = `A judge no person has calibrated gave these scores, so they make no claim either way and can't promote ${release}.`;
 
   if (run.state === "incomplete") {
     return {
       kind: "stopped",
       tone: "hold",
       title: "Stopped early",
-      why: `The run stopped at ${count(decision.units)} of up to ${count(config.max_units)} units. ${run.incomplete_reason ?? "No reason was recorded."} An incomplete run can't promote or roll back.`,
-      next: `Run it again to the end. ${overall(primary)}`,
+      why: [
+        [
+          `The run stopped at ${count(decision.units)} of up to ${count(config.max_units)} units. ${run.incomplete_reason ?? "No reason was recorded."}`,
+        ],
+        [judged ? overall(primary) : uncalibrated],
+      ],
+      next: ["An incomplete run can't promote or roll back. Run it again to the end."],
     };
   }
 
+  const sizes = reasons
+    .filter((r) => r.code === "group_size" && !r.met)
+    .flatMap((r): Part[] => [link(r.group ?? ""), ` has ${r.value} of the ${r.line} questions it needs. `]);
+
+  const unrun = report.hard_checks
+    .filter((c) => c.state === "not_run")
+    .map((c) => `The ${checkName(c.check).toLowerCase()} check hasn't run. `);
+
   if (run.state === "running" || run.state === "queued") {
-    const sizes = short.map(
-      (r) => `${nameOf(r.group ?? "")} has ${r.value} of the ${r.line} questions it needs. `,
-    );
     return {
       kind: "running",
       tone: "hold",
       title: "Still running",
-      why: `${count(decision.units)} of up to ${count(config.max_units)} units are in, and nothing is decided. ${overall(primary)}`,
-      next: `${openNames.length ? `Not yet cleared: ${list(openNames)}. ` : ""}${sizes.join("")}${more()}`,
+      why: [
+        [`${count(decision.units)} of up to ${count(config.max_units)} units are in. Nothing is decided.`],
+        [judged ? overall(primary) : uncalibrated],
+      ],
+      next: [
+        ...(judged && open.length
+          ? ["Still to clear: ", ...list(open.map((r) => link(r.group ?? ALL))), ". "]
+          : []),
+        ...sizes,
+        ...unrun,
+        more(),
+      ],
     };
   }
 
-  const judged = uncalibrated
-    ? "The scores come from a judge no person has calibrated on this run, so they can't promote a release. "
-    : "";
-  const unclear = open.map((r) => {
+  const unclear = open.map((r): Part[] => {
     const key = r.group ?? ALL;
     const i = atLook(last, key);
-    if (!i) return `${nameOf(key)} is not measured.`;
+    if (!i) return [link(key), " is not measured."];
     return r.group
-      ? `${nameOf(key)} could still have fallen past its ${points(i.line)} margin: the lower bound is ${against(i.lower, i.line)} pt.`
-      : `The change is unclear: the 95% interval, ${against(i.lower, i.line)} to ${points(i.upper)} pt, reaches ${points(i.line)}.`;
+      ? [
+          link(key),
+          ` could still have fallen past its ${points(i.line)} margin: the lower bound is ${against(i.lower, i.line)} pt.`,
+        ]
+      : [
+          `The change is unclear: the 95% interval, ${against(i.lower, i.line)} to ${points(i.upper)} pt, reaches ${points(i.line)}.`,
+        ];
   });
+  const why = judged ? (unclear.length ? unclear : [[overall(primary)]]) : [[uncalibrated]];
+  const remedy = judged
+    ? more()
+    : "Label a random share of this run's answers, or score them by code, in a new run. ";
+
   if (decision.decision === "inconclusive") {
     return {
       kind: "inconclusive",
       tone: "hold",
       title: "Inconclusive",
-      why: `${judged}${unclear.join(" ") || overall(primary)}`,
-      next: [
-        `The run reached its limit, so ${live} stays live.`,
-        uncalibrated ? "Label a random share of this run's answers, or score it by code." : more(),
-      ].join(" "),
+      why,
+      next: [`${remedy}The run is over, so the gate keeps ${live}.`],
     };
   }
   return {
     kind: "hold",
     tone: "hold",
     title: "Hold",
-    why: `${judged}${unclear.join(" ") || "Not every promotion condition is met."}`,
-    next: more() || `The gate keeps ${live} until every condition is met.`,
+    why,
+    next: [`${remedy}The gate keeps ${live} until every condition is met.`],
   };
 }

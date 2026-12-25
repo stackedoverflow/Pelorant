@@ -1,40 +1,69 @@
-import type { Change, LostAt, Row } from "./types";
+import type { Change, Question, Report } from "./types";
 
-export const LOST_AT: Record<LostAt, string> = {
+export const LOST = {
   retrieval: "Not found by search",
   access: "Blocked by access rules",
   reranking: "Dropped by reranking",
   packing: "Left out of the prompt",
-  refusal: "Refusal check got it wrong",
-  generation: "Wrong answer from good evidence",
+  answered: "Answered what it should have declined",
+  declined: "Declined with the evidence in hand",
+  generation: "Written wrong from good evidence",
   failed: "The request failed",
-  cache: "Wrong answer from the cache",
+  cache: "A stored answer was wrong",
 };
+export type LostKey = keyof typeof LOST;
+
+/** The record's `refusal` covers two opposite mistakes; the expected answer says which happened. */
+export function lostKey({ lost_at, expected }: Pick<Question, "lost_at" | "expected">): LostKey | null {
+  if (lost_at !== "refusal") return lost_at;
+  return expected === "Decline to answer" ? "answered" : "declined";
+}
 
 export const CHANGE: Record<Change, string> = {
   introduced: "Newly broken",
-  still_failing: "Still failing",
+  still_failing: "Still wrong",
   fixed: "Fixed",
   still_right: "Still right",
   not_compared: "Not compared",
 };
 
-const CHECKS: Record<string, string> = {
+export const NOT_COMPARED = {
+  not_reached: "The gate decided, or the run stopped, before reaching it.",
+  result_missing: "Only one release has a result for it.",
+};
+
+const sentence = (code: string) => {
+  const text = code.replace(/[_.]/g, " ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
+const named = (names: Record<string, string>) => (code: string) => names[code] ?? sentence(code);
+
+export const checkName = named({
   isolation: "Tenant isolation",
   deleted_content: "Deleted content stays gone",
   invented_sources: "No invented sources",
-  access: "Access rules",
-};
+});
 
-const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1).replaceAll("_", " ");
-
-export const checkName = (check: string) => CHECKS[check] ?? sentence(check);
-
-export const groupName = (group: string, rows: Row[]) =>
-  rows.find((row) => row.group === group)?.label ?? sentence(group);
-
-export const METRICS: Record<string, string> = {
+export const metricName = named({
   "answer.correct": "Right answers",
   "answer.supported": "Answers supported by their sources",
-};
-export const metricName = (metric: string) => METRICS[metric] ?? metric;
+  "retrieval.recall_at_k": "Search found the evidence",
+  "rerank.promoted": "Reranking moved evidence up",
+  "context.evidence_recall": "Evidence reached the prompt",
+  "citation.recall": "Claims carry the right citation",
+  "trace.complete": "Trace recorded every stage",
+});
+
+export const settingName = named({
+  "reranker.keep": "Passages kept after reranking",
+  token_budget: "Prompt token budget",
+  "prompt.sha256": "Prompt text",
+});
+
+/** Releases are called by their numbers everywhere, with plain words where a number is missing. */
+export const releases = ({ names }: Report) => ({
+  live: names.live ? `release ${names.live}` : "the live release",
+  next: names.candidate ? `release ${names.candidate}` : "the new release",
+  Live: names.live ? `Release ${names.live}` : "Live release",
+  Next: names.candidate ? `Release ${names.candidate}` : "New release",
+});
