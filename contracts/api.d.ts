@@ -171,6 +171,7 @@ export interface TraceComparison {
   stages: { stage: string; a: string; b: string; same: boolean; a_us: number | null; b_us: number | null }[];
   passages: { chunk_id: string; title: string | null; a: Journey | null; b: Journey | null }[];
   settings: Change[];
+  keep: { a: number | null; b: number | null };   // how many passages each release keeps after reranking. null: not known
 }
 export interface Journey { dense: number | null; keyword: number | null; fused: number | null; reranked: number | null; prompt: number | null; fate: string }
 

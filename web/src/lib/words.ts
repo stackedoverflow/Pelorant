@@ -1,3 +1,4 @@
+import shared from "../../../contracts/words.json";
 import type { Change, Question, Report } from "./types";
 
 export const LOST = {
@@ -49,13 +50,7 @@ const sentence = (code: string) => {
 const named = (names: Record<string, string>) => (code: string) => names[code] ?? sentence(code);
 
 /** A question group by its key, for places that hold a gate reason and no report row. */
-export const groupName = named({
-  access_restricted: "No access",
-  multi_step: "Multi-step",
-  numeric: "Numbers",
-  time_sensitive: "Time-sensitive",
-  conflicting_source: "Conflicting sources",
-});
+export const groupName = named(shared.groups);
 
 export const checkName = named({
   isolation: "Tenant isolation",

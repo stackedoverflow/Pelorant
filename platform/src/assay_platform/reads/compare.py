@@ -14,6 +14,7 @@ from . import shapes
 from .answers import answer_rows, stored_rows
 from .common import Texts
 from .trace import _titles, stored
+from .why import score, stage_name
 
 Record = dict[str, Any]
 STAGES = (
@@ -75,9 +76,7 @@ def _access(a: Record, b: Record) -> str | None:
 def _search(a: Record, b: Record) -> str | None:
     for name in ("embed", "dense", "keyword", "fusion"):
         if _status(a, name) != _status(b, name):
-            return (
-                f"The {name} stage was {_status(a, name)} in the first and {_status(b, name)} in the second."
-            )
+            return f"{stage_name(name)} was {_status(a, name)} in the first and {_status(b, name)} in the second."
     ranks = [_by_chunk(r, "dense_rank", "keyword_rank", "fused_rank") for r in (a, b)]
     if ranks[0].keys() != ranks[1].keys():
         return f"Search found different passages: {_only(*ranks)}."
@@ -116,9 +115,9 @@ def _refusal(a: Record, b: Record) -> str | None:
         if made is None:
             return "was not reached"
         result, value, line = made
-        score = "" if value is None else f" with a score of {value / 1_000_000:.6g}"
-        needed = "" if line is None else f" against {line / 1_000_000:.6g}"
-        return f"said {result}{score}{needed}"
+        reached = "" if value is None else f" with a score of {score(value)}"
+        needed = "" if line is None else f" against {score(line)}"
+        return f"said {result}{reached}{needed}"
 
     return f"The refusal check {say(first)} in the first and {say(second)} in the second."
 
@@ -263,6 +262,19 @@ async def _settings(
     return changes
 
 
+async def _keep(ctx: RequestContext, domain_id: UUID, record: Record) -> int | None:
+    found: int | None = (
+        await ctx.conn.execute(
+            text(
+                "SELECT (manifest->'reranker'->>'keep')::int FROM releases "
+                "WHERE org_id = :o AND domain_id = :d AND release_id = :r"
+            ),
+            {"o": ctx.org, "d": domain_id, "r": record["used"]["release_id"]},
+        )
+    ).scalar()
+    return found
+
+
 async def compare(
     ctx: RequestContext, texts: Texts, domain_id: UUID, trace_id: UUID, other: UUID
 ) -> shapes.TraceComparison:
@@ -286,4 +298,5 @@ async def compare(
         stages=[_stage_pair(a, b, s) for s in STAGES if _stage(a, s) or _stage(b, s)],
         passages=_passage_pairs(a, b, titles),
         settings=await _settings(ctx, domain_id, a, b, titles),
+        keep=shapes.Kept(a=await _keep(ctx, domain_id, a), b=await _keep(ctx, domain_id, b)),
     )

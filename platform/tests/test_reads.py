@@ -99,7 +99,7 @@ async def test_a_refusal_says_the_score_and_the_line_stubbed_models(reader: Publ
     assert (row["outcome"], row["best_score"], row["release"]["number"]) == ("refused", best, 2)
     assert view["why"][0] == {
         "code": "refused_low_score",
-        "sentence": f"Refused, because the best passage scored {best / 1e6:.6g} and this release needs 0.9.",
+        "sentence": f"Refused, because the best passage scored {best / 1e6:.3f} and this release needs 0.900.",
     }
 
 
@@ -355,11 +355,12 @@ async def test_usual_marking_experiments_and_parent_stubbed_models(reader: Publi
 async def test_two_releases_differ_first_in_the_release_stubbed_models(reader: Publisher) -> None:
     org = await reader.organisation()
     first = await reader.ask(org, "member", LEAVE)
-    small = await reader.release(org, 2, manifest(budget=12))
+    small = await reader.release(org, 2, manifest(budget=12, keep=7))
     await reader.switch(org, small)
     second = await reader.ask(org, "member", LEAVE)
 
     found = await get(reader, org, f"/traces/{first}/compare?with={second}")
+    assert found["keep"] == {"a": 8, "b": 7}
     assert found["same_question"] is True
     assert found["first_difference"] == {
         "stage": "release",

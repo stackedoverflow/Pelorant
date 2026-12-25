@@ -1,23 +1,10 @@
 // Words for what a trace holds. Sentences come from the contract, filled from the record.
 import codes from "../../../contracts/why-codes.json";
+import shared from "../../../contracts/words.json";
 import { count, measure } from "./format";
 import type { Fate, StageName } from "./record";
 
-export const STAGE: Record<StageName, string> = {
-  auth: "Sign-in check",
-  scope: "Access scope",
-  release: "Release choice",
-  embed: "Question embedding",
-  dense: "Meaning search",
-  keyword: "Keyword search",
-  fusion: "Fusion",
-  access_filter: "Second access check",
-  rerank: "Reranking",
-  pack: "Packing the prompt",
-  refusal: "Refusal check",
-  generate: "Writing",
-  citations: "Citation checks",
-};
+export const STAGE: Record<StageName, string> = shared.stages;
 
 export const stageName = (name: string) => STAGE[name as StageName] ?? name.replaceAll("_", " ");
 

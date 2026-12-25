@@ -1028,6 +1028,38 @@
         "title": "Journey",
         "type": "object"
       },
+      "Kept": {
+        "properties": {
+          "a": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "A"
+          },
+          "b": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "B"
+          }
+        },
+        "required": [
+          "a",
+          "b"
+        ],
+        "title": "Kept",
+        "type": "object"
+      },
       "Level": {
         "description": "What a person may do, from nothing to everything.",
         "enum": [
@@ -2385,6 +2417,9 @@
               }
             ]
           },
+          "keep": {
+            "$ref": "#/components/schemas/Kept"
+          },
           "passages": {
             "items": {
               "$ref": "#/components/schemas/PassagePair"
@@ -2418,7 +2453,8 @@
           "first_difference",
           "stages",
           "passages",
-          "settings"
+          "settings",
+          "keep"
         ],
         "title": "TraceComparison",
         "type": "object"

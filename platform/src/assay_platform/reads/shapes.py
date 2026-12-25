@@ -201,6 +201,11 @@ class PassagePair(BaseModel):
     b: Journey | None
 
 
+class Kept(BaseModel):
+    a: int | None
+    b: int | None
+
+
 class TraceComparison(BaseModel):
     a: AnswerRow
     b: AnswerRow
@@ -209,6 +214,7 @@ class TraceComparison(BaseModel):
     stages: list[StagePair]
     passages: list[PassagePair]
     settings: list[Change]
+    keep: Kept
 
 
 class Measured(BaseModel):
