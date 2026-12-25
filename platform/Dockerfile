@@ -1,0 +1,38 @@
+# The API (`platform`) and the job worker (`worker`): one image, two commands.
+# Build from the repository root: docker build -f platform/Dockerfile -t assay-platform .
+FROM python:3.14.11-slim-trixie AS build
+COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /bin/uv
+ENV UV_PYTHON_DOWNLOADS=never UV_LINK_MODE=copy UV_NO_CACHE=1
+WORKDIR /app
+COPY pyproject.toml uv.lock ./
+COPY platform/pyproject.toml platform/
+COPY evals/pyproject.toml evals/
+RUN uv export --frozen --package assay-platform --extra parse --no-dev --no-emit-workspace -o /tmp/locked.txt
+# The lock file names the PyTorch wheels for NVIDIA cards, gigabytes nobody here can use.
+# Take the same versions built for the CPU, and everything else exactly as locked.
+RUN uv venv /opt/venv \
+ && grep -E '^(torch|torchvision)==' /tmp/locked.txt | cut -d' ' -f1 > /tmp/torch.txt \
+ && uv pip install --python /opt/venv --no-deps --index-url https://download.pytorch.org/whl/cpu -r /tmp/torch.txt \
+ && awk '/^[^ #]/ { skip = /^(torch|torchvision|triton|nvidia-[^=]*|cuda-[^=]*)==/ } !skip' /tmp/locked.txt > /tmp/rest.txt \
+ && uv pip install --python /opt/venv --no-deps --require-hashes -r /tmp/rest.txt
+COPY platform/src platform/src
+COPY evals/src evals/src
+RUN uv pip install --python /opt/venv --no-deps -e ./evals -e ./platform
+# The parser's models, at the revisions written in parse/fetch.py. Nothing is fetched at run time.
+RUN HF_HOME=/tmp/hf /opt/venv/bin/python -m assay_platform.parse.fetch /opt/parser-models
+
+FROM python:3.14.11-slim-trixie
+# OpenCV, which the parser loads, needs these two.
+RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2.0-0t64 \
+ && rm -rf /var/lib/apt/lists/*
+COPY --from=build /opt/venv /opt/venv
+COPY --from=build /opt/parser-models /opt/parser-models
+COPY --from=build /app /app
+COPY contracts /app/contracts
+COPY prompts /app/prompts
+ENV PATH=/opt/venv/bin:$PATH ASSAY_PARSER_MODELS=/opt/parser-models ASSAY_SECRETS_DIR=/secrets \
+    PYTHONDONTWRITEBYTECODE=1
+WORKDIR /app
+USER 65532:65532
+EXPOSE 8000
+CMD ["uvicorn", "--factory", "assay_platform.core.app:create_app", "--host", "0.0.0.0", "--port", "8000"]
