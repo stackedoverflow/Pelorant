@@ -505,6 +505,12 @@ def build_app() -> FastAPI:
             {"error": {"code": problem.code, "message": problem.message, "fields": fields}}, status_code=422
         )
 
+    # Imported here: the read routes use this module's dependencies.
+    from assay_platform.reads import api as reads
+    from assay_platform.reads import session
+
     app.include_router(public)
     app.include_router(router)
+    app.include_router(session.router)
+    app.include_router(reads.router)
     return app
