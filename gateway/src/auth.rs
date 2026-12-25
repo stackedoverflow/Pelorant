@@ -192,10 +192,8 @@ async fn load(db: &Db, who: &Identity, domain_id: Uuid) -> Result<VerifiedScope,
         return Err(AuthError::Unauthorised);
     }
     // Signing out removes the rows, so it works at once rather than when the token expires.
-    // Either ID of a sign-in is accepted until the platform settles which one `sid` carries.
     let signed_in: bool = sqlx::query_scalar(
-        "SELECT EXISTS (SELECT 1 FROM auth_sessions WHERE user_id = $1 \
-         AND (auth_session_id = $2 OR family_id = $2))",
+        "SELECT EXISTS (SELECT 1 FROM auth_sessions WHERE user_id = $1 AND auth_session_id = $2)",
     )
     .bind(who.user_id)
     .bind(who.session_id)
