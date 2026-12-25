@@ -507,4 +507,7 @@ def build_app() -> FastAPI:
 
     app.include_router(public)
     app.include_router(router)
+    from assay_platform.ingest.routes import router as content  # here: it imports this module
+
+    app.include_router(content)
     return app

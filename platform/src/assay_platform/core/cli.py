@@ -13,6 +13,8 @@ from alembic.config import Config
 from sqlalchemy import URL, text
 from sqlalchemy.ext.asyncio import create_async_engine
 
+from assay_platform.ingest import work
+
 from . import audit
 from .app import build_app
 from .auth import normalise_email
@@ -74,7 +76,10 @@ def main(argv: list[str] | None = None) -> int:
     admin.add_argument("--password-stdin", action="store_true", help="read the password from standard input")
     openapi = commands.add_parser("openapi", help="write the API description")
     openapi.add_argument("path", type=Path, nargs="?", default=PLATFORM_DIR / "openapi.json")
+    commands.add_parser("work", help="run parse, index and purge jobs")
     args = parser.parse_args(argv)
+    if args.command == "work":
+        return work.main()
     if args.command == "openapi":
         args.path.write_text(openapi_text(), encoding="utf-8")
         return 0
