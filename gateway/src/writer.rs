@@ -7,6 +7,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use futures_util::StreamExt;
+use moka::sync::Cache;
 use tokio::sync::{Semaphore, mpsc};
 use uuid::Uuid;
 
@@ -16,8 +17,13 @@ use crate::store::db::Db;
 use crate::trace::Trace;
 
 const QUEUE: usize = 1024;
-const AT_ONCE: usize = 8;
+const AT_ONCE: usize = 16;
 const FILES_AT_ONCE: usize = 8;
+/// Every answer reads much the same passages, so a passage's file is not sent again for a while.
+/// Remembered per document: a text that returns under a new document, after the old one was
+/// purged, is uploaded again.
+const REMEMBERED: u64 = 50_000;
+const REMEMBER_FOR: Duration = Duration::from_secs(300);
 const TRIES: u32 = 3;
 /// How long a lost record keeps readiness failing. It passes on its own, so a gateway that is
 /// sent no traffic while unready still comes back.
@@ -81,6 +87,10 @@ impl Writer {
         let (queue, mut jobs) = mpsc::channel::<Job>(QUEUE);
         let counters = Arc::new(Counters::default());
         let shared = counters.clone();
+        let stored: Stored = Cache::builder()
+            .max_capacity(REMEMBERED)
+            .time_to_live(REMEMBER_FOR)
+            .build();
         tokio::spawn(async move {
             let slots = Arc::new(Semaphore::new(AT_ONCE));
             while let Some(job) = jobs.recv().await {
@@ -88,8 +98,9 @@ impl Writer {
                     break;
                 };
                 let (db, files, counters) = (db.clone(), files.clone(), shared.clone());
+                let stored = stored.clone();
                 tokio::spawn(async move {
-                    write(&db, &files, &counters, job).await;
+                    write(&db, &files, &stored, &counters, job).await;
                     counters.pending.fetch_sub(1, Ordering::SeqCst);
                     drop(slot);
                 });
@@ -126,10 +137,13 @@ fn lost(counters: &Counters, trace_id: &str, why: &str) {
     tracing::error!(trace_id, why, "a trace could not be written");
 }
 
-async fn write(db: &Db, files: &Files, counters: &Counters, mut job: Job) {
+/// Passage files sent lately, as `document/object`.
+type Stored = Cache<String, ()>;
+
+async fn write(db: &Db, files: &Files, stored: &Stored, counters: &Counters, mut job: Job) {
     let trace_id = job.trace.trace_id.clone();
     for attempt in 1..=TRIES {
-        match once(db, files, counters, &mut job).await {
+        match once(db, files, stored, counters, &mut job).await {
             Ok(()) => {
                 counters.written.fetch_add(1, Ordering::SeqCst);
                 return;
@@ -146,6 +160,7 @@ async fn write(db: &Db, files: &Files, counters: &Counters, mut job: Job) {
 async fn once(
     db: &Db,
     files: &Files,
+    stored: &Stored,
     counters: &Counters,
     job: &mut Job,
 ) -> Result<(), &'static str> {
@@ -175,7 +190,7 @@ async fn once(
         Ok(key) => {
             // One file per distinct text, several at a time: one after another, the files of a
             // record took longer than requests arrived, and records were lost to a full queue.
-            let named: BTreeMap<String, &str> = job
+            let named: BTreeMap<String, (&str, Option<String>)> = job
                 .blobs
                 .iter()
                 .map(|blob| {
@@ -185,18 +200,25 @@ async fn once(
                         "artifact"
                     };
                     let name = object_key(&org, kind, &sha256_hex(blob.text.as_bytes()));
-                    (name, blob.text.as_str())
+                    let seen = blob.document.as_ref().map(|d| format!("{d}/{name}"));
+                    (name, (blob.text.as_str(), seen))
                 })
+                .filter(|(_, (_, seen))| !seen.as_ref().is_some_and(|k| stored.contains_key(k)))
                 .collect();
             let uploads: Vec<_> = named
                 .iter()
-                .map(|(name, text)| files.put(&key, name, text.as_bytes()))
+                .map(|(name, (text, seen))| {
+                    let put = files.put(&key, name, text.as_bytes());
+                    async move { (put.await, seen) }
+                })
                 .collect();
             let mut puts = futures_util::stream::iter(uploads).buffer_unordered(FILES_AT_ONCE);
-            while let Some(put) = puts.next().await {
+            while let Some((put, seen)) = puts.next().await {
                 if put.is_err() {
                     counters.failed_files.fetch_add(1, Ordering::SeqCst);
                     tracing::error!(trace_id = job.trace.trace_id, "a trace file was not stored");
+                } else if let Some(seen) = seen {
+                    stored.insert(seen.clone(), ());
                 }
             }
         }

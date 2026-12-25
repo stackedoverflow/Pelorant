@@ -7,6 +7,9 @@ use std::time::Duration;
 use futures_util::StreamExt;
 use serde_json::json;
 
+use assay_gateway::canonical::sha256_hex;
+use assay_gateway::files::object_key;
+
 use crate::harness::{Gateway, Options, stage};
 use crate::stub::{Script, answer};
 use crate::world::{self, doc};
@@ -199,4 +202,53 @@ async fn either_search_failing_leaves_the_other_and_says_so_stubbed() {
     let trace = g.trace(reply.trace_id()).await;
     assert_eq!(trace["degraded"], json!(["dense"]));
     assert_eq!(stage(&trace, "dense")["status"], "failed");
+}
+
+/// Passage files are remembered so they aren't sent again for every answer. A record must still
+/// never point at a file that isn't there, also after the same text returns as a new document.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn every_file_a_record_points_to_is_stored_stubbed() {
+    let g = Gateway::start().await;
+    let text = "Parental leave is 18 weeks.";
+    let mut a = g.organisation(&[doc("Leave", text)]).await;
+    let org = a.org_id.to_string();
+    let wrapped: Vec<u8> =
+        sqlx::query_scalar("SELECT data_key_wrapped FROM orgs WHERE org_id = $1")
+            .bind(a.org_id)
+            .fetch_one(&g.owner)
+            .await
+            .unwrap();
+    let key = g.files.data_key(&org, &wrapped).unwrap();
+    let passage_file = object_key(&org, "artifact", &sha256_hex(text.as_bytes()));
+    let stored = || async { g.files.get(&key, &passage_file).await.is_ok() };
+    let ask = |question: &'static str| async {
+        let reply = g.ask(&a, a.member, question).await;
+        let trace = g.trace(reply.trace_id()).await;
+        g.settled().await;
+        trace
+    };
+    for question in [QUESTION, "How long is leave?"] {
+        let trace = ask(question).await;
+        for (kind, reference) in [
+            ("artifact", &trace["question_ref"]),
+            ("artifact", &trace["passages"][0]["text_ref"]),
+            ("artifact", &trace["answer"]["text_ref"]),
+            ("prompt", &trace["prompt"]["text_ref"]),
+        ] {
+            let name = object_key(&org, kind, reference.as_str().unwrap());
+            assert!(g.files.get(&key, &name).await.is_ok(), "{kind} {reference}");
+        }
+    }
+    // A purge removes the document and its file, and the same text arrives again.
+    g.sql(format!(
+        "UPDATE documents SET deleted_at = now() WHERE org_id = '{org}'"
+    ))
+    .await;
+    g.files.delete(&passage_file).await.unwrap();
+    assert!(!stored().await);
+    world::add_document(&g.services(), &mut a, &doc("Again", text)).await;
+    let reply = g.ask(&a, a.member, QUESTION).await;
+    g.trace(reply.trace_id()).await;
+    g.settled().await;
+    assert!(stored().await, "the new document's file was not sent");
 }
