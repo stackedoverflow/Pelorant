@@ -634,6 +634,7 @@ h1[data-long][data-all] {
 .journey-keep {
   stroke: var(--ink);
   stroke-width: 2;
+  stroke-dasharray: 6 4;
 }
 
 .journey-line path {

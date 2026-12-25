@@ -170,7 +170,8 @@ export function trace(id: string, scenario: Scenario): TraceView {
     return {
       name,
       status: off ? "skipped" : failed || cut ? "timed_out" : "ok",
-      start_us: start,
+      // A stored answer skips the slow stages, so what still runs sits close together.
+      start_us: scenario === "cached" ? Math.min(start / 100, 4000) : start,
       duration_us: off ? 0 : scenario === "refused" ? Math.min(duration, 182000) : duration,
       budget_ms: null,
       in_count: passages.length,

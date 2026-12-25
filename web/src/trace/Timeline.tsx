@@ -17,7 +17,8 @@ const OUTSIDE = new Set([
 ]);
 
 export function Timeline({ view, record }: { view: TraceView; record: TraceRecord }) {
-  const total = Math.max(record.total_us, 1);
+  // The axis also holds any stage that outlasted the request, so a bar never leaves the page.
+  const total = Math.max(record.total_us, 1, ...record.stages.map((s) => s.start_us + s.duration_us));
   const pct = (us: number) => `${(us / total) * 100}%`;
   const wait = record.upstream_wait_us;
   return (

@@ -41,8 +41,20 @@ export const ME: Me = {
   ],
 };
 
-const report = (name: string): Report =>
-  JSON.parse(readFileSync(new URL(`../report/${name}.json`, import.meta.url), "utf8")) as Report;
+const read = (name: string): unknown =>
+  JSON.parse(readFileSync(new URL(`../report/${name}.json`, import.meta.url), "utf8"));
+const report = (name: string) => read(name) as Report;
+
+function wording(traceId: string): string | undefined {
+  for (const name of RUNS) {
+    const questions = read(`${name}-questions`) as {
+      items: { question: string; live?: { trace_id: string }; candidate?: { trace_id: string } }[];
+    };
+    const found = questions.items.find((q) => [q.live?.trace_id, q.candidate?.trace_id].includes(traceId));
+    if (found) return found.question;
+  }
+  return undefined;
+}
 
 function row(name: string): RunRow {
   const r = report(name);
@@ -330,7 +342,7 @@ export function server(options: { signedIn?: boolean } = {}) {
     if (what === "runs") {
       if (!id) return { status: 200, body: empty ? [] : RUNS.map(row) };
       if (empty || !RUNS.includes(id)) return missing;
-      return { status: 200, body: report(sub === "questions" ? `${id}-questions` : id) };
+      return { status: 200, body: read(sub === "questions" ? `${id}-questions` : id) };
     }
     if (what === "answers")
       return {
@@ -351,6 +363,9 @@ export function server(options: { signedIn?: boolean } = {}) {
           ? { status: 200, body: comparison(s, other) }
           : missing;
       }
+      // An example report's questions lead to an example trace that carries the same words.
+      const asked = id.startsWith("fixture-") ? wording(id) : undefined;
+      if (asked) return { status: 200, body: { ...trace(id, "answered"), question: asked } };
       if (!SCENARIOS.includes(s)) return missing;
       return { status: 200, body: sub === "export" ? trace(id, s).record : trace(id, s) };
     }

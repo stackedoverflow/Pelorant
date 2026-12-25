@@ -194,14 +194,13 @@ export function Journey({
                 <button
                   type="button"
                   aria-pressed={p.chunk_id === selected}
-                  aria-label={describe(p)}
+                  aria-label={`${p.prompt_position} ${describe(p)}`}
                   data-fate={p.fate}
                   onClick={() => onSelect(p.chunk_id === selected ? undefined : p.chunk_id)}
                   onPointerEnter={() => setHover(p.chunk_id)}
                   onPointerLeave={() => setHover(undefined)}
                 >
-                  <b>{p.prompt_position}</b>
-                  {!narrow && <span>{p.title}</span>}
+                  <b>{p.prompt_position}</b> {!narrow && <span>{p.title}</span>}
                 </button>
               </li>
             ))}
