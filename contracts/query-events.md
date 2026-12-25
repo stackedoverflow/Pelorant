@@ -10,7 +10,7 @@ The response is server-sent events. Each has `event`, and `data` with `seq` (fro
 |---|---|---|
 | `accepted` | `trace_id`, `session_id`, `release` (`id`, `display`), `role` (`live` or `candidate`) | Always first |
 | `stage` | `name`, `status`, `ms` | One per finished stage |
-| `sources` | `passages`: `passage` (number from 1), `document_id`, `title`, `version`, `page`, `text` | Before any answer text. Only passages in the prompt |
+| `sources` | `passages`: `passage` (number from 1), `chunk_id`, `document_id`, `title`, `version`, `page`, `text` | Before any answer text. Only passages in the prompt |
 | `delta` | `text` | Answer text, in order |
 | `citation` | `start`, `end`, `passages`, `check` (`supported`, `partly`, `unsupported`, `not_checked`) | After the text it covers |
 | `done` | `outcome`, `degraded`, `why`, `usage`, `timing`, `cached` | Last, unless `error` |

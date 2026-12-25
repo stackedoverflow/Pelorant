@@ -316,7 +316,8 @@
       "type": "string"
      }
     }
-   }
+   },
+   "description": "What was taken out after the answer was recorded. A purge writes `removed` = `text_purged` and `reason` = `document_deleted`"
   }
  },
  "$defs": {
@@ -533,6 +534,11 @@
     },
     "retries": {
      "type": "integer"
+    },
+    "waiting_us": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "The part of this stage during which at least one call to a model, Qdrant, Postgres or file storage was outstanding. Calls side by side count once. The rest is Assay's own work. Left out when it wasn't recorded, which is not the same as 0"
     }
    },
    "description": "`start_us` counts from the start of the request, so parallel stages overlap"
