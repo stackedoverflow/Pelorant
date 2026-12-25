@@ -746,3 +746,35 @@
     font-weight: 650;
   }
 }
+
+/* With room to spare, a value and its range share a line and the record runs two across. */
+@container page (min-width: 1040px) {
+  .stages .range {
+    display: inline;
+    margin-left: var(--space-2);
+  }
+
+  .measured {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr);
+  }
+
+  .measured > :last-child dl {
+    columns: 2;
+    column-gap: var(--space-6);
+  }
+
+  .measured dl > div {
+    break-inside: avoid;
+  }
+}
+
+@media print {
+  .stages .range {
+    display: block;
+    margin-left: 0;
+  }
+
+  .measured > :last-child dl {
+    columns: auto;
+  }
+}
