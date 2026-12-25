@@ -165,7 +165,7 @@ Each has golden test files that Rust, Python and TypeScript must all reproduce.
 - Bind every port to 127.0.0.1. Generate passwords on first run. Close SeaweedFS's admin page, which has no login by default. The reranker has separate ARM and Intel images, so pick by machine.
 - On 10 questions, measure luna's real cost with reasoning off, then low. If it matches the estimate, run 30 questions with reasoning off, and compare both embedding models on the HR documents. Record quality, speed and real cost.
   - Always send the reasoning setting. Luna's default is medium, which costs more, and migration guides say temperature is only accepted with reasoning off.
-  - Reranker: gte-reranker-modernbert-base, pinned by commit, running in Docker.
+  - Reranker: compare ms-marco-MiniLM-L6-v2 with gte-reranker-modernbert-base on dev questions, both pinned by commit and running in Docker.
 - Done when prompt 0's finish line passes and `docs/models.md` has measured quality, seconds and cost per answer.
 
 **0.2 Model layer (one worker, owns `models/`)**
@@ -186,6 +186,7 @@ Each has golden test files that Rust, Python and TypeScript must all reproduce.
 
 **1.1 Metrics (owns `evals/metrics/`)**
 - Build the typed records, every stage metric in 4.1, the answer-key checker, and bootstrap intervals by session.
+- `contracts/answer-format.md` defines the answer's first line and how code checks it.
 - Watch for tied scores, no relevant documents, fewer than k results, and failed answers being dropped instead of scored 0.
 - The answer-key checker is a judge too. Give it 60 hand-written tricky cases: units, number words, negation, two conflicting numbers.
 - `ir_measures` has no ready-built package for Linux on ARM, so keep it in the Mac tests only.
@@ -202,7 +203,7 @@ Each has golden test files that Rust, Python and TypeScript must all reproduce.
   - 60 wins, 20 losses, 120 ties: capital at m = 0 is 3211.23, interval +0.0548 to +0.3413.
   - 45 wins, 25 losses, 130 ties: capital at m = 0 is 4.4512, interval -0.0404 to +0.2392.
 - Decision rules:
-  - Each side has 2.5% error, so the 95% interval on screen is exactly what the gate uses.
+  - Each side has 2.5% error, so promotion uses exactly the 95% interval on screen. Rollback alarms use a stricter bound, shown beside it when it differs. `contracts/gate.md` has the exact rules.
   - Promote when every condition has been met and no alarm has fired. A condition once met stays met.
   - Rollback alarms share 5% equally: the primary metric, each critical group, and latency.
   - A critical group under 30 questions, unaccepted questions, or a hard check that hasn't run means hold, never pass.

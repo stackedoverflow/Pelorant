@@ -1,0 +1,1278 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "records",
+ "title": "Records shared by evals, platform, gateway and web",
+ "$defs": {
+  "release_manifest": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "schema_version",
+    "documents",
+    "parser",
+    "chunker",
+    "embedding",
+    "sparse",
+    "index_settings",
+    "fusion",
+    "reranker",
+    "prompt",
+    "generation",
+    "refusal_threshold",
+    "token_budget"
+   ],
+   "properties": {
+    "schema_version": {
+     "const": 1
+    },
+    "documents": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "document_id",
+       "version",
+       "content_sha256"
+      ],
+      "properties": {
+       "document_id": {
+        "type": "string"
+       },
+       "version": {
+        "type": "string"
+       },
+       "content_sha256": {
+        "type": "string"
+       }
+      }
+     },
+     "description": "Sorted by document_id, then version"
+    },
+    "parser": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "name",
+      "version",
+      "settings"
+     ],
+     "properties": {
+      "name": {
+       "type": "string"
+      },
+      "version": {
+       "type": "string"
+      },
+      "settings": {
+       "type": "object"
+      }
+     }
+    },
+    "chunker": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "name",
+      "version",
+      "max_tokens",
+      "overlap_tokens"
+     ],
+     "properties": {
+      "name": {
+       "type": "string"
+      },
+      "version": {
+       "type": "string"
+      },
+      "max_tokens": {
+       "type": "integer"
+      },
+      "overlap_tokens": {
+       "type": "integer"
+      }
+     }
+    },
+    "embedding": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "provider",
+      "model",
+      "revision",
+      "dimensions"
+     ],
+     "properties": {
+      "provider": {
+       "type": "string"
+      },
+      "model": {
+       "type": "string"
+      },
+      "revision": {
+       "type": "string"
+      },
+      "dimensions": {
+       "type": "integer"
+      }
+     }
+    },
+    "sparse": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "name",
+      "k1_milli",
+      "b_milli",
+      "language"
+     ],
+     "properties": {
+      "name": {
+       "const": "bm25"
+      },
+      "k1_milli": {
+       "type": "integer"
+      },
+      "b_milli": {
+       "type": "integer"
+      },
+      "language": {
+       "type": "string"
+      }
+     }
+    },
+    "index_settings": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "dense_limit",
+      "keyword_limit",
+      "hnsw_ef"
+     ],
+     "properties": {
+      "dense_limit": {
+       "type": "integer"
+      },
+      "keyword_limit": {
+       "type": "integer"
+      },
+      "hnsw_ef": {
+       "type": "integer"
+      }
+     }
+    },
+    "fusion": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "dense_weight_bp",
+      "keyword_weight_bp",
+      "k"
+     ],
+     "properties": {
+      "dense_weight_bp": {
+       "type": "integer"
+      },
+      "keyword_weight_bp": {
+       "type": "integer"
+      },
+      "k": {
+       "type": "integer"
+      }
+     }
+    },
+    "reranker": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "provider",
+      "model",
+      "revision",
+      "keep",
+      "degraded_policy"
+     ],
+     "properties": {
+      "provider": {
+       "type": "string"
+      },
+      "model": {
+       "type": "string"
+      },
+      "revision": {
+       "type": "string"
+      },
+      "keep": {
+       "type": "integer"
+      },
+      "degraded_policy": {
+       "enum": [
+        "answer",
+        "refuse"
+       ]
+      }
+     }
+    },
+    "prompt": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "prompt_id",
+      "sha256"
+     ],
+     "properties": {
+      "prompt_id": {
+       "type": "string"
+      },
+      "sha256": {
+       "type": "string"
+      }
+     }
+    },
+    "generation": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "provider",
+      "model",
+      "revision",
+      "reasoning",
+      "max_output_tokens"
+     ],
+     "properties": {
+      "provider": {
+       "type": "string"
+      },
+      "model": {
+       "type": "string"
+      },
+      "revision": {
+       "type": "string"
+      },
+      "reasoning": {
+       "type": "string"
+      },
+      "max_output_tokens": {
+       "type": "integer"
+      },
+      "temperature_milli": {
+       "type": "integer"
+      }
+     }
+    },
+    "refusal_threshold": {
+     "type": "integer"
+    },
+    "token_budget": {
+     "type": "integer"
+    }
+   },
+   "description": "Release manifest. `revision` is \"unpinned\" where the provider offers none. Hash it as canonical-json.md says"
+  },
+  "gate_config": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "schema_version",
+    "mode",
+    "primary_metric",
+    "margin_bp",
+    "critical_groups",
+    "max_units",
+    "min_units",
+    "look_every",
+    "seed",
+    "latency_budget_ms",
+    "latency_margin_bp",
+    "cost_budget_nano_per_answer",
+    "label_share_bp",
+    "hard_checks"
+   ],
+   "properties": {
+    "schema_version": {
+     "const": 1
+    },
+    "mode": {
+     "enum": [
+      "improve",
+      "no_worse"
+     ]
+    },
+    "primary_metric": {
+     "type": "string"
+    },
+    "margin_bp": {
+     "type": "integer"
+    },
+    "critical_groups": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "group",
+       "margin_bp"
+      ],
+      "properties": {
+       "group": {
+        "type": "string"
+       },
+       "margin_bp": {
+        "type": "integer"
+       }
+      }
+     }
+    },
+    "max_units": {
+     "type": "integer"
+    },
+    "min_units": {
+     "type": "integer"
+    },
+    "look_every": {
+     "type": "integer"
+    },
+    "seed": {
+     "type": "integer"
+    },
+    "latency_budget_ms": {
+     "type": "integer"
+    },
+    "latency_margin_bp": {
+     "type": "integer"
+    },
+    "cost_budget_nano_per_answer": {
+     "type": "integer"
+    },
+    "label_share_bp": {
+     "type": "integer"
+    },
+    "hard_checks": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "description": "Locked when the first result arrives. margin_bp: 500 means 5 points"
+  },
+  "report_row": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "group",
+    "label",
+    "critical",
+    "questions",
+    "units",
+    "live",
+    "candidate",
+    "change",
+    "lower",
+    "upper",
+    "alarm_upper",
+    "margin_bp",
+    "state"
+   ],
+   "properties": {
+    "group": {
+     "type": "string"
+    },
+    "label": {
+     "type": "string"
+    },
+    "critical": {
+     "type": "boolean"
+    },
+    "questions": {
+     "type": "integer"
+    },
+    "units": {
+     "type": "integer"
+    },
+    "live": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "candidate": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "change": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "lower": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "upper": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "alarm_upper": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "margin_bp": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "state": {
+     "enum": [
+      "better",
+      "no_worse",
+      "unclear",
+      "worse",
+      "too_few"
+     ]
+    }
+   },
+   "description": "Numbers here are measured results, so decimals are allowed. Proportions from -1 to 1"
+  },
+  "gate_reason": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "code",
+    "met"
+   ],
+   "properties": {
+    "code": {
+     "type": "string"
+    },
+    "met": {
+     "type": "boolean"
+    },
+    "value": {
+     "type": [
+      "number",
+      "string",
+      "null"
+     ]
+    },
+    "line": {
+     "type": [
+      "number",
+      "null"
+     ]
+    },
+    "group": {
+     "type": "string"
+    }
+   }
+  },
+  "gate_decision": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "decision_id",
+    "run_id",
+    "config_sha256",
+    "stage",
+    "decision",
+    "look",
+    "units",
+    "decided_at",
+    "reasons"
+   ],
+   "properties": {
+    "decision_id": {
+     "type": "string"
+    },
+    "run_id": {
+     "type": "string"
+    },
+    "config_sha256": {
+     "type": "string"
+    },
+    "stage": {
+     "enum": [
+      "offline",
+      "canary"
+     ]
+    },
+    "decision": {
+     "enum": [
+      "promote",
+      "roll_back",
+      "hold",
+      "inconclusive"
+     ]
+    },
+    "look": {
+     "type": "integer"
+    },
+    "units": {
+     "type": "integer"
+    },
+    "decided_at": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "reasons": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/gate_reason"
+     },
+     "minItems": 1
+    },
+    "units_needed": {
+     "type": "integer"
+    }
+   }
+  },
+  "eval_run": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "run_id",
+    "org_id",
+    "domain_id",
+    "kind",
+    "state",
+    "live_release",
+    "candidate_release",
+    "test_set",
+    "test_set_version",
+    "generated_share_bp",
+    "accepted_share_bp",
+    "judge_version",
+    "metric_version",
+    "code_version",
+    "seed",
+    "hardware",
+    "started_at",
+    "finished_at",
+    "cost_nano",
+    "sealed_looks",
+    "data",
+    "traffic",
+    "trace_complete_bp"
+   ],
+   "properties": {
+    "run_id": {
+     "type": "string"
+    },
+    "org_id": {
+     "type": "string"
+    },
+    "domain_id": {
+     "type": "string"
+    },
+    "kind": {
+     "enum": [
+      "comparison",
+      "single",
+      "planted_fault",
+      "replay",
+      "transfer",
+      "benchmark",
+      "calibration"
+     ]
+    },
+    "state": {
+     "enum": [
+      "queued",
+      "running",
+      "complete",
+      "incomplete",
+      "failed"
+     ]
+    },
+    "live_release": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "candidate_release": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "test_set": {
+     "type": "string"
+    },
+    "test_set_version": {
+     "type": "string"
+    },
+    "generated_share_bp": {
+     "type": "integer"
+    },
+    "accepted_share_bp": {
+     "type": "integer"
+    },
+    "judge_version": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "metric_version": {
+     "type": "string"
+    },
+    "code_version": {
+     "type": "string"
+    },
+    "seed": {
+     "type": "integer"
+    },
+    "hardware": {
+     "type": "string"
+    },
+    "started_at": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "finished_at": {
+     "anyOf": [
+      {
+       "type": "string",
+       "format": "date-time"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "cost_nano": {
+     "type": "integer"
+    },
+    "sealed_looks": {
+     "type": "integer"
+    },
+    "data": {
+     "enum": [
+      "measured",
+      "fixture"
+     ]
+    },
+    "traffic": {
+     "enum": [
+      "test_set",
+      "real",
+      "replayed",
+      "simulated"
+     ]
+    },
+    "trace_complete_bp": {
+     "type": "integer"
+    },
+    "incomplete_reason": {
+     "type": "string"
+    },
+    "amended": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "question_result": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "run_id",
+    "question_id",
+    "unit_id",
+    "order",
+    "release_role",
+    "trace_id",
+    "scores",
+    "groups",
+    "failed"
+   ],
+   "properties": {
+    "run_id": {
+     "type": "string"
+    },
+    "question_id": {
+     "type": "string"
+    },
+    "unit_id": {
+     "type": "string"
+    },
+    "order": {
+     "type": "integer"
+    },
+    "release_role": {
+     "enum": [
+      "live",
+      "candidate"
+     ]
+    },
+    "trace_id": {
+     "type": "string"
+    },
+    "scores": {
+     "type": "object",
+     "additionalProperties": {
+      "type": [
+       "number",
+       "null"
+      ]
+     }
+    },
+    "groups": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "failed": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   }
+  },
+  "stage_metric": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "stage",
+    "metric",
+    "k",
+    "group",
+    "units",
+    "value",
+    "lower",
+    "upper",
+    "method"
+   ],
+   "properties": {
+    "stage": {
+     "type": "string"
+    },
+    "metric": {
+     "type": "string"
+    },
+    "k": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "group": {
+     "type": "string"
+    },
+    "units": {
+     "type": "integer"
+    },
+    "value": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "lower": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "upper": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "method": {
+     "enum": [
+      "bootstrap",
+      "wilson",
+      "none"
+     ]
+    }
+   }
+  },
+  "report": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "run",
+    "config",
+    "decision",
+    "rows",
+    "stage_metrics",
+    "manifest_changes",
+    "hard_checks",
+    "questions_changed",
+    "speed_cost",
+    "judge"
+   ],
+   "properties": {
+    "run": {
+     "$ref": "#/$defs/eval_run"
+    },
+    "config": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/gate_config"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "decision": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/gate_decision"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "rows": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/report_row"
+     }
+    },
+    "stage_metrics": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/stage_metric"
+     }
+    },
+    "manifest_changes": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "path",
+       "before",
+       "after"
+      ],
+      "properties": {
+       "path": {
+        "type": "string"
+       },
+       "before": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "after": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      }
+     }
+    },
+    "hard_checks": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "check",
+       "state"
+      ],
+      "properties": {
+       "check": {
+        "type": "string"
+       },
+       "state": {
+        "enum": [
+         "pass",
+         "fail",
+         "not_run"
+        ]
+       },
+       "detail": {
+        "type": "string"
+       },
+       "attempts": {
+        "type": "integer"
+       },
+       "run_id": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "questions_changed": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "fixed",
+      "introduced",
+      "still_failing"
+     ],
+     "properties": {
+      "fixed": {
+       "type": "integer"
+      },
+      "introduced": {
+       "type": "integer"
+      },
+      "still_failing": {
+       "type": "integer"
+      }
+     }
+    },
+    "speed_cost": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "measure",
+       "unit",
+       "live",
+       "candidate",
+       "budget"
+      ],
+      "properties": {
+       "measure": {
+        "type": "string"
+       },
+       "unit": {
+        "enum": [
+         "ms",
+         "nano_usd",
+         "tokens"
+        ]
+       },
+       "live": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "candidate": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "budget": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      }
+     }
+    },
+    "judge": {
+     "anyOf": [
+      {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "name",
+        "calibrated",
+        "labels",
+        "sensitivity",
+        "specificity"
+       ],
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "calibrated": {
+         "type": "boolean"
+        },
+        "labels": {
+         "type": "integer"
+        },
+        "sensitivity": {
+         "anyOf": [
+          {
+           "type": "number"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "specificity": {
+         "anyOf": [
+          {
+           "type": "number"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       }
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "description": "Everything the release report needs. `null` is shown as \"Not measured\""
+  },
+  "diagnosis": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "diagnosis_id",
+    "trace_id",
+    "question_id",
+    "state",
+    "cause",
+    "plausible",
+    "checks"
+   ],
+   "properties": {
+    "diagnosis_id": {
+     "type": "string"
+    },
+    "trace_id": {
+     "type": "string"
+    },
+    "question_id": {
+     "type": "string"
+    },
+    "state": {
+     "enum": [
+      "confirmed",
+      "unstable",
+      "not_confirmed"
+     ]
+    },
+    "cause": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/cause"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "plausible": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/cause"
+     }
+    },
+    "checks": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "cause",
+       "result",
+       "detail"
+      ],
+      "properties": {
+       "cause": {
+        "$ref": "#/$defs/cause"
+       },
+       "result": {
+        "enum": [
+         "ruled_out",
+         "likely",
+         "confirmed",
+         "not_run"
+        ]
+       },
+       "detail": {
+        "type": "string"
+       },
+       "passes": {
+        "type": "integer"
+       },
+       "tries": {
+        "type": "integer"
+       },
+       "trace_ids": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "cause": {
+   "enum": [
+    "bad_label",
+    "judge_error",
+    "missing_content",
+    "correct_refusal",
+    "parsing",
+    "chunking",
+    "retrieval",
+    "reranking",
+    "context_packing",
+    "refusal_too_strict",
+    "refusal_too_loose",
+    "generation",
+    "crowded_context",
+    "citation"
+   ]
+  },
+  "human_label": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "label_id",
+    "trace_id",
+    "metric",
+    "verdict",
+    "labeller",
+    "labelled_at",
+    "sampling",
+    "probability_bp"
+   ],
+   "properties": {
+    "label_id": {
+     "type": "string"
+    },
+    "trace_id": {
+     "type": "string"
+    },
+    "metric": {
+     "type": "string"
+    },
+    "verdict": {
+     "enum": [
+      "right",
+      "partly",
+      "wrong",
+      "cannot_tell"
+     ]
+    },
+    "labeller": {
+     "type": "string"
+    },
+    "labelled_at": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "sampling": {
+     "enum": [
+      "random",
+      "chosen"
+     ]
+    },
+    "probability_bp": {
+     "type": "integer"
+    },
+    "note": {
+     "type": "string"
+    },
+    "supersedes": {
+     "type": "string"
+    },
+    "second_vote_hidden": {
+     "type": "boolean"
+    }
+   }
+  }
+ }
+}

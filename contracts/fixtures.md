@@ -18,7 +18,9 @@ Organisations and domains: `halden-rail/hr-policy`, `halden-rail/signal-maintena
 
 `documents`: `doc_id`, `title`, `family` (documents that share questions), `split` (`dev` or `sealed`), `versions` with `version`, `effective_from` and optional `effective_to`, and `access` (groups that may read it: `all-staff`, `managers`, `hr-team`, `engineers`, `signal-leads`).
 
-`facts`: `fact_id`, `doc_id`, `version`, `statement`, `quote` (the exact words in the document), `key` (see `answer-key.schema.json`), `topic`, and `table` when it sits in a table (`table_id`, `row`, `column`).
+`facts`: `fact_id`, `doc_id`, `version`, `statement`, `quote` (the exact words in the document), `key` (see `answer-key.schema.json`), `topic`, and `table` when it sits in a table: `table_id`, `row` and `column`, counted from 0 with row 0 as the header. The first cell's text and the header text are also accepted.
+
+`conflicts` (optional): pairs of documents that disagree on purpose, and which one wins.
 
 ## Document source
 
@@ -40,7 +42,7 @@ One JSON object per line:
 | `evidence` | List of `doc_id`, `version`, `quote`. Empty for `unanswerable` |
 | `evidence_mode` | `all` or `any` |
 | `cluster_id` | Shared by questions that are rephrasings of each other |
-| `near_miss` | For `unanswerable` only: the document that looks relevant, and why it doesn't answer |
+| `near_miss` | For `unanswerable` only: `{doc_id, reason}`: the document that looks relevant, and why it doesn't answer |
 | `origin` | `generated` for anything an agent wrote |
 | `accepted_by` | Always null until a person accepts it. No script or agent may fill it in |
 
@@ -52,6 +54,7 @@ One JSON object per line:
 2. Every fact's `quote` appears in its document version, and its key value appears in the quote.
 3. Every question's evidence quote appears in the named document version.
 4. No document family appears in both `dev` and `sealed`.
-5. No two questions in a domain are near duplicates (word-set overlap of 0.8 or more after removing common words), unless they share a `cluster_id`.
-6. For `unanswerable`: no fact in the ledger answers it. The check lists the five closest facts for review.
+5. No two questions in a domain are near duplicates (shared words divided by all words of both, 0.8 or more, after removing common words), unless they share a `cluster_id`.
+6. For `unanswerable`: no fact in the ledger answers it. Code can't fully decide this. The check fails when one fact covers 80% or more of the question's words, and `--closest` prints the five closest facts for a person to read.
 7. Every `accepted_by` is null.
+8. Every evidence version was in force on `as_of`, except where the question compares versions.

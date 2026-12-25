@@ -1,0 +1,52 @@
+[tool.uv.workspace]
+members = ["evals", "platform"]
+
+[tool.uv]
+required-version = ">=0.14.0"
+
+[dependency-groups]
+dev = [
+  "hypothesis==6.179.0",
+  "import-linter==2.18",
+  "mypy==2.5.0",
+  "pytest==9.2.0",
+  "pytest-asyncio",
+  "pytest-xdist",
+  "ruff==0.17.8",
+  "schemathesis==4.36.5",
+  "jsonschema",
+  "types-jsonschema",
+  # No ready-built package for Linux on ARM, so these reference checks run elsewhere only.
+  "ir-measures==0.4.3; sys_platform == 'darwin' or platform_machine == 'x86_64'",
+  "pytrec-eval-terrier==0.5.11; sys_platform == 'darwin' or platform_machine == 'x86_64'",
+]
+
+[tool.ruff]
+line-length = 110
+target-version = "py314"
+extend-exclude = ["contracts/golden", "fixtures", ".worktrees"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "ANN", "ASYNC", "RUF", "PT", "SIM", "TID", "DTZ"]
+# S311: our random numbers must be repeatable from a recorded seed. Secrets use `secrets`.
+ignore = ["E501", "S311"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101", "S105", "S106", "S311", "ANN"]
+# Developer scripts call git and gh, and read public package indexes.
+"scripts/**" = ["S603", "S607", "S310", "ANN401"]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+warn_unreachable = true
+exclude = ["^\\.worktrees/", "^contracts/", "^fixtures/"]
+
+[tool.pytest.ini_options]
+addopts = "-q --strict-markers --import-mode=importlib"
+testpaths = ["evals/tests", "platform/tests"]
+asyncio_mode = "auto"
+markers = [
+  "stubbed_models: uses the stub model layer in place of a real model",
+  "live_paid: makes a paid model call; never runs by default",
+]

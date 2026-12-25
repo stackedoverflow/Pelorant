@@ -5,7 +5,7 @@ Every direct component we plan to use, checked live on 25 December 2026 against 
 ## Short answer
 
 - **Archived:** none. No package below is withdrawn or marked deprecated.
-- **Latest:** all 66 libraries and all 6 services are at their newest stable release. The exceptions are the language choices below.
+- **Latest:** all libraries and all 6 services are at their newest stable release. The exceptions are the language choices below.
 - **Not covered:** packages that these packages pull in. `make stack-check` and `cargo-deny` will cover those in phase 0.
 
 ## Where we don't use the newest, or need care
@@ -14,6 +14,7 @@ Every direct component we plan to use, checked live on 25 December 2026 against 
 - **TypeScript 7.1.2 for the app, 5.9.3 for one tool.** `openapi-typescript` only accepts version 5, so it runs from its own folder. It writes plain type files that version 7 reads.
 - **Biome instead of ESLint.** ESLint's TypeScript plugin rejects version 7.
 - **Postgres 19.0 is a first release, five weeks old.** asyncpg lists support for 19. sqlx's own tests stop at 17, so phase 0 tests it first and falls back to 18.7.
+- **typer is one step behind (0.29.5 is newest).** Docling 2.159.2 needs a version below 0.28, and both live in one Python workspace.
 - **Node 24, not 26.** It is already installed, supported until April 2028, and the web build passed on it.
 - **`gpt-6-luna` has no dated version.** OpenAI could change it under the same name. The build plan explains how we catch that.
 - **pytrec-eval-terrier has no Linux ARM build.** It is used in tests only, so they run on the Mac or on Intel.
@@ -92,7 +93,7 @@ Containers need Docker with Compose. This Mac uses OrbStack, which is not open s
 | [rfc8785](https://github.com/trailofbits/rfc8785.py) | 0.1.4 | 2024-09-27 | Apache-2.0 | 2026-12-23 | Canonical JSON for release IDs |
 | [numpy](https://github.com/numpy/numpy) | 2.5.5 | 2026-11-15 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | 2026-12-25 | Statistics |
 | [scipy](https://github.com/scipy/scipy) | 1.18.1 | 2026-08-21 | BSD | 2026-12-24 | Statistics |
-| [typer](https://github.com/fastapi/typer) | 0.29.5 | 2026-12-18 | MIT | 2026-12-19 | The `assay` command |
+| [typer](https://github.com/fastapi/typer) | 0.27.3 | 2026-10-06 | MIT | 2026-12-19 | The `assay` command |
 | [ir-measures](https://github.com/terrierteam/ir_measures) | 0.4.3 | 2025-11-25 | Apache-2.0 | 2026-10-27 | Reference metrics (tests only) |
 | [pytrec-eval-terrier](https://github.com/terrierteam/pytrec_eval) | 0.5.11 | 2026-10-16 | MIT | 2026-10-16 | Needed by ir-measures (tests only) |
 | [hypothesis](https://github.com/HypothesisWorks/hypothesis) | 6.179.0 | 2026-12-25 | MPL-2.0 | 2026-12-25 | Property tests |
@@ -132,7 +133,8 @@ Set in config and reached only through our model layer, so each can be swapped.
 | [gpt-6-luna](https://developers.openai.com/api/docs/models/gpt-6-luna) | Answers, draft test questions | OpenAI | $0.10 in, $0.50 out | No shutdown date found |
 | [text-embedding-3-small](https://developers.openai.com/api/docs/guides/embeddings) | Embedding | OpenAI | $0.02 | 1,536 numbers per vector. OpenAI's newest embedding generation |
 | [text-embedding-3-large](https://developers.openai.com/api/docs/guides/embeddings) | Compared in phase 0 | OpenAI | $0.13 | 3,072 numbers per vector |
-| [gte-reranker-modernbert-base](https://huggingface.co/Alibaba-NLP/gte-reranker-modernbert-base) | Reranking | Docker, local | Free | Apache-2.0, commit `f7481e605550`. The maker's newer one is about 14 times larger |
+| [ms-marco-MiniLM-L6-v2](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2) | Reranking, default for now | Docker, local | Free | Apache-2.0, commit `233902d25c44`. Reads at most 512 tokens |
+| [gte-reranker-modernbert-base](https://huggingface.co/Alibaba-NLP/gte-reranker-modernbert-base) | Reranking, being compared | Docker, local | Free | Apache-2.0, commit `f7481e605550`. Slower on this Mac, and needs its memory limit lowered to start |
 | Not chosen yet | Judge | | | Must be from a different family than the answer model |
 | [Granite 4.2 3B](https://huggingface.co/ibm-granite/granite-4.2-3b-GGUF) | Proves a local swap works | Docker, local | Free | Apache-2.0, commit `c40945d71cd9` |
 | [docling-layout-heron](https://huggingface.co/docling-project/docling-layout-heron), [docling-models](https://huggingface.co/docling-project/docling-models) | Reading pages and tables | Local | Free | Apache-2.0 and CDLA-Permissive-2.0 |

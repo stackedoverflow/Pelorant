@@ -1,0 +1,38 @@
+# Scope, storage and isolation
+
+## Token
+
+Ed25519-signed JWT, at most 15 minutes. Claims: `sub` (user), `org`, `sid` (session), `iat`, `exp`, `iss` = `assay`, `aud` = `gateway` or `platform`. Nothing else: no role, group or domain. `alg` other than `EdDSA` is refused.
+
+The server loads roles, groups and grants from Postgres on every request, so a removal applies to the next request. During a streamed answer, check again before the first token and at the end.
+
+A request may name a domain, release or document. The server resolves the name inside the token's organisation. **If the object belongs to someone else or doesn't exist, the reply is the same 404**, with the same body and no difference a caller can use.
+
+## Postgres
+
+- `assay_owner` runs migrations. Services connect as `assay_app`: no superuser, no `BYPASSRLS`, owns nothing.
+- Each tenant table has `org_id uuid NOT NULL`, row security enabled **and forced**, and a policy on `org_id = nullif(current_setting('assay.org', true), '')::uuid` for reading and writing.
+- Set `assay.org`, `assay.user` and `assay.grant` with `set_config(name, value, true)` inside the transaction. Never for the whole connection.
+- Primary, unique and foreign keys on tenant tables include `org_id`.
+- Content tables (documents, questions, answers, traces, labels) also refuse a platform admin unless a grant for that organisation exists, is not expired and is not revoked. The policy itself checks this against the database clock.
+- Tables without `org_id` are listed with a reason in `platform/migrations/global_tables.txt`. Any other table without a policy fails the tests.
+
+## Qdrant
+
+- Collection name: `chunks_<first 12 of SHA-256 of provider/model/dimensions>`. Named vectors: `dense` (cosine) and `keyword` (built-in BM25, IDF modifier).
+- Point ID: UUIDv5 of `<index_id>:<chunk_id>` in namespace `6f1d6f3e-6a55-5c38-9a35-1f0f3a1c7d21`.
+- Payload, all indexed: `tenant` = `<org_id>:<domain_id>` (`is_tenant: true`), `org_id`, `domain_id`, `index_id`, `document_id`, `version`, `chunk_id`, `access` (list of group IDs), `effective_from` and `effective_to` (whole days since 1970-01-01). Never text, titles or names.
+- Every search sends `must`: exact `tenant`, exact `index_id`, `access` any of the caller's groups, dates covering `as_of`; and `must_not`: tombstoned documents. An empty group list means no search, and no results.
+- Keyword statistics (`idf.corpus`) use `tenant` and `index_id`, never the caller's groups.
+- `tenant` is always matched exactly. Matching any of several tenants is not expressible in our client. Neither is fetching by ID.
+- After a search, text is loaded from Postgres under row security, which checks access a second time. A passage found but refused there is dropped, recorded as `access_blocked`, and raises an alert, because the two should always agree.
+
+## Files
+
+- Bucket `assay`. Key: `org/<org_id>/<kind>/<sha256 of plain bytes>`. Kinds: `original`, `parsed`, `prompt`, `artifact`.
+- Encrypted before upload with AES-256-GCM: a 32-byte data key per organisation, a fresh 12-byte nonce per object, and the object key as associated data. File layout: `ASY1`, nonce, ciphertext with tag.
+- Each organisation's data key is stored in Postgres, wrapped with AES-256-GCM by the key in `object_master_key`, with the organisation ID as associated data. Deleting an organisation deletes its key.
+
+## Tombstones
+
+`tombstones(org_id, document_id, version?, reason, created_at)`. Each organisation has a `tombstone_version`, raised in the same transaction. Read it at the start of a request, and again before the first token and at the end. If a cited or packed document was removed in between, stop with `access_removed`.

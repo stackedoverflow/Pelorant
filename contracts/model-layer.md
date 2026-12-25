@@ -7,7 +7,7 @@ Every request carries `Authorization: Bearer <MODELS_TOKEN>`. Bodies are JSON. U
 ## Settings: `config/models.toml`
 
 - `[jobs]` maps `answer`, `judge`, `embed`, `rerank` and `draft` to a connection name. A missing job returns `not_configured`.
-- `[connections.<name>]` holds `adapter` (`openai`, `tei_rerank` or `stub`), `base_url`, `model`, `family`, `pinned`, `hosted`, `key_env` (the name of an environment variable, never a key), limits, supported features, and prices in nano-dollars per token.
+- `[connections.<name>]` holds `provider` (the name people see, such as `openai` or `local`; required), `adapter` (which API it speaks: `openai`, `tei_rerank` or `stub`), `base_url`, `model`, `family`, `pinned`, `hosted`, `key_env` (the name of an environment variable, never a key), limits, supported features, and prices in nano-dollars per token.
 - `[budgets]` maps a budget name to its limit in nano-dollars. `[spend] lifetime_limit` caps everything, for ever.
 - Bad settings stop the service at startup with a message naming the field.
 
@@ -37,7 +37,7 @@ Request adds `job` (`answer`, `judge` or `draft`), `messages` (`role` is `system
 |---|---|
 | `call_id` | Matches the cost record |
 | `provider`, `model`, `model_reported`, `family`, `pinned`, `hosted` | What was asked for and what the provider says answered |
-| `usage` | `input`, `cached_input`, `output`, `reasoning` tokens. `source` is `provider` or `estimate` |
+| `usage` | `input`, `cached_input`, `cache_write`, `output`, `reasoning` tokens. `source` is `provider` or `estimate` |
 | `cost_nano` | Settled cost |
 | `attempts` | Each try: `started_at`, `ms`, `outcome` |
 | `timing` | `queued_ms`, `first_token_ms` (streams only), `total_ms` |
@@ -71,10 +71,12 @@ Request adds `query` and `texts` (1 to 200). Response: `scores` in input order, 
 1. A paid connection is refused with `paid_calls_off` unless the environment has `ASSAY_PAID_CALLS=on`.
 2. Before sending, reserve the worst case: highest possible input tokens at the dearest input price, plus `max_output_tokens` at the output price. Reserve again for each retry.
 3. Refuse with `over_budget` if spent + reserved + this call would pass the budget or the lifetime limit. Check and reserve are one atomic step.
-4. Settle from the provider's reported usage. If usage is missing, or the outcome is unknown (timeout, broken stream), settle at the full reservation.
+4. Settle from the provider's reported usage. If usage is missing after a success, or the outcome is unknown (timeout, broken stream, 5xx, 408 or 409), settle at the full reservation.
 5. The record is `$ASSAY_SPEND_DIR/ledger.jsonl`: one line per event (`reserve`, `settle`, `release`), flushed to disk before the provider is called. On startup, a reservation with no settlement counts as spent.
 6. If the record can't be read, parsed, locked or written, every paid call returns `ledger_unavailable`. A missing file counts as an error unless `ASSAY_SPEND_INIT=yes` creates it.
-7. `release` is allowed only when the request certainly never reached the provider.
+7. `release` is allowed only when the provider certainly did no billable work: the request never reached it, or it answered 400, 401, 403, 404, 413, 422 or 429 before any output.
+8. In a batch, an item costs nothing if the provider lists it with one of those statuses or as expired, or if the whole batch failed validation. An item that is simply missing, or whose result can't be read, costs its worst case.
+9. A half-written last line, left by a crash, may be cut off at startup only if it doesn't parse and every line before it does. Copy the original file beside it first and log a warning. Any other damage refuses all paid calls.
 
 ## Errors
 
