@@ -1,13 +1,7 @@
 import type { Questions, Report } from "./types";
 
-// In development the fixtures stand in for the server. Only `loadReport` changes when there is one.
-const files = import.meta.glob<string>("../../fixtures/report/*.json", {
-  query: "?url",
-  import: "default",
-  eager: true,
-});
-const url = (name: string) => files[`../../fixtures/report/${name}.json`];
-
+// Example reports live in web/fixtures/report. The development server and the browser tests
+// serve them; a built site holds none.
 export const REPORTS = [
   "ready",
   "rejected",
@@ -21,9 +15,7 @@ export const REPORTS = [
 export class NoSuchReport extends Error {}
 
 async function read<T>(name: string): Promise<T> {
-  const address = url(name);
-  if (!address) throw new NoSuchReport(name);
-  const response = await fetch(address);
+  const response = await fetch(`/fixtures/report/${name}.json`);
   if (!response.ok) throw new Error(`The report file answered ${response.status}.`);
   return (await response.json()) as T;
 }
@@ -33,3 +25,13 @@ export async function loadReport(id: string): Promise<{ report: Report; question
   const [report, questions] = await Promise.all([read<Report>(id), read<Questions>(`${id}-questions`)]);
   return { report, questions };
 }
+
+export const STATE_NAMES: Record<string, string> = {
+  ready: "Ready to promote",
+  rejected: "Rejected",
+  rolled_back: "Rolled back",
+  inconclusive: "Inconclusive",
+  running: "Still running",
+  not_calibrated: "Judge not calibrated",
+  stopped: "Stopped early",
+};

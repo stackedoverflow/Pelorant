@@ -1,0 +1,158 @@
+/* The one way evidence is drawn, shared by every screen that draws it. */
+.track {
+  --stroke: var(--ink);
+  --mark: var(--candidate);
+  --weight: 2px;
+  --point: 9px;
+  --cap: 10px;
+
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 20px;
+}
+
+.track[data-tone="context"] {
+  --stroke: var(--control);
+  --mark: var(--ink-3);
+  --point: 7px;
+  --cap: 7px;
+}
+
+.track[data-heavy] {
+  --weight: 4px;
+  --point: 16px;
+  --cap: 20px;
+}
+
+.iv,
+.dot,
+.reach {
+  position: absolute;
+  top: 50%;
+  print-color-adjust: exact;
+}
+
+.iv {
+  height: 0;
+  border-top: var(--weight) solid var(--stroke);
+  translate: 0 -50%;
+  transition:
+    left var(--panel),
+    width var(--panel);
+}
+
+.iv::before,
+.iv::after {
+  position: absolute;
+  top: calc((var(--weight) + var(--cap)) / -2);
+  height: var(--cap);
+  border-left: var(--weight) solid var(--stroke);
+  content: "";
+}
+
+.iv::before {
+  left: 0;
+}
+
+.iv::after {
+  right: 0;
+}
+
+.dot {
+  z-index: 1;
+  width: var(--point);
+  height: var(--point);
+  border: calc(var(--point) / 2) solid var(--mark);
+  border-radius: 50%;
+  translate: -50% -50%;
+  outline: 2px solid var(--surface);
+  transition: left var(--panel);
+}
+
+.margin {
+  position: absolute;
+  top: calc(var(--space-2) * -1);
+  bottom: calc(var(--space-2) * -1);
+  border-left: 1px dashed var(--ink-2);
+}
+
+.reach {
+  height: 0;
+  border-top: 2px dotted var(--fail);
+  translate: 0 -50%;
+}
+
+.reach::after {
+  position: absolute;
+  top: -7px;
+  right: 0;
+  height: 12px;
+  border-left: 2px solid var(--fail);
+  content: "";
+}
+
+.alarm {
+  position: absolute;
+  top: 50%;
+  padding: 0 var(--space-3);
+  color: var(--fail);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 16px;
+  white-space: nowrap;
+  translate: 0 -50%;
+}
+
+.release {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  print-color-adjust: exact;
+}
+
+.release-live {
+  border: 2px solid var(--live);
+}
+
+.release-candidate {
+  border: 4px solid var(--candidate);
+}
+
+/* The shared ruler */
+.ruler {
+  position: relative;
+  display: block;
+  height: 36px;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.ruler span {
+  position: absolute;
+  white-space: nowrap;
+}
+
+.ruler .side {
+  top: 0;
+  padding: 0 var(--space-2);
+  color: var(--ink-2);
+  font-weight: 650;
+}
+
+.ruler .tick {
+  bottom: 0;
+  translate: -50% 0;
+}
+
+.ruler .tick[data-edge="start"] {
+  translate: 0 0;
+}
+
+.ruler .tick[data-edge="end"] {
+  translate: -100% 0;
+}

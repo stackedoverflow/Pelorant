@@ -1,8 +1,9 @@
+import { Link } from "@tanstack/react-router";
 import { Suspense, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Button } from "react-aria-components/Button";
 import { Plot } from "../evidence/Plot";
 import { Stages } from "../evidence/Stages";
-import { REPORTS } from "../lib/data";
+import { REPORTS, STATE_NAMES } from "../lib/data";
 import { count } from "../lib/format";
 import { scaleFor } from "../lib/scale";
 import { ALL, decidingSeries, gatedKeys, notJudged, plotRows } from "../lib/series";
@@ -13,8 +14,8 @@ import type { Command } from "../ui/CommandMenu";
 import { later } from "../ui/later";
 import { PickMenu } from "../ui/PickMenu";
 import { Section } from "../ui/Section";
+import { type Rail, Shell, useAppearance } from "../ui/Shell";
 import { ChangedAnswers } from "./Changes";
-import { Frame, useAppearance } from "./Frame";
 import { Checks, Cost, Measured, Settings } from "./Sections";
 import type { Selection } from "./selection";
 import { Verdict } from "./Verdict";
@@ -30,16 +31,6 @@ export interface Search extends Partial<Selection> {
   view?: "table";
   look?: number;
 }
-
-export const STATE_NAMES: Record<string, string> = {
-  ready: "Ready to promote",
-  rejected: "Rejected",
-  rolled_back: "Rolled back",
-  inconclusive: "Inconclusive",
-  running: "Still running",
-  not_calibrated: "Judge not calibrated",
-  stopped: "Stopped early",
-};
 
 const WIDE = "(min-width: 1200px)";
 function useWide() {
@@ -60,6 +51,9 @@ export function ReportScreen({
   search,
   onSearch,
   onReport,
+  rail,
+  traceHref,
+  releaseLinks = [],
 }: {
   id: string;
   report: Report;
@@ -67,6 +61,10 @@ export function ReportScreen({
   search: Search;
   onSearch: (next: Search, replace?: boolean) => void;
   onReport: (id: string) => void;
+  /** Given for a real run. An example report names its own scope. */
+  rail?: Rail;
+  traceHref?: (traceId: string) => string;
+  releaseLinks?: { side: "live" | "candidate"; href: string }[];
 }) {
   const [hoverRow, setHoverRow] = useState<string>();
   const [preview, setPreview] = useState<number>();
@@ -211,9 +209,14 @@ export function ReportScreen({
   const uncalibrated = judge && !judge.calibrated;
 
   return (
-    <Frame
-      reportId={id}
-      names={report.names}
+    <Shell
+      rail={
+        rail ?? {
+          organisation: report.names.organisation,
+          domain: report.names.domain,
+          nav: [{ label: "Release report", href: `/reports/${id}`, icon: "report", current: true }],
+        }
+      }
       appearance={appearance}
       onCommands={() => setCommands(true)}
       docked={wide && !!selected}
@@ -231,9 +234,24 @@ export function ReportScreen({
               onPick={onReport}
             />
           )}
-          <p>
-            <strong>{report.names.domain}</strong> {names.Next} against {names.live}
-          </p>
+          {rail ? (
+            <nav aria-label="Path">
+              <ol className="path">
+                <li>
+                  <Link to={rail.nav.find((n) => n.current)?.href ?? "/"}>Reports</Link>
+                </li>
+                <li>
+                  <span aria-current="page">
+                    {names.Next} against {names.live}
+                  </span>
+                </li>
+              </ol>
+            </nav>
+          ) : (
+            <p>
+              <strong>{report.names.domain}</strong> {names.Next} against {names.live}
+            </p>
+          )}
           <div className="actions">
             {verdict.kind === "ready" && (
               <>
@@ -330,6 +348,15 @@ export function ReportScreen({
 
           <Section id="settings" title={`What is different in ${names.next}?`}>
             <Settings report={report} />
+            {releaseLinks.length > 0 && (
+              <p className="release-links">
+                {releaseLinks.map((r) => (
+                  <Link key={r.side} to={r.href}>
+                    Open {r.side === "live" ? names.live : names.next}
+                  </Link>
+                ))}
+              </p>
+            )}
           </Section>
         </div>
 
@@ -400,6 +427,7 @@ export function ReportScreen({
             selection={{ row: search.row, q: search.q, lost: search.lost, change: search.change }}
             docked={wide}
             onSelect={select}
+            {...(traceHref && { traceHref })}
           />
         </Suspense>
       )}
@@ -408,6 +436,6 @@ export function ReportScreen({
           <CommandMenu commands={list} isOpen={commands} onOpenChange={setCommands} />
         </Suspense>
       )}
-    </Frame>
+    </Shell>
   );
 }

@@ -5,10 +5,10 @@ export default defineConfig({
   testDir: "tests",
   workers: 1,
   reporter: "list",
-  use: { baseURL: "http://127.0.0.1:5193", viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" },
+  use: { baseURL: "http://127.0.0.1:5175", viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" },
   webServer: {
-    command: "npx vite preview --port 5193",
-    url: "http://127.0.0.1:5193",
+    command: "npx vite preview --port 5175",
+    url: "http://127.0.0.1:5175",
     reuseExistingServer: false,
   },
 });
