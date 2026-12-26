@@ -30,7 +30,13 @@
   },
   "overrides": [
     {
-      "includes": ["src/styles/app.css", "src/styles/evidence.css", "src/styles/report.css"],
+      "includes": [
+        "src/styles/app.css",
+        "src/styles/evidence.css",
+        "src/styles/report.css",
+        "src/styles/screens.css",
+        "src/styles/marks.css"
+      ],
       "linter": { "rules": { "style": { "noDescendingSpecificity": "off" } } }
     },
     {

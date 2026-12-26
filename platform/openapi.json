@@ -21,6 +21,317 @@
         "title": "AccessChange",
         "type": "object"
       },
+      "Analytics": {
+        "properties": {
+          "better": {
+            "anyOf": [
+              {
+                "enum": [
+                  "higher",
+                  "lower"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Better"
+          },
+          "from": {
+            "format": "date-time",
+            "title": "From",
+            "type": "string"
+          },
+          "histogram": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Histogram"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "matched": {
+            "title": "Matched",
+            "type": "integer"
+          },
+          "metric": {
+            "title": "Metric",
+            "type": "string"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/Point"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "read": {
+            "title": "Read",
+            "type": "integer"
+          },
+          "releases": {
+            "items": {
+              "$ref": "#/components/schemas/LiveRelease"
+            },
+            "title": "Releases",
+            "type": "array"
+          },
+          "to": {
+            "format": "date-time",
+            "title": "To",
+            "type": "string"
+          },
+          "total": {
+            "items": {
+              "$ref": "#/components/schemas/Measured"
+            },
+            "title": "Total",
+            "type": "array"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "metric",
+          "unit",
+          "better",
+          "from",
+          "to",
+          "total",
+          "points",
+          "releases",
+          "histogram",
+          "read",
+          "matched"
+        ],
+        "title": "Analytics",
+        "type": "object"
+      },
+      "AnswerPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AnswerRow"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "searched": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Searched"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "searched",
+          "total"
+        ],
+        "title": "AnswerPage",
+        "type": "object"
+      },
+      "AnswerRow": {
+        "properties": {
+          "asked_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asked By"
+          },
+          "best_score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Score"
+          },
+          "cached": {
+            "title": "Cached",
+            "type": "boolean"
+          },
+          "claims": {
+            "title": "Claims",
+            "type": "integer"
+          },
+          "claims_failed": {
+            "title": "Claims Failed",
+            "type": "integer"
+          },
+          "complete": {
+            "title": "Complete",
+            "type": "boolean"
+          },
+          "cost_nano": {
+            "title": "Cost Nano",
+            "type": "integer"
+          },
+          "degraded": {
+            "title": "Degraded",
+            "type": "boolean"
+          },
+          "first_token_us": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Token Us"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "lead": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lead"
+          },
+          "outcome": {
+            "enum": [
+              "answered",
+              "refused",
+              "incomplete",
+              "access_removed",
+              "error"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          },
+          "release": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReleaseRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "role": {
+            "enum": [
+              "live",
+              "candidate",
+              "none"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "slowest_stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slowest Stage"
+          },
+          "sources": {
+            "title": "Sources",
+            "type": "integer"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "text_purged": {
+            "title": "Text Purged",
+            "type": "boolean"
+          },
+          "total_us": {
+            "title": "Total Us",
+            "type": "integer"
+          },
+          "trace_id": {
+            "format": "uuid",
+            "title": "Trace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "trace_id",
+          "started_at",
+          "question",
+          "lead",
+          "outcome",
+          "kind",
+          "role",
+          "release",
+          "asked_by",
+          "degraded",
+          "complete",
+          "total_us",
+          "first_token_us",
+          "cost_nano",
+          "slowest_stage",
+          "sources",
+          "claims",
+          "claims_failed",
+          "best_score",
+          "cached",
+          "text_purged"
+        ],
+        "title": "AnswerRow",
+        "type": "object"
+      },
       "Assignment": {
         "properties": {
           "domain_id": {
@@ -126,6 +437,45 @@
         "title": "AuditEntry",
         "type": "object"
       },
+      "Bar": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "lower": {
+            "title": "Lower",
+            "type": "number"
+          },
+          "trace_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Trace Ids",
+            "type": "array"
+          },
+          "upper": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upper"
+          }
+        },
+        "required": [
+          "lower",
+          "upper",
+          "count",
+          "trace_ids"
+        ],
+        "title": "Bar",
+        "type": "object"
+      },
       "Block": {
         "properties": {
           "box": {
@@ -200,51 +550,28 @@
         "title": "Block",
         "type": "object"
       },
-      "Change": {
+      "ChangedDocument": {
         "properties": {
-          "after": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "After"
+          "document_id": {
+            "format": "uuid",
+            "title": "Document Id",
+            "type": "string"
           },
-          "before": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Before"
+          "title": {
+            "title": "Title",
+            "type": "string"
           },
-          "document": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/DocumentChange"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "path": {
-            "title": "Path",
+          "version": {
+            "title": "Version",
             "type": "string"
           }
         },
         "required": [
-          "path",
-          "before",
-          "after"
+          "document_id",
+          "title",
+          "version"
         ],
-        "title": "Change",
+        "title": "ChangedDocument",
         "type": "object"
       },
       "Checks": {
@@ -457,6 +784,39 @@
           "overrides"
         ],
         "title": "ConfigValue",
+        "type": "object"
+      },
+      "Connection": {
+        "properties": {
+          "hosted": {
+            "title": "Hosted",
+            "type": "boolean"
+          },
+          "job": {
+            "title": "Job",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "pinned": {
+            "title": "Pinned",
+            "type": "boolean"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job",
+          "provider",
+          "model",
+          "hosted",
+          "pinned"
+        ],
+        "title": "Connection",
         "type": "object"
       },
       "Created": {
@@ -818,11 +1178,68 @@
         "title": "Domain",
         "type": "object"
       },
+      "DomainOverview": {
+        "properties": {
+          "documents": {
+            "title": "Documents",
+            "type": "integer"
+          },
+          "documents_with_problems": {
+            "title": "Documents With Problems",
+            "type": "integer"
+          },
+          "domain_id": {
+            "format": "uuid",
+            "title": "Domain Id",
+            "type": "string"
+          },
+          "last_7_days": {
+            "$ref": "#/components/schemas/WeekCounts"
+          },
+          "live": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReleaseRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "needs": {
+            "items": {
+              "$ref": "#/components/schemas/Need"
+            },
+            "title": "Needs",
+            "type": "array"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "domain_id",
+          "slug",
+          "name",
+          "live",
+          "documents",
+          "documents_with_problems",
+          "last_7_days",
+          "needs"
+        ],
+        "title": "DomainOverview",
+        "type": "object"
+      },
       "Draft": {
         "properties": {
           "changes": {
             "items": {
-              "$ref": "#/components/schemas/Change"
+              "$ref": "#/components/schemas/assay_platform__releases__schemas__Change"
             },
             "title": "Changes",
             "type": "array"
@@ -868,6 +1285,55 @@
           "to_embed"
         ],
         "title": "Draft",
+        "type": "object"
+      },
+      "Experiment": {
+        "properties": {
+          "changed": {
+            "title": "Changed",
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "answered",
+              "refused",
+              "incomplete",
+              "access_removed",
+              "error"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "trace_id": {
+            "format": "uuid",
+            "title": "Trace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "trace_id",
+          "changed",
+          "outcome"
+        ],
+        "title": "Experiment",
+        "type": "object"
+      },
+      "FirstDifference": {
+        "properties": {
+          "sentence": {
+            "title": "Sentence",
+            "type": "string"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stage",
+          "sentence"
+        ],
+        "title": "FirstDifference",
         "type": "object"
       },
       "Grant": {
@@ -943,34 +1409,6 @@
         "title": "Grant",
         "type": "object"
       },
-      "Group": {
-        "properties": {
-          "group_id": {
-            "format": "uuid",
-            "title": "Group Id",
-            "type": "string"
-          },
-          "members": {
-            "items": {
-              "format": "uuid",
-              "type": "string"
-            },
-            "title": "Members",
-            "type": "array"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          }
-        },
-        "required": [
-          "group_id",
-          "name",
-          "members"
-        ],
-        "title": "Group",
-        "type": "object"
-      },
       "GroupRef": {
         "properties": {
           "group_id": {
@@ -1015,6 +1453,22 @@
           "status"
         ],
         "title": "Health",
+        "type": "object"
+      },
+      "Histogram": {
+        "properties": {
+          "bars": {
+            "items": {
+              "$ref": "#/components/schemas/Bar"
+            },
+            "title": "Bars",
+            "type": "array"
+          }
+        },
+        "required": [
+          "bars"
+        ],
+        "title": "Histogram",
         "type": "object"
       },
       "Job": {
@@ -1113,6 +1567,111 @@
         "title": "Job",
         "type": "object"
       },
+      "Journey": {
+        "properties": {
+          "dense": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dense"
+          },
+          "fate": {
+            "title": "Fate",
+            "type": "string"
+          },
+          "fused": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fused"
+          },
+          "keyword": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Keyword"
+          },
+          "prompt": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt"
+          },
+          "reranked": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reranked"
+          }
+        },
+        "required": [
+          "dense",
+          "keyword",
+          "fused",
+          "reranked",
+          "prompt",
+          "fate"
+        ],
+        "title": "Journey",
+        "type": "object"
+      },
+      "Kept": {
+        "properties": {
+          "a": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "A"
+          },
+          "b": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "B"
+          }
+        },
+        "required": [
+          "a",
+          "b"
+        ],
+        "title": "Kept",
+        "type": "object"
+      },
       "Level": {
         "description": "What a person may do, from nothing to everything.",
         "enum": [
@@ -1124,6 +1683,70 @@
         ],
         "title": "Level",
         "type": "string"
+      },
+      "LiveRelease": {
+        "properties": {
+          "live_from": {
+            "format": "date-time",
+            "title": "Live From",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "release_id": {
+            "title": "Release Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "release_id",
+          "number",
+          "live_from"
+        ],
+        "title": "LiveRelease",
+        "type": "object"
+      },
+      "Marking": {
+        "properties": {
+          "expected": {
+            "title": "Expected",
+            "type": "string"
+          },
+          "lost_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lost At"
+          },
+          "question_id": {
+            "title": "Question Id",
+            "type": "string"
+          },
+          "verdict": {
+            "enum": [
+              "right",
+              "wrong",
+              "unclear"
+            ],
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question_id",
+          "expected",
+          "verdict",
+          "lost_at"
+        ],
+        "title": "Marking",
+        "type": "object"
       },
       "Me": {
         "properties": {
@@ -1241,6 +1864,82 @@
         "title": "MeUser",
         "type": "object"
       },
+      "Measured": {
+        "properties": {
+          "behind": {
+            "title": "Behind",
+            "type": "integer"
+          },
+          "estimated": {
+            "title": "Estimated",
+            "type": "integer"
+          },
+          "missing": {
+            "title": "Missing",
+            "type": "integer"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "samples": {
+            "title": "Samples",
+            "type": "integer"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage"
+          },
+          "trace_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Trace Ids",
+            "type": "array"
+          },
+          "values": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Values",
+            "type": "object"
+          }
+        },
+        "required": [
+          "stage",
+          "values",
+          "samples",
+          "missing",
+          "reason",
+          "estimated",
+          "trace_ids",
+          "behind"
+        ],
+        "title": "Measured",
+        "type": "object"
+      },
       "Member": {
         "properties": {
           "active": {
@@ -1290,6 +1989,79 @@
           "name"
         ],
         "title": "MemberChange",
+        "type": "object"
+      },
+      "Models": {
+        "properties": {
+          "connections": {
+            "items": {
+              "$ref": "#/components/schemas/Connection"
+            },
+            "title": "Connections",
+            "type": "array"
+          },
+          "local_models_only": {
+            "title": "Local Models Only",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "connections",
+          "local_models_only"
+        ],
+        "title": "Models",
+        "type": "object"
+      },
+      "Need": {
+        "properties": {
+          "code": {
+            "enum": [
+              "no_documents",
+              "documents_failed",
+              "documents_processing",
+              "no_release",
+              "index_building",
+              "index_failed",
+              "release_ready_to_promote",
+              "content_newer_than_release",
+              "threshold_not_tuned",
+              "not_gated",
+              "failures_rising",
+              "incomplete_traces",
+              "access_alerts"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject"
+          }
+        },
+        "required": [
+          "code",
+          "count",
+          "subject"
+        ],
+        "title": "Need",
         "type": "object"
       },
       "NewDomain": {
@@ -1797,6 +2569,90 @@
         "title": "ParsedView",
         "type": "object"
       },
+      "PassagePair": {
+        "properties": {
+          "a": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Journey"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "b": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Journey"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "chunk_id": {
+            "title": "Chunk Id",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "chunk_id",
+          "title",
+          "a",
+          "b"
+        ],
+        "title": "PassagePair",
+        "type": "object"
+      },
+      "PassageText": {
+        "properties": {
+          "context": {
+            "title": "Context",
+            "type": "string"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "text",
+          "title",
+          "context"
+        ],
+        "title": "PassageText",
+        "type": "object"
+      },
       "PasswordChange": {
         "additionalProperties": false,
         "properties": {
@@ -1817,6 +2673,28 @@
           "new_password"
         ],
         "title": "PasswordChange",
+        "type": "object"
+      },
+      "Point": {
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/Measured"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "rows"
+        ],
+        "title": "Point",
         "type": "object"
       },
       "Problem": {
@@ -1974,6 +2852,60 @@
           "hosted"
         ],
         "title": "Provider",
+        "type": "object"
+      },
+      "Reason": {
+        "description": "`gate_reason` of records.schema.json. What a decision didn't record stays left out.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "group": {
+            "title": "Group",
+            "type": "string"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line"
+          },
+          "met": {
+            "title": "Met",
+            "type": "boolean"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "code",
+          "met"
+        ],
+        "title": "Reason",
         "type": "object"
       },
       "Refresh": {
@@ -2395,6 +3327,252 @@
         "title": "RollBack",
         "type": "object"
       },
+      "RunRow": {
+        "properties": {
+          "candidate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReleaseRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change"
+          },
+          "cost_nano": {
+            "title": "Cost Nano",
+            "type": "integer"
+          },
+          "data": {
+            "enum": [
+              "measured",
+              "fixture"
+            ],
+            "title": "Data",
+            "type": "string"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "enum": [
+                  "promote",
+                  "roll_back",
+                  "hold",
+                  "inconclusive"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "live": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReleaseRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lower": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lower"
+          },
+          "max_units": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Units"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/Reason"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "enum": [
+                  "comparison",
+                  "canary"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "queued",
+              "running",
+              "complete",
+              "incomplete",
+              "failed"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "test_set": {
+            "title": "Test Set",
+            "type": "string"
+          },
+          "units": {
+            "title": "Units",
+            "type": "integer"
+          },
+          "upper": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upper"
+          },
+          "worst_group": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/assay_platform__reads__shapes__Group"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "run_id",
+          "kind",
+          "state",
+          "live",
+          "candidate",
+          "decision",
+          "stage",
+          "test_set",
+          "units",
+          "max_units",
+          "change",
+          "lower",
+          "upper",
+          "worst_group",
+          "reasons",
+          "started_at",
+          "finished_at",
+          "cost_nano",
+          "data"
+        ],
+        "title": "RunRow",
+        "type": "object"
+      },
+      "Sentence": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "sentence": {
+            "title": "Sentence",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "sentence"
+        ],
+        "title": "Sentence",
+        "type": "object"
+      },
+      "Session": {
+        "properties": {
+          "access_token": {
+            "title": "Access Token",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "gateway_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gateway Token"
+          }
+        },
+        "required": [
+          "access_token",
+          "gateway_token",
+          "expires_at"
+        ],
+        "title": "Session",
+        "type": "object"
+      },
       "SettingRow": {
         "properties": {
           "choices": {
@@ -2506,6 +3684,103 @@
         "title": "Span",
         "type": "object"
       },
+      "StagePair": {
+        "properties": {
+          "a": {
+            "title": "A",
+            "type": "string"
+          },
+          "a_us": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "A Us"
+          },
+          "b": {
+            "title": "B",
+            "type": "string"
+          },
+          "b_us": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "B Us"
+          },
+          "same": {
+            "title": "Same",
+            "type": "boolean"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stage",
+          "a",
+          "b",
+          "same",
+          "a_us",
+          "b_us"
+        ],
+        "title": "StagePair",
+        "type": "object"
+      },
+      "StageTime": {
+        "properties": {
+          "charged_us": {
+            "title": "Charged Us",
+            "type": "integer"
+          },
+          "cost_nano": {
+            "title": "Cost Nano",
+            "type": "integer"
+          },
+          "duration_us": {
+            "title": "Duration Us",
+            "type": "integer"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "string"
+          },
+          "start_us": {
+            "title": "Start Us",
+            "type": "integer"
+          },
+          "waiting_us": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waiting Us"
+          }
+        },
+        "required": [
+          "stage",
+          "start_us",
+          "duration_us",
+          "charged_us",
+          "waiting_us",
+          "cost_nano"
+        ],
+        "title": "StageTime",
+        "type": "object"
+      },
       "ToEmbed": {
         "properties": {
           "highest_cost_nano": {
@@ -2569,6 +3844,234 @@
           "expires_in"
         ],
         "title": "Tokens",
+        "type": "object"
+      },
+      "TraceComparison": {
+        "properties": {
+          "a": {
+            "$ref": "#/components/schemas/AnswerRow"
+          },
+          "b": {
+            "$ref": "#/components/schemas/AnswerRow"
+          },
+          "first_difference": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FirstDifference"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "keep": {
+            "$ref": "#/components/schemas/Kept"
+          },
+          "passages": {
+            "items": {
+              "$ref": "#/components/schemas/PassagePair"
+            },
+            "title": "Passages",
+            "type": "array"
+          },
+          "same_question": {
+            "title": "Same Question",
+            "type": "boolean"
+          },
+          "settings": {
+            "items": {
+              "$ref": "#/components/schemas/assay_platform__reads__shapes__Change"
+            },
+            "title": "Settings",
+            "type": "array"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/StagePair"
+            },
+            "title": "Stages",
+            "type": "array"
+          }
+        },
+        "required": [
+          "a",
+          "b",
+          "same_question",
+          "first_difference",
+          "stages",
+          "passages",
+          "settings",
+          "keep"
+        ],
+        "title": "TraceComparison",
+        "type": "object"
+      },
+      "TraceView": {
+        "properties": {
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          },
+          "asked_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asked By"
+          },
+          "experiments": {
+            "items": {
+              "$ref": "#/components/schemas/Experiment"
+            },
+            "title": "Experiments",
+            "type": "array"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent"
+          },
+          "passages": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PassageText"
+            },
+            "title": "Passages",
+            "type": "object"
+          },
+          "prompt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          },
+          "question_marking": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Marking"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "record": {
+            "additionalProperties": true,
+            "title": "Record",
+            "type": "object"
+          },
+          "release": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TracedRelease"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "time": {
+            "items": {
+              "$ref": "#/components/schemas/StageTime"
+            },
+            "title": "Time",
+            "type": "array"
+          },
+          "unexplained_us": {
+            "title": "Unexplained Us",
+            "type": "integer"
+          },
+          "usual": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Usual"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "why": {
+            "items": {
+              "$ref": "#/components/schemas/Sentence"
+            },
+            "title": "Why",
+            "type": "array"
+          }
+        },
+        "required": [
+          "record",
+          "question",
+          "answer",
+          "prompt",
+          "why",
+          "release",
+          "asked_by",
+          "passages",
+          "time",
+          "unexplained_us",
+          "question_marking",
+          "usual",
+          "experiments",
+          "parent"
+        ],
+        "title": "TraceView",
+        "type": "object"
+      },
+      "TracedRelease": {
+        "properties": {
+          "live_now": {
+            "title": "Live Now",
+            "type": "boolean"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "release_id": {
+            "title": "Release Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "release_id",
+          "number",
+          "live_now"
+        ],
+        "title": "TracedRelease",
         "type": "object"
       },
       "Traffic": {
@@ -2702,6 +4205,24 @@
         "title": "TrafficEntry",
         "type": "object"
       },
+      "Typical": {
+        "properties": {
+          "p50": {
+            "title": "P50",
+            "type": "number"
+          },
+          "p95": {
+            "title": "P95",
+            "type": "number"
+          }
+        },
+        "required": [
+          "p50",
+          "p95"
+        ],
+        "title": "Typical",
+        "type": "object"
+      },
       "Uploaded": {
         "properties": {
           "document_id": {
@@ -2737,6 +4258,46 @@
           "unchanged"
         ],
         "title": "Uploaded",
+        "type": "object"
+      },
+      "Usual": {
+        "properties": {
+          "answers": {
+            "title": "Answers",
+            "type": "integer"
+          },
+          "best_score": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Typical"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cost_nano": {
+            "$ref": "#/components/schemas/Typical"
+          },
+          "stages": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Typical"
+            },
+            "title": "Stages",
+            "type": "object"
+          },
+          "total_us": {
+            "$ref": "#/components/schemas/Typical"
+          }
+        },
+        "required": [
+          "answers",
+          "total_us",
+          "cost_nano",
+          "best_score",
+          "stages"
+        ],
+        "title": "Usual",
         "type": "object"
       },
       "ValidationError": {
@@ -2871,6 +4432,177 @@
           "retrieved_30d"
         ],
         "title": "VersionRow",
+        "type": "object"
+      },
+      "WeekCounts": {
+        "properties": {
+          "answered": {
+            "title": "Answered",
+            "type": "integer"
+          },
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "incomplete": {
+            "title": "Incomplete",
+            "type": "integer"
+          },
+          "incomplete_traces": {
+            "title": "Incomplete Traces",
+            "type": "integer"
+          },
+          "questions": {
+            "title": "Questions",
+            "type": "integer"
+          },
+          "refused": {
+            "title": "Refused",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "questions",
+          "answered",
+          "refused",
+          "incomplete",
+          "failed",
+          "incomplete_traces"
+        ],
+        "title": "WeekCounts",
+        "type": "object"
+      },
+      "assay_platform__core__schemas__Group": {
+        "properties": {
+          "group_id": {
+            "format": "uuid",
+            "title": "Group Id",
+            "type": "string"
+          },
+          "members": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Members",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "group_id",
+          "name",
+          "members"
+        ],
+        "title": "Group",
+        "type": "object"
+      },
+      "assay_platform__reads__shapes__Change": {
+        "properties": {
+          "after": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "document": {
+            "$ref": "#/components/schemas/ChangedDocument"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "before",
+          "after"
+        ],
+        "title": "Change",
+        "type": "object"
+      },
+      "assay_platform__reads__shapes__Group": {
+        "properties": {
+          "change": {
+            "title": "Change",
+            "type": "number"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "change"
+        ],
+        "title": "Group",
+        "type": "object"
+      },
+      "assay_platform__releases__schemas__Change": {
+        "properties": {
+          "after": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "document": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DocumentChange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "before",
+          "after"
+        ],
+        "title": "Change",
         "type": "object"
       }
     },
@@ -3676,6 +5408,590 @@
           }
         ],
         "summary": "Get Domain"
+      }
+    },
+    "/organisations/{org_id}/domains/{domain_id}/analytics": {
+      "get": {
+        "operationId": "read_analytics_organisations__org_id__domains__domain_id__analytics_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "domain_id",
+            "required": true,
+            "schema": {
+              "title": "Domain Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "metric",
+            "required": true,
+            "schema": {
+              "maxLength": 60,
+              "title": "Metric",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "by",
+            "required": false,
+            "schema": {
+              "default": "day",
+              "enum": [
+                "hour",
+                "day"
+              ],
+              "title": "By",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "release",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Release"
+            }
+          },
+          {
+            "in": "query",
+            "name": "role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "live",
+                    "candidate",
+                    "none"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Role"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "live",
+                    "shadow",
+                    "eval",
+                    "replay",
+                    "experiment"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Analytics"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Read Analytics"
+      }
+    },
+    "/organisations/{org_id}/domains/{domain_id}/answers": {
+      "get": {
+        "operationId": "read_answers_organisations__org_id__domains__domain_id__answers_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "domain_id",
+            "required": true,
+            "schema": {
+              "title": "Domain Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "outcome",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "answered",
+                    "refused",
+                    "incomplete",
+                    "access_removed",
+                    "error"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Outcome"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "live",
+                    "shadow",
+                    "eval",
+                    "replay",
+                    "experiment"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "in": "query",
+            "name": "role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "live",
+                    "candidate",
+                    "none"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Role"
+            }
+          },
+          {
+            "in": "query",
+            "name": "release",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Release"
+            }
+          },
+          {
+            "in": "query",
+            "name": "degraded",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Degraded"
+            }
+          },
+          {
+            "in": "query",
+            "name": "complete",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Complete"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lost",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "retrieval",
+                    "access",
+                    "reranking",
+                    "packing",
+                    "refusal",
+                    "generation",
+                    "failed",
+                    "cache"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lost"
+            }
+          },
+          {
+            "in": "query",
+            "name": "stage",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Stage"
+            }
+          },
+          {
+            "in": "query",
+            "name": "document",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Document"
+            }
+          },
+          {
+            "in": "query",
+            "name": "run",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Run"
+            }
+          },
+          {
+            "in": "query",
+            "name": "session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "slower_than_ms",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 1000000000000,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Slower Than Ms"
+            }
+          },
+          {
+            "in": "query",
+            "name": "costlier_than_nano",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 1000000000000000000,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Costlier Than Nano"
+            }
+          },
+          {
+            "in": "query",
+            "name": "why",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Why"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "newest",
+              "enum": [
+                "newest",
+                "slowest",
+                "costliest",
+                "lowest_score"
+              ],
+              "title": "Sort",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 300,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswerPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Read Answers"
       }
     },
     "/organisations/{org_id}/domains/{domain_id}/config": {
@@ -4941,7 +7257,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/Change"
+                    "$ref": "#/components/schemas/assay_platform__releases__schemas__Change"
                   },
                   "title": "Response Release Changes Organisations  Org Id  Domains  Domain Id  Releases  Release Id  Changes Get",
                   "type": "array"
@@ -5039,6 +7355,473 @@
           }
         ],
         "summary": "Promote"
+      }
+    },
+    "/organisations/{org_id}/domains/{domain_id}/runs": {
+      "get": {
+        "operationId": "read_runs_organisations__org_id__domains__domain_id__runs_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "domain_id",
+            "required": true,
+            "schema": {
+              "title": "Domain Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RunRow"
+                  },
+                  "title": "Response Read Runs Organisations  Org Id  Domains  Domain Id  Runs Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Read Runs"
+      }
+    },
+    "/organisations/{org_id}/domains/{domain_id}/runs/{run_id}": {
+      "get": {
+        "operationId": "read_report_organisations__org_id__domains__domain_id__runs__run_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "domain_id",
+            "required": true,
+            "schema": {
+              "title": "Domain Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Read Report Organisations  Org Id  Domains  Domain Id  Runs  Run Id  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Read Report"
+      }
+    },
+    "/organisations/{org_id}/domains/{domain_id}/runs/{run_id}/questions": {
+      "get": {
+        "operationId": "read_run_questions_organisations__org_id__domains__domain_id__runs__run_id__questions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "domain_id",
+            "required": true,
+            "schema": {
+              "title": "Domain Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "group",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "maxLength": 200,
+              "title": "Group",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "change",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "fixed",
+                    "introduced",
+                    "still_failing",
+                    "still_right",
+                    "not_compared"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Change"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lost",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "retrieval",
+                    "access",
+                    "reranking",
+                    "packing",
+                    "refusal",
+                    "generation",
+                    "failed",
+                    "cache"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lost"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Read Run Questions Organisations  Org Id  Domains  Domain Id  Runs  Run Id  Questions Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Read Run Questions"
+      }
+    },
+    "/organisations/{org_id}/domains/{domain_id}/traces/{trace_id}": {
+      "get": {
+        "operationId": "read_trace_organisations__org_id__domains__domain_id__traces__trace_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "domain_id",
+            "required": true,
+            "schema": {
+              "title": "Domain Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "trace_id",
+            "required": true,
+            "schema": {
+              "title": "Trace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TraceView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Read Trace"
+      }
+    },
+    "/organisations/{org_id}/domains/{domain_id}/traces/{trace_id}/compare": {
+      "get": {
+        "operationId": "read_comparison_organisations__org_id__domains__domain_id__traces__trace_id__compare_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "domain_id",
+            "required": true,
+            "schema": {
+              "title": "Domain Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "trace_id",
+            "required": true,
+            "schema": {
+              "title": "Trace Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "with",
+            "required": true,
+            "schema": {
+              "title": "With",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TraceComparison"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Read Comparison"
+      }
+    },
+    "/organisations/{org_id}/domains/{domain_id}/traces/{trace_id}/export": {
+      "get": {
+        "operationId": "export_trace_organisations__org_id__domains__domain_id__traces__trace_id__export_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "domain_id",
+            "required": true,
+            "schema": {
+              "title": "Domain Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "trace_id",
+            "required": true,
+            "schema": {
+              "title": "Trace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Export Trace"
       }
     },
     "/organisations/{org_id}/domains/{domain_id}/traffic": {
@@ -5260,7 +8043,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/Group"
+                    "$ref": "#/components/schemas/assay_platform__core__schemas__Group"
                   },
                   "title": "Response List Groups Organisations  Org Id  Groups Get",
                   "type": "array"
@@ -5793,6 +8576,98 @@
         "summary": "Reactivate Member"
       }
     },
+    "/organisations/{org_id}/models": {
+      "get": {
+        "operationId": "read_models_organisations__org_id__models_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Models"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Read Models"
+      }
+    },
+    "/organisations/{org_id}/overview": {
+      "get": {
+        "operationId": "read_overview_organisations__org_id__overview_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DomainOverview"
+                  },
+                  "title": "Response Read Overview Organisations  Org Id  Overview Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Read Overview"
+      }
+    },
     "/organisations/{org_id}/roles": {
       "delete": {
         "operationId": "remove_role_organisations__org_id__roles_delete",
@@ -6160,6 +9035,127 @@
           }
         ],
         "summary": "Set Platform Config"
+      }
+    },
+    "/session": {
+      "delete": {
+        "operationId": "end_session_session_delete",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-assay",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Assay"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "End Session"
+      },
+      "post": {
+        "operationId": "start_session_session_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Session"
+      }
+    },
+    "/session/refresh": {
+      "post": {
+        "operationId": "refresh_session_session_refresh_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-assay",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Assay"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Refresh Session"
       }
     }
   }

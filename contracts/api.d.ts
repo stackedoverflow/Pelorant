@@ -171,6 +171,7 @@ export interface TraceComparison {
   stages: { stage: string; a: string; b: string; same: boolean; a_us: number | null; b_us: number | null }[];
   passages: { chunk_id: string; title: string | null; a: Journey | null; b: Journey | null }[];
   settings: Change[];
+  keep: { a: number | null; b: number | null };   // how many passages each release keeps after reranking. null: not known
 }
 export interface Journey { dense: number | null; keyword: number | null; fused: number | null; reranked: number | null; prompt: number | null; fate: string }
 
@@ -193,6 +194,16 @@ export interface Measured {
 // GET /organisations/{org}/domains/{domain}/runs                    -> RunRow[]
 // GET .../runs/{run}                                                -> Report in records.schema.json (`report`)
 // GET .../runs/{run}/questions ?group=&change=&lost=&cursor=&limit= -> `report_questions` in records.schema.json. `next_cursor` is there when more follow
+// GET  .../test-sets                                                -> TestSet[]
+// POST .../test-sets  { set, name, lines }  lines: JSON lines, fixtures.md  -> TestSetImport
+// POST .../runs/estimate  NewRun                                    -> RunEstimate. Starts nothing
+// POST .../runs           NewRun                                    -> 202 { run_id, job_id }
+// POST .../runs/{run}/stop                                          -> 204. What has been answered stays, and the run is incomplete
+export interface TestSet { name: string; set: "dev" | "sealed" | "regression" | "adversarial"; version: string; questions: number; units: number; accepted: number;
+  evidence_not_found: number; groups: { key: string; questions: number }[]; sealed_looks: number }
+export interface TestSetImport { added: number; changed: number; unchanged: number; problems: { question_id: string; problem: "unknown_document" | "unknown_group" | "evidence_not_found" | "bad_format"; detail: string }[] }
+export interface NewRun { kind: "comparison" | "single"; candidate: string | null; test_set: string; max_units?: number }  // the live release is always the other side
+export interface RunEstimate { questions: number; answers: number; units: number; highest_cost_nano: number | null; budget_left_nano: number | null; allowed: boolean; reason: string | null }
 export interface RunRow {
   run_id: Id; kind: string; state: "queued" | "running" | "complete" | "incomplete" | "failed"; live: ReleaseRef | null; candidate: ReleaseRef | null;
   decision: "promote" | "roll_back" | "hold" | "inconclusive" | null; stage: "comparison" | "canary" | null; test_set: string; units: number; max_units: number | null;

@@ -1,0 +1,37 @@
+// What the services would say, answered in the browser from web/fixtures. The build under test
+// holds no example data, so every request for it is met here.
+import { readFileSync } from "node:fs";
+import { test as base, expect } from "@playwright/test";
+import { frame, server } from "../fixtures/api/serve.ts";
+
+export const test = base.extend<{ signedIn: boolean; served: undefined }>({
+  signedIn: [true, { option: true }],
+  served: [
+    async ({ context, signedIn }, use) => {
+      const handle = server({ signedIn });
+      await context.route(/^[^?]*\/fixtures\/report\/[\w-]+\.json$/, (route) => {
+        const name = new URL(route.request().url()).pathname.split("/").pop() as string;
+        const file = new URL(`../fixtures/report/${name}`, import.meta.url);
+        return route.fulfill({ contentType: "application/json", body: readFileSync(file, "utf8") });
+      });
+      await context.route(/^https?:\/\/[^/]+\/(api|v1)\//, (route) => {
+        const request = route.request();
+        const reply = handle(request.method(), request.url(), request.postData());
+        return route.fulfill({
+          status: reply.status,
+          headers: reply.headers ?? {},
+          contentType: reply.events ? "text/event-stream" : "application/json",
+          body: reply.events
+            ? reply.events.map(frame).join("")
+            : reply.body === undefined
+              ? ""
+              : JSON.stringify(reply.body),
+        });
+      });
+      await use(undefined);
+    },
+    { auto: true },
+  ],
+});
+
+export { expect };

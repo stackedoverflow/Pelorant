@@ -1,0 +1,25 @@
+{
+ "_note": "The one name for each thing a person reads. The server's sentences and the screens both use these. An unlisted key is shown with its underscores as spaces.",
+ "stages": {
+  "auth": "Sign-in check",
+  "scope": "Access scope",
+  "release": "Release choice",
+  "embed": "Question embedding",
+  "dense": "Meaning search",
+  "keyword": "Keyword search",
+  "fusion": "Fusion",
+  "access_filter": "Second access check",
+  "rerank": "Reranking",
+  "pack": "Packing the prompt",
+  "refusal": "Refusal check",
+  "generate": "Writing",
+  "citations": "Citation checks"
+ },
+ "groups": {
+  "access_restricted": "No access",
+  "multi_step": "Multi-step",
+  "numeric": "Numbers",
+  "time_sensitive": "Time-sensitive",
+  "conflicting_source": "Conflicting sources"
+ }
+}

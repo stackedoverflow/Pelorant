@@ -1,6 +1,5 @@
 """Calls to the model layer (contracts/model-layer.md). Callers name a job, never a provider."""
 
-import os
 from dataclasses import dataclass
 from typing import Any
 from uuid import UUID, uuid7
@@ -59,9 +58,7 @@ class ModelLayer:
 
     @classmethod
     def from_env(cls, settings: Settings) -> ModelLayer:
-        return cls(
-            os.environ.get("ASSAY_MODELS_URL", "http://127.0.0.1:58090"), settings.secret("models_token")
-        )
+        return cls(settings.models_url, settings.secret("models_token"))
 
     async def _call(self, method: str, path: str, body: object = None) -> dict[str, Any]:
         try:

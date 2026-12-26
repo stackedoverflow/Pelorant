@@ -6,6 +6,8 @@ const PATHS = {
   // The rail's own marks, for when it has no room for words.
   report: "M7 4h10v16H7zM10 9h4M10 13h4",
   commands: "M10 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM14.5 15.5L20 21",
+  ask: "M4 5h16v11H10l-5 4v-4H4z",
+  out: "M10 5H5v14h5M10 12h10M16 8l4 4-4 4",
   theme: "M12 4a8 8 0 1 0 0 16zM12 4a8 8 0 0 1 0 16",
 };
 

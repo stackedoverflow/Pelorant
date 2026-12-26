@@ -174,4 +174,19 @@ services:
     # One document is parsed at a time, in a child process that is stopped at 3 GiB.
     mem_limit: 4g
 
+  web:
+    <<: *limits
+    build: { context: ., dockerfile: web/Dockerfile }
+    image: assay-web
+    depends_on:
+      gateway: { condition: service_started }
+      platform: { condition: service_healthy }
+    ports: ["127.0.0.1:58030:8080"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    mem_limit: 128m
+
 volumes: { postgres: {}, qdrant: {}, seaweedfs: {}, model-cache: {} }

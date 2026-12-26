@@ -110,9 +110,13 @@ a {
   gap: var(--space-2);
   padding: var(--space-2);
   border-radius: var(--radius-control);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.rail nav a[aria-current="page"] {
   background: var(--sunken);
   font-weight: 650;
-  text-decoration: none;
 }
 
 .rail nav .icon {
@@ -684,4 +688,28 @@ a {
     order: 5;
     margin-top: var(--space-12);
   }
+}
+
+.path-name {
+  display: block;
+  color: var(--ink-3);
+}
+
+.path {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: 0;
+  color: var(--ink-2);
+  font-size: 12px;
+  list-style: none;
+}
+
+.path li + li::before {
+  margin-right: var(--space-2);
+  content: "/";
+}
+
+.table-scroll {
+  overflow-x: auto;
 }

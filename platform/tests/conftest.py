@@ -17,6 +17,7 @@ from assay_platform.files.store import ObjectStore
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from sqlalchemy.pool import NullPool
 
+from tests.reads_stack import Publisher, Stack, stack
 from tests.support import PASSWORD, Api, World, execute_owner, secrets_dir
 
 
@@ -79,4 +80,21 @@ async def api(settings: Settings) -> AsyncIterator[Api]:
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://platform.test") as client:
         yield Api(client)
+    await app.state.services.db.close()
+
+
+@pytest.fixture(scope="session")
+def programs(settings: Settings) -> Iterator[Stack]:
+    """The real gateway and model layer, started once per test worker."""
+    with stack(settings) as running:
+        yield running
+
+
+@pytest.fixture
+async def reader(programs: Stack, settings: Settings, world: World) -> AsyncIterator[Publisher]:
+    """The platform pointed at the running model layer, with a way to publish and ask."""
+    app = create_app(replace(settings, models_url=programs.models))
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
+        yield Publisher(programs, world, Api(client))
     await app.state.services.db.close()

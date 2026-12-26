@@ -88,8 +88,30 @@ One path that works end to end: sign in, upload a document, publish a release, a
 
 **Done when** the steps in `docs/design.md` "Before calling a screen done" pass for each screen at 1440, 1920, 1024 and 390, in light, dark and high contrast; keyboard only; no script file over 500 kB; no accessibility violations.
 
-## Second wave, after A to D are merged
+## Second wave
 
-- **E. Documents, Releases, Answers, Analytics and Overview screens** (`web/`)
-- **F. Eval runs and judges** (`evals/run/`, `evals/judge/`)
-- **G. Isolation and load tests** (`tests/isolation/`, `tests/load/`)
+### E. The rest of the screens (`work/web-screens`)
+
+**Owns** `web/`, `docs/evidence/web-screens.md`, `scripts/evidence.d/web-screens`. **Read** SPEC 5, `docs/design.md`, `releases.md`, `eval-runs.md`, `api.d.ts`, `words.json`.
+
+1. **Overview** at `/`: one row per domain, opening with what needs doing, most urgent first. A quiet domain looks quiet.
+2. **Documents.** A list with state, problems and who may read it. Upload by dropping files or choosing them, with groups required before anything is sent, and progress by stage that is still right after a reload. One document: the original page beside its parsed text. Pointing at a paragraph marks its box on the page, and the other way round. Chunks can be drawn over both, with lost text and problems marked where they are. Deleting says what it can't reach, then shows what was removed and checked.
+3. **Releases.** The draft against live, as differences a person can read. Publishing, then the build's progress. Promoting shows which of the three cases applies, and without the gate it asks for a reason. Rolling back. A history of what was live and when, on one time axis.
+4. **Answers.** Every filter in `api.d.ts`, kept in the address. The filters read as one sentence. A row leads to its trace, and two chosen rows lead to Compare.
+5. **Analytics.** One question at a time ("How long do answers take?"), drawn over time with release changes marked, its spread beside it, and the answers behind any point one step away. No grid of cards, no single numbers without a sample size.
+6. **Test sets and new runs.** Import with every problem listed, then start a run after seeing its size and highest cost.
+
+### F. Eval runs (`work/eval-runs`)
+
+**Owns** `evals/src/assay_evals/run/`, `platform/src/assay_platform/runs/`, `evals/src/assay_evals/cli.py`, their tests, `docs/evidence/eval-runs.md`, `scripts/evidence.d/eval-runs`. One line each in `core/app.py` and the worker's list of job kinds.
+
+**Read** SPEC 4.6 and 4.7, `eval-runs.md`, `gate.md`, `records.schema.json`, `fixtures.md`, `answer-format.md`, `query-events.md`; the finished `metrics/`, `gate/`.
+
+Build everything in `eval-runs.md` and its endpoints, and `assay eval`, `assay compare` and `assay gate` for the command line. `evals/` stays a library that doesn't know the platform: it takes something that asks and something that stores. The report it writes must open on the finished report screen without changes. Judges come later, as their own order.
+
+**Done when** a run on the HR tuning set, with the stub model layer and the real gateway, survives `kill -9` without asking anything twice, its report matches a report worked out separately from the stored results, and stopping at the right look is proved against the reference gate.
+
+### G. Isolation and load tests (`work/isolation`)
+
+**Owns** `tests/isolation/`, `tests/load/`. Every attack in SPEC 4.9 for every ordered pair of organisations, through the public addresses only.
+  - Include: a reviewer compares two traces whose releases differ by a document they can't open. The reply must be 200 and must not name it.

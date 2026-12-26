@@ -174,7 +174,7 @@ async def drain(services: Services) -> None:
 
 @pytest.fixture
 async def app_api(settings: Settings, stub_models: StubModels) -> AsyncIterator[Api]:
-    app = create_app(replace(settings))
+    app = create_app(replace(settings, models_url=stub_models.url))
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://platform.test", timeout=60) as client:
         yield Api(client)
