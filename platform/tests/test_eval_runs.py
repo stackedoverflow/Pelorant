@@ -23,6 +23,7 @@ from assay_platform.core.db import Database
 from assay_platform.core.settings import REPO_ROOT, Settings
 from assay_platform.core.tokens import TokenKeys
 from assay_platform.files.store import ObjectStore
+from assay_platform.ingest import work
 from assay_platform.runs import job as eval_job
 from assay_platform.runs import service
 from jsonschema.validators import validator_for
@@ -31,6 +32,7 @@ from sqlalchemy.pool import NullPool
 
 from tests.eval_worker import work_one
 from tests.eval_world import HR, EvalWorld, hr_documents, import_questions, publish
+from tests.ingest_support import Queue
 from tests.reads_stack import Publisher, Stack
 
 SCHEMA = json.loads((REPO_ROOT / "contracts" / "records.schema.json").read_text(encoding="utf-8"))
@@ -470,6 +472,34 @@ async def test_max_units_limits_what_is_asked_and_a_single_run_makes_no_claim_st
     assert (top["questions"], top["candidate"], top["change"], top["state"]) == (4, None, None, "too_few")
 
 
+async def test_the_platform_worker_picks_up_the_job_stubbed(
+    reader: Publisher,
+    programs: Stack,
+    settings: Settings,
+    db: Database,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Through `assay-platform work`'s own loop, which is told where things are by the environment.
+    Its queue is the tests' one, because core/jobs.py has no `session` method yet."""
+    made = await small(reader, [question(n) for n in range(2)])
+    run_id = await start(reader, settings, db, made)
+    for name, value in (
+        ("ASSAY_DB_NAME", settings.db_name),
+        ("ASSAY_S3_BUCKET", settings.s3_bucket),
+        ("ASSAY_GATEWAY_URL", programs.gateway),
+    ):
+        monkeypatch.setenv(name, value)
+    services = work.Services(Queue(db), ObjectStore(settings), None, None)  # type: ignore[arg-type]
+    assert await work.run_one(services) is True
+    row = await run_row(reader, run_id)
+    assert row.state == "complete", row.record
+    job = await reader.world.sql(
+        "SELECT state, progress FROM jobs WHERE payload->>'run_id' = :r", r=str(run_id)
+    )
+    assert job[0].state == "done", job
+    assert job[0].progress == {"done": 4, "total": 4, "stage": "asking"}
+
+
 # What counts against a release, and what says nothing about it
 
 
@@ -693,6 +723,24 @@ async def test_another_organisation_or_domain_is_not_found_and_a_job_cannot_borr
     # A release of another organisation is no candidate here.
     mine = await reader.api.headers(made.org.user("org_admin"))
     wanted["candidate"] = other.candidate
+    reply = await reader.api.call("POST", f"{made.base}/runs", mine, wanted)
+    assert reply.status_code == 404, reply.text
+
+    # Nor is a release of another domain in the same organisation, even for its admin.
+    tenant = made.org.tenant
+    ids = {"o": tenant.org_id, "d": tenant.other_domain}
+    await reader.world.sql(
+        "INSERT INTO indexes (org_id, domain_id, index_id, collection, state) VALUES (:o, :d, 'ix', 'c', 'ready')",
+        **ids,
+    )
+    await reader.world.sql(
+        "INSERT INTO releases (org_id, domain_id, release_id, config_id, index_id, number, manifest) "
+        "SELECT org_id, :d, :r, :r, index_id, 9, manifest FROM releases WHERE org_id = :o AND release_id = :from",
+        r="e" * 64,
+        **ids,
+        **{"from": made.candidate},
+    )
+    wanted["candidate"] = "e" * 64
     reply = await reader.api.call("POST", f"{made.base}/runs", mine, wanted)
     assert reply.status_code == 404, reply.text
 
