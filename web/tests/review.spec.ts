@@ -75,9 +75,32 @@ test("retires only with a reason, typed without the keys deciding anything", asy
   await expect(tally(page)).toContainText("312 accepted, 1 retired, 587 still to read.");
 
   await page.keyboard.press("r");
+  await expect(reason).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(reason).toHaveCount(0);
   expect(sent).toHaveLength(1);
+});
+
+test("keeps the reason box when R follows a decision at once", async ({ page }) => {
+  const sent = posts(page);
+  await page.goto(at);
+  await expect(id(page)).toHaveText("hr-policy-dev-0313");
+  const reason = page.getByRole("textbox", { name: "Why retire it?" });
+  // Faster than a person, so a focus that arrives a frame late is caught every time.
+  await page.evaluate(async () => {
+    const press = (key: string) =>
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+    press("s");
+    await new Promise<void>((done) => queueMicrotask(done));
+    await new Promise<void>((done) => setTimeout(done));
+    press("r");
+  });
+  await expect(reason).toBeVisible();
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => setTimeout(done, 50))));
+  await expect(reason).toBeFocused();
+  await page.keyboard.type("a sibling also counts as asked");
+  await expect(reason).toHaveValue("a sibling also counts as asked");
+  expect(sent).toEqual([]);
 });
 
 test("asks to read again a question that changed, and doesn't count it", async ({ page }) => {

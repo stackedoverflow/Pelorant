@@ -57,6 +57,7 @@ export const checkName = named({
   isolation: "Tenant isolation",
   deleted_content: "Deleted content stays gone",
   invented_sources: "No invented sources",
+  cost_budget: "Cost limit",
 });
 
 /** contracts/metrics.json is the one list of measures: what each is called and which way is better. */

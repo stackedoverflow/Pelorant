@@ -53,7 +53,8 @@ p .run-verdict {
 }
 
 .sentence input:not([type="checkbox"]),
-:where(.field, .settings) :where(input, textarea, select) {
+:where(.field, .settings, .gate) :where(input, textarea, select) {
+  min-width: 0;
   min-height: 32px;
   padding: var(--space-1) var(--space-2);
   border: 1px solid var(--control);
@@ -853,4 +854,57 @@ fieldset legend {
 
 .page .continue .confirm-actions {
   justify-content: flex-start;
+}
+
+/* One setting to a row: its name, its value, and what that value does. */
+.gate {
+  max-width: 880px;
+  margin: var(--space-4) 0;
+  padding: 0;
+  border: 0;
+}
+
+.gate legend {
+  padding: 0 0 var(--space-2);
+  font-weight: 650;
+}
+
+.gate-row {
+  display: grid;
+  grid-template-columns: minmax(0, 15rem) minmax(0, 9rem) minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+  align-items: baseline;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--sunken);
+}
+
+.gate-row[data-changed] {
+  box-shadow: inset 2px 0 var(--ink);
+}
+
+.gate-row[data-changed] > label {
+  padding-left: var(--space-2);
+  font-weight: 650;
+}
+
+.gate .changed {
+  display: block;
+  font-weight: 650;
+}
+
+@media (max-width: 767px) {
+  .gate-row {
+    grid-template-columns: minmax(0, 1fr) 8rem;
+  }
+
+  .gate-row > span {
+    grid-column: 1 / -1;
+  }
+}
+
+.gate,
+.gate-row {
+  justify-self: stretch;
+  width: 100%;
+  box-sizing: border-box;
 }

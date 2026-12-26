@@ -8,10 +8,12 @@ import { Page } from "../app/Page";
 import { can, useScope } from "../app/scope";
 import { change, get, said } from "../lib/api";
 import { count, measure, moment } from "../lib/format";
+import { BUILT_IN, CRITICAL, CRITICAL_MARGIN, overrides } from "../lib/gate";
 import { useWhile } from "../lib/refresh";
 import { groupName, words } from "../lib/words";
 import { Choice, Confirm } from "../ui/parts";
 import "../styles/work.css";
+import { Gate } from "./Gate";
 
 const route = getRouteApi("/d/$domain/tests");
 
@@ -122,7 +124,20 @@ function Start() {
   const [set, setSet] = useState<string>(sets[0]?.set ?? "dev");
   const [estimate, setEstimate] = useState<RunEstimate | null>(null);
   const [wrong, setWrong] = useState("");
-  const wanted: NewRun = { kind, candidate: kind === "comparison" ? candidate : null, test_set: set };
+  const [values, setValues] = useState(BUILT_IN);
+  const [chosen, setChosen] = useState<Record<string, number>>({});
+  const holds = sets.find((s) => s.set === set)?.groups.map((g) => g.key) ?? [];
+  const margins = CRITICAL.filter((g) => holds.includes(g)).map((group) => ({
+    group,
+    margin_bp: chosen[group] ?? CRITICAL_MARGIN,
+  }));
+  const gate = overrides(values, margins);
+  const wanted: NewRun = {
+    kind,
+    candidate: kind === "comparison" ? candidate : null,
+    test_set: set,
+    ...(gate && { gate }),
+  };
   // Any change makes the figures shown belong to another run.
   const choose = (apply: () => void) => {
     apply();
@@ -169,6 +184,13 @@ function Start() {
           onPick={(v) => choose(() => setSet(v))}
         />
       </p>
+      <Gate
+        kind={kind}
+        values={values}
+        margins={margins}
+        onValue={(key, value) => choose(() => setValues((v) => ({ ...v, [key]: value })))}
+        onMargin={(group, margin) => choose(() => setChosen((c) => ({ ...c, [group]: margin })))}
+      />
       {!estimate && (
         <button
           type="button"

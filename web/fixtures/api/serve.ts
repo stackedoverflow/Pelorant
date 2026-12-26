@@ -38,6 +38,19 @@ const SCENARIOS: Scenario[] = [
 // Traces that open by address and aren't in the list of answers.
 const TRACED: Scenario[] = [...SCENARIOS, "earlier", "worked"];
 
+const GATE = {
+  mode: "improve",
+  margin_bp: 500,
+  critical_groups: [
+    { group: "unanswerable", margin_bp: 500 },
+    { group: "access_restricted", margin_bp: 500 },
+  ],
+  min_units: 100,
+  latency_budget_ms: 10_000,
+  latency_margin_bp: 500,
+  cost_budget_nano_per_answer: 2_000_000,
+};
+
 export type Role = "domain_owner" | "reviewer" | "member";
 // The contract's own table says what a role may do, so the examples can't drift from it.
 const MATRIX = (
@@ -521,7 +534,14 @@ export function server(options: { signedIn?: boolean; role?: Role; standIn?: boo
         return { status: 200, body: left };
       }
       // As the real one: a run names its set by kind, never by the name it was imported under.
-      const asked = method === "POST" ? (JSON.parse(payload ?? "{}") as { test_set?: string }) : {};
+      const asked =
+        method === "POST"
+          ? (JSON.parse(payload ?? "{}") as { test_set?: string; gate?: Record<string, unknown> })
+          : {};
+      const unknown = Object.keys(asked.gate ?? {}).filter((k) => !(k in GATE));
+      if (unknown.length > 0) return error(422, "invalid", `The gate has no setting called ${unknown[0]}.`);
+      if (((asked.gate?.min_units as number | undefined) ?? 100) < 100)
+        return error(422, "invalid", "The fewest units can't be under 100.");
       if (
         asked.test_set !== undefined &&
         !["dev", "sealed", "regression", "adversarial"].includes(asked.test_set)
@@ -538,6 +558,7 @@ export function server(options: { signedIn?: boolean; role?: Role; standIn?: boo
             budget_left_nano: 600_000_000,
             allowed: true,
             reason: null,
+            gate: { ...GATE, ...asked.gate },
           },
         };
       if (method === "POST")

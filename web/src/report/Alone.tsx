@@ -9,6 +9,7 @@ import { Page } from "../app/Page";
 import { useScope } from "../app/scope";
 import { range, Whisker } from "../evidence/Stages";
 import { basisPoints, count, measure, moment, NOT_MEASURED, percent } from "../lib/format";
+import { changed } from "../lib/gate";
 import type { Question, Report } from "../lib/types";
 import { lowerIsBetter, metricName, SETS, STAND_IN, STAND_IN_MEANS } from "../lib/words";
 import { pct } from "../ui/marks";
@@ -348,6 +349,7 @@ function Measured({ report }: { report: Report }) {
         )
         .join("; ") || "None",
     ],
+    ["Settings not built in", config ? changed(config) : "Not recorded"],
     ["Started", moment(run.started_at)],
     ["Finished", moment(run.finished_at)],
     ["Run cost", measure(run.cost_nano, "nano_usd")],

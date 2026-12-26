@@ -15,7 +15,7 @@ const route = getRouteApi("/d/$domain/tests/$set/review");
 
 const documents = new Map<string, Promise<ParsedView>>();
 /** Each document is read once, and the next question's is asked for before it is needed. */
-function document_(base: string, evidence: TestQuestion["evidence"][number]) {
+function readDocument(base: string, evidence: TestQuestion["evidence"][number]) {
   const path = `${base}/documents/${evidence.document_id}/versions/${encodeURIComponent(evidence.version)}`;
   let found = documents.get(path);
   if (!found) {
@@ -35,7 +35,7 @@ function Evidence({ evidence }: { evidence: TestQuestion["evidence"][number] }) 
     let stale = false;
     setView(null);
     setWrong("");
-    document_(base, evidence).then(
+    readDocument(base, evidence).then(
       (v) => !stale && setView(v),
       (error: unknown) => !stale && setWrong(said(error)),
     );
@@ -152,7 +152,7 @@ export default function Review() {
 
   const next = items[index + 1];
   useEffect(() => {
-    for (const e of next?.evidence ?? []) document_(base, e).catch(() => {});
+    for (const e of next?.evidence ?? []) readDocument(base, e).catch(() => {});
   }, [base, next]);
 
   const go = useCallback((to: number) => {
@@ -161,9 +161,17 @@ export default function Review() {
     setReason("");
     setNotice("");
     setWrong("");
-    requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }));
     scrollTo(0, 0);
   }, []);
+
+  // With the render and not a frame later: a late move of focus would take it out of the reason box,
+  // and the letters typed there would then decide questions.
+  const shown = useRef(index);
+  useEffect(() => {
+    if (shown.current === index) return;
+    shown.current = index;
+    heading.current?.focus({ preventScroll: true });
+  }, [index]);
 
   const replace = (updated: TestQuestion) =>
     setItems((held) => held.map((q) => (q.question_id === updated.question_id ? updated : q)));
