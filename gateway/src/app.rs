@@ -35,7 +35,8 @@ impl Default for Budgets {
             embed: ms(5_000),
             search: ms(3_000),
             load: ms(2_000),
-            rerank: ms(3_000),
+            // Long enough to wait for a turn: a quick refusal is worse than a slower answer.
+            rerank: ms(8_000),
             generate: ms(60_000),
         }
     }

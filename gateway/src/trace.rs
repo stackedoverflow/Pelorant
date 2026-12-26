@@ -232,6 +232,8 @@ pub struct CallRecord {
     pub cost_nano: u64,
     pub attempts: u64,
     pub total_ms: u64,
+    /// The part of `total_ms` spent waiting for a turn.
+    pub queued_ms: u64,
 }
 
 #[derive(Serialize, Clone)]
@@ -447,6 +449,10 @@ impl Trace {
             .count();
         if invented > 0 {
             add("invented_source", values([("count", count(invented))]));
+        }
+        let links = self.decisions.iter().find(|d| d.code == "link_removed");
+        if let Some(n) = links.and_then(|d| d.value) {
+            add("link_removed", values([("count", n.into())]));
         }
         for (stage, instead) in &titles.instead {
             add(

@@ -348,28 +348,41 @@ async fn someone_deactivated_mid_answer_still_leaves_a_record_without_the_text_s
     assert!(g.files.get(&key, &stored(passage)).await.is_err());
 }
 
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn an_answer_whose_last_check_cannot_run_is_withdrawn_as_unconfirmed_stubbed() {
-    let g = Gateway::start().await;
-    let a = org(&g).await;
+/// Asks a question and holds the tombstone list, which the end check reads, for this long from
+/// just before the answer ends.
+async fn ask_while_the_end_check_waits(g: &Gateway, a: &Org, held: Duration) -> Reply {
     g.stub.set(paused(&["18 weeks [1]. "], &["More [1]."]));
     let body = json!({ "domain_id": a.domain_id, "question": QUESTION });
-    let token = g.token(&a, a.member);
+    let token = g.token(a, a.member);
     let request = async { read(g.send(&token, &body).await).await };
     let block = async {
         g.stub.paused.notified().await;
         tokio::time::sleep(Duration::from_millis(200)).await;
-        // Holds the tombstone list, which the end check reads, until after the answer ends.
         let mut lock = g.owner.begin().await.unwrap();
         sqlx::query("LOCK TABLE tombstones IN ACCESS EXCLUSIVE MODE")
             .execute(&mut *lock)
             .await
             .unwrap();
         g.stub.resume.notify_one();
-        tokio::time::sleep(Duration::from_secs(2)).await;
+        tokio::time::sleep(held).await;
         lock.rollback().await.unwrap();
     };
-    let (reply, ()) = tokio::join!(request, block);
+    tokio::join!(request, block).0
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_answer_whose_last_check_is_only_slow_is_kept_stubbed() {
+    let g = Gateway::start().await;
+    let a = org(&g).await;
+    let reply = ask_while_the_end_check_waits(&g, &a, Duration::from_secs(1)).await;
+    assert_eq!(reply.outcome(), "answered", "{}", reply.body);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_answer_whose_last_check_cannot_run_is_withdrawn_as_unconfirmed_stubbed() {
+    let g = Gateway::start().await;
+    let a = org(&g).await;
+    let reply = ask_while_the_end_check_waits(&g, &a, Duration::from_secs(4)).await;
     assert_eq!(reply.outcome(), "access_removed", "{}", reply.body);
     let codes: Vec<&str> = reply.one("done")["why"]
         .as_array()

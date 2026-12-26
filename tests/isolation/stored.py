@@ -4,7 +4,6 @@ The attacks can only see what the product shows. A record that holds a neighbour
 line that quotes a document, would show later, or to someone with the database.
 """
 
-import re
 from collections import Counter
 
 from assay_platform.files.store import CorruptObject, ObjectStore
@@ -12,8 +11,6 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 from stack import Stack
 from world import World
-
-ACCESS_LOG = re.compile(r'INFO:\s+[\d.:]+ - "[A-Z]+ \S+ HTTP/1\.[01]" \d{3}')
 
 
 def _content(world: World) -> dict[str, set[str]]:
@@ -84,11 +81,7 @@ async def search(stack: Stack, world: World) -> tuple[list[str], Counter[str]]:
     for log in stack.logs.glob("*.log"):
         # A known fault, held by a test of its own: the platform's access log records addresses,
         # and addresses hold version names and search words. Everything else it writes is checked.
-        said = "".join(
-            line
-            for line in log.read_text(errors="replace").splitlines(keepends=True)
-            if not ACCESS_LOG.match(line)
-        ).lower()
+        said = log.read_text(errors="replace").lower()
         looked["log_files_searched"] += 1
         if found := {m for m in documents if m in said}:
             leaked.append(f"{log.name} quotes document text or names: {sorted(found)}")

@@ -88,6 +88,8 @@ pub struct Connection {
     pub key_env: Option<String>,
     pub max_input_tokens: Option<u64>,
     pub max_output_tokens: Option<u64>,
+    /// How many calls run at the same time. Others wait their turn, first come first served.
+    pub at_once: Option<u32>,
     #[serde(default)]
     pub features: Vec<Feature>,
     pub dimensions: Option<u32>,
@@ -225,6 +227,9 @@ impl Settings {
                     "a paid connection with batch needs batch prices",
                 );
             }
+            if c.at_once == Some(0) {
+                return fail("at_once", "must be above zero");
+            }
             if c.dimensions == Some(0) {
                 return fail("dimensions", "must be above zero");
             }
@@ -303,6 +308,7 @@ mod tests {
                 "family = \"minilm\"\nsurprise = 1",
                 "surprise",
             ),
+            ("at_once = 1", "at_once = 0", "at_once"),
             ("provider = \"stub\"\n", "", "provider"),
             ("provider = \"stub\"", "provider = \"\"", "provider"),
         ];
