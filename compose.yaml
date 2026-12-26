@@ -126,6 +126,8 @@ services:
       ASSAY_MODELS_URL: http://models:8090
       MODELS_TOKEN_FILE: /secrets/models_token
       ASSAY_TOKEN_PUBLIC_KEY_FILE: /secrets/token_public
+      # Eval runs are paid from their own share, so they can't use up what live answers need.
+      ASSAY_EVAL_BUDGET: demo-comparisons
     ports: ["127.0.0.1:58088:8080"]
     volumes: ["./.data/secrets/gateway:/secrets:ro"]
     healthcheck:

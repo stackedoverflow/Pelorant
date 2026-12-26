@@ -64,6 +64,7 @@ Containers need Docker with Compose. This Mac uses OrbStack, which is not open s
 | [tracing](https://github.com/tokio-rs/tracing) | 0.1.45 | 2026-12-14 | MIT | 2026-12-23 | Structured logs |
 | [opentelemetry](https://github.com/open-telemetry/opentelemetry-rust) | 0.33.1 | 2026-10-09 | Apache-2.0 | 2026-12-25 | Traces |
 | [opentelemetry-otlp](https://github.com/open-telemetry/opentelemetry-rust) | 0.33.1 | 2026-10-09 | Apache-2.0 | 2026-12-25 | Trace export |
+| [opentelemetry_sdk](https://github.com/open-telemetry/opentelemetry-rust) | 0.33.1 | 2026-10-09 | Apache-2.0 | 2026-12-25 | Trace export |
 | [tracing-opentelemetry](https://github.com/tokio-rs/tracing-opentelemetry) | 0.34.0 | 2026-09-23 | MIT | 2026-12-03 | Joins logs and traces |
 | [utoipa](https://github.com/juhaku/utoipa) | 6.0.0 | 2026-09-22 | MIT OR Apache-2.0 | 2026-12-24 | OpenAPI file |
 | [trybuild](https://github.com/dtolnay/trybuild) | 1.0.128 | 2026-12-16 | MIT OR Apache-2.0 | 2026-12-16 | Compile-fail tests |
