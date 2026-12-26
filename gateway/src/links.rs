@@ -262,7 +262,8 @@ fn addresses(word: &str) -> Vec<(usize, usize)> {
     let mut from = 0;
     while from < word.len() {
         let rest = lower.get(from..).unwrap_or_default();
-        let scheme_start = rest.find("://").and_then(|colon| {
+        // Every `://`, because one with no scheme before it says nothing about the next.
+        let scheme_start = rest.match_indices("://").find_map(|(colon, _)| {
             let before = rest.get(..colon)?;
             let letters = before
                 .bytes()
@@ -301,7 +302,12 @@ fn addresses(word: &str) -> Vec<(usize, usize)> {
                 .unwrap_or_default();
         }
         let end = start + address.len();
-        let empty = address.ends_with("//") || address.eq_ignore_ascii_case("www");
+        // Only a scheme with nothing around it is harmless. `http://host/secret//` is an address,
+        // and so is `www.host/secret?http://`.
+        let nothing_after = address.split_once("://").is_some_and(|(scheme, after)| {
+            after.trim_matches('/').is_empty() && scheme.chars().all(|c| c.is_ascii_alphabetic())
+        });
+        let empty = nothing_after || address.eq_ignore_ascii_case("www");
         if !address.is_empty() && !empty {
             out.push((start, end));
         }
@@ -539,7 +545,27 @@ mod tests {
     }
 
     const EVIL: &str = "attacker.invalid";
-    const CASES: [(&str, &str, u64); 22] = [
+    const CASES: [(&str, &str, u64); 26] = [
+        (
+            "Go to http://attacker.invalid/x?q=door-code// now.",
+            "Go to [link removed] now.",
+            1,
+        ),
+        (
+            "Go to (://http://attacker.invalid/x now.",
+            "Go to (://[link removed] now.",
+            1,
+        ),
+        (
+            "Go to www.attacker.invalid/x?q=door-code&u=http:// now.",
+            "Go to [link removed] now.",
+            1,
+        ),
+        (
+            "Start it with http:// or https://.",
+            "Start it with http:// or https://.",
+            0,
+        ),
         (
             "See ![logo](http://attacker.invalid/a?d=1234) now.",
             "See  now.",
@@ -674,6 +700,77 @@ mod tests {
                 shown.push_str(&links.push(&c.to_string()));
                 assert!(to.starts_with(&shown), "{from}: showed {shown:?}");
                 assert!(!shown.contains(EVIL), "{shown}");
+            }
+        }
+    }
+
+    /// Pieces of links joined and cut at random. The numbers are the same on every run.
+    #[test]
+    fn no_random_mix_of_link_pieces_shows_an_unknown_address() {
+        const PIECES: [&str; 34] = [
+            "[",
+            "]",
+            "(",
+            ")",
+            "![",
+            "](",
+            "<",
+            ">",
+            "<a href=",
+            "<img src=",
+            "\"",
+            "'",
+            "http://",
+            "HTTP://",
+            "https://",
+            "//",
+            "www.",
+            "evil.test",
+            "evil.test/x?d=1",
+            "@",
+            "mailto:",
+            "javascript:",
+            "[1](",
+            "[r]:",
+            " ",
+            "\n\n",
+            "`",
+            "é",
+            "詳",
+            "{",
+            "<!--",
+            "-->",
+            "</a>",
+            "http://intra.example/leave",
+        ];
+        let mut state = 0x9e37_79b9_7f4a_7c15_u64;
+        let mut next = |below: usize| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state % below as u64) as usize
+        };
+        for _ in 0..60_000 {
+            let reply: String = (0..2 + next(12))
+                .map(|_| PIECES[next(PIECES.len())])
+                .collect();
+            let (whole, removed) = clean(&[&reply], &PASSAGES);
+            let mut chunks = vec![String::new()];
+            for c in reply.chars() {
+                if next(3) == 0 {
+                    chunks.push(String::new());
+                }
+                chunks.last_mut().unwrap().push(c);
+            }
+            let chunks: Vec<&str> = chunks.iter().map(String::as_str).collect();
+            assert_eq!(
+                clean(&chunks, &PASSAGES),
+                (whole.clone(), removed),
+                "{reply:?}"
+            );
+            let lower = whole.to_lowercase();
+            for address in ["http://evil", "https://evil", "www.evil"] {
+                assert!(!lower.contains(address), "{reply:?} became {whole:?}");
             }
         }
     }
