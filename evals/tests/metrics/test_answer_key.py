@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from assay_evals.metrics.answer_key import check, parse_key
+from assay_evals.metrics.answer_key import check, in_words, parse_key
 from assay_evals.metrics.units import UNITS
 from hypothesis import given, settings
 from hypothesis import strategies as st
@@ -31,6 +31,34 @@ def test_there_are_enough_hand_written_cases() -> None:
 def test_case(case: dict[str, Any]) -> None:
     verdict = check(parse_key(case["key"]), case["outcome"], case["answer"], case["question"])
     assert verdict.verdict == case["expected"], f"{case['rationale']} ({verdict.why}: read {verdict.read})"
+
+
+@pytest.mark.parametrize(
+    ("key", "said"),
+    [
+        ({"value": "3", "unit": "day"}, "3 days"),
+        ({"value": "1", "unit": "day"}, "1 day"),
+        ({"value": "1.5", "unit": "working day"}, "1.5 working days"),
+        ({"value": "1", "unit": "person"}, "1 person"),
+        ({"value": "12", "unit": "person"}, "12 people"),
+        ({"value": "50", "unit": "hertz"}, "50 hertz"),
+        ({"value": "40", "unit": "pence"}, "40 pence"),
+        ({"value": "35", "unit": "gbp"}, "£35"),
+        ({"value": "90000.50", "unit": "gbp"}, "£90,000.50"),
+        ({"value": "-0.5", "unit": "gbp"}, "-£0.5"),
+        ({"value": "2", "unit": "usd", "scale": "million"}, "$2 million"),
+        ({"value": "1", "unit": "day", "scale": "thousand"}, "1 thousand days"),
+        ({"value": "-0.5", "unit": "percent"}, "-0.5%"),
+        ({"value": "1200", "unit": None}, "1,200"),
+    ],
+)
+def test_an_amount_reads_as_a_person_writes_it(key: dict[str, Any], said: str) -> None:
+    assert in_words(parse_key({"type": "number", **key})) == said
+
+
+def test_an_expected_refusal_is_worded_as_one_and_is_what_the_verdict_carries() -> None:
+    key = parse_key({"type": "refusal", "reason": "not_in_sources"})
+    assert in_words(key) == check(key, "answered", "18 weeks").expected == "Decline to answer"
 
 
 def test_every_fixture_key_parses_and_its_unit_is_known() -> None:

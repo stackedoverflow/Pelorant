@@ -1,7 +1,7 @@
 """Assay's metrics. Names, ranges and directions follow contracts/metrics.json."""
 
 from .aggregate import Aggregate, Score, aggregate, by_group, paired, unclear_share
-from .answer_key import AnswerKey, Verdict, VerdictKind, check, parse_key
+from .answer_key import AnswerKey, Verdict, VerdictKind, check, in_words, parse_key
 from .breakdown import Breakdown, breakdown
 from .compare import Answered, Comparison, compare
 from .measurements import Filter, Histogram, Measurement, Observation, histogram, measure, series
@@ -38,6 +38,7 @@ __all__ = [
     "check",
     "compare",
     "histogram",
+    "in_words",
     "measure",
     "paired",
     "parse_key",
