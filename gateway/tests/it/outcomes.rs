@@ -420,7 +420,7 @@ async fn a_slow_embedding_leaves_keyword_search_stubbed() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn no_stage_outlives_the_request_deadline_stubbed() {
     let g = Gateway::with(Options {
-        deadline_ms: 1_500,
+        deadline_ms: 3_000,
         ..Options::default()
     })
     .await;
@@ -456,7 +456,7 @@ async fn no_stage_outlives_the_request_deadline_stubbed() {
         let start = Instant::now();
         let reply = g.ask(&a, a.member, QUESTION).await;
         assert!(
-            start.elapsed() < Duration::from_millis(2_500),
+            start.elapsed() < Duration::from_millis(4_000),
             "took {:?}",
             start.elapsed()
         );

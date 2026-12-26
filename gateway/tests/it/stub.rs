@@ -33,6 +33,8 @@ pub struct Script {
     pub steps: Vec<Step>,
     pub embed_delay_ms: u64,
     pub embed_error: Option<&'static str>,
+    /// Vectors one number short of the index's.
+    pub embed_short: bool,
     pub rerank_delay_ms: u64,
     pub rerank_error: Option<&'static str>,
     /// Score by a word found in the passage; others get `rerank_default`.
@@ -52,6 +54,7 @@ impl Default for Script {
             steps: answer(&["18 weeks ", "[1].", "\n\nIt applies to all staff [1]."]),
             embed_delay_ms: 0,
             embed_error: None,
+            embed_short: false,
             rerank_delay_ms: 0,
             rerank_error: None,
             rerank_scores: Vec::new(),
@@ -78,6 +81,8 @@ pub struct Stub {
     /// Bodies of every generate request.
     pub prompts: Mutex<Vec<Value>>,
     pub searches: AtomicUsize,
+    /// The job, purpose and budget of every call, as they arrived.
+    pub billed: Mutex<Vec<(&'static str, String, String)>>,
     /// Set when the gateway dropped an answer stream before it finished.
     pub cancelled: Notify,
 }
@@ -138,7 +143,16 @@ impl Stub {
     }
 }
 
+impl Stub {
+    fn bill(&self, job: &'static str, body: &Value) {
+        let field = |name: &str| body[name].as_str().unwrap().to_owned();
+        let billed = (job, field("purpose"), field("budget"));
+        self.billed.lock().unwrap().push(billed);
+    }
+}
+
 async fn embed(State(stub): State<Arc<Stub>>, Json(body): Json<Value>) -> Response {
+    stub.bill("embed", &body);
     let script = stub.now();
     stub.searches.fetch_add(1, Ordering::SeqCst);
     tokio::time::sleep(Duration::from_millis(script.embed_delay_ms)).await;
@@ -150,12 +164,17 @@ async fn embed(State(stub): State<Arc<Stub>>, Json(body): Json<Value>) -> Respon
         .unwrap()
         .iter()
         .map(|t| vector(t.as_str().unwrap()))
+        .map(|mut v| {
+            v.truncate(DIMENSIONS - usize::from(script.embed_short));
+            v
+        })
         .collect();
     Json(json!({ "vectors": vectors, "dimensions": DIMENSIONS, "call": call("embed", &script, script.embed_reports) }))
         .into_response()
 }
 
 async fn rerank(State(stub): State<Arc<Stub>>, Json(body): Json<Value>) -> Response {
+    stub.bill("rerank", &body);
     let script = stub.now();
     tokio::time::sleep(Duration::from_millis(script.rerank_delay_ms)).await;
     if let Some(code) = script.rerank_error {
@@ -181,6 +200,7 @@ fn event(name: &str, data: Value) -> Bytes {
 
 async fn generate(State(stub): State<Arc<Stub>>, Json(body): Json<Value>) -> Response {
     let script = stub.now();
+    stub.bill("answer", &body);
     stub.prompts.lock().unwrap().push(body);
     if let Some(code) = script.generate_error {
         return error(code);

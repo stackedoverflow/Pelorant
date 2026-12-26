@@ -67,6 +67,8 @@ pub enum Status {
     TimedOut,
     Failed,
     Fallback,
+    /// Not run again: its result came from a stored answer.
+    Cached,
 }
 
 #[derive(Serialize, Clone)]
@@ -94,6 +96,9 @@ pub struct Stage {
     pub settings: Option<Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub retries: Option<u64>,
+    /// How much of the stage had a call outstanding. `None` for a stage that did not run.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub waiting_us: Option<u64>,
 }
 
 #[derive(Serialize, Clone, Copy, PartialEq, Eq, Debug, Default)]
@@ -294,6 +299,11 @@ pub struct Trace {
     pub why: Vec<Why>,
     pub complete: bool,
     pub missing: Vec<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cached_from: Option<String>,
+    /// The number the refusal check compared. A column of its own, not part of the record.
+    #[serde(skip)]
+    pub best_score: Option<u32>,
 }
 
 /// What the `why` sentences need that the record itself doesn't hold: titles stay with content.
@@ -306,6 +316,8 @@ pub struct Titles {
     pub refused_because: Option<&'static str>,
     /// What each degraded stage used instead, in plain words.
     pub instead: Vec<(&'static str, &'static str)>,
+    /// When the reused answer was first given.
+    pub cached_at: Option<String>,
     /// The end check did not finish, so the answer was withdrawn without knowing.
     pub unconfirmed: bool,
 }
@@ -441,6 +453,9 @@ impl Trace {
                 "degraded",
                 values([("stage", (*stage).into()), ("instead", (*instead).into())]),
             );
+        }
+        if let Some(at) = &titles.cached_at {
+            add("cached", values([("at", at.clone().into())]));
         }
         if let Some(slow) = self.stages.iter().max_by_key(|s| s.duration_us) {
             add(

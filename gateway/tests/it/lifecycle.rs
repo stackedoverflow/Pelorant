@@ -112,6 +112,14 @@ async fn a_tombstone_during_the_answer_withdraws_it_stubbed() {
         .map(|d| d["result"].as_str().unwrap())
         .collect();
     assert_eq!(checks, ["unchanged", "removed"]);
+    let lost: Vec<i64> = trace["decisions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|d| d["code"] == "access_recheck")
+        .map(|d| d["value"].as_i64().unwrap())
+        .collect();
+    assert_eq!(lost, [0, 1]);
     // The next question finds nothing, in this release as in any other.
     g.stub.set(Script::default());
     let next = g.ask(&a, a.member, QUESTION).await;
