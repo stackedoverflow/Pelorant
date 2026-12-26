@@ -81,8 +81,11 @@ class _Store:
 
     async def look(
         self, decision: dict[str, Any] | None, results: Sequence[Result], *, interrupted: bool = False
-    ) -> None:
-        pass
+    ) -> dict[str, Any] | None:
+        return decision
+
+    async def checks(self, results: Sequence[Result]) -> dict[str, str]:
+        return {}
 
     async def progress(self, done: int, total: int, stage: str) -> None:
         pass

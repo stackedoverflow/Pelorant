@@ -3,24 +3,36 @@
 import json
 import unicodedata
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any, Literal
 from uuid import UUID
 
+from assay_evals.metrics import parse_key
 from assay_evals.run import Line, parse_line, set_version
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import text
 
 from assay_platform.core import audit
 from assay_platform.core.context import RequestContext
+from assay_platform.core.errors import Conflict, NotFound
 from assay_platform.files.store import ObjectStore, OrgFiles
+from assay_platform.ingest.db import lock_files
 
 SetName = Literal["dev", "sealed", "regression", "adversarial"]
+QuestionState = Literal["waiting", "accepted", "retired"]
+_DECIDE = "testset.accept_question"
+_READ_SEALED = "testset.read_sealed"
+# Units that are written the same however many there are.
+_UNCOUNTED = frozenset({"percent", "usd", "eur", "gbp", "inr", "jpy"})
 # Kept with each question because the schema has no table of test sets. Not part of the version.
 _NAME = "test_set_name"
 
 # Why a run is incomplete when a person ended it. Such a run is not continued.
 STOPPED = "Someone stopped the run."
+# A purge removed the stored copy of the run's questions, or one of the questions.
+QUOTES_DELETED = (
+    "A document this run's test questions quote was deleted, so the run can't be continued. Start a new run."
+)
 
 
 class NewTestSet(BaseModel):
@@ -95,6 +107,8 @@ async def import_lines(
 ) -> dict[str, Any]:
     """`TestSetImport` of api.d.ts. Questions not named in the file stay as they are."""
     await ctx.require_domain("eval.run", domain_id)
+    # A purge holds this while it removes questions, so none is written back after it looked.
+    await lock_files(ctx.conn, ctx.org)
     groups = {
         r.name: r.group_id
         for r in await ctx.conn.execute(
@@ -174,6 +188,7 @@ async def import_lines(
                 "VALUES (:o, :d, :q, :s, :u, CAST(:b AS jsonb), :origin, :documents) "
                 "ON CONFLICT (org_id, domain_id, question_id) DO UPDATE SET unit_id = :u, body = CAST(:b AS jsonb), "
                 "origin = :origin, documents = :documents, retired_at = NULL, "
+                "retired_by = NULL, retired_reason = NULL, "
                 # A changed question has to be accepted again.
                 "accepted_by = CASE WHEN :same THEN test_questions.accepted_by END, "
                 "accepted_at = CASE WHEN :same THEN test_questions.accepted_at END"
@@ -250,3 +265,284 @@ async def list_sets(ctx: RequestContext, domain_id: UUID) -> list[dict[str, Any]
             }
         )
     return out
+
+
+# Accepting ----------------------------------------------------------------------
+
+
+class Accept(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    body_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
+class Retire(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    reason: str = Field(min_length=1, max_length=500)
+
+
+def body_sha256(body: Mapping[str, Any]) -> str:
+    """The hash of one question as it stands: what a person saw when they accepted it."""
+    return set_version([{k: v for k, v in body.items() if k != _NAME}])[0]
+
+
+async def accepted_ids(
+    ctx: RequestContext, domain_id: UUID, bodies: Sequence[Mapping[str, Any]]
+) -> list[str]:
+    """Which of these questions a person has accepted, as worded here."""
+    asked = {b["question_id"]: body_sha256(b) for b in bodies}
+    rows = await ctx.conn.execute(
+        text(
+            "SELECT question_id, body FROM test_questions "
+            "WHERE org_id = :o AND domain_id = :d AND accepted_by IS NOT NULL"
+        ),
+        {"o": ctx.org, "d": domain_id},
+    )
+    return [r.question_id for r in rows if asked.get(r.question_id) == body_sha256(r.body)]
+
+
+async def sealed_readers(ctx: RequestContext, domain_id: UUID) -> int:
+    """How many people have read sealed questions of this domain before now."""
+    count = await ctx.conn.execute(
+        text(
+            "SELECT count(DISTINCT actor_id) FROM audit_log "
+            "WHERE org_id = :o AND action = :a AND object_id = :d"
+        ),
+        {"o": ctx.org, "a": _READ_SEALED, "d": str(domain_id)},
+    )
+    return int(count.scalar_one())
+
+
+def expected(key: Mapping[str, Any]) -> str:
+    """The answer key in words."""
+    parsed = parse_key(key)
+    match parsed.type:
+        case "number":
+            scale = "" if parsed.scale == "one" else f" {parsed.scale}"
+            unit = parsed.unit or ""
+            if unit and unit not in _UNCOUNTED and parsed.value != "1":
+                unit += "s"
+            return f"{parsed.value}{scale} {unit}".strip()
+        case "date" | "id":
+            return parsed.value
+        case "choice":
+            return parsed.value
+        case "list":
+            items = ", ".join(phrasings[0] for phrasings in parsed.items)
+            return f"{items} (in this order)" if parsed.ordered else items
+        case "refusal":
+            return "Should be refused"
+        case "text":
+            return "; ".join(parsed.facts)
+
+
+class _Questions:
+    """A domain's questions, as far as this person may see them.
+
+    A question is shown only to someone who can open every document its evidence is in: the
+    question, its quote and the document's title all say what the document says.
+    """
+
+    def __init__(self, ctx: RequestContext, files: OrgFiles, domain_id: UUID, set_name: str) -> None:
+        self.ctx, self.domain_id, self.set_name = ctx, domain_id, set_name
+        self.evidence = _Evidence(ctx, files)
+        self.documents: dict[str, tuple[UUID, str]] = {}
+        self.open: set[UUID] = set()
+
+    async def load(self) -> None:
+        # Row security leaves out what this person can't open.
+        rows = await self.ctx.conn.execute(
+            text(
+                "SELECT document_id, external_id, title FROM documents "
+                "WHERE org_id = :o AND domain_id = :d AND deleted_at IS NULL"
+            ),
+            {"o": self.ctx.org, "d": self.domain_id},
+        )
+        for r in rows:
+            self.open.add(r.document_id)
+            self.documents[r.external_id] = (r.document_id, r.title)
+
+    async def rows(self, question_id: str | None = None) -> list[Any]:
+        # Ends one of two ways, both written here: every question in order, or one, locked.
+        end = "ORDER BY q.question_id" if question_id is None else "AND q.question_id = :q FOR UPDATE OF q"
+        found = await self.ctx.conn.execute(
+            text(
+                "SELECT q.question_id, q.body, q.documents, q.accepted_by, q.retired_at, q.retired_reason, "  # noqa: S608
+                "coalesce(q.retired_at, q.accepted_at) AS decided_at, u.name AS decided_by "
+                "FROM test_questions q LEFT JOIN users u ON u.org_id = q.org_id AND u.user_id = "
+                "CASE WHEN q.retired_at IS NULL THEN q.accepted_by ELSE q.retired_by END "
+                f"WHERE q.org_id = :o AND q.domain_id = :d AND q.set_name = :s {end}"
+            ),
+            {"o": self.ctx.org, "d": self.domain_id, "s": self.set_name, "q": question_id},
+        )
+        return list(found)
+
+    def within_reach(self, row: Any) -> bool:  # noqa: ANN401
+        return set(row.documents) <= self.open and all(
+            e["doc_id"] in self.documents for e in row.body["evidence"]
+        )
+
+    async def one(self, question_id: str) -> Any:  # noqa: ANN401
+        """The row, locked. Out of reach reads the same as not there."""
+        rows = await self.rows(question_id)
+        if not rows or not self.within_reach(rows[0]):
+            raise NotFound
+        return rows[0]
+
+    async def view(self, row: Any) -> dict[str, Any]:  # noqa: ANN401
+        """`TestQuestion` of api.d.ts."""
+        body = row.body
+        evidence = []
+        for e in body["evidence"]:
+            document_id, title = self.documents[e["doc_id"]]
+            version = str(e["version"])
+            evidence.append(
+                {
+                    "document_id": str(document_id),
+                    "title": title,
+                    "version": version,
+                    "quote": e["quote"],
+                    "found": await self.evidence.found(document_id, version, e["quote"]),
+                }
+            )
+        return {
+            "question_id": row.question_id,
+            "body_sha256": body_sha256(body),
+            "text": body["text"],
+            "type": body["type"],
+            "origin": body["origin"],
+            "as_of": body["as_of"],
+            "asker_groups": body["asker_groups"],
+            "expected": expected(body["key"]),
+            "evidence": evidence,
+            "state": _state(row),
+            "decided_by": row.decided_by,
+            "decided_at": row.decided_at and row.decided_at.isoformat(),
+            "reason": row.retired_reason,
+        }
+
+    async def read(self, shown: int) -> None:
+        if self.set_name == "sealed" and shown:
+            await audit.record(
+                self.ctx.conn,
+                org_id=self.ctx.org,
+                actor_id=self.ctx.user_id,
+                action=_READ_SEALED,
+                object_kind="domain",
+                object_id=str(self.domain_id),
+                detail={"questions": shown},
+            )
+
+
+def _state(row: Any) -> QuestionState:  # noqa: ANN401
+    if row.retired_at is not None:
+        return "retired"
+    return "accepted" if row.accepted_by is not None else "waiting"
+
+
+async def _questions(ctx: RequestContext, store: ObjectStore, domain_id: UUID, set_name: str) -> _Questions:
+    await ctx.require_domain(_DECIDE, domain_id)
+    found = _Questions(ctx, await store.for_org(ctx.conn, ctx.org), domain_id, set_name)
+    await found.load()
+    return found
+
+
+async def list_questions(
+    ctx: RequestContext,
+    store: ObjectStore,
+    domain_id: UUID,
+    set_name: SetName,
+    state: QuestionState | None,
+    group: str | None,
+    cursor: str | None,
+    limit: int,
+) -> dict[str, Any]:
+    """`TestQuestions` of api.d.ts. The counts are of the whole set, whatever is filtered."""
+    questions = await _questions(ctx, store, domain_id, set_name)
+    rows = await questions.rows()
+    reachable = [r for r in rows if questions.within_reach(r)]
+    matching = sorted(
+        (
+            r
+            for r in reachable
+            if (state is None or _state(r) == state)
+            and (group is None or r.body["type"] == group)
+            and (cursor is None or r.question_id > cursor)
+        ),
+        key=lambda r: r.question_id,
+    )
+    page = matching[:limit]
+    shown = [await questions.view(r) for r in page]
+    await questions.read(len(shown))
+    counts = Counter(_state(r) for r in reachable)
+    return {
+        "questions": shown,
+        "next_cursor": page[-1].question_id if len(matching) > limit else None,
+        **{s: counts[s] for s in ("waiting", "accepted", "retired")},
+        "out_of_reach": len(rows) - len(reachable),
+    }
+
+
+async def _decided(
+    questions: _Questions, question_id: str, action: str, detail: dict[str, str | int | bool | None]
+) -> dict[str, Any]:
+    ctx = questions.ctx
+    await audit.record(
+        ctx.conn,
+        org_id=ctx.org,
+        actor_id=ctx.user_id,
+        action=action,
+        object_kind="test_question",
+        object_id=question_id,
+        detail=detail,
+    )
+    await questions.read(1)
+    return await questions.view(await questions.one(question_id))
+
+
+async def accept(
+    ctx: RequestContext,
+    store: ObjectStore,
+    domain_id: UUID,
+    set_name: SetName,
+    question_id: str,
+    body: Accept,
+) -> dict[str, Any]:
+    """One question, and only as it was on the person's screen."""
+    questions = await _questions(ctx, store, domain_id, set_name)
+    row = await questions.one(question_id)
+    if row.retired_at is not None or body_sha256(row.body) != body.body_sha256:
+        raise Conflict(
+            "This question changed while you were reading it. Read it again, then decide.",
+            code="question_changed",
+        )
+    await ctx.conn.execute(
+        text(
+            "UPDATE test_questions SET accepted_by = :u, accepted_at = now() "
+            "WHERE org_id = :o AND domain_id = :d AND question_id = :q AND accepted_by IS NULL"
+        ),
+        {"o": ctx.org, "d": domain_id, "q": question_id, "u": ctx.user_id},
+    )
+    detail: dict[str, str | int | bool | None] = {"set": set_name, "body_sha256": body.body_sha256}
+    return await _decided(questions, question_id, "testset.accept_question", detail)
+
+
+async def retire(
+    ctx: RequestContext,
+    store: ObjectStore,
+    domain_id: UUID,
+    set_name: SetName,
+    question_id: str,
+    body: Retire,
+) -> dict[str, Any]:
+    """Take a question out of the live set, which makes a new version of it."""
+    questions = await _questions(ctx, store, domain_id, set_name)
+    await questions.one(question_id)
+    await ctx.conn.execute(
+        text(
+            "UPDATE test_questions SET retired_at = now(), retired_by = :u, retired_reason = :why "
+            "WHERE org_id = :o AND domain_id = :d AND question_id = :q AND retired_at IS NULL"
+        ),
+        {"o": ctx.org, "d": domain_id, "q": question_id, "u": ctx.user_id, "why": body.reason},
+    )
+    # The reason is a person's own words, so it stays with the question and out of the audit log.
+    return await _decided(questions, question_id, "testset.retire_question", {"set": set_name})

@@ -97,7 +97,16 @@ def _report(platform: _Platform, path: str) -> dict[str, Any]:
     return platform.call("GET", path)  # type: ignore[no-any-return]
 
 
-def _run(url: str, email: str, password: str, domain: str, new: dict[str, Any], yes: bool) -> None:
+def _run(
+    url: str,
+    email: str,
+    password: str,
+    domain: str,
+    new: dict[str, Any] | None,
+    yes: bool,
+    run_id: str = "",
+) -> None:
+    """Start the run `new` describes, or continue `run_id`, and wait for it."""
     try:
         with httpx.Client(base_url=url, timeout=60) as client:
             platform = _Platform(client, email, password)
@@ -106,7 +115,12 @@ def _run(url: str, email: str, password: str, domain: str, new: dict[str, Any], 
             if found is None:
                 raise _Refused(404, f"You have no domain called {domain}.")
             base = f"/organisations/{me['organisation']['org_id']}/domains/{found['domain_id']}"
-            estimate = platform.call("POST", f"{base}/runs/estimate", new)
+            rest = f"{base}/runs/{run_id}/continue"
+            estimate = (
+                platform.call("GET", rest)
+                if new is None
+                else platform.call("POST", f"{base}/runs/estimate", new)
+            )
             typer.echo(
                 f"{estimate['questions']} questions, {estimate['answers']} answers. Highest cost "
                 f"{_money(estimate['highest_cost_nano'])}, budget left {_money(estimate['budget_left_nano'])}."
@@ -114,9 +128,12 @@ def _run(url: str, email: str, password: str, domain: str, new: dict[str, Any], 
             if not estimate["allowed"]:
                 raise _Refused(409, estimate["reason"])
             if not yes:
-                typer.confirm("Start the run?", abort=True)
-            run_id = platform.call("POST", f"{base}/runs", new)["run_id"]
-            typer.echo(f"Started run {run_id}. Waiting. Stopping this command does not stop the run.")
+                typer.confirm("Carry on with the run?" if new is None else "Start the run?", abort=True)
+            if new is None:
+                platform.call("POST", rest)
+            else:
+                run_id = platform.call("POST", f"{base}/runs", new)["run_id"]
+            typer.echo(f"Running {run_id}. Waiting. Stopping this command does not stop the run.")
             while True:
                 state = next(
                     r["state"] for r in platform.call("GET", f"{base}/runs") if r["run_id"] == run_id
@@ -141,6 +158,16 @@ def evaluate(
     """Measure the live release on a test set. Makes no claim about any other release."""
     new = {"kind": "single", "candidate": None, "test_set": test_set, "max_units": max_units}
     _run(url, email, password, domain, new, yes)
+
+
+def resume(
+    run_id: Annotated[str, typer.Argument(help="The incomplete run's ID.")],
+    url: Url, email: Email, password: Password, domain: Domain, yes: Yes = False,
+) -> None:  # fmt: skip
+    """Carry on an incomplete run: what is saved is kept and not asked again.
+
+    Exit codes: the same as `assay compare`."""
+    _run(url, email, password, domain, None, yes, run_id)
 
 
 def compare(

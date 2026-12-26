@@ -103,9 +103,16 @@ class Store(Protocol):
     async def save(self, result: Result) -> None: ...
     async def look(
         self, decision: dict[str, Any] | None, results: Sequence[Result], *, interrupted: bool = False
-    ) -> None:
+    ) -> dict[str, Any] | None:
         """A batch is done, or the run was interrupted: keep the gate's decision (none for a
-        single release) and report. An interruption's decision must not stand in for a later look."""
+        single release) and report. An interruption's decision must not stand in for a later look.
+
+        Returns the decision that stands, which is an earlier one if this look was already saved.
+        """
+        ...
+
+    async def checks(self, results: Sequence[Result]) -> Mapping[str, str]:
+        """The state of every hard check the store can run, over what is stored by now."""
         ...
 
     async def progress(self, done: int, total: int, stage: str) -> None: ...
@@ -120,7 +127,8 @@ class Plan:
     config: Mapping[str, Any]
     items: Sequence[Item]
     roles: tuple[Role, ...]
-    hard_checks: Mapping[str, str] = field(default_factory=dict)
+    hard_checks: dict[str, str] = field(default_factory=dict)
+    """Kept up to date from the store while the run goes."""
 
     def units(self) -> list[list[Item]]:
         """The units this run may ask, in the order the gate takes them (gate.md)."""
@@ -252,6 +260,7 @@ async def execute(
     total = len(order) * len(plan.roles)
     step: int = plan.config["look_every"]
     stopped: list[str] = []
+    broken: list[str] = []  # hard checks that failed: the run stops at once
     slots = asyncio.Semaphore(at_once)
 
     clock = asyncio.get_running_loop().time
@@ -259,6 +268,10 @@ async def execute(
     troubled = 0  # questions being tried again: until they are answered, nothing else is sent
     calm = asyncio.Event()
     calm.set()
+
+    async def check() -> None:
+        plan.hard_checks.update(await store.checks(list(results.values())))
+        broken[:] = sorted(c for c, state in plan.hard_checks.items() if state == "fail")
 
     async def pause() -> None:
         """Sit out a pause, keeping the job's lease and the stop button working."""
@@ -302,6 +315,7 @@ async def execute(
             return
         await store.save(result)
         results[item.question_id, role] = result
+        await check()
         await store.progress(len(results), total, "asking")
 
     async def question(item: Item) -> None:
@@ -309,7 +323,7 @@ async def execute(
             # Both releases answer side by side. Whatever was already sent is saved.
             if not stopped and (why := await store.stopped()):
                 stopped.append(why)
-            if not stopped:
+            if not stopped and not broken:
                 await asyncio.gather(
                     *(one(item, r) for r in plan.roles if (item.question_id, r) not in results)
                 )
@@ -319,23 +333,38 @@ async def execute(
             return None
         return decide(gate_input(plan, list(results.values()), state))
 
+    await check()
+    decision: dict[str, Any] | None = None
     for start in range(0, len(units), step):
         batch = [i for unit in units[start : start + step] for i in unit]
+        if broken:
+            break
         # A batch that is already saved was looked at before the run was killed: look again,
         # which gives the same answer, so a decided run asks nothing more.
         if why := await store.stopped():
             stopped.append(why)
         else:
             await asyncio.gather(*(question(i) for i in batch))
-        if stopped:
+        if stopped or broken:
+            break
+        await check()
+        if broken:
             break
         decision = look("complete" if start + step >= len(units) else "running")
-        await store.look(decision, list(results.values()))
+        decision = await store.look(decision, list(results.values()))
         if decision is not None and decision["decision"] in FINAL:
             return Ended("complete", None, decision)
 
+    await check()
+    # A failed check is a verdict of its own, whatever else ended the run.
+    if broken:
+        decision = look("running")
+        decision = await store.look(decision, list(results.values()))
+        if decision is None:
+            return Ended("incomplete", "hard_check_failed", None)
+        return Ended("complete", None, decision)
     if not stopped:
-        return Ended("complete", None, look("complete"))
+        return Ended("complete", None, decision)
     decision = look("incomplete")
     await store.look(decision, list(results.values()), interrupted=True)
     # A person's stop explains the refusals that follow it, so ask the store first.

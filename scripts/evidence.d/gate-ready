@@ -1,0 +1,8 @@
+# The gateway, Postgres, Qdrant and files are real. The model layer is the stub.
+printf '%s\n' "STUBBED: the model layer. The stub cannot answer a question, so one promoted candidate is better only because it refuses questions the documents do not answer, and another only because a stand-in in the tests (platform/tests/stand_in.py) writes a right, cited sentence for it and a wrong one for the live release. No result about quality, speed or cost of a real model follows from these tests. Stored safety results are files the tests write; the real isolation suite was not run here."
+set -o pipefail; uv run pytest platform/tests/test_gate_ready.py platform/tests/test_purge_questions.py -n 3 -vv -p no:warnings | grep -E "PASSED|FAILED|ERROR|passed|failed" | sed -e 's/^\[gw[0-9]\] \[ *[0-9]*%\] //'
+uv run pytest evals/tests platform/tests -n 3 -p no:warnings -rfEs
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy evals platform
+uv run python scripts/check_boundaries.py

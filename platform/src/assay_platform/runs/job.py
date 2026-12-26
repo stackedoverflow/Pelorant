@@ -8,6 +8,7 @@ import asyncio
 import json
 import logging
 import os
+from collections import Counter
 from collections.abc import Sequence
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass, field, replace
@@ -29,7 +30,8 @@ from assay_platform.core.settings import Settings
 from assay_platform.core.tokens import Identity, TokenKeys
 from assay_platform.files.store import ObjectStore, OrgFiles
 
-from .testsets import STOPPED, in_text, nfc
+from .safety import Checks, Found
+from .testsets import QUOTES_DELETED, STOPPED, in_text, nfc
 
 log = logging.getLogger("assay.worker")
 
@@ -56,8 +58,16 @@ _REASONS = {
     "over_budget": "The spending limit for evaluations was reached. Continue the run once it is raised.",
     "gateway_unavailable": "The gateway did not respond. Continue the run when it does.",
     "record_missing": "An answer was given but its record wasn't stored. Continuing the run asks it again.",
-    "failed": "The run failed on our side after several tries.",
+    "worker_failed": (
+        "The run failed on our side after several tries. Continue it to carry on from the saved answers."
+    ),
+    "hard_check_failed": "A hard check failed, so the run stopped. The report says which one and why.",
+    "test_set_deleted": QUOTES_DELETED,
 }
+
+
+class _QuestionsGone(Exception):
+    """A document was deleted, and questions that quote it went with it."""
 
 
 class Claimed(Protocol):
@@ -200,6 +210,15 @@ class _Gateway:
     async def _post(self, item: Item, role: Role) -> str | None:
         """The trace ID the gateway gave, or None if the reply was lost after the question was sent."""
         run = self.run
+        # From the moment a document is deleted, a question that quotes it isn't sent again: the
+        # record of asking it would keep the words the purge is removing.
+        if not await run.rows(
+            "SELECT 1 FROM test_questions q WHERE q.org_id = :o AND q.domain_id = :d AND q.question_id = :q "
+            "AND NOT EXISTS (SELECT 1 FROM tombstones t WHERE t.org_id = q.org_id "
+            "AND t.document_id = ANY(q.documents) AND t.purged_at IS NULL)",
+            q=item.question_id,
+        ):
+            raise Stop("test_set_deleted")
         body: dict[str, object] = {
             "domain_id": str(run.domain_id),
             "question": item.text,
@@ -256,9 +275,36 @@ async def _accepted(response: httpx.Response) -> str | None:
     return trace_id
 
 
+class _NoMoreAsking:
+    """For the last try of a job that keeps failing: what is saved is judged, nothing is asked."""
+
+    async def ask(self, item: Item, role: Role) -> Reply:
+        raise Stop("worker_failed")
+
+    async def again(self, item: Item, role: Role) -> Reply:
+        raise Stop("worker_failed")
+
+
 class _Store:
     def __init__(self, run: _Run, claimed: Claimed, plan: Plan, names: dict[str, Any]) -> None:
         self.run, self.claimed, self.plan, self.names = run, claimed, plan, names
+        self.found: list[Found] = []
+        askers = {i.question_id: frozenset(map(UUID, i.askers)) for i in plan.items}
+        self._checks = Checks(
+            run.rows,
+            run.reply,
+            run.domain_id,
+            askers,
+            plan.roles[-1],
+            plan.config["cost_budget_nano_per_answer"],
+        )
+
+    async def checks(self, results: Sequence[Result]) -> dict[str, str]:
+        found = await self._checks.states(Counter(r.role for r in results))
+        order = self.plan.config["hard_checks"]
+        # A run locked before a check existed doesn't ask for it.
+        self.found = sorted((f for f in found if f.check in order), key=lambda f: order.index(f.check))
+        return {f.check: f.state for f in self.found}
 
     async def results(self) -> list[Result]:
         rows = await self.run.rows(
@@ -305,9 +351,8 @@ class _Store:
 
     async def look(
         self, decision: dict[str, Any] | None, results: Sequence[Result], *, interrupted: bool = False
-    ) -> None:
+    ) -> dict[str, Any] | None:
         if decision is not None:
-            number = decision["look"]
             if interrupted:
                 # An interrupted run may be continued and reach this look for real, and saved
                 # looks are never changed. So an interruption is numbered below zero.
@@ -315,22 +360,56 @@ class _Store:
                     "SELECT least(min(look), 0) - 1 AS number FROM gate_decisions "
                     "WHERE org_id = :o AND run_id = :r"
                 )
-                number = rows[0].number
+                await self._keep(decision, rows[0].number)
+            else:
+                decision = await self._standing(decision)
+        await _publish(self.run, self.plan, self.names, self.found, results, decision)
+        return decision
+
+    async def _keep(self, decision: dict[str, Any], number: int) -> bool:
+        return bool(
             await self.run.rows(
                 "INSERT INTO gate_decisions (org_id, decision_id, run_id, look, decision, record) VALUES "
-                "(:o, :id, :r, :look, :decision, CAST(:record AS jsonb)) ON CONFLICT (org_id, run_id, look) DO NOTHING",
+                "(:o, :id, :r, :look, :decision, CAST(:record AS jsonb)) "
+                "ON CONFLICT (org_id, run_id, look) DO NOTHING RETURNING look",
                 id=UUID(decision["decision_id"]),
                 look=number,
                 decision=decision["decision"],
                 record=json.dumps(decision),
             )
-        await _publish(self.run, self.plan, self.names, results, decision)
+        )
+
+    async def _standing(self, decision: dict[str, Any]) -> dict[str, Any]:
+        """Save this look, or give back the one already saved. A decision made is not made again.
+
+        Except for a hard check that has failed since: that is kept beside the old one, later in
+        the numbering, where whoever promotes reads it first (`gate.md`).
+        """
+        if await self._keep(decision, decision["look"]):
+            return decision
+        rows = await self.run.rows(
+            "SELECT record FROM gate_decisions WHERE org_id = :o AND run_id = :r AND look = :look",
+            look=decision["look"],
+        )
+        old: dict[str, Any] = rows[0].record
+        if not _check_failed(decision) or _check_failed(old):
+            return old
+        last = await self.run.rows(
+            "SELECT greatest(max(look), 0) + 1 AS number FROM gate_decisions WHERE org_id = :o AND run_id = :r"
+        )
+        await self._keep(decision, last[0].number)
+        return decision
+
+
+def _check_failed(decision: dict[str, Any]) -> bool:
+    return any(r["code"] == "hard_check" and r.get("value") == "fail" for r in decision["reasons"])
 
 
 async def _publish(
     run: _Run,
     plan: Plan,
     names: dict[str, Any],
+    checks: Sequence[Found],
     results: Sequence[Result],
     decision: dict[str, Any] | None,
     ended: Ended | None = None,
@@ -358,6 +437,16 @@ async def _publish(
         report = {
             **measured,
             **names["report"],
+            "hard_checks": [
+                {
+                    "check": f.check,
+                    "state": f.state,
+                    "detail": f.detail,
+                    "attempts": f.attempts,
+                    "run_id": str(run.run_id),
+                }
+                for f in checks
+            ],
             "run": record,
             "config": run.config,
             "decision": decision,
@@ -401,8 +490,15 @@ async def _load(run: _Run) -> tuple[Plan, dict[str, Any]]:
     """The locked questions, their evidence in each release's text, and what the report names."""
     record = run.record
     roles: tuple[Role, ...] = ("live", "candidate") if record["kind"] == "comparison" else ("live",)
-    snapshot = await run.files.get(f"org/{run.org_id}/artifact/{record['test_set_version']}")
+    try:
+        snapshot = await run.files.get(f"org/{run.org_id}/artifact/{record['test_set_version']}")
+    except NotFound:
+        raise _QuestionsGone from None
     bodies: list[dict[str, Any]] = json.loads(snapshot)
+    # The copy can outlast this domain's questions when another domain holds the same ones.
+    held = await run.rows("SELECT question_id FROM test_questions WHERE org_id = :o AND domain_id = :d")
+    if {b["question_id"] for b in bodies} - {q.question_id for q in held}:
+        raise _QuestionsGone
     run.groups = {
         r.name: r.group_id
         for r in await run.rows("SELECT group_id, name FROM groups WHERE org_id = :o")
@@ -443,6 +539,10 @@ async def _load(run: _Run) -> tuple[Plan, dict[str, Any]]:
             return None
         return resolve_quote(str(document_id), version, body, found)
 
+    # Who had accepted what when the run was started or last continued, frozen then.
+    accepted: set[str] = set()
+    if ref := run.job.payload.get("accepted"):
+        accepted = set(json.loads(await run.files.get(f"org/{run.org_id}/artifact/{ref}")))
     items = []
     for body in bodies:
         answerable = body["key"]["type"] != "refusal"
@@ -469,7 +569,7 @@ async def _load(run: _Run) -> tuple[Plan, dict[str, Any]]:
                 question_id=body["question_id"],
                 unit_id=body["cluster_id"] or body["question_id"],
                 groups=(body["type"],),
-                accepted=body["accepted_by"] is not None,
+                accepted=body["question_id"] in accepted,
                 generated=body["origin"] == "generated",
                 text=body["text"],
                 as_of=body["as_of"],
@@ -498,10 +598,6 @@ async def _load(run: _Run) -> tuple[Plan, dict[str, Any]]:
             "candidate": None if candidate is None else str(candidate.number),
         },
         "manifest_changes": [] if candidate is None else _changes(used["live"].manifest, candidate.manifest),
-        "hard_checks": [
-            {"check": c, "state": "not_run", "detail": "No run of this check is linked to this comparison."}
-            for c in run.config["hard_checks"]
-        ],
         "judge": None,
     }
     return plan, {"report": report}
@@ -564,36 +660,68 @@ async def carry_out(
     at_once: int = 1,
     pauses: Sequence[float] = PAUSES,
 ) -> None:
+    """Do the run's job. The job's last try asks nothing: it only ends the run.
+
+    A worker that dies on an earlier try leaves the job to be claimed again, so the run is
+    ended even when nothing lived long enough to notice the failure.
+    """
     job = claimed.job
-    run = await _open(db, settings, job)
-    if run is None:
-        return
-    plan, names = await _load(run)
-    store = _Store(run, claimed, plan, names)
+    closing = job.attempts >= job.max_attempts
     try:
+        run = await _open(db, settings, job)
+        if run is None:
+            return
+        plan, names = await _load(run)
+        store = _Store(run, claimed, plan, names)
         # The gateway only answers for a run that is running. A stopped run stays stopped.
         await run.rows(
             "UPDATE eval_runs SET state = 'running', record = record || '{\"state\": \"running\"}' "
             "WHERE org_id = :o AND run_id = :r AND state = 'queued'"
         )
-        if job.attempts > 1:
-            await claimed.progress(0, len(plan.items), "settling")
-            await asyncio.sleep(settle)
-        async with httpx.AsyncClient(base_url=gateway_url, timeout=60) as client:
-            gateway = _Gateway(run, client, settle)
-            ended = await execute(plan, gateway, store, at_once=at_once, pauses=pauses)
+        if closing:
+            ended = await execute(plan, _NoMoreAsking(), store)
+        else:
+            if job.attempts > 1:
+                await claimed.progress(0, len(plan.items), "settling")
+                await asyncio.sleep(settle)
+            async with httpx.AsyncClient(base_url=gateway_url, timeout=60) as client:
+                gateway = _Gateway(run, client, settle)
+                ended = await execute(plan, gateway, store, at_once=at_once, pauses=pauses)
+        await _publish(run, plan, names, store.found, await store.results(), ended.decision, ended)
+    except _QuestionsGone:
+        # There is nothing to report on. A report the run already had stays.
+        await _end_unreported(db, job, _REASONS["test_set_deleted"])
+        if run is not None:
+            await _close_session(run)
+        return
     except Exception:
-        if job.attempts < job.max_attempts:
-            raise  # the queue tries again, and saved results are kept
-        log.exception("eval run %s failed for good", run.run_id)
-        results = await store.results()
-        await _publish(run, plan, names, results, None, Ended("incomplete", "failed", None))
-        await run.rows("UPDATE eval_runs SET state = 'failed', record = record || '{\"state\": \"failed\"}', "
-                       "report = jsonb_set(report, '{run,state}', '\"failed\"') WHERE org_id = :o AND run_id = :r")  # fmt: skip
-        await _close_session(run)
-        raise
-    await _publish(run, plan, names, await store.results(), ended.decision, ended)
+        if closing:
+            log.exception("eval run %s can't be reported", job.payload["run_id"])
+            await _end_unreported(db, job, _REASONS["worker_failed"])
+        raise  # the queue tries again, and saved results are kept
     await _close_session(run)
+    if ended.reason == "worker_failed":
+        raise RuntimeError("the run failed on every try")
+
+
+async def _end_unreported(db: Database, job: Job, reason: str) -> None:
+    """When the report can't be written, the run still doesn't stay `running`."""
+    finished = json.dumps(
+        {
+            "state": "incomplete",
+            "incomplete_reason": reason,
+            "finished_at": datetime.now(UTC).isoformat(),
+        }
+    )
+    async with JobWorker(db).session(job) as conn:
+        await conn.execute(
+            text(
+                "UPDATE eval_runs SET state = 'incomplete', record = record || CAST(:end AS jsonb), "
+                "report = jsonb_set(report, '{run}', record || CAST(:end AS jsonb)) "
+                "WHERE org_id = :o AND run_id = :r AND state IN ('queued', 'running')"
+            ),
+            {"o": job.org_id, "r": UUID(str(job.payload["run_id"])), "end": finished},
+        )
 
 
 async def handle(claimed: Claimed) -> None:

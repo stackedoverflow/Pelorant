@@ -180,3 +180,38 @@ async def import_questions(
     assert reply.status_code == 200, reply.text
     result: dict[str, Any] = reply.json()
     return result
+
+
+async def waiting_questions(
+    publisher: Publisher, made: EvalWorld, role: str = "domain_owner", set_name: str = "dev"
+) -> list[dict[str, Any]]:
+    """What the person sees to decide on, a page at a time."""
+    headers = await publisher.api.headers(made.org.user(role))
+    found: list[dict[str, Any]] = []
+    cursor = ""
+    while True:
+        reply = await publisher.api.call(
+            "GET", f"{made.base}/test-sets/{set_name}/questions?state=waiting&limit=200{cursor}", headers
+        )
+        assert reply.status_code == 200, reply.text
+        found += reply.json()["questions"]
+        if not reply.json()["next_cursor"]:
+            return found
+        cursor = f"&cursor={reply.json()['next_cursor']}"
+
+
+async def accept_each(
+    publisher: Publisher, made: EvalWorld, role: str = "domain_owner", set_name: str = "dev", *, but: str = ""
+) -> None:
+    """A person reading the questions and accepting them, one request for each: there is no other way."""
+    headers = await publisher.api.headers(made.org.user(role))
+    for question in await waiting_questions(publisher, made, role, set_name):
+        if question["question_id"] == but:
+            continue
+        reply = await publisher.api.call(
+            "POST",
+            f"{made.base}/test-sets/{set_name}/questions/{question['question_id']}/accept",
+            headers,
+            {"body_sha256": question["body_sha256"]},
+        )
+        assert reply.status_code == 200, reply.text

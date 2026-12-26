@@ -17,6 +17,7 @@ from assay_platform.ingest.db import Record, one, run
 from assay_platform.ingest.models import Connection, ModelFailed
 from assay_platform.ingest.schemas import ReleaseRef
 from assay_platform.parse.text import PARSER
+from assay_platform.runs import safety
 from assay_platform.store.vectors import Tenant, collection_name
 
 from . import manifest as manifests
@@ -621,10 +622,21 @@ async def promote(
         traffic = await _lock_traffic(ctx, tenant)
         live, decision, reason = traffic.live_release, None, None
         if live is not None:
-            if body.decision_id and await _says_promote(ctx, tenant, body.decision_id, live, release_id):
+            passed = body.decision_id is not None and await _says_promote(
+                ctx, tenant, body.decision_id, live, release_id
+            )
+            # A safety suite can fail this code after the run that was decided on had ended.
+            failed = passed and bool(await safety.failing(ctx.conn))
+            if passed and not failed:
                 decision = body.decision_id
             elif body.reason:
                 reason = body.reason
+            elif failed:
+                raise Conflict(
+                    "A safety check has failed for this version of Assay since the decision was made. "
+                    "Fix it and run the comparison again, or give a reason to promote without the gate.",
+                    code="check_failed_since",
+                )
             else:
                 raise AppError(
                     "No gate decision allows this. Run the comparison, or give a reason to promote without the gate.",
