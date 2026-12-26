@@ -421,6 +421,16 @@ export default function AnalyticsPage() {
           options={PERIODS}
           onPick={(days) => set({ days: days === "fit" ? "" : days })}
         />
+        <span>counting</span>
+        <Choice
+          name="Which answers"
+          value={search.kind ?? ""}
+          options={[
+            ["", "real questions and test runs"],
+            ["live", "real questions only"],
+          ]}
+          onPick={(kind) => set({ kind })}
+        />
         {answering.length > 0 && (
           <>
             <span>for</span>

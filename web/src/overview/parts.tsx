@@ -93,7 +93,7 @@ function Weekly({
           <Link
             to="/d/$domain/analytics"
             params={{ domain: looked.d.slug }}
-            search={{ m: metric, days: "7" }}
+            search={{ m: metric, days: "7", kind: "live" }}
           >
             {shown}
           </Link>

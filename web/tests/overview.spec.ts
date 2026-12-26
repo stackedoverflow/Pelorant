@@ -38,7 +38,7 @@ test("sets each figure against the week before and links it to what it counts", 
   await expect(domain).toContainText("80.0% the week before, 7.0 points more");
   await expect(domain.getByRole("link", { name: "640 ms" })).toHaveAttribute(
     "href",
-    /\/d\/hr\/analytics\?m=time\.total&days=(%22)?7/,
+    /\/d\/hr\/analytics\?m=time\.total&days=(%22)?7(%22)?&kind=live$/,
   );
   const answered = new URL(
     (await domain.getByRole("link", { name: "87.0%" }).getAttribute("href")) as string,
@@ -100,4 +100,12 @@ test("reads Not measured when the newest run records no score", async ({ page })
   const right = hr(page).locator(".ledger > div").first();
   await expect(right).toContainText("The newest run records no score.");
   await expect(right).not.toContainText("% right");
+});
+
+test("opens a week's figure on the same answers it was counted from", async ({ page }) => {
+  await page.goto("/");
+  const asked = page.waitForRequest(/\/analytics\?metric=cost\.answer&by=day&from=[^&]+&kind=live$/);
+  await hr(page).locator(".ledger").getByRole("link", { name: /\$/ }).first().click();
+  await asked;
+  await expect(page.getByRole("button", { name: /real questions only/ })).toBeVisible();
 });

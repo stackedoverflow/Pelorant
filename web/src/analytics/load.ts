@@ -7,6 +7,8 @@ export interface Asked {
   m?: string;
   days?: string;
   stage?: string;
+  /** "live" leaves out the answers test runs asked for. */
+  kind?: string;
   /** A release to look at alone, and one to set beside it. */
   a?: string;
   b?: string;
@@ -19,6 +21,7 @@ export async function loadAnalytics(scope: Scope, asked: Asked, now = Date.now()
   const ask = (metric: string, by: string, from: number, release?: string) => {
     const query = new URLSearchParams({ metric, by, from: new Date(from).toISOString() });
     if (release) query.set("release", release);
+    if (asked.kind) query.set("kind", asked.kind);
     return get<Analytics>(`${scope.base}/analytics?${query}`);
   };
   const window = asked.days

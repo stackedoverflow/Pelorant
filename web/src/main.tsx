@@ -356,9 +356,16 @@ const analytics = createRoute({
     ...(typeof raw.stage === "string" && { stage: raw.stage }),
     ...(typeof raw.a === "string" && { a: raw.a }),
     ...(typeof raw.b === "string" && { b: raw.b }),
+    ...(raw.kind === "live" && { kind: raw.kind }),
   }),
   // Choosing a stage redraws what is already here.
-  loaderDeps: ({ search }) => ({ m: search.m, days: search.days, a: search.a, b: search.b }),
+  loaderDeps: ({ search }) => ({
+    m: search.m,
+    days: search.days,
+    a: search.a,
+    b: search.b,
+    kind: search.kind,
+  }),
   loader: ({ context, deps }) => loadAnalytics(context.scope, deps as Asked),
   component: lazyRouteComponent(() => import("./analytics/Analytics")),
 });
