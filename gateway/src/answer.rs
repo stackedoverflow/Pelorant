@@ -264,6 +264,31 @@ pub fn numbers(text: &str) -> Vec<String> {
     out
 }
 
+/// `n` as the sum or difference of two of `parts`, written out, or nothing.
+pub fn worked_out(n: &str, parts: &[&String]) -> Option<String> {
+    let value = |s: &str| s.parse::<f64>().ok();
+    let wanted = value(n)?;
+    let same = |x: f64| (x - wanted).abs() < 1e-6;
+    for (i, a) in parts.iter().enumerate() {
+        for (j, b) in parts.iter().enumerate() {
+            let (Some(x), Some(y)) = (value(a), value(b)) else {
+                continue;
+            };
+            // Adding or taking away nothing explains nothing.
+            if i == j || x == 0.0 || y == 0.0 {
+                continue;
+            }
+            if same(x - y) {
+                return Some(format!("{a} - {b} = {n}"));
+            }
+            if i < j && same(x + y) {
+                return Some(format!("{a} + {b} = {n}"));
+            }
+        }
+    }
+    None
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -357,6 +382,27 @@ mod tests {
         assert!(!a.not_in_sources());
         assert_eq!(a.text(), "NOTICE is four weeks.");
         assert_eq!(run(&["No"], 1).0.text(), "No");
+    }
+
+    #[test]
+    fn a_number_can_be_worked_out_from_two_others() {
+        let parts = |all: &[&str]| all.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+        let out = |n: &str, all: &[&str]| {
+            let held = parts(all);
+            worked_out(n, &held.iter().collect::<Vec<_>>())
+        };
+        assert_eq!(
+            out("3000", &["39000", "36000"]).as_deref(),
+            Some("39000 - 36000 = 3000")
+        );
+        assert_eq!(out("4", &["1.5", "2.5"]).as_deref(), Some("1.5 + 2.5 = 4"));
+        for (n, all) in [
+            ("3001", ["39000", "36000"]),
+            ("5", ["5", "0"]),
+            ("10", ["5", "7"]),
+        ] {
+            assert_eq!(out(n, &all), None, "{n}");
+        }
     }
 
     #[test]
