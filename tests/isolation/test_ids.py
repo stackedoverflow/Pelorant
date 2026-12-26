@@ -4,6 +4,7 @@ The routes are read from the platform's own description, so a new one is attacke
 exists, and one that takes a body has to be given one here before the suite passes.
 """
 
+import re
 from collections.abc import Callable
 from typing import Any
 
@@ -175,3 +176,28 @@ def test_a_neighbours_ids_in_body_fields(site: Site, world: World, attacker: str
         gone = site.call(person, method, path, **body(absent))
         site.count("by_id_in_body", 2)
         same_reply(there, gone, f"{what}: {method} {path}")
+
+
+# Who holds no role in a domain of their own organisation, and which.
+NO_ROLE = (("plant_member", "policy"), ("plant_owner", "policy"), ("member", "plant"), ("owner", "plant"))
+
+
+@pytest.mark.parametrize(("who", "domain"), NO_ROLE)
+def test_a_domain_without_a_role_answers_like_one_that_is_not_there(
+    site: Site, world: World, who: str, domain: str
+) -> None:
+    absent = "00000000-0000-7000-8000-000000000000"
+    for org in world.orgs.values():
+        person, theirs = org.people[who], ids_of(org) | {"domain_id": org.domains[domain].id}
+        for path, operations in build_app().openapi()["paths"].items():
+            path = path.removeprefix("/api")
+            if not path.startswith(DOMAIN) or "get" not in operations:
+                continue
+            values = {name: absent for name in re.findall(r"{(\w+)}", path)} | {
+                k: v for k, v in theirs.items() if "{" + k + "}" in path
+            }
+            values |= {"page": "1"}
+            there = site.call(person, "GET", path.format(**values))
+            gone = site.call(person, "GET", path.format(**values | {"domain_id": absent}))
+            same_reply(there, gone, f"{who} GET {path}")
+            site.count("domain_without_a_role", 2)
