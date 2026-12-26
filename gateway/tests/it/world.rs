@@ -374,3 +374,37 @@ pub async fn index_point(
         .await
         .unwrap();
 }
+
+/// Moves an organisation's one document to a collection that has no keyword vectors.
+pub async fn meaning_only(s: &Services<'_>, org: &Org, name: &str, d: &Doc) {
+    let mut dense = VectorsConfigBuilder::default();
+    dense.add_named_vector_params(
+        "dense",
+        VectorParamsBuilder::new(DIMENSIONS as u64, Distance::Cosine),
+    );
+    s.qdrant
+        .create_collection(CreateCollectionBuilder::new(name).vectors_config(dense))
+        .await
+        .unwrap();
+    let stored = &org.docs[0];
+    let payload = json!({
+        "tenant": format!("{}:{}", org.org_id, org.domain_id), "index_id": INDEX,
+        "chunk_id": stored.chunk_id, "document_id": stored.document_id, "version": "1",
+        "access": [org.groups[0]], "effective_from": day(d.effective_from),
+    });
+    let point = PointStruct::new(
+        1,
+        NamedVectors::default().add_vector("dense", vector(&d.text)),
+        Payload::try_from(payload).unwrap(),
+    );
+    s.qdrant
+        .upsert_points(UpsertPointsBuilder::new(name, vec![point]).wait(true))
+        .await
+        .unwrap();
+    sqlx::query("UPDATE indexes SET collection = $2 WHERE org_id = $1")
+        .bind(org.org_id)
+        .bind(name)
+        .execute(s.owner)
+        .await
+        .unwrap();
+}

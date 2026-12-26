@@ -4,13 +4,16 @@
 pub mod answer;
 pub mod app;
 pub mod auth;
+pub mod cache;
 pub mod canonical;
 pub mod files;
 pub mod http;
+pub mod limit;
 pub mod model;
 pub mod pipeline;
 pub mod positions;
 pub mod retrieval;
 pub mod store;
+pub mod telemetry;
 pub mod trace;
 pub mod writer;

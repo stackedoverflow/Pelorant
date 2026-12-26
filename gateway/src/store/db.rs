@@ -314,35 +314,13 @@ impl Db {
             }
             None => session.release_id.clone(),
         };
-        let row = sqlx::query(
-            "SELECT r.release_id, r.config_id, r.index_id, r.number, r.manifest, i.collection, \
-                    p.body \
-             FROM releases r \
-             JOIN indexes i ON i.org_id = r.org_id AND i.domain_id = r.domain_id \
-                  AND i.index_id = r.index_id AND i.state = 'ready' \
-             JOIN prompts p ON p.org_id = r.org_id AND p.prompt_id = r.manifest->'prompt'->>'prompt_id' \
-             WHERE r.domain_id = $1 AND r.release_id = $2",
-        )
-        .bind(scope.domain_id())
-        .bind(&wanted)
-        .fetch_optional(&mut *tx)
-        .await?;
-        let Some(row) = row else {
-            return Err(if named.is_some() {
+        let release = load_release(&mut tx, scope.domain_id(), &wanted)
+            .await?
+            .ok_or(if named.is_some() {
                 ResolveError::NotFound
             } else {
                 ResolveError::NoRelease
-            });
-        };
-        let release = Release {
-            release_id: row.try_get(0)?,
-            config_id: row.try_get(1)?,
-            index_id: row.try_get(2)?,
-            number: row.try_get(3)?,
-            manifest: row.try_get::<Json<serde_json::Value>, _>(4)?.0,
-            collection: row.try_get(5)?,
-            prompt_body: row.try_get(6)?,
-        };
+            })?;
         tx.commit().await?;
         Ok(Resolved {
             session,
@@ -352,6 +330,81 @@ impl Db {
             rolled_back,
             new_session,
         })
+    }
+
+    /// An eval request: the run must be running in this domain, and the question starts its own
+    /// session on the named release. No traffic is read, so a release can be measured before
+    /// anything is live, and eval sessions never join an experiment.
+    pub async fn resolve_eval(
+        &self,
+        scope: &VerifiedScope,
+        run_id: Uuid,
+        role: &'static str,
+        release_id: &str,
+    ) -> Result<Resolved, ResolveError> {
+        let mut tx = self
+            .begin(scope.org_id(), scope.user_id())
+            .await
+            .map_err(|_| ResolveError::Db)?;
+        let running: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM eval_runs WHERE run_id = $1 AND domain_id = $2 \
+             AND state = 'running')",
+        )
+        .bind(run_id)
+        .bind(scope.domain_id())
+        .fetch_one(&mut *tx)
+        .await?;
+        if !running {
+            return Err(ResolveError::NotFound);
+        }
+        let release = load_release(&mut tx, scope.domain_id(), release_id)
+            .await?
+            .ok_or(ResolveError::NotFound)?;
+        let session = Session {
+            session_id: Uuid::now_v7(),
+            release_id: release.release_id.clone(),
+            role: role.to_owned(),
+            experiment_id: None,
+            bucket: None,
+        };
+        sqlx::query(
+            "INSERT INTO sessions (org_id, session_id, domain_id, user_id, release_id, role) \
+             VALUES ($1,$2,$3,$4,$5,$6)",
+        )
+        .bind(scope.org_id())
+        .bind(session.session_id)
+        .bind(scope.domain_id())
+        .bind(scope.user_id())
+        .bind(&session.release_id)
+        .bind(role)
+        .execute(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        Ok(Resolved {
+            session,
+            release,
+            role,
+            reason: "named by an eval run",
+            rolled_back: false,
+            new_session: true,
+        })
+    }
+
+    /// A fingerprint of which documents the caller can read in the domain, and through which
+    /// groups. Changing a document's groups raises no version number, so the answer cache
+    /// compares this instead.
+    pub async fn readable_mark(&self, scope: &VerifiedScope) -> Result<String, DbError> {
+        let mut tx = self.begin(scope.org_id(), scope.user_id()).await?;
+        let mark: String = sqlx::query_scalar(
+            "SELECT encode(sha256(convert_to(coalesce(string_agg(document_id::text || \
+             access_groups::text, ',' ORDER BY document_id), ''), 'UTF8')), 'hex') \
+             FROM documents WHERE domain_id = $1 AND deleted_at IS NULL",
+        )
+        .bind(scope.domain_id())
+        .fetch_one(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        Ok(mark)
     }
 
     /// The second access check: row security decides which of the found passages may be read.
@@ -370,10 +423,12 @@ impl Db {
                           AND n.document_id = c.document_id AND n.effective_from > o.effective_from) \
              FROM chunks c \
              JOIN documents d ON d.org_id = c.org_id AND d.document_id = c.document_id \
-             WHERE c.domain_id = $1 AND c.chunk_id = ANY($2) AND d.deleted_at IS NULL",
+             WHERE c.domain_id = $1 AND c.chunk_id = ANY($2) AND d.deleted_at IS NULL \
+             AND d.access_groups && $3",
         )
         .bind(scope.domain_id())
         .bind(ids)
+        .bind(scope.groups())
         .fetch_all(&mut *tx)
         .await?;
         tx.commit().await?;
@@ -449,20 +504,18 @@ impl Db {
         org: Uuid,
         user: Uuid,
         t: &crate::trace::Trace,
+        documents: &[String],
     ) -> Result<(), DbError> {
         let id = |s: &str| s.parse::<Uuid>().map_err(|_| DbError::Settings);
-        let documents: Vec<Uuid> = t
-            .documents()
-            .iter()
-            .filter_map(|d| d.parse().ok())
-            .collect();
+        let documents: Vec<Uuid> = documents.iter().filter_map(|d| d.parse().ok()).collect();
         let big = |n: u64| i64::try_from(n).unwrap_or(i64::MAX);
         let mut tx = self.begin(org, user).await?;
         sqlx::query(
             "INSERT INTO traces (org_id, trace_id, domain_id, session_id, user_id, kind, traffic, \
              role, release_id, started_at, outcome, complete, degraded, total_us, first_token_us, \
-             cost_nano, slowest_stage, documents, record) VALUES \
-             ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::timestamptz,$11,$12,$13,$14,$15,$16,$17,$18,$19)",
+             cost_nano, slowest_stage, documents, record, run_id, question_id, best_score) VALUES \
+             ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::timestamptz,$11,$12,$13,$14,$15,$16,$17,$18,$19,\
+              $20,$21,$22)",
         )
         .bind(org)
         .bind(id(&t.trace_id)?)
@@ -483,11 +536,46 @@ impl Db {
         .bind(t.slowest_stage())
         .bind(&documents)
         .bind(Json(t))
+        .bind(t.run_id.as_deref().map(id).transpose()?)
+        .bind(&t.question_id)
+        .bind(t.best_score.and_then(|s| i32::try_from(s).ok()))
         .execute(&mut *tx)
         .await?;
         tx.commit().await?;
         Ok(())
     }
+}
+
+async fn load_release(
+    tx: &mut Transaction<'static, Postgres>,
+    domain_id: Uuid,
+    release_id: &str,
+) -> Result<Option<Release>, sqlx::Error> {
+    let row = sqlx::query(
+        "SELECT r.release_id, r.config_id, r.index_id, r.number, r.manifest, i.collection, \
+                p.body \
+         FROM releases r \
+         JOIN indexes i ON i.org_id = r.org_id AND i.domain_id = r.domain_id \
+              AND i.index_id = r.index_id AND i.state = 'ready' \
+         JOIN prompts p ON p.org_id = r.org_id AND p.prompt_id = r.manifest->'prompt'->>'prompt_id' \
+         WHERE r.domain_id = $1 AND r.release_id = $2",
+    )
+    .bind(domain_id)
+    .bind(release_id)
+    .fetch_optional(&mut **tx)
+    .await?;
+    row.map(|row| {
+        Ok(Release {
+            release_id: row.try_get(0)?,
+            config_id: row.try_get(1)?,
+            index_id: row.try_get(2)?,
+            number: row.try_get(3)?,
+            manifest: row.try_get::<Json<serde_json::Value>, _>(4)?.0,
+            collection: row.try_get(5)?,
+            prompt_body: row.try_get(6)?,
+        })
+    })
+    .transpose()
 }
 
 #[cfg(test)]

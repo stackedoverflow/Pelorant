@@ -78,6 +78,8 @@ pub struct Run {
     awaiting: u32,
     usage_unknown: bool,
     pub shown: bool,
+    /// The answer events sent so far, kept so the answer can be stored and sent again.
+    pub sent: Vec<(&'static str, Value)>,
     /// Every call to a model, Qdrant, Postgres or file storage: when it left and when it was
     /// over. No end means it was still outstanding.
     calls: Vec<(Instant, Option<Instant>)>,
@@ -106,6 +108,7 @@ impl Run {
             awaiting: 0,
             usage_unknown: false,
             shown: false,
+            sent: Vec::new(),
             calls: Vec::new(),
             open: Vec::new(),
             events,
@@ -195,6 +198,7 @@ impl Run {
             skip_reason: end.skip_reason,
             settings: end.settings,
             retries: end.retries,
+            waiting_us: None,
         };
         self.trace.stages.push(stage.clone());
         stage
@@ -215,6 +219,16 @@ impl Run {
             line: None,
             stage,
         });
+    }
+
+    /// Sends answer text or a citation, noting when the first text left.
+    pub async fn show(&mut self, name: &'static str, data: Value) {
+        if name == "delta" && !self.shown {
+            self.shown = true;
+            self.trace.first_token_us = Some(micros(self.t0.elapsed()));
+        }
+        self.sent.push((name, data.clone()));
+        self.send(name, data).await;
     }
 
     /// A slow client can't hold the request open past its deadline.
@@ -401,8 +415,21 @@ impl Run {
         self.trace.cost_nano = self.trace.calls.iter().map(|c| c.cost_nano).sum();
         let over = Instant::now();
         self.trace.total_us = micros(over.saturating_duration_since(self.t0));
-        let calls = self.calls.iter().map(|&(a, b)| (a, b.unwrap_or(over)));
-        self.trace.upstream_wait_us = Some(micros(union(calls.collect())));
+        let since = |at: Instant| micros(at.saturating_duration_since(self.t0));
+        let calls: Vec<(u64, u64)> = self
+            .calls
+            .iter()
+            .map(|&(a, b)| (since(a), since(b.unwrap_or(over))))
+            .collect();
+        for stage in &mut self.trace.stages {
+            // A skipped or reused stage did no work, so nothing about it was measured.
+            if !matches!(stage.status, Status::Skipped | Status::Cached) {
+                let (from, to) = (stage.start_us, stage.start_us + stage.duration_us);
+                let within = calls.iter().map(|&(a, b)| (a.max(from), b.min(to)));
+                stage.waiting_us = Some(union(within.filter(|(a, b)| a < b).collect()));
+            }
+        }
+        self.trace.upstream_wait_us = Some(union(calls));
         self.trace.explain(&self.titles);
     }
 
@@ -423,6 +450,7 @@ impl Run {
         let sum = |f: fn(&crate::trace::CallRecord) -> u64| t.calls.iter().map(f).sum::<u64>();
         let data = json!({
             "outcome": t.outcome, "degraded": !t.degraded.is_empty(), "why": t.why,
+            "cached": t.cached_from.is_some(),
             "usage": {
                 "input_tokens": sum(|c| c.input_tokens),
                 "output_tokens": sum(|c| c.output_tokens),
@@ -454,14 +482,13 @@ pub fn message(code: &str) -> &'static str {
 }
 
 /// Time covered by at least one of the intervals, so calls made side by side count once.
-fn union(mut intervals: Vec<(Instant, Instant)>) -> Duration {
+fn union(mut intervals: Vec<(u64, u64)>) -> u64 {
     intervals.sort_unstable();
-    let mut total = Duration::ZERO;
-    let mut covered: Option<Instant> = None;
+    let mut total = 0;
+    let mut covered = 0;
     for (start, end) in intervals {
-        let from = covered.map_or(start, |c| c.max(start));
-        total += end.saturating_duration_since(from);
-        covered = Some(covered.map_or(end, |c| c.max(end)));
+        total += end.saturating_sub(start.max(covered));
+        covered = covered.max(end);
     }
     total
 }
@@ -472,12 +499,9 @@ mod tests {
 
     #[test]
     fn calls_made_side_by_side_are_counted_once() {
-        let t0 = Instant::now();
-        let at = |ms| t0 + Duration::from_millis(ms);
         // Overlapping, nested, touching and separate calls, out of order.
-        let calls = [(40, 50), (0, 10), (5, 20), (6, 8), (20, 25), (45, 47)];
-        let calls = calls.iter().map(|&(a, b)| (at(a), at(b))).collect();
-        assert_eq!(union(calls), Duration::from_millis(35));
-        assert_eq!(union(Vec::new()), Duration::ZERO);
+        let calls = vec![(40, 50), (0, 10), (5, 20), (6, 8), (20, 25), (45, 47)];
+        assert_eq!(union(calls), 35);
+        assert_eq!(union(Vec::new()), 0);
     }
 }

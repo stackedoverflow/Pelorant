@@ -21,15 +21,16 @@ use tokio::time::Instant;
 use uuid::Uuid;
 
 use crate::app::App;
-use crate::auth::{AuthError, VerifiedScope};
+use crate::auth::{AuthError, Identity, VerifiedScope};
 use crate::canonical::{self, sha256_hex};
-use crate::pipeline::{self, End, Manifest, Plan, Run, message};
-use crate::retrieval::{self, Weights};
+use crate::pipeline::{self, Cacheable, End, Manifest, Plan, Run, message};
+use crate::retrieval::{self, CacheInput, Weights};
 use crate::store::db::{ResolveError, Resolved};
 use crate::trace::{Access, StageName, Trace, Used};
 use crate::writer::Blob;
 
 const QUESTION_LIMIT: usize = 4_000;
+const QUESTION_ID_LIMIT: usize = 200;
 
 pub fn router(app: Arc<App>) -> Router {
     Router::new()
@@ -82,6 +83,32 @@ struct Body {
     session_id: Option<String>,
     as_of: Option<String>,
     release_id: Option<String>,
+    eval: Option<Eval>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Eval {
+    run_id: Uuid,
+    question_id: String,
+    role: EvalRole,
+    as_groups: Option<Vec<Uuid>>,
+}
+
+#[derive(Deserialize, Clone, Copy)]
+#[serde(rename_all = "lowercase")]
+enum EvalRole {
+    Live,
+    Candidate,
+}
+
+impl EvalRole {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Live => "live",
+            Self::Candidate => "candidate",
+        }
+    }
 }
 
 /// An error before `accepted`: an HTTP status and nothing that depends on who owns what.
@@ -94,6 +121,7 @@ impl IntoResponse for Refused {
             "unauthorised" => StatusCode::UNAUTHORIZED,
             "not_found" => StatusCode::NOT_FOUND,
             "no_release" => StatusCode::CONFLICT,
+            "rate_limited" => StatusCode::TOO_MANY_REQUESTS,
             "deadline" => StatusCode::GATEWAY_TIMEOUT,
             _ => StatusCode::INTERNAL_SERVER_ERROR,
         };
@@ -121,7 +149,7 @@ async fn ask(
     State(app): State<Arc<App>>,
     headers: HeaderMap,
     body: Bytes,
-) -> Result<Response, Refused> {
+) -> Result<Response, Response> {
     let t0 = Instant::now();
     let started_at = OffsetDateTime::now_utc();
     let deadline = t0 + app.settings.deadline;
@@ -130,10 +158,35 @@ async fn ask(
         .get(header::AUTHORIZATION)
         .and_then(|v| v.to_str().ok())
         .and_then(|v| v.strip_prefix("Bearer "))
-        .ok_or(Refused("unauthorised"))?;
-    let who = app.verifier.identify(token)?;
+        .ok_or_else(|| Refused("unauthorised").into_response())?;
+    let who = app
+        .verifier
+        .identify(token)
+        .map_err(|e| Refused::from(e).into_response())?;
     let authed = Instant::now();
+    // Counted before anything is read, so a flood costs one signature check each.
+    if let Err(wait) = app.limits.take(who.org_id(), who.user_id()) {
+        let seconds = wait.as_millis().div_ceil(1000).to_string();
+        let mut response = Refused("rate_limited").into_response();
+        if let Ok(value) = seconds.parse() {
+            response.headers_mut().insert(header::RETRY_AFTER, value);
+        }
+        return Err(response);
+    }
+    answer(app, who, body, t0, authed, started_at, deadline)
+        .await
+        .map_err(IntoResponse::into_response)
+}
 
+async fn answer(
+    app: Arc<App>,
+    who: Identity,
+    body: Bytes,
+    t0: Instant,
+    authed: Instant,
+    started_at: OffsetDateTime,
+    deadline: Instant,
+) -> Result<Response, Refused> {
     // Parsed by hand so no error can echo the question back.
     let body: Body = serde_json::from_slice(&body).map_err(|_| Refused("bad_request"))?;
     let question = body.question;
@@ -143,6 +196,13 @@ async fn ask(
     let id = |s: &str| s.parse::<Uuid>().map_err(|_| Refused("bad_request"));
     let domain_id = id(&body.domain_id)?;
     let session_id = body.session_id.as_deref().map(id).transpose()?;
+    if let Some(e) = &body.eval
+        && (body.release_id.is_none()
+            || e.question_id.is_empty()
+            || e.question_id.chars().count() > QUESTION_ID_LIMIT)
+    {
+        return Err(Refused("bad_request"));
+    }
     let day_format = format_description!("[year]-[month]-[day]");
     let as_of = match &body.as_of {
         Some(text) => Date::parse(text, day_format).map_err(|_| Refused("bad_request"))?,
@@ -159,14 +219,41 @@ async fn ask(
             budgets.scope.min(app.settings.deadline),
         )
         .await?;
+    // Follow-ups, named releases and eval runs are always answered afresh.
+    let fresh = session_id.is_some() || body.release_id.is_some();
+    // Part of the scope stage: it is a second reading of what the caller may see.
+    let mark = if fresh || !app.answers.enabled() {
+        None
+    } else {
+        let listed = app.db.readable_mark(&scope);
+        let until = deadline.min(Instant::now() + budgets.scope);
+        Some(
+            tokio::time::timeout_at(until, listed)
+                .await
+                .ok()
+                .and_then(Result::ok),
+        )
+    };
     let scoped = Instant::now();
     if body.release_id.is_some() && !scope.may_name_release() {
         return Err(Refused("not_found"));
     }
+    // An eval run may ask as fewer groups than the caller has, never more.
+    let scope = match body.eval.as_ref().and_then(|e| e.as_groups.as_deref()) {
+        Some(groups) => scope.narrowed_to(groups),
+        None => scope,
+    };
 
-    let resolve = app
-        .db
-        .resolve(&scope, session_id, body.release_id.as_deref());
+    let resolve = async {
+        match (&body.eval, body.release_id.as_deref()) {
+            (Some(e), Some(release)) => {
+                app.db
+                    .resolve_eval(&scope, e.run_id, e.role.as_str(), release)
+                    .await
+            }
+            (_, named) => app.db.resolve(&scope, session_id, named).await,
+        }
+    };
     let resolved = tokio::time::timeout_at(deadline.min(scoped + budgets.release), resolve)
         .await
         .map_err(|_| Refused("deadline"))?
@@ -180,7 +267,7 @@ async fn ask(
     let resolved_at = Instant::now();
 
     let manifest = read_manifest(&resolved)?;
-    let trace = new_trace(
+    let mut trace = new_trace(
         &app,
         &scope,
         &resolved,
@@ -188,6 +275,12 @@ async fn ask(
         &body.release_id,
         started_at,
     )?;
+    if let Some(e) = &body.eval {
+        trace.kind = "eval";
+        trace.traffic = "simulated";
+        trace.run_id = Some(e.run_id.to_string());
+        trace.question_id = Some(e.question_id.clone());
+    }
     let (events, receiver) = mpsc::channel(256);
     let mut run = Run::new(t0, deadline, trace, events.clone());
     run.waited(authed, scoped);
@@ -221,7 +314,23 @@ async fn ask(
     run.close_at(StageName::Release, scoped, resolved_at, End::ok(1, 1))
         .await;
 
+    let cache = mark
+        .map(|mark| {
+            let key = retrieval::cache_key(&CacheInput {
+                org_id: &run.trace.org_id,
+                domain_id: &run.trace.domain_id,
+                release_id: &run.trace.used.release_id,
+                groups: &run.trace.access.groups,
+                tombstone_version: run.trace.access.tombstone_version,
+                as_of: &run.trace.as_of,
+                question: &question,
+            })?;
+            Ok::<_, serde_json::Error>(Cacheable { key, mark })
+        })
+        .transpose()
+        .map_err(|_| Refused("internal"))?;
     let plan = Plan {
+        cache,
         scope,
         manifest,
         collection: resolved.release.collection,
