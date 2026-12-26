@@ -230,6 +230,8 @@ def running(
         _wait(f"{models_url}/healthz", p, logs / "models.log")
 
         platform_env = {
+            # Without it an eval run asks whatever gateway is on the usual port.
+            "ASSAY_GATEWAY_URL": f"http://127.0.0.1:{ports['gateway']}",
             "ASSAY_SECRETS_DIR": str(secrets_dir),
             "ASSAY_DB_NAME": database,
             "ASSAY_S3_BUCKET": bucket,

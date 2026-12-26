@@ -197,7 +197,12 @@ def evaluated(site: Site, releases: Releases) -> Run:
     owner = org.people["owner"]
     base = org.url("policy")
     visible = org.document()
-    asked = [(visible, "staff"), (releases.hidden, "hr")]
+    named = {g["group_id"]: g["name"] for g in site.ok(org.people["admin"], "GET", f"{org.url()}/groups")}
+    asked = [(visible, named[org.groups["staff"]]), (releases.hidden, named[org.groups["hr"]])]
+    # Whoever starts a run must be in the groups its questions are asked as.
+    admin = org.people["admin"]
+    for group in ("staff", "hr"):
+        site.ok(admin, "PUT", f"{org.url()}/groups/{org.groups[group]}/members/{org.users['owner']}")
     lines = [
         {
             "question_id": f"policy-dev-{n}",
@@ -230,6 +235,7 @@ def evaluated(site: Site, releases: Releases) -> Run:
                 break
             assert time.monotonic() < deadline, f"the run is still {state}"
             time.sleep(1)
+        assert state == "complete", state
     finally:
         site.markers = markers
     return Run(run_id, releases.hidden.question, visible.question)
