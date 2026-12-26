@@ -34,7 +34,7 @@ const SCENARIOS: Scenario[] = [
   "many",
 ];
 // Traces that open by address and aren't in the list of answers.
-const TRACED: Scenario[] = [...SCENARIOS, "earlier"];
+const TRACED: Scenario[] = [...SCENARIOS, "earlier", "worked"];
 
 export type Role = "domain_owner" | "reviewer" | "member";
 // The contract's own table says what a role may do, so the examples can't drift from it.
@@ -443,12 +443,14 @@ export function needs(method: string, what: string, id = "", sub = ""): string[]
 
 export function server(options: { signedIn?: boolean; role?: Role } = {}) {
   const role = options.role ?? "domain_owner";
-  // HR is where the role under test applies. In Safety rules everybody is a member.
+  // HR is where the role under test applies. In Safety rules, which has nothing in it, a member is
+  // a member and anyone else reviews.
+  const second: Role = role === "member" ? "member" : "reviewer";
   const me: Me = {
     ...ME,
     domains: [
       { ...ME.domains[0], roles: [role], actions: actionsOf(role) } as Me["domains"][number],
-      { ...ME.domains[1], actions: actionsOf("member") } as Me["domains"][number],
+      { ...ME.domains[1], roles: [second], actions: actionsOf(second) } as Me["domains"][number],
     ],
   };
   let signedIn = options.signedIn ?? false;

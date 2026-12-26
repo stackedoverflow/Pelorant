@@ -14,7 +14,7 @@ import { Section } from "../ui/Section";
 import { SectionIndex } from "../ui/SectionIndex";
 import { Calls, Decisions, Exact, Used } from "./Details";
 import { Journey } from "./Journey";
-import { checkSummary, cutSummary, failedChecks, type Model, read } from "./model";
+import { checkSummary, cutSummary, failedChecks, type Model, read, workedOut } from "./model";
 import { Passages } from "./Passages";
 import { Scores } from "./Scores";
 import { Timeline } from "./Timeline";
@@ -278,6 +278,7 @@ function Answer({
   }
   const marks: Mark[] = record.claims.map((c) => {
     const failed = failedChecks(c);
+    const sum = workedOut(c);
     return {
       start: c.span.start,
       end: c.span.end,
@@ -305,6 +306,7 @@ function Answer({
             </button>
           ))}
           {failed.length > 0 && <span className="claim-bad">{failed.join(", ")}</span>}
+          {sum && <span className="claim-worked">Worked out, not quoted: {sum}</span>}
         </sup>
       ),
     };

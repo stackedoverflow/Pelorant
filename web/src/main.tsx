@@ -172,7 +172,12 @@ const screen = { getParentRoute: () => domain, pendingComponent: Reading, errorC
 const ask = createRoute({
   ...screen,
   path: "/ask",
-  validateSearch: text("a"),
+  validateSearch: (raw: Record<string, unknown>): { a?: string } =>
+    typeof raw.a === "string" ? { a: raw.a } : {},
+  loaderDeps: ({ search }) => ({ a: search.a }),
+  // An answer that can't be read leaves the screen usable, and the screen says so.
+  loader: ({ context, deps }) =>
+    deps.a ? get<TraceView>(`${context.scope.base}/traces/${deps.a}`).catch(() => null) : null,
   component: lazyRouteComponent(() => import("./ask/Ask")),
 });
 

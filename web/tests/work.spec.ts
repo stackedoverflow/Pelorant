@@ -240,15 +240,17 @@ test("lists an import's problems and shows a run's cost before it starts", async
   await expect(page.getByRole("button", { name: "Start the run" })).toBeEnabled();
 });
 
-test("offers no action the role doesn't allow", async ({ page }) => {
-  await open(page, "/d/safety/documents");
-  await expect(page.getByRole("button", { name: "Choose files" })).toHaveCount(0);
-  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText([
-    "Overview",
-    "Ask",
-    "Answers",
-    "Documents",
-  ]);
+test.describe("as a member", () => {
+  test.use({ role: "member" });
+  test("offers no action the role doesn't allow", async ({ page }) => {
+    await open(page, "/d/safety/documents");
+    await expect(page.getByRole("button", { name: "Choose files" })).toHaveCount(0);
+    await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText([
+      "Ask",
+      "Answers",
+      "Documents",
+    ]);
+  });
 });
 
 test("somebody who only asks starts at the question, with no overview to open", async ({ page }) => {

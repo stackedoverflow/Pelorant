@@ -123,6 +123,13 @@ export const failedChecks = (claim: Claim) =>
     .filter((k) => k.result === "fail")
     .map((k) => `${FAILED[k.check] ?? k.check}${k.detail ? ` (${k.detail})` : ""}`);
 
+/** A number the claim didn't quote but added or subtracted, as the check recorded it. */
+export function workedOut(claim: Claim): string | null {
+  const found = claim.checks.find((k) => k.check === "numbers_match" && k.result === "pass");
+  const sum = found?.detail?.match(/^worked out: (.+)$/)?.[1];
+  return sum ? sum.replaceAll(" - ", " \u2212 ") : null;
+}
+
 /** Said once for the whole answer, so each claim only has to show what is wrong with it. */
 export function checkSummary({ claims }: TraceRecord): string | null {
   if (claims.length === 0) return null;

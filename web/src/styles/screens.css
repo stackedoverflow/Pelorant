@@ -243,6 +243,14 @@ table.runs .track {
   color: var(--fail);
 }
 
+/* Said, not warned: the sum passed its check. It may wrap, unlike the source numbers before it. */
+.claim-worked {
+  margin-left: var(--space-1);
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+  white-space: normal;
+}
+
 /* Ask: the answer, and beside it what it was written from. */
 .ask {
   display: grid;
@@ -250,6 +258,15 @@ table.runs .track {
   gap: var(--space-12);
   align-items: start;
   margin-top: var(--space-6);
+}
+
+/* With nothing open, the earlier answers take the place the passages will. */
+.ask[data-empty] {
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+}
+
+.ask[data-empty] > .recent {
+  margin-top: 0;
 }
 
 .ask-main {
@@ -1088,7 +1105,8 @@ dl.used {
 }
 
 @media (max-width: 767px) {
-  .ask {
+  .ask,
+  .ask[data-empty] {
     grid-template-columns: minmax(0, 1fr);
   }
 
