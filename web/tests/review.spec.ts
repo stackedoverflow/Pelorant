@@ -65,7 +65,11 @@ test("retires only with a reason, typed without the keys deciding anything", asy
   const reason = page.getByRole("textbox", { name: "Why retire it?" });
   await expect(reason).toBeFocused();
   await page.keyboard.press("Enter");
+  await page.keyboard.type("   ");
+  await page.keyboard.press("Enter");
   expect(sent).toEqual([]);
+  await reason.fill("");
+  await reason.focus();
   await page.keyboard.type("as asked, a sibling also counts");
   await page.keyboard.press("Enter");
   await expect(id(page)).toHaveText("hr-policy-dev-0314");

@@ -74,6 +74,16 @@ test("asks a run of one release only for what it is measured against", async ({ 
   await expect(gate.getByRole("combobox")).toHaveCount(0);
 });
 
+test("asks for the size again once a setting changes", async ({ page }) => {
+  await page.goto("/d/hr/tests");
+  const start = page.getByRole("button", { name: "Start the run" });
+  await page.getByRole("button", { name: "See its size and cost" }).click();
+  await expect(start).toBeVisible();
+  await page.getByRole("spinbutton", { name: "Fewest units" }).fill("200");
+  await expect(start).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "See its size and cost" })).toBeVisible();
+});
+
 test("shows the server's refusal of a setting", async ({ page }) => {
   await page.goto("/d/hr/tests");
   await page.getByRole("spinbutton", { name: "Fewest units" }).fill("20");

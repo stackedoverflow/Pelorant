@@ -10,6 +10,9 @@ test("gives each run of one release a row of its own kind, with its share and in
   await expect(first).toContainText("70.0%");
   await expect(first).toContainText("64.2% to 75.8%");
   await expect(page.locator("main")).not.toContainText("Release ? against");
+  const compared = page.locator("table.runs:not(.alone-runs)");
+  await expect(compared.getByRole("row").nth(1)).toContainText("against");
+  await expect(compared).not.toContainText("tested alone");
   await expect(alone.getByRole("row").nth(2)).toContainText("Stand-in model");
   await expect(alone.getByRole("row").nth(3)).toContainText("The run stopped at 30 of up to 240 units.");
 });
