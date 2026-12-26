@@ -3,6 +3,14 @@
 # The lock sits in the shared .git folder and is freed when its owner is gone.
 set -u
 lock="$(cd "$(git rev-parse --git-common-dir)" && pwd)/assay-heavy.lock"
+# A heavy job may start another, as tests that build the gateway do. That one is part of its
+# parent's turn: waiting for the lock would be waiting for itself, for ever.
+owner=$(cat "$lock/pid" 2>/dev/null || echo "")
+parent=$$
+while [ -n "$owner" ] && [ "${parent:-0}" -gt 1 ]; do
+  parent=$(ps -o ppid= -p "$parent" 2>/dev/null | tr -d ' ')
+  [ "$parent" = "$owner" ] && exec "$@"
+done
 waited=0
 until mkdir "$lock" 2>/dev/null; do
   owner=$(cat "$lock/pid" 2>/dev/null || echo "")

@@ -20,6 +20,7 @@ from uuid import UUID, uuid7
 import httpx
 import pytest
 from assay_evals import gate_check
+from assay_evals.gate.order import unit_order
 from assay_evals.metrics import check, parse_key
 from assay_platform.core.context import request_context
 from assay_platform.core.db import Database
@@ -664,9 +665,14 @@ async def saved_looks(reader: Publisher, run_id: UUID) -> list[tuple[int, str, s
 
 
 async def test_a_passing_failure_is_tried_four_times_and_again_after_continuing_stubbed(
-    reader: Publisher, programs: Stack, settings: Settings, db: Database
+    reader: Publisher, programs: Stack, settings: Settings, db: Database, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     made = await small(reader, one_down())
+    # One question is asked at a time, so the failing one must not come first: others have to be
+    # answered before it, or nothing here could be asked twice.
+    units = [q["question_id"] for q in one_down()]
+    seed = next(n for n in range(1_000) if unit_order(n, units).index(units[1]) == 2)
+    monkeypatch.setattr("assay_platform.runs.service.secrets.randbits", lambda _: seed)
     run_id = await start(reader, settings, db, made, look_every=1)
     await work_one(db, settings, programs.gateway)
     row = await run_row(reader, run_id)
@@ -676,7 +682,9 @@ async def test_a_passing_failure_is_tried_four_times_and_again_after_continuing_
     bad = {side: n for side, n in first.items() if side[0] == "q-001"}
     assert bad
     assert set(bad.values()) == {4}, "one try and three more"
-    assert {n for side, n in first.items() if side[0] != "q-001"} <= {1}
+    others = {side: n for side, n in first.items() if side[0] != "q-001"}
+    assert len({question for question, _ in others}) == 2
+    assert set(others.values()) == {1}
     kept = await saved_looks(reader, run_id)
     assert [look for look, _, _ in kept if look < 0] == [-1], "the interruption is kept, out of the way"
 
@@ -703,7 +711,7 @@ async def test_a_passing_failure_is_tried_four_times_and_again_after_continuing_
     after = await asked(reader, run_id)
     # The failing question had all its tries again. Nothing answered was asked a second time.
     assert {after[side] for side in bad} == {8}
-    assert {n for side, n in after.items() if side[0] != "q-001"} == {1}
+    assert {side: n for side, n in after.items() if side[0] != "q-001"} == others
     assert (await run_row(reader, run_id)).state == "incomplete"
     now = await saved_looks(reader, run_id)
     assert set(kept) <= set(now), "a saved look was changed"
