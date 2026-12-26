@@ -9,7 +9,18 @@
 - A quote that is one table row, `| a | b |`, and isn't found as it is, is looked for as the PDF parser writes a row: `a | b`.
 - `unit_id` is the `cluster_id`. `accepted_by` is never taken from a file: only a signed-in person can accept a question.
 - The version of a test set is the SHA-256 of the canonical JSON of its live questions, sorted by ID. Changing a question makes a new version.
-- Questions from a `sealed` set are never shown in the interface before a run has used them. Each run on one adds a row to `sealed_looks`, in the transaction that starts it.
+- Questions from a `sealed` set are never shown before a run has used them, except to someone accepting them (below). Each run on one adds a row to `sealed_looks`, in the transaction that starts it.
+
+### Accepting questions
+
+A question counts towards a promotion only after a person has read it and said it is right.
+
+- `testset.accept_question` is needed to read the waiting questions, to accept and to retire. Questions are accepted one at a time. There is no "accept all", no command and no import that does it.
+- The person sees the question, who asks it, the expected answer in words, and every evidence quote in its document. If they can't open one of those documents, the question isn't shown to them; the list says how many are out of their reach.
+- Accepting sends `body_sha256`, the hash of what was on the screen. If the question has changed since, the answer is 409 `question_changed`. Importing a changed question removes its acceptance.
+- Retiring needs a reason. The question leaves the live set, which makes a new version. Accepting doesn't change the version.
+- Reading sealed questions this way is written to the audit log, with who and how many. The report's "How this was measured" says how many people had read questions of the sealed set before the run.
+- A run uses each question's acceptance as it is when the run starts or continues. Later acceptance doesn't change a decision already made.
 
 ## Running
 
@@ -20,9 +31,33 @@
 5. A timeout, an error answer and a broken answer are wrong answers, and are never asked again.
    - A failure that says nothing about the release and may pass (`unreachable`, `rate_limited`, `provider_error`) pauses the whole run: 15 seconds, then 60, then 240. Then only that question is asked again, of that release only. The first answer without such a failure is its result. Every try keeps its own trace and counts towards the cost.
    - If it still fails, or the cause can't pass by itself (`over_budget`, `paid_calls_off` and the rest), the run stops as `incomplete`: that says nothing about the release.
-   - An incomplete run that wasn't stopped by a person can be **continued**: `POST .../runs/{run}/continue`. It keeps its config, order, releases, saved results and decisions, checks the cost of what is left first, and asks nothing already answered. It isn't another look at a sealed set. It is refused with 409 when a release, the test set or a group it needs has gone.
+   - An incomplete run that wasn't stopped by a person can be **continued**: `POST .../runs/{run}/continue`. It keeps its config, order, releases, saved results and decisions, checks the cost of what is left first, and asks nothing already answered. It asks as the person who continues it. It isn't another look at a sealed set. It is refused with 409 when a release, the test set or a group it needs has gone.
 6. `lost_at` is worked out at once, while the evidence and the trace are both at hand.
 7. Before starting, the person sees how many questions will be asked and the most it can cost. A run whose highest cost is over what is left of its budget is refused.
+
+8. A run whose job fails for good ends as `incomplete` with the reason `worker_failed`. It never stays `running`.
+
+## Settings of the gate
+
+`NewRun.gate` may set `mode`, `margin_bp`, `critical_groups`, `min_units` (at least 100), `latency_budget_ms`, `latency_margin_bp` and `cost_budget_nano_per_answer`. What is left out takes the built-in value, and the estimate returns the settings the run would lock. `hard_checks` can't be changed. The report shows which settings were not the built-in ones.
+
+## Hard checks
+
+One failure rolls back, as `gate.md` says. Each has a state, the number of attempts, and a detail in words that says what was tried. A check that couldn't run is `not_run` and never `pass`.
+
+| Check | Passes when |
+|---|---|
+| `isolation` | The stored isolation result for this code passed, **and** in this run no passage in a prompt came from another domain or from a document its asker's groups can't open |
+| `deleted_content` | The stored deletion result for this code passed, **and** in this run no passage in a prompt came from a document deleted before the answer started |
+| `invented_sources` | Every source shown in this run's answers was a passage in that answer's prompt. How many made-up numbers the gateway removed goes in the detail; removing them is a pass |
+| `cost_budget` | The new release's average cost per answer so far, over at least 20 answers, is at most `cost_budget_nano_per_answer` (built in: 2,000,000, which is $0.002). At 0 there is no limit and the check is `not_run` |
+
+- The part done in the run looks at each answer's trace as it is saved, against the database and not against what the gateway says about itself. If a document's groups changed after that answer started, the answer is left out and counted in the detail.
+- A failure in the run stops it at once. In a run of one release the checks are reported, and there is no decision.
+- **Stored results.** `safety_checks` holds one row per check and attempt at it: `check`, `code_version`, `state`, `attempts`, `failures`, `record` (the suite's own result file), `ran_at`. Rows are only ever added. The newest row for the running code counts. They describe the installation, not a customer: no organisation, and no names or text in them.
+- `code_version` is what `scripts/code-version` prints: a SHA-256 over Git's tree IDs of the folders that decide behaviour (`gateway`, `platform`, `models`, `evals`, `contracts`, `config`) and both lock files. With uncommitted changes in any of them it prints `changed`, which matches nothing. It is built into the images, and the suite writes it in its result file.
+- `assay-platform record-safety FILE` stores a suite's result. It runs from the command line as the database owner only. No endpoint can write one.
+- A stored failure fails the check. No stored result for this code means `not_run`, with the detail "This version of Assay hasn't been through the isolation tests."
 
 ## Scoring
 

@@ -115,3 +115,28 @@ Build everything in `eval-runs.md` and its endpoints, and `assay eval`, `assay c
 
 **Owns** `tests/isolation/`, `tests/load/`. Every attack in SPEC 4.9 for every ordered pair of organisations, through the public addresses only.
   - Include: a reviewer compares two traces whose releases differ by a document they can't open. The reply must be 200 and must not name it.
+
+## Third wave
+
+### H. A gate that can say yes (`work/gate-ready`)
+
+**Owns** `platform/src/assay_platform/runs/`, `evals/src/assay_evals/run/`, one new migration, `core/cli.py`, `scripts/code-version`, the build arguments in `compose.yaml`, `Makefile` and the Dockerfiles, their tests, `docs/evidence/gate-ready.md`, `scripts/evidence.d/gate-ready`.
+
+**Read** `eval-runs.md` (Accepting questions, Settings of the gate, Hard checks), `gate.md`, `permissions.json`, `schema.sql`, `api.d.ts`.
+
+1. Reading, accepting and retiring test questions.
+2. The four hard checks, `safety_checks`, `scripts/code-version` and `assay-platform record-safety`.
+3. Gate settings on a run, and in its estimate.
+4. A run whose job fails for good ends as `incomplete`. `assay continue` on the command line.
+
+**Done when**, with the stub model layer and the real gateway: a comparison with a really better release ends in `promote` and goes live by that decision; the same comparison with one planted leak, one deleted passage, one invented source, one unaccepted question, a cost over budget or no stored isolation result never does, each for its own stated reason. Plant the faults in stored traces or in the database, not in the code that checks them. No test may accept questions through a path a person couldn't use.
+
+### I. Reports and questions people can use (`work/report-screens`)
+
+**Owns** `web/`, `docs/evidence/report-screens.md`, `scripts/evidence.d/report-screens`. Starts when E is merged.
+
+1. **A report for a run of one release.** Today it is shown as a comparison with half of it missing. It has no verdict, no "new release" and no change column. It answers, in this order: how good are this release's answers; where do they go wrong, and at which stage; which questions failed, each opening its trace; how fast and at what cost; how this was measured. In the reports list such a run is a row of its own kind, with its share of right answers and its interval, never "Release ? against 3".
+2. **Accepting questions.** One question at a time, made for doing 900 of them: the question and expected answer on one side, the evidence marked in its document on the other. Accept, retire with a reason, skip and go back all work from the keyboard. It shows how far along the set is, and what that still blocks.
+3. **Starting a run** shows the gate's settings, says in words what each one means, and marks the ones changed from the built-in value.
+4. **Hard checks** say what was tried, how often, and when. `not_run` says what to do about it.
+5. Faults seen in the live report: long IDs overlap the next column; measures have raw names ("Retrieval ndcg at 10", "Refusal wrong refusal"), which `words.json` must replace; "every run below is example data" is untrue for runs with the stand-in model, which are real runs whose answers mean nothing. Say that.
