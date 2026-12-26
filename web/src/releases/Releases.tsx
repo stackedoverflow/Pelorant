@@ -10,7 +10,7 @@ import { count, measure, moment } from "../lib/format";
 import { useWhile } from "../lib/refresh";
 import { settingName, words, workName } from "../lib/words";
 import { Confirm, State } from "../ui/parts";
-import { differences, RELEASE_STATE, rolledBack, settingValue, spans, type Way } from "./model";
+import { differences, RELEASE_STATE, rolledBack, settingValue, spans, stretch, type Way } from "./model";
 import "../styles/work.css";
 
 const route = getRouteApi("/d/$domain/releases");
@@ -201,8 +201,6 @@ function RollBack({ release }: { release: ReleaseRow }) {
   );
 }
 
-const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
-
 export default function Releases() {
   const { releases, draft, traffic, jobs, ways } = route.useLoaderData();
   const scope = useScope();
@@ -236,9 +234,7 @@ export default function Releases() {
                 data-live={s.live || undefined}
               >
                 <b>Release {s.release}</b>
-                <span>
-                  {DAY.format(s.from)} {s.live ? "to now" : `to ${DAY.format(s.to)}`}
-                </span>
+                <span>{stretch(s)}</span>
               </li>
             ))}
           </ol>

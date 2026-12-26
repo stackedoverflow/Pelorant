@@ -89,8 +89,10 @@ def test_gateway_time_is_what_is_left_after_waiting_for_others(observe: Make) ->
 
 
 def test_cost_and_tokens_sum_exactly_and_say_when_estimated(observe: Make) -> None:
+    free = call(0, 0, "estimate") | {"cost_nano": 0, "cached_tokens": 0}
     items = [
-        observe("cheap", cost_nano=1, calls=[call(10, 1)]),
+        # The free call has only an estimate of nothing, so the total is still the provider's.
+        observe("cheap", cost_nano=1, calls=[call(10, 1), free]),
         observe("dear", cost_nano=999_999_999_999, calls=[call(20, 2, "estimate"), call(5, 0)]),
     ]
     [cost] = measure(items, "cost.answer")

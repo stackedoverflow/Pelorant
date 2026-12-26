@@ -200,7 +200,7 @@ def _row(name: str, stage: str | None, chosen: Sequence[Observation]) -> Measure
         _Sample(
             _read(name, item, stage),
             item,
-            estimates and any(c.usage_source == "estimate" for c in item.trace.calls),
+            estimates and any(c.guessed for c in item.trace.calls),
         )
         for item in chosen
     ]

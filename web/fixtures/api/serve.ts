@@ -427,7 +427,7 @@ export function server(options: { signedIn?: boolean } = {}) {
     if (path === "/api/me") return { status: 200, body: ME };
     const missing = error(404, "not_found", "There is nothing here by that name. Check the address.");
     if (path === "/api/organisations/org-halden/overview") return { status: 200, body: work.overview() };
-    if (path === "/api/organisations/org-halden/groups") return { status: 200, body: work.GROUPS };
+    if (/\/domains\/[^/]+\/access-groups$/.test(path)) return { status: 200, body: work.GROUPS };
     const rest = path.match(/^\/api\/organisations\/org-halden\/domains\/(domain-hr|domain-safety)\/(.*)$/);
     if (!rest) return missing;
     const empty = rest[1] === "domain-safety";

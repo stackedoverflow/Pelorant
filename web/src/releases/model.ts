@@ -63,6 +63,17 @@ export function differences(changes: Change[]): Difference[] {
   return [...documents.values(), ...out];
 }
 
+const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+const TIME = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
+
+/** "3 Dec to 9 Dec", or the times when it began and ended on one day. */
+export function stretch({ from, to, live }: Span): string {
+  const day = DAY.format(from);
+  const sameDay = new Date(from).toISOString().slice(0, 10) === new Date(to).toISOString().slice(0, 10);
+  if (!sameDay) return `${day} to ${live ? "now" : DAY.format(to)}`;
+  return `${day}, ${TIME.format(from)} to ${live ? "now" : TIME.format(to)}`;
+}
+
 export interface Span {
   release: number;
   from: number;

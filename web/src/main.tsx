@@ -251,22 +251,14 @@ const documents = createRoute({
       get<Job[]>(`${scope.base}/jobs?active=true`),
       get<Deletion[]>(`${scope.base}/deletions`),
     ]);
-    return { documents, jobs, deletions, groups: await groupsFor(scope, documents.items) };
+    return { documents, jobs, deletions, groups: await groupsFor(scope) };
   },
   component: lazyRouteComponent(() => import("./documents/List")),
 });
 
-/** Only an organisation admin may list the groups. Others are offered the ones documents already name. */
-async function groupsFor(scope: Scope, rows: DocumentRow[]) {
-  const org = `/organisations/${scope.me.organisation?.org_id}`;
-  try {
-    return await get<Group[]>(`${org}/groups`);
-  } catch (error) {
-    if (!(error instanceof Problem && error.status === 403)) throw error;
-    const seen = new Map(rows.flatMap((d) => d.access_groups.map((g) => [g.group_id, g.name] as const)));
-    return [...seen].map(([group_id, name]) => ({ group_id, name }));
-  }
-}
+/** The groups to choose from, for whoever may upload here. Nobody else is offered a choice. */
+const groupsFor = (scope: Scope) =>
+  can(scope, "document.upload") ? get<Group[]>(`${scope.base}/access-groups`) : Promise.resolve([]);
 
 const document_ = createRoute({
   ...screen,
@@ -286,7 +278,7 @@ const document_ = createRoute({
       version && state === "ready"
         ? await get<ParsedView>(`${at}/versions/${encodeURIComponent(version)}`)
         : null;
-    return { detail, view, groups: await groupsFor(scope, [detail]) };
+    return { detail, view, groups: await groupsFor(scope) };
   },
   component: lazyRouteComponent(() => import("./documents/Document")),
 });

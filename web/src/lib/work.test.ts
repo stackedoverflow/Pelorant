@@ -5,7 +5,7 @@ import { answer, ceiling, wentLive } from "../analytics/model";
 import { query } from "../answers/filters";
 import { lost, table } from "../documents/model";
 import { need, waiting } from "../overview/model";
-import { differences, gateRun, rolledBack, spans } from "../releases/model";
+import { differences, gateRun, rolledBack, spans, stretch } from "../releases/model";
 import { changed, readings } from "../trace/reading";
 
 describe("a parsed document", () => {
@@ -54,6 +54,15 @@ describe("releases", () => {
     expect(out[0]?.to).toBe(out[1]?.from);
     expect(out[2]?.to).toBe(now);
     expect(spans([] as Traffic["history"], now)).toEqual([]);
+  });
+
+  it("says when a stretch began and ended, by the clock when it was one day", () => {
+    const at = (from: string, to: string, live = false) =>
+      stretch({ release: 1, from: Date.parse(from), to: Date.parse(to), live });
+    expect(at("2026-12-26T03:52:00Z", "2026-12-26T03:55:00Z")).toBe("26 Dec, 03:52 to 03:55");
+    expect(at("2026-12-26T23:59:00Z", "2026-12-27T00:01:00Z")).toBe("26 Dec to 27 Dec");
+    expect(at("2026-12-26T03:55:00Z", "2026-12-26T09:00:00Z", true)).toBe("26 Dec, 03:55 to now");
+    expect(at("2026-12-20T03:55:00Z", "2026-12-26T09:00:00Z", true)).toBe("20 Dec to now");
   });
 
   it("lets the gate promote only on the newest run of exactly this pair", () => {
