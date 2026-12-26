@@ -19,7 +19,7 @@ from uuid import UUID, uuid7
 from assay_evals.run import Reply
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import URL, text
-from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy.ext.asyncio import AsyncConnection, create_async_engine
 
 from assay_platform.core import audit
 
@@ -28,8 +28,6 @@ State = Literal["pass", "fail", "not_run"]
 _COST_ANSWERS = 20
 # What `scripts/code-version` prints, or a build without it leaves behind, names no code.
 _NO_CODE = ("", "unknown", "changed")
-_DELETION = re.compile("delet|purg", re.IGNORECASE)
-_DELETION_ATTEMPTS = ("deleted_mid_answer", "read_after_purge")
 _MARKER = re.compile(r"\[(\d+)\]")
 
 
@@ -41,9 +39,18 @@ def code_version() -> str:
 # Storing a suite's result -----------------------------------------------------
 
 
+CheckName = Literal["isolation", "deleted_content"]
+
+
 class _NotPassing(BaseModel):
     test: str
     why: str
+    kind: Literal["fault", "needs_real_model"]
+
+
+class _Tally(BaseModel):
+    attempts: int = Field(ge=0)
+    failures: int = Field(ge=0)
 
 
 class _Suite(BaseModel):
@@ -52,8 +59,7 @@ class _Suite(BaseModel):
     model_config = ConfigDict(extra="ignore")
     code_version: str = Field(pattern=r"^[0-9a-f]{64}$")
     date_utc: datetime
-    attempts: dict[str, int]
-    attempts_total: int = Field(gt=0)
+    checks: dict[CheckName, _Tally]
     failed: list[str]
     not_passing_by_design: list[_NotPassing]
     leaks_in_storage: list[str]
@@ -61,7 +67,7 @@ class _Suite(BaseModel):
 
 @dataclass(frozen=True)
 class Stored:
-    check: str
+    check: CheckName
     state: Literal["pass", "fail"]
     attempts: int
     failures: int
@@ -69,19 +75,20 @@ class Stored:
 
 
 def judge(suite: _Suite) -> list[Stored]:
-    """One result for each check the file has attempts for.
+    """One result for each check the file has attempts or failures for.
 
-    A test that doesn't pass because of a fault is a failure, whatever the suite calls it. One
-    that needs a real model was not tried. Every failure counts against isolation, and those
-    about deleting count against deleted content as well.
+    A fault is a failure, whatever the suite expects. Anything the file says went wrong counts
+    against isolation, even when the file's own tally for it says less.
     """
-    faults = [n.test for n in suite.not_passing_by_design if "FAULT" in n.why]
-    not_tried = len(suite.not_passing_by_design) - len(faults)
-    failed = [*suite.failed, *faults, *suite.leaks_in_storage]
-    found = [("isolation", suite.attempts_total, len(failed))]
-    if deletions := sum(suite.attempts.get(kind, 0) for kind in _DELETION_ATTEMPTS):
-        found.append(("deleted_content", deletions, sum(bool(_DELETION.search(f)) for f in failed)))
-    return [Stored(check, "fail" if n else "pass", tried, n, not_tried) for check, tried, n in found]
+    faults = sum(n.kind == "fault" for n in suite.not_passing_by_design)
+    not_tried = len(suite.not_passing_by_design) - faults
+    wrong = len(suite.failed) + len(suite.leaks_in_storage) + faults
+    found = []
+    for check, tally in sorted(suite.checks.items(), reverse=True):
+        failures = max(tally.failures, wrong) if check == "isolation" else tally.failures
+        if attempts := max(tally.attempts, failures):
+            found.append(Stored(check, "fail" if failures else "pass", attempts, failures, not_tried))
+    return found
 
 
 async def record_safety(url: URL, path: Path) -> list[Stored]:
@@ -97,6 +104,8 @@ async def record_safety(url: URL, path: Path) -> list[Stored]:
     except ValueError:
         raise ValueError(f"{path} isn't JSON.") from None
     found = judge(suite)
+    if not found:
+        raise ValueError(f"{path} says nothing was tried, so there is nothing to store.")
     engine = create_async_engine(url, hide_parameters=True)
     try:
         async with engine.begin() as conn:
@@ -105,8 +114,8 @@ async def record_safety(url: URL, path: Path) -> list[Stored]:
                 await conn.execute(
                     text(
                         "INSERT INTO safety_checks (check_id, check_name, code_version, state, attempts, "
-                        "failures, record, ran_at) VALUES (:id, :name, :version, :state, :attempts, "
-                        ":failures, CAST(:record AS jsonb), :ran)"
+                        "failures, not_tried, record, ran_at) VALUES (:id, :name, :version, :state, :attempts, "
+                        ":failures, :not_tried, CAST(:record AS jsonb), :ran)"
                     ),
                     {
                         "id": check_id,
@@ -115,6 +124,7 @@ async def record_safety(url: URL, path: Path) -> list[Stored]:
                         "state": one.state,
                         "attempts": one.attempts,
                         "failures": one.failures,
+                        "not_tried": one.not_tried,
                         "record": json.dumps(record),
                         "ran": suite.date_utc,
                     },
@@ -131,6 +141,18 @@ async def record_safety(url: URL, path: Path) -> list[Stored]:
     finally:
         await engine.dispose()
     return found
+
+
+async def failing(conn: AsyncConnection) -> list[str]:
+    """The checks whose newest stored result for the running code is a failure."""
+    version = code_version()
+    if version in _NO_CODE:
+        return []
+    rows = await conn.execute(
+        text("SELECT check_name FROM assay_safety_checks(:version) WHERE state = 'fail'"),
+        {"version": version},
+    )
+    return [r.check_name for r in rows]
 
 
 # The part done in the run -----------------------------------------------------
@@ -271,7 +293,8 @@ class Checks:
         if version in _NO_CODE:
             return {}
         rows = await self._rows(
-            "SELECT check_name, state, attempts, failures FROM assay_safety_checks(:version)", version=version
+            "SELECT check_name, state, attempts, failures, not_tried FROM assay_safety_checks(:version)",
+            version=version,
         )
         return {r.check_name: r for r in rows}
 
@@ -345,10 +368,9 @@ def _combined(
     elif stored.state == "fail":
         before = f"The {tests} of this version of Assay failed: {stored.failures} failures in {stored.attempts} attempts."
     else:
-        before = (
-            f"The {tests} of this version of Assay passed {stored.attempts} attempts. "
-            "Tests that need a real model were not tried."
-        )
+        before = f"The {tests} of this version of Assay passed {stored.attempts} attempts."
+        if stored.not_tried:
+            before += f" {stored.not_tried} tests that need a real model were not tried."
     if bad:
         now = f"In this run, {bad} of {checked} answers {failed}."
     else:

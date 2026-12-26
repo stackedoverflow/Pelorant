@@ -9,7 +9,7 @@ import hashlib
 import subprocess
 from pathlib import Path
 
-PARTS = ("gateway", "platform", "models", "evals", "contracts", "config", "Cargo.lock", "uv.lock")
+PARTS = ("gateway", "platform", "models", "evals/src", "contracts", "config", "Cargo.lock", "uv.lock")
 ROOT = Path(__file__).resolve().parent.parent
 
 
