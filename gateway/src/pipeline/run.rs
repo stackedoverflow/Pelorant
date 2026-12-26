@@ -243,34 +243,53 @@ impl Run {
         let _ = tokio::time::timeout_at(until, self.events.send(Event { name, data })).await;
     }
 
-    /// The citation checks code can make: the passage exists, and every number in the claim
-    /// is in one of the passages cited for it.
-    pub fn checks(&self, claim: &Claim, text: &[char]) -> Vec<Check> {
-        let words: String = text
-            .get(claim.start..claim.end)
-            .unwrap_or_default()
-            .iter()
-            .collect();
-        let sources: Vec<String> = claim
+    /// The citation checks code can make: the passage exists, and every number in the claim has
+    /// an origin (`contracts/answer-format.md`, "Numbers in a claim"). `whole` is false while the
+    /// answer is still arriving, when the sum behind a number may not have been written yet.
+    pub fn checks(&self, claim: &Claim, text: &[char], whole: bool) -> Vec<Check> {
+        let said = |from: usize, to: usize| -> Vec<String> {
+            let words: String = text.get(from..to).unwrap_or_default().iter().collect();
+            answer::numbers(&words)
+        };
+        let cited: Vec<String> = claim
             .passages
             .iter()
             .filter_map(|n| self.packed_texts.get((*n as usize).wrapping_sub(1)))
             .flat_map(|t| answer::numbers(t))
             .collect();
-        let missing: Vec<String> = answer::numbers(&words)
-            .into_iter()
-            .filter(|n| !sources.contains(n))
+        let question = self.blobs.iter().find(|b| b.kind == "question");
+        let asked = question.map_or_else(Vec::new, |b| answer::numbers(&b.text));
+        let shown = said(0, text.len());
+        let mut parts: Vec<&String> = cited
+            .iter()
+            .filter(|n| !whole || shown.contains(n))
+            .chain(&asked)
             .collect();
+        parts.sort();
+        parts.dedup();
+        let (mut sums, mut missing) = (Vec::new(), Vec::new());
+        for n in said(claim.start, claim.end) {
+            if cited.contains(&n) || asked.contains(&n) {
+                continue;
+            }
+            match answer::worked_out(&n, &parts) {
+                Some(sum) => sums.push(sum),
+                None => missing.push(n),
+            }
+        }
         let check = |check, result, detail| Check {
             check,
             result,
             detail,
         };
-        let numbers = if missing.is_empty() {
-            check("numbers_match", "pass", None)
-        } else {
+        let numbers = if !missing.is_empty() {
             let detail = format!("not in the cited passages: {}", missing.join(", "));
             check("numbers_match", "fail", Some(detail))
+        } else if sums.is_empty() {
+            check("numbers_match", "pass", None)
+        } else {
+            let detail = format!("worked out: {}", sums.join(", "));
+            check("numbers_match", "pass", Some(detail))
         };
         vec![
             check("source_exists", "pass", None),
@@ -321,7 +340,7 @@ impl Run {
                         detail: Some("no passage is cited for this sentence".to_owned()),
                     }]
                 } else {
-                    self.checks(c, &text)
+                    self.checks(c, &text, true)
                 },
             })
             .collect();

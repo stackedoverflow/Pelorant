@@ -282,6 +282,49 @@ async fn invented_sources_and_unsupported_numbers_are_caught_stubbed() {
     assert_eq!(trace["answer"]["lead_missing"], true);
 }
 
+/// The sum has to be there for the reader to check, not only to exist.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_number_worked_out_in_the_answer_is_supported_and_others_are_not_stubbed() {
+    let g = Gateway::start().await;
+    let text = "The minimum salary at grade 5 is 39,000 a year.";
+    let a = g.organisation(&[doc("Grades", text)]).await;
+    let sum = "The minimum is 39,000, so 39,000 - 36,000 = 3,000 [1].";
+    for (id, said, live, result, detail) in [
+        (
+            "a",
+            format!("3,000 below [1].\n\n{sum}"),
+            "not_checked",
+            "pass",
+            "worked out: 39000 - 36000 = 3000",
+        ),
+        (
+            "b",
+            "3,000 below [1].".to_owned(),
+            "not_checked",
+            "fail",
+            "not in the cited passages: 3000",
+        ),
+        (
+            "c",
+            "3,100 below [1].".to_owned(),
+            "unsupported",
+            "fail",
+            "not in the cited passages: 3100",
+        ),
+    ] {
+        g.stub.set(steps(answer(&[&said])));
+        // A different question each time, so that no answer is reused.
+        let question = format!("How far is an offer of 36,000 below the grade 5 minimum {id}?");
+        let reply = g.ask(&a, a.member, &question).await;
+        assert_eq!(reply.outcome(), "answered", "{}", reply.body);
+        let first = reply.all("citation").next().unwrap();
+        assert_eq!(first["check"], live, "{id}");
+        let trace = g.trace(reply.trace_id()).await;
+        let check = json!({ "check": "numbers_match", "result": result, "detail": detail });
+        assert_eq!(trace["claims"][0]["checks"][1], check, "{id}");
+    }
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_stopped_reranker_gives_fused_order_marked_degraded_stubbed() {
     let g = Gateway::start().await;

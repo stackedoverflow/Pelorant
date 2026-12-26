@@ -57,7 +57,10 @@ async fn show(run: &mut Run, out: Vec<Out>) {
                     .unwrap_or_default()
                     .chars()
                     .collect();
-                let failed = run.checks(&claim, &text).iter().any(|c| c.result == "fail");
+                let failed = run
+                    .checks(&claim, &text, false)
+                    .iter()
+                    .any(|c| c.result == "fail");
                 // Support is judged elsewhere; code can only say when a number has no source.
                 let check = if failed { "unsupported" } else { "not_checked" };
                 let data = json!({
