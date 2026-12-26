@@ -401,6 +401,12 @@ async def test_a_run_stops_at_the_first_look_that_decides_stubbed(
     reader: Publisher, programs: Stack, settings: Settings, db: Database
 ) -> None:
     made = await small(reader, [unanswerable(n) for n in range(100)], live=REFUSES, candidate=ANSWERS)
+    # Only accepted questions can decide anything. A person accepts them; here it is done for them.
+    await reader.world.sql(
+        "UPDATE test_questions SET accepted_by = :u, accepted_at = now() WHERE org_id = :o",
+        u=made.org.user("org_admin").user_id,
+        o=made.org.tenant.org_id,
+    )
     run_id = await start(reader, settings, db, made, look_every=20)
     await work_one(db, settings, programs.gateway)
 
@@ -434,7 +440,7 @@ async def test_a_run_stops_at_the_first_look_that_decides_stubbed(
             },
             "hard_checks": dict.fromkeys(row.config["hard_checks"], "not_run"),
             "questions": [
-                {"question_id": u, "unit_id": u, "groups": ["unanswerable"], "accepted": False,
+                {"question_id": u, "unit_id": u, "groups": ["unanswerable"], "accepted": True,
                  "live": side(u, "live"), "candidate": side(u, "candidate")}
                 for u in order
             ],

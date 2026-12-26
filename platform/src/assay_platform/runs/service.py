@@ -126,7 +126,8 @@ async def _highest_cost(
                 + question * price("embed", "input")
                 + (passages + question) * price("rerank", "input")
             )
-    budget = spend["by_budget"].get(os.environ.get("ASSAY_EVAL_BUDGET", "eval"))
+    # The gateway charges eval questions to the budget named here, so the estimate reads the same one.
+    budget = spend["by_budget"].get(os.environ.get("ASSAY_EVAL_BUDGET", ""))
     left = 0 if budget is None else budget["limit"] - budget["spent"] - budget["reserved"]
     return total, max(0, min(left, spend["remaining"]))
 
