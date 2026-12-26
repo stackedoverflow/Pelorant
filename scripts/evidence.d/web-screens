@@ -11,3 +11,6 @@ cd web && ../scripts/heavy npx playwright test app.spec.ts
 cd web && ../scripts/heavy npx playwright test report.spec.ts
 cd web && ../scripts/heavy npx playwright test edge.spec.ts
 cd web && ../scripts/heavy npx playwright test axe.spec.ts
+cd web && ../scripts/heavy npx playwright test overview.spec.ts
+# Every link on every screen as owner, reviewer and member.
+cd web && ../scripts/heavy npx playwright test roles.spec.ts
