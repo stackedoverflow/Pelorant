@@ -27,15 +27,20 @@ export function Differences({ changes }: { changes: Parameters<typeof difference
         return (
           <div key={group}>
             <h3>
-              {group}, {count(mine.length)} changed
+              {group}, {count(mine.reduce((n, r) => n + (r.stands_for ?? 1), 0))} changed
             </h3>
             <ul className="rows differences">
               {mine.map((r) => (
                 <li key={r.key}>
                   <span>{r.what}</span>
                   <span>
-                    <span className="was">{r.before}</span> <span aria-hidden="true">→</span>
-                    <span className="sr-only">became</span> <b>{r.after}</b>
+                    {r.before && (
+                      <>
+                        <span className="was">{r.before}</span> <span aria-hidden="true">→</span>
+                        <span className="sr-only">became</span>{" "}
+                      </>
+                    )}
+                    <b>{r.after}</b>
                   </span>
                 </li>
               ))}

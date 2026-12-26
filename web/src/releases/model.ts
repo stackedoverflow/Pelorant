@@ -28,8 +28,11 @@ export interface Difference {
   /** What kind of difference, for grouping them under one heading. */
   group: "Documents" | "Settings";
   what: string;
+  /** Empty when there is nothing to say: documents that can't be named have no "before". */
   before: string;
   after: string;
+  /** How many differences the line stands for, when it is more than one. */
+  stands_for?: number;
 }
 
 export function differences(changes: Change[]): Difference[] {
@@ -42,8 +45,9 @@ export function differences(changes: Change[]): Difference[] {
         key: c.path,
         group: "Documents",
         what: "Documents you can't open",
-        before: "not named",
-        after: `${count(Number(c.after))} changed`,
+        before: "",
+        after: `${count(Number(c.after))} changed, not named`,
+        stands_for: Number(c.after),
       });
     } else if (c.document) {
       // A version replaced arrives as one removal and one addition, and reads as one line.

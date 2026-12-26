@@ -17,13 +17,16 @@ test("counts a release's hidden documents and never names them", async ({ page }
     route.fulfill({ json: { ...release, manifest: { documents_hidden: 2 } } }),
   );
   await page.route(/domain-hr\/releases\/rel-13\/changes$/, (route) =>
-    route.fulfill({ json: [{ path: "documents_hidden", before: null, after: "1" }] }),
+    route.fulfill({ json: [{ path: "documents_hidden", before: null, after: "3" }] }),
   );
   await page.goto("/d/hr/releases/rel-13");
   await expect(page.locator("main .notice").first()).toContainText(
     "2 of its documents can't be shown to you",
   );
-  await expect(page.getByRole("row", { name: /Documents you can't open/ })).toContainText("1 changed");
+  await expect(page.getByRole("listitem").filter({ hasText: "Documents you can't open" })).toHaveText(
+    "Documents you can't open3 changed, not named",
+  );
+  await expect(page.getByRole("heading", { name: "Documents, 3 changed" })).toBeVisible();
 });
 
 async function refusePromotion(page: Page, code: string, message: string) {
