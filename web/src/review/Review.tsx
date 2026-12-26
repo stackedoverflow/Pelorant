@@ -322,7 +322,13 @@ export default function Review() {
                 <label className="field">
                   Why retire it?
                   {/* biome-ignore lint/a11y/noAutofocus: the reader asked to type a reason by pressing R */}
-                  <input autoFocus required value={reason} onChange={(e) => setReason(e.target.value)} />
+                  <input
+                    autoFocus
+                    required
+                    maxLength={500}
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                  />
                 </label>
                 <button type="submit" className="button primary" disabled={busy || !reason.trim()}>
                   Retire <kbd>Enter</kbd>

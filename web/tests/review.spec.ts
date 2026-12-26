@@ -64,6 +64,8 @@ test("retires only with a reason, typed without the keys deciding anything", asy
   await page.keyboard.press("r");
   const reason = page.getByRole("textbox", { name: "Why retire it?" });
   await expect(reason).toBeFocused();
+  // The server keeps a reason of 500 characters at most.
+  await expect(reason).toHaveAttribute("maxlength", "500");
   // Room to read what is typed, on a screen opened directly.
   expect((await reason.boundingBox())?.width).toBeGreaterThan(300);
   await page.keyboard.press("Enter");
