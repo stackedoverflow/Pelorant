@@ -280,7 +280,7 @@ export default function Review() {
               {words(question.type)} · <code>{question.question_id}</code>
               {question.origin === "generated" && " · written by a model"}
             </p>
-            <h1 ref={heading} tabIndex={-1} data-long={question.text.length > 140 || undefined}>
+            <h1 ref={heading} tabIndex={-1} data-size={question.text.length > 140 ? "long" : undefined}>
               {question.text}
             </h1>
             <dl>

@@ -39,7 +39,7 @@
   overflow-wrap: anywhere;
 }
 
-.review-question h1[data-long] {
+.review-question h1[data-size="long"] {
   font-size: 20px;
   line-height: 28px;
 }

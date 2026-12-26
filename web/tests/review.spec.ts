@@ -141,6 +141,41 @@ test("reads on past the first page without a pause", async ({ page }) => {
   }
 });
 
+test("shows every word of a long question before it can be accepted", async ({ page }) => {
+  const words = "and does it matter that I work night shifts on a rotating roster? ".repeat(12);
+  await page.route(/\/questions\?state=waiting$/, async (route) => {
+    const question = {
+      question_id: "q-long",
+      body_sha256: "a".repeat(64),
+      text: `How long is bereavement leave, ${words}answer for both`,
+      type: "lookup",
+      origin: "written",
+      as_of: null,
+      asker_groups: [],
+      expected: "4 days",
+      evidence: [],
+      state: "waiting",
+      decided_by: null,
+      decided_at: null,
+      reason: null,
+    };
+    await route.fulfill({
+      json: {
+        questions: [question],
+        next_cursor: null,
+        waiting: 1,
+        accepted: 0,
+        retired: 0,
+        out_of_reach: 0,
+      },
+    });
+  });
+  await page.goto(at);
+  const heading = page.getByRole("heading", { level: 1 });
+  await expect(heading).toContainText("answer for both");
+  expect(await heading.evaluate((h) => h.scrollHeight - h.clientHeight)).toBeLessThanOrEqual(1);
+});
+
 test("says a quote that isn't in its document isn't there", async ({ page }) => {
   await page.route(/\/questions\?state=waiting$/, async (route) => {
     const question = {

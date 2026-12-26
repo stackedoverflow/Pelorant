@@ -99,6 +99,7 @@ test("takes a typed refusal line as a score, and an empty box as no change", asy
   await expect(line).toHaveValue("");
   await line.fill("0.31");
   await line.fill("");
+  await page.getByRole("spinbutton", { name: /Prompt token budget/ }).fill("");
   const note = page.getByRole("textbox", { name: "What is this release for?" });
   await note.fill("Nothing changed");
   await page.getByRole("button", { name: /^Publish/ }).click();
