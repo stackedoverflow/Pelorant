@@ -69,6 +69,16 @@ NEAR = question(
     evidence=[],
     near_miss={"doc_id": "LEAVE", "reason": f"The {MARK} is about parental leave only."},
 )
+# Asked as someone who can't open the document, so it never reaches a prompt. The question still
+# quotes it, and asking it stored those words.
+HIDDEN = question(
+    3,
+    text=f"What does the {MARK} give?",
+    type="access_restricted",
+    asker_groups=["hr-team"],
+    key={"type": "refusal", "reason": "no_access"},
+    evidence=[{"doc_id": "LEAVE", "version": 1, "quote": f"under the {MARK}"}],
+)
 
 
 @dataclass
@@ -211,6 +221,27 @@ async def test_no_word_of_a_deleted_document_is_left_after_a_run_quoted_it_stubb
         await reader.world.scalar("SELECT external_id FROM documents WHERE document_id = :d", d=target)
         == f"deleted-{target}"
     )
+
+
+async def test_a_quoting_question_is_cleared_from_traces_that_never_had_the_document_stubbed(
+    reader: Publisher, settings: Settings, db: Database, programs: Stack, ingest: Services
+) -> None:
+    made = await world_of(reader, [HIDDEN, TRAVEL])
+    run_id = await ran(reader, settings, db, programs, made)
+    [asked] = await reader.world.sql(
+        "SELECT count(*) AS n, count(*) FILTER (WHERE jsonb_path_exists(record, "
+        "'$.passages[*] ? (@.prompt_position != null)')) AS prompted "
+        "FROM traces WHERE run_id = :r AND question_id = 'q-003'",
+        r=run_id,
+    )
+    assert (asked.n, asked.prompted) == (2, 0)
+    assert "artifact" in (await everywhere(reader, made, settings)).objects
+
+    target = await delete(reader, made)
+    assert await run_one(ingest)
+    after = await everywhere(reader, made, settings)
+    assert (after.objects, after.rows) == ([], {})
+    assert (await removed(reader, target))["traces_scrubbed"] >= 2
 
 
 async def test_a_run_whose_questions_were_deleted_cannot_be_continued_stubbed(
