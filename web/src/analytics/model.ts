@@ -7,7 +7,7 @@ import { score } from "../lib/say";
 export const QUESTIONS = [
   ["time.total", "How long do answers take?"],
   ["time.first_token", "How long until the first words?"],
-  ["time.stage", "Where does the time go?"],
+  ["time.stage", "Where do time and money go?"],
   ["time.gateway", "How much time is our own?"],
   ["traffic.questions", "How many questions are asked?"],
   ["outcome.answered", "How often is a question answered?"],
@@ -73,15 +73,58 @@ export function ceiling(values: number[], unit: string): number {
   return Math.ceil(top / step) * step;
 }
 
-/** Releases that went live on the same day share one mark, or their names print over each other. */
-export function wentLive(releases: Analytics["releases"]): { day: number; label: string }[] {
-  const days = new Map<number, number[]>();
+/** Releases that went live in the same step share one mark, or their names print over each other. */
+export function wentLive(releases: Analytics["releases"], step: number): { at: number; label: string }[] {
+  const steps = new Map<number, number[]>();
   for (const r of [...releases].sort((a, b) => a.live_from.localeCompare(b.live_from))) {
-    const day = Math.floor(Date.parse(r.live_from) / 86_400_000) * 86_400_000;
-    days.set(day, [...(days.get(day) ?? []), r.number]);
+    const at = Math.floor(Date.parse(r.live_from) / step) * step;
+    steps.set(at, [...(steps.get(at) ?? []), r.number]);
   }
-  return [...days].map(([day, numbers]) => ({
-    day,
+  return [...steps].map(([at, numbers]) => ({
+    at,
     label: numbers.length === 1 ? `Release ${numbers[0]}` : `Releases ${numbers.join(", then ")}`,
   }));
+}
+
+export interface Spent {
+  job: string;
+  nano: number;
+  calls: number;
+  input: number;
+  output: number;
+  estimated: boolean;
+}
+
+/** Where the money went, from the calls each answer's own trace records. Dearest first. */
+export function spent(
+  records: {
+    calls: {
+      job: string;
+      cost_nano: number;
+      input_tokens: number;
+      output_tokens: number;
+      usage_source?: string;
+    }[];
+  }[],
+): Spent[] {
+  const jobs = new Map<string, Spent>();
+  for (const call of records.flatMap((r) => r.calls)) {
+    const found = jobs.get(call.job) ?? {
+      job: call.job,
+      nano: 0,
+      calls: 0,
+      input: 0,
+      output: 0,
+      estimated: false,
+    };
+    jobs.set(call.job, {
+      job: call.job,
+      nano: found.nano + call.cost_nano,
+      calls: found.calls + 1,
+      input: found.input + call.input_tokens,
+      output: found.output + call.output_tokens,
+      estimated: found.estimated || (call.usage_source === "estimate" && call.cost_nano > 0),
+    });
+  }
+  return [...jobs.values()].sort((a, b) => b.nano - a.nano);
 }

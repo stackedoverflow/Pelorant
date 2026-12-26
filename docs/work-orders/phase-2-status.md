@@ -8,6 +8,7 @@ Updated 26 December 2026. Nothing is pushed. What works is in `STATUS.md`; this 
 | E, the rest of the screens, second pass | `work/web-screens` | Built. Being reviewed |
 | G, isolation and load | `work/isolation` | Attacks built. They found faults, listed below. Load tests under way |
 | H, a gate that can say yes | `work/gate-ready` | Started |
+| J, where to refuse | `work/refusal-line` | Started |
 | I, reports and questions people can use | `work/report-screens` | Starts when E is merged |
 
 ## Next, in order

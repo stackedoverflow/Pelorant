@@ -34,32 +34,42 @@ const SCENARIOS: Scenario[] = [
   "many",
 ];
 // Traces that open by address and aren't in the list of answers.
-const TRACED: Scenario[] = [...SCENARIOS, "earlier"];
+const TRACED: Scenario[] = [...SCENARIOS, "earlier", "worked"];
 
-const member = { "question.ask": "full", "trace.read_own": "full", "document.read": "readable" };
-const actions = Object.fromEntries(
-  [
-    ...Object.keys(member),
-    "trace.read_all",
-    "domain.read",
-    "document.upload",
-    "document.delete",
-    "document.set_access",
-    "eval.read",
-    "eval.run",
-    "release.create",
-    "release.promote",
-    "release.roll_back",
-  ].map((a) => [a, "full"]),
-);
+export type Role = "domain_owner" | "reviewer" | "member";
+// The contract's own table says what a role may do, so the examples can't drift from it.
+const MATRIX = (
+  JSON.parse(readFileSync(new URL("../../../contracts/permissions.json", import.meta.url), "utf8")) as {
+    actions: Record<string, Record<Role, string>>;
+  }
+).actions;
+const actionsOf = (role: Role) =>
+  Object.fromEntries(
+    Object.entries(MATRIX)
+      .filter(([, by]) => by[role] !== "no")
+      .map(([action, by]) => [action, by[role]]),
+  );
+
 export const ME: Me = {
   user: { user_id: "user-1", name: "Priya Shah", email: "priya@halden.example", platform_admin: false },
   organisation: { org_id: ORG, slug: "halden", name: "Halden Rail" },
   roles: [],
   actions: {},
   domains: [
-    { domain_id: "domain-hr", slug: "hr", name: "HR policy", roles: ["domain_owner"], actions },
-    { domain_id: "domain-safety", slug: "safety", name: "Safety rules", roles: ["member"], actions: member },
+    {
+      domain_id: "domain-hr",
+      slug: "hr",
+      name: "HR policy",
+      roles: ["domain_owner"],
+      actions: actionsOf("domain_owner"),
+    },
+    {
+      domain_id: "domain-safety",
+      slug: "safety",
+      name: "Safety rules",
+      roles: ["member"],
+      actions: actionsOf("member"),
+    },
   ],
 };
 
@@ -397,7 +407,52 @@ const session = (): Reply => ({
   },
 });
 
-export function server(options: { signedIn?: boolean } = {}) {
+/** What the platform asks for before it answers, route by route. Keep it as the platform has it. */
+export function needs(method: string, what: string, id = "", sub = ""): string[] {
+  const read = method === "GET";
+  switch (what) {
+    case "releases":
+      if (id === "draft" || (method === "POST" && !id)) return ["release.create"];
+      if (id === "roll-back") return ["release.roll_back"];
+      return read ? ["eval.read"] : ["release.promote"];
+    case "traffic":
+    case "jobs":
+      return ["eval.read"];
+    case "runs":
+      return read && sub !== "continue" && id !== "estimate" ? ["eval.read"] : ["eval.run"];
+    case "test-sets":
+      return read ? ["eval.read"] : ["testset.manage"];
+    case "analytics":
+      return ["trace.read_all"];
+    case "answers":
+      return ["trace.read_own"];
+    case "traces":
+      return sub === "export" ? ["trace.export"] : ["trace.read_own"];
+    case "documents":
+      if (read) return ["document.read"];
+      if (method === "PUT") return ["document.set_access"];
+      return method === "DELETE" ? ["document.delete"] : ["document.upload"];
+    case "deletions":
+      return ["document.delete"];
+    case "access-groups":
+      return ["document.upload"];
+    default:
+      return [];
+  }
+}
+
+export function server(options: { signedIn?: boolean; role?: Role } = {}) {
+  const role = options.role ?? "domain_owner";
+  // HR is where the role under test applies. In Safety rules, which has nothing in it, a member is
+  // a member and anyone else reviews.
+  const second: Role = role === "member" ? "member" : "reviewer";
+  const me: Me = {
+    ...ME,
+    domains: [
+      { ...ME.domains[0], roles: [role], actions: actionsOf(role) } as Me["domains"][number],
+      { ...ME.domains[1], roles: [second], actions: actionsOf(second) } as Me["domains"][number],
+    ],
+  };
   let signedIn = options.signedIn ?? false;
   return (method: string, address: string, payload: string | null): Reply => {
     const url = new URL(address, "http://fixtures");
@@ -424,15 +479,20 @@ export function server(options: { signedIn?: boolean } = {}) {
     if (path === "/api/session/refresh")
       return signedIn ? session() : error(401, "unauthorised", "Sign in again.");
     if (!signedIn) return error(401, "unauthorised", "You are not signed in. Sign in again.");
-    if (path === "/api/me") return { status: 200, body: ME };
+    if (path === "/api/me") return { status: 200, body: me };
     const missing = error(404, "not_found", "There is nothing here by that name. Check the address.");
-    if (path === "/api/organisations/org-halden/overview") return { status: 200, body: work.overview() };
+    if (path === "/api/organisations/org-halden/overview") {
+      // Only the domains whose answers the caller reviews.
+      const reviewed = me.domains.filter((d) => d.actions["trace.read_all"]).map((d) => d.domain_id);
+      return { status: 200, body: work.overview().filter((d) => reviewed.includes(d.domain_id)) };
+    }
     const rest = path.match(/^\/api\/organisations\/org-halden\/domains\/(domain-hr|domain-safety)\/(.*)$/);
     if (!rest) return missing;
     const empty = rest[1] === "domain-safety";
     const [what, id, sub] = (rest[2] ?? "").split("/");
-    // What the real server refuses a member, so a screen that asks for it fails here too.
-    if (empty && !["answers", "traces", "documents"].includes(what ?? ""))
+    // What the real server refuses a role, so a screen that asks for it fails here too.
+    const held = me.domains[empty ? 1 : 0]?.actions ?? {};
+    if (needs(method, what ?? "", id, sub).some((action) => !held[action]))
       return error(
         403,
         "forbidden",
@@ -440,6 +500,19 @@ export function server(options: { signedIn?: boolean } = {}) {
       );
     if (what === "access-groups") return { status: 200, body: work.GROUPS };
     if (what === "runs") {
+      if (sub === "continue") {
+        if (method === "POST") return { status: 202, body: { run_id: id, job_id: "j" } };
+        const left = {
+          questions: 310,
+          answers: 620,
+          units: 290,
+          highest_cost_nano: 62_000_000,
+          budget_left_nano: 600_000_000,
+          allowed: true,
+          reason: null,
+        };
+        return { status: 200, body: left };
+      }
       if (id === "estimate")
         return {
           status: 200,

@@ -140,3 +140,21 @@ Build everything in `eval-runs.md` and its endpoints, and `assay eval`, `assay c
 3. **Starting a run** shows the gate's settings, says in words what each one means, and marks the ones changed from the built-in value.
 4. **Hard checks** say what was tried, how often, and when. `not_run` says what to do about it.
 5. Faults seen in the live report: long IDs overlap the next column; measures have raw names ("Retrieval ndcg at 10", "Refusal wrong refusal"), which `words.json` must replace; "every run below is example data" is untrue for runs with the stand-in model, which are real runs whose answers mean nothing. Say that.
+6. Faults that real data showed after order E:
+   - Test questions asked by a run appear under the owner's "Recent answers" on Ask, and in every figure on Analytics (295 answers, of which 268 were a run's). Both must default to people's own questions. Analytics may offer "test questions" as a choice, and says which it shows.
+   - Overview says "4.2% right" from a run with the stand-in model. Show no score from such a run there; say that no real model has been tested yet.
+   - In a trace, seven passages from one document carry the same title. Add what tells them apart, its heading or page, in the journey, the evidence list and the table.
+   - "3+" above a bar on Overview isn't clear. "Recent answers" on Ask sits higher than the title beside it. Two lines touch above "Is it right?".
+   - A member who types the address of Analytics gets an error with "Try again", which can't help. Say who may see it and lead back.
+
+### J. Where should it refuse? (`work/refusal-line`)
+
+**Owns** `evals/src/assay_evals/metrics/refusal_line.py`, one read module and its route in `platform/src/assay_platform/reads/`, their tests, `docs/evidence/refusal-line.md`, `scripts/evidence.d/refusal-line`.
+
+**Read** `eval-runs.md` "Choosing the refusal line", `retrieval.md` "Refusal check", `api.d.ts` `RefusalLine`, `metrics/`.
+
+The sums live in `evals/` and know nothing of the platform. The endpoint only gathers stored results and traces.
+
+**Done when** the counts match a slow recount done separately for every line on random runs; replaying with a line gives the same counts as a real stub run of a release that has that line; and on simulated runs where no line helps, `clear` is true in at most 5% of them, measured and written down.
+
+The screen is part of order I: the scores of questions that should be answered and of those that should be refused, on one axis, with a line to drag. The four counts change as it moves, and any point opens its trace.

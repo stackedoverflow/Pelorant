@@ -2,11 +2,11 @@
 // highest cost have been seen.
 import { getRouteApi, Link, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
-import type { NewRun, RunEstimate, TestSetImport } from "../../../contracts/api";
+import type { NewRun, RunEstimate, RunRow, TestSetImport } from "../../../contracts/api";
 import shared from "../../../contracts/words.json";
 import { Page } from "../app/Page";
 import { can, useScope } from "../app/scope";
-import { change, said } from "../lib/api";
+import { change, get, said } from "../lib/api";
 import { count, measure, moment } from "../lib/format";
 import { useWhile } from "../lib/refresh";
 import { groupName, words } from "../lib/words";
@@ -215,11 +215,85 @@ function Start() {
   );
 }
 
+/** A run that stopped early, taken up where it left off once the cost of the rest has been seen. */
+function Continue({ run }: { run: RunRow }) {
+  const { base } = useScope();
+  const router = useRouter();
+  const [left, setLeft] = useState<RunEstimate | null>(null);
+  const [wrong, setWrong] = useState("");
+  const [busy, setBusy] = useState(false);
+  const at = `${base}/runs/${run.run_id}/continue`;
+  const does = (work: Promise<unknown>) => {
+    setBusy(true);
+    setWrong("");
+    work.catch((error: unknown) => setWrong(said(error))).finally(() => setBusy(false));
+  };
+  const name = `${run.candidate ? `Release ${run.candidate.number} against release` : "Release"} ${run.live?.number ?? "none"} on ${run.test_set}`;
+  return (
+    <li>
+      <span>
+        {name}, stopped early after {count(run.units)}
+        {run.max_units === null ? "" : ` of ${count(run.max_units)}`} units.
+      </span>
+      {!left ? (
+        <button
+          type="button"
+          className="button"
+          disabled={busy}
+          onClick={() => does(get<RunEstimate>(at).then(setLeft))}
+        >
+          Continue<span className="sr-only"> the run: {name}</span>
+        </button>
+      ) : (
+        <div className="continue">
+          <p role="status">
+            {count(left.answers)} answers left to ask, at most{" "}
+            {left.highest_cost_nano === null
+              ? "nothing: the models are free"
+              : measure(left.highest_cost_nano, "nano_usd")}
+            . What has been answered is kept and not asked again.
+          </p>
+          {left.budget_left_nano !== null && (
+            <p className="sub">{measure(left.budget_left_nano, "nano_usd")} of the budget is left.</p>
+          )}
+          {!left.allowed && <p className="wrong">{left.reason ?? "This run can't be continued."}</p>}
+          <p className="confirm-actions">
+            <button type="button" className="button" onClick={() => setLeft(null)}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="button primary"
+              disabled={busy || !left.allowed}
+              onClick={() =>
+                does(
+                  change("POST", at).then(async () => {
+                    setLeft(null);
+                    await router.invalidate();
+                  }),
+                )
+              }
+            >
+              Continue the run
+            </button>
+          </p>
+        </div>
+      )}
+      {wrong && (
+        <p className="wrong" role="alert">
+          {wrong}
+        </p>
+      )}
+    </li>
+  );
+}
+
 export default function TestSets() {
   const { sets, runs } = route.useLoaderData();
   const scope = useScope();
   const router = useRouter();
   const going = runs.filter((r) => r.state === "queued" || r.state === "running");
+  const stopped = can(scope, "eval.run") ? runs.filter((r) => r.state === "incomplete") : [];
   useWhile(going.length > 0, 3000);
   return (
     <Page crumbs={[{ label: "Test sets" }]}>
@@ -252,6 +326,16 @@ export default function TestSets() {
                   </Confirm>
                 )}
               </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {stopped.length > 0 && (
+        <section>
+          <h2>Stopped early</h2>
+          <ul className="rows">
+            {stopped.map((r) => (
+              <Continue key={r.run_id} run={r} />
             ))}
           </ul>
         </section>

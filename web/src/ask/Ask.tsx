@@ -1,7 +1,7 @@
 // Ask a question and see whether the answer can be trusted: the answer on the left, what it
 // was written from on the right, and the way to the full trace.
-import { Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { getRouteApi, Link } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
 import { Dialog } from "react-aria-components/Dialog";
 import { Modal, ModalOverlay } from "react-aria-components/Modal";
 import type { AnswerRow, Page as Listed } from "../../../contracts/api";
@@ -14,7 +14,9 @@ import { Icon } from "../ui/Icon";
 import { type Mark, Markdown } from "../ui/Markdown";
 import { ask, stop, useExchange } from "./conversation";
 import type { Cite, Exchange } from "./state";
+import { stored } from "./stored";
 
+const route = getRouteApi("/d/$domain/ask");
 const LIMIT = 4000;
 const CHECK = {
   supported: "Supported by its source",
@@ -25,7 +27,13 @@ const CHECK = {
 
 export default function Ask() {
   const { domain } = useScope();
-  const x = useExchange(domain.domain_id);
+  const live = useExchange(domain.domain_id);
+  // An earlier answer opened from the list takes the place of the last one asked.
+  const view = route.useLoaderData();
+  const earlier = useMemo(() => (view ? stored(view) : undefined), [view]);
+  const x = earlier ?? live;
+  const gone = route.useSearch().a !== undefined && !view;
+  const navigate = route.useNavigate();
   const [draft, setDraft] = useState("");
   const [lit, setLit] = useState<number[]>([]);
   // On a phone the passage opens over the bottom of the screen, under the claim it supports.
@@ -36,6 +44,7 @@ export default function Ask() {
     if (!question || question.length > LIMIT || busy) return;
     setDraft("");
     void ask(domain.domain_id, question);
+    void navigate({ search: {}, replace: true });
   };
   useEffect(() => {
     setLit([]);
@@ -53,10 +62,17 @@ export default function Ask() {
 
   return (
     <Page crumbs={[{ label: "Ask" }]}>
-      <div className="ask" data-sheet={shown ? "" : undefined}>
+      <div className="ask" data-sheet={shown ? "" : undefined} data-empty={x ? undefined : ""}>
         <div className="ask-main">
+          {gone && <p className="notice">That answer can't be opened. It may belong to someone else.</p>}
           {x ? (
-            <Answer x={x} lit={lit} onLit={setLit} onSource={open} />
+            <Answer
+              x={x}
+              asked={view ? String(view.record.started_at) : undefined}
+              lit={lit}
+              onLit={setLit}
+              onSource={open}
+            />
           ) : (
             <>
               <h1 className="screen-title">Ask {domain.name}</h1>
@@ -101,9 +117,8 @@ export default function Ask() {
               </button>
             )}
           </form>
-          {!x && <Recent />}
         </div>
-        <Sources x={x} lit={lit} onLit={setLit} />
+        {x ? <Sources x={x} lit={lit} onLit={setLit} /> : <Recent />}
       </div>
       <ModalOverlay
         className="sheet-overlay"
@@ -160,13 +175,13 @@ function Recent() {
   }, [base]);
   if (rows.length === 0) return null;
   return (
-    <section className="recent">
+    <section className="recent" aria-label="Recent answers">
       <h2>Recent answers</h2>
       <ul>
         {rows.map((r) => (
           <li key={r.trace_id} data-tone={TONE[r.outcome]}>
             <Icon name={TONE[r.outcome]} />
-            <Link to="/d/$domain/traces/$trace" params={{ domain: domain.slug, trace: r.trace_id }}>
+            <Link to="/d/$domain/ask" params={{ domain: domain.slug }} search={{ a: r.trace_id }}>
               {r.question ?? "A question whose text can't be shown"}
             </Link>
             {r.lead && <span className="recent-lead">{r.lead}</span>}
@@ -212,11 +227,14 @@ function state(x: Exchange): { tone: "pass" | "hold" | "fail"; title: string } |
 
 function Answer({
   x,
+  asked,
   lit,
   onLit,
   onSource,
 }: {
   x: Exchange;
+  /** When an earlier answer was given. Absent for the one just asked. */
+  asked: string | undefined;
   lit: number[];
   onLit: (p: number[]) => void;
   onSource: (passage: number, from: HTMLElement) => void;
@@ -266,6 +284,7 @@ function Answer({
       <Question text={x.question} />
       <p className="ask-status" role="status">
         {busy && (last ? `${stageName(last.name)} done. Writing the answer.` : "Sent. Looking for passages.")}
+        {asked && `Asked ${moment(asked)}. `}
         {x.done?.cached && "A stored answer to the same question. "}
         {x.done?.degraded && "Part of the system did not respond, so this answer used a fallback. "}
         {x.role === "candidate" && "Answered by a release on trial. "}
@@ -281,7 +300,7 @@ function Answer({
           {x.done?.why
             .filter((w) => w.code !== "slowest_stage" && w.code !== "top_source")
             .map((w) => (
-              <p key={w.code}>{sentence(w)}</p>
+              <p key={w.code}>{w.sentence ?? sentence(w)}</p>
             ))}
           {x.done?.outcome === "access_removed" && (
             <p>The answer and its sources have been removed from this page.</p>
@@ -305,6 +324,11 @@ function Answer({
           >
             Why this answer
           </Link>
+          {asked && (
+            <Link to="/d/$domain/ask" params={{ domain: domain.slug }}>
+              Close
+            </Link>
+          )}
           <span>
             {x.release}
             {x.done &&
@@ -316,17 +340,9 @@ function Answer({
   );
 }
 
-function Sources({
-  x,
-  lit,
-  onLit,
-}: {
-  x: Exchange | undefined;
-  lit: number[];
-  onLit: (p: number[]) => void;
-}) {
+function Sources({ x, lit, onLit }: { x: Exchange; lit: number[]; onLit: (p: number[]) => void }) {
   const { domain } = useScope();
-  if (!x?.sources.length) return <aside className="sources" aria-label="Sources" />;
+  if (!x.sources.length) return <aside className="sources" aria-label="Sources" />;
   const cited = new Set(x.citations.flatMap((c) => c.passages));
   const nearest = x.done?.outcome === "refused";
   return (

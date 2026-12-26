@@ -64,6 +64,19 @@ One failure rolls back, as `gate.md` says. Each has a state, the number of attem
 - The main score is `answer.correct`, marked by code against the answer key. An answer the code can't read is `unclear`, counts as wrong, and is listed for a person to check.
 - A judge may be shown beside it. It never decides a release until it has been checked against people (SPEC 4.6).
 
+## Choosing the refusal line
+
+One run of one release on the `dev` set is enough to see what every refusal line would have done. Nothing is asked again.
+
+- A question's score is the best reranker score among its packed passages, as its trace recorded it. With a line `t`, a question scoring below `t` is refused; any other keeps the result it had. A question whose trace has no such score (nothing packed, or degraded) keeps its result at every line, and is counted in `without_score`.
+- For each line there are four counts over all questions: `right`, `wrong_shown` (a wrong or unclear answer was shown, or an answer where it should have refused), `wrongly_refused`, and `failed`. They always add up to all questions.
+- Lines below the run's own can't be judged, because what it refused was never written. `lowest_line` says where that starts.
+- The lines are the scores that occur, and one above the highest. A line between two scores does what the higher score does.
+- **The suggestion** is the line with the most right answers. On a tie, the one that shows fewer wrong answers, then the lowest. Because it is picked on the same questions, its gain looks better than it is. So the gain reported is measured on held-out questions: ten parts split by unit with the run's seed, the line chosen on nine and counted on the tenth. The 95% interval comes from 10,000 resamples of units.
+- When that interval includes zero, `clear` is false and the screen says that no line is clearly better than none. The person may still choose one, for instance to show fewer wrong answers.
+- It is refused with 409 `not_for_tuning` for a comparison, for an unfinished run, and for any set but `dev`: tuning on the sealed set would spoil it.
+- Choosing a line sets `refusal_threshold` in a release's draft. It takes effect as any other change does: through a release.
+
 ## Who may
 
 `eval.run` to import, start and stop. `eval.read` to look. A platform admin with only totals sees no questions.
