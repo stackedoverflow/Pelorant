@@ -288,6 +288,14 @@ export default function DocumentPage() {
             <li>Search vectors removed: {count(r.vectors)}</li>
             <li>Stored embeddings removed: {count(r.stored_embeddings)}</li>
             <li>Traces cleared of its text: {count(r.traces_scrubbed)}</li>
+            <li>
+              Test questions about it deleted:{" "}
+              {r.test_questions === null ? "Not measured" : count(r.test_questions)}
+            </li>
+            <li>
+              Stored copies of test sets deleted:{" "}
+              {r.test_set_copies === null ? "Not measured" : count(r.test_set_copies)}
+            </li>
           </ul>
         )}
         <p className="notice">What this can't reach: backups, and whatever a hosted model provider keeps.</p>
@@ -348,6 +356,10 @@ export default function DocumentPage() {
             <p>
               Answers stop using it at once. Its files, passages and search entries are then removed, its text
               is cleared from stored traces, and each place is checked.
+            </p>
+            <p>
+              Test questions whose answer is in this document are deleted too. A test that used them keeps its
+              report but can't be continued.
             </p>
             <p>What this can't reach: backups, and whatever a hosted model provider keeps.</p>
           </Confirm>

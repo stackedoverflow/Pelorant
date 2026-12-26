@@ -32,7 +32,7 @@ const ASKED: [string, string, string, TestQuestion["asker_groups"]][] = [
     "Up to 1 day of paid leave",
     [],
   ],
-  ["Can I bring my dog to the depot on a Saturday shift?", "Should be refused", "", ["staff", "drivers"]],
+  ["Can I bring my dog to the depot on a Saturday shift?", "Decline to answer", "", ["staff", "drivers"]],
 ];
 
 function question(n: number): TestQuestion {

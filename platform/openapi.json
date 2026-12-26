@@ -3697,6 +3697,28 @@
             "title": "Stored Embeddings",
             "type": "integer"
           },
+          "test_questions": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Test Questions"
+          },
+          "test_set_copies": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Test Set Copies"
+          },
           "traces_scrubbed": {
             "title": "Traces Scrubbed",
             "type": "integer"

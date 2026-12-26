@@ -257,7 +257,17 @@ export const deletion = (done: boolean): Deletion => ({
   reason: "Replaced by the finance handbook",
   requested_at: "2026-12-25T10:00:00Z",
   purged_at: done ? "2026-12-25T10:00:04Z" : null,
-  removed: done ? { files: 2, passages: 3, vectors: 3, stored_embeddings: 3, traces_scrubbed: 14 } : null,
+  removed: done
+    ? {
+        files: 2,
+        passages: 3,
+        vectors: 3,
+        stored_embeddings: 3,
+        traces_scrubbed: 14,
+        test_questions: 5,
+        test_set_copies: 2,
+      }
+    : null,
 });
 
 export const jobs: Job[] = [

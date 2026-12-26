@@ -86,7 +86,8 @@ export interface Problem {
 export interface Deletion {
   deletion_id: Id; document_id: Id; version: string | null; reason: string; requested_at: string; purged_at: string | null;
   // What the purge removed and then checked was gone. null until it ran
-  removed: { files: number; passages: number; vectors: number; stored_embeddings: number; traces_scrubbed: number } | null;
+  // test_questions and test_set_copies are null for a purge made before they were looked for
+  removed: { files: number; passages: number; vectors: number; stored_embeddings: number; traces_scrubbed: number; test_questions: number | null; test_set_copies: number | null } | null;
 }
 
 // Jobs ------------------------------------------------------------------------

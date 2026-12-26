@@ -153,6 +153,9 @@ class Removed(BaseModel):
     vectors: int
     stored_embeddings: int
     traces_scrubbed: int
+    # Null for a purge made before these were looked for: no number is made up for it.
+    test_questions: int | None = None
+    test_set_copies: int | None = None
 
 
 class Deletion(BaseModel):

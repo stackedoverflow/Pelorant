@@ -120,6 +120,9 @@ test("says what deleting can't reach, then shows what was removed", async ({ pag
   await expect(page.getByRole("listitem").filter({ hasText: "Traces cleared" })).toContainText(
     "Traces cleared of its text: 14",
   );
+  await expect(page.getByRole("listitem").filter({ hasText: "Test questions" })).toHaveText(
+    "Test questions about it deleted: 5",
+  );
 });
 
 test("shows what was live when, and promotes on the gate's word by sending its decision", async ({

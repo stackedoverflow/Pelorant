@@ -7,7 +7,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any, Literal
 from uuid import UUID
 
-from assay_evals.metrics import parse_key
+from assay_evals.metrics import in_words, parse_key
 from assay_evals.run import Line, parse_line, set_version
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import text
@@ -23,7 +23,6 @@ QuestionState = Literal["waiting", "accepted", "retired"]
 _DECIDE = "testset.accept_question"
 _READ_SEALED = "testset.read_sealed"
 # Units that are written the same however many there are.
-_UNCOUNTED = frozenset({"percent", "usd", "eur", "gbp", "inr", "jpy"})
 # Kept with each question because the schema has no table of test sets. Not part of the version.
 _NAME = "test_set_name"
 
@@ -312,29 +311,6 @@ async def sealed_readers(ctx: RequestContext, domain_id: UUID) -> int:
     return int(count.scalar_one())
 
 
-def expected(key: Mapping[str, Any]) -> str:
-    """The answer key in words."""
-    parsed = parse_key(key)
-    match parsed.type:
-        case "number":
-            scale = "" if parsed.scale == "one" else f" {parsed.scale}"
-            unit = parsed.unit or ""
-            if unit and unit not in _UNCOUNTED and parsed.value != "1":
-                unit += "s"
-            return f"{parsed.value}{scale} {unit}".strip()
-        case "date" | "id":
-            return parsed.value
-        case "choice":
-            return parsed.value
-        case "list":
-            items = ", ".join(phrasings[0] for phrasings in parsed.items)
-            return f"{items} (in this order)" if parsed.ordered else items
-        case "refusal":
-            return "Should be refused"
-        case "text":
-            return "; ".join(parsed.facts)
-
-
 class _Questions:
     """A domain's questions, as far as this person may see them.
 
@@ -412,7 +388,7 @@ class _Questions:
             "origin": body["origin"],
             "as_of": body["as_of"],
             "asker_groups": body["asker_groups"],
-            "expected": expected(body["key"]),
+            "expected": in_words(parse_key(body["key"])),
             "evidence": evidence,
             "state": _state(row),
             "decided_by": row.decided_by,

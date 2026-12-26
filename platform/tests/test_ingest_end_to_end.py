@@ -173,6 +173,7 @@ async def test_an_uploaded_document_is_answered_from_and_then_gone_for_good_stub
     [deletion] = await domain.get("/deletions")
     assert deletion["purged_at"] is not None
     assert deletion["removed"]["traces_scrubbed"] == 1
+    assert (deletion["removed"]["test_questions"], deletion["removed"]["test_set_copies"]) == (0, 0)
     left = await everywhere(marker, settings, world, qdrant, stub_models, domain)
     print(
         "LEFT", left, await world.sql("SELECT record FROM traces d WHERE d::text ILIKE :m", m=f"%{marker}%")

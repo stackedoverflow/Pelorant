@@ -697,7 +697,7 @@ async def test_a_question_is_read_and_accepted_only_by_someone_who_may_stubbed(
     by_id = {q["question_id"]: q for q in owner["questions"]}
     assert (owner["out_of_reach"], len(by_id)) == (0, 3)
     assert by_id["q-001"]["expected"] == "18 weeks"
-    assert by_id["q-003"]["expected"] == "Should be refused"
+    assert by_id["q-003"]["expected"] == "Decline to answer"
     assert by_id["q-002"]["evidence"] == [
         {
             "document_id": by_id["q-002"]["evidence"][0]["document_id"],
