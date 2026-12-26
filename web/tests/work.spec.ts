@@ -372,3 +372,24 @@ test("says why a run can't be continued and offers no way to", async ({ page }) 
   await expect(page.getByRole("alert")).toHaveText(reason);
   await expect(page.getByRole("button", { name: "Continue the run", exact: true })).toHaveCount(0);
 });
+
+test("a run the budget no longer covers says why and can't be continued", async ({ page }) => {
+  const reason = "What is left would cost more than the budget has.";
+  await page.route(/\/runs\/stopped\/continue$/, (route) =>
+    route.fulfill({
+      json: {
+        questions: 310,
+        answers: 620,
+        units: 290,
+        highest_cost_nano: 900_000_000,
+        budget_left_nano: 1_000_000,
+        allowed: false,
+        reason,
+      },
+    }),
+  );
+  await open(page, "/d/hr/tests");
+  await page.getByRole("button", { name: /^Continue the run:/ }).click();
+  await expect(page.getByText(reason)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Continue the run", exact: true })).toBeDisabled();
+});

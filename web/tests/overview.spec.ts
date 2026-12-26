@@ -1,5 +1,6 @@
 // The overview: each figure with its sample, the week before and the way to what it was counted
 // from. Examples only; the figures are made up in web/fixtures.
+import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import type { DomainOverview } from "../../contracts/api";
 import * as work from "../fixtures/api/work.ts";
@@ -87,4 +88,16 @@ test("gives each of many domains one row, the most urgent first, and opens one i
   await expect(page.locator(".ledger")).toHaveCount(1);
   await page.getByRole("link", { name: "All 20 domains" }).click();
   await expect(page.locator(".register tbody tr")).toHaveCount(20);
+});
+
+test("reads Not measured when the newest run records no score", async ({ page }) => {
+  await page.route(/\/domains\/domain-hr\/runs\/\w+$/, async (route) => {
+    const file = new URL("../fixtures/report/ready.json", import.meta.url);
+    const report = JSON.parse(readFileSync(file, "utf8"));
+    await route.fulfill({ json: { ...report, rows: [] } });
+  });
+  await page.goto("/");
+  const right = hr(page).locator(".ledger > div").first();
+  await expect(right).toContainText("The newest run records no score.");
+  await expect(right).not.toContainText("% right");
 });
