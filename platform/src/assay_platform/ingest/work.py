@@ -168,18 +168,12 @@ def main(queue: Callable[[Database], Queue] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
     settings = Settings.from_env()
-    if queue is None and not hasattr(JobWorker, "session"):
-        log.error(
-            "this build can't run jobs yet: core/jobs.py needs JobWorker.session. Add it, then start the worker again"
-        )
-        return 1
 
     async def start() -> None:
         db = Database(settings.app_url())
         vectors = Vectors.from_env(settings.secret("qdrant_key"))
         store = ObjectStore(settings)
-        # With the method missing this is refused above, so the cast is only for the type checker.
-        made: Queue = (queue or JobWorker)(db)  # type: ignore[assignment,arg-type,unused-ignore]
+        made: Queue = (queue or JobWorker)(db)
         try:
             await store.ensure_bucket()
             await work(Services(made, store, vectors, ModelLayer.from_env(settings)))

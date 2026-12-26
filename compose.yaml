@@ -170,6 +170,8 @@ services:
   worker:
     <<: *platform
     command: ["assay-platform", "work"]
+    # So that stopping it is immediate: Python as the first process ignores the request.
+    init: true
     ports: []
     volumes: ["./.data/secrets/gateway:/secrets:ro"]
     healthcheck: { disable: true }

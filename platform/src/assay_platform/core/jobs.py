@@ -6,6 +6,7 @@ job was claimed again holds an old number, so its writes change nothing.
 
 import json
 import re
+from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
@@ -124,6 +125,12 @@ class JobWorker:
         self._lease = lease
         self._backoff = backoff
         self._scope = SystemScope(org_id=None)
+
+    def session(self, job: Job) -> AbstractAsyncContextManager[AsyncConnection]:
+        """A transaction limited to the job's organisation. A job without one gets none."""
+        if job.org_id is None:
+            raise ValueError("this job belongs to no organisation")
+        return self._db.system_session(SystemScope(job.org_id))
 
     async def claim(self, kinds: list[str]) -> Job | None:
         async with self._db.system_session(self._scope) as conn:

@@ -2,7 +2,9 @@
 embedded twice. The worker is its own process; only the model layer is a stub."""
 
 import asyncio
+import os
 import signal
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +26,25 @@ def section(title: str, said: str) -> str:
 
 
 TEXT = section("Leave", "Staff get parental leave") + section("Carers", "Carers get days off")
+
+
+async def test_the_worker_as_shipped_parses_an_upload_stubbed(
+    domain: Domain, settings: Settings, stub_models: StubModels
+) -> None:
+    document_id = await domain.add("leave.md", TEXT)
+    env = os.environ | {"ASSAY_SECRETS_DIR": str(settings.secrets_dir)}
+    worker = await asyncio.create_subprocess_exec(
+        sys.executable, "-m", "assay_platform.core.cli", "work", env=env, stderr=asyncio.subprocess.PIPE
+    )
+    try:
+        async with asyncio.timeout(60):
+            while (await domain.get(f"/documents/{document_id}"))["state"] != "ready":
+                assert worker.returncode is None, "the worker stopped"
+                await asyncio.sleep(0.2)
+    finally:
+        if worker.returncode is None:
+            worker.terminate()
+        await worker.wait()
 
 
 async def counts(world: World, domain: Domain) -> dict[str, Any]:

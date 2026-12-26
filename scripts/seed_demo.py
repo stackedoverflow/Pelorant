@@ -107,8 +107,14 @@ def accounts() -> dict[str, dict[str, str]]:
     return made
 
 
-def named(rows: list[dict[str, Any]], key: str, value: str) -> dict[str, Any] | None:
-    return next((r for r in rows if r[key] == value), None)
+def ensure(api: Api, token: str, path: str, id_name: str, key: str, body: dict[str, str]) -> str:
+    """The ID of the row whose `key` matches, made first if there is none."""
+    for row in api.call("GET", path, token):
+        if row[key] == body[key]:
+            found: str = row[id_name]
+            return found
+    made: str = api.call("POST", path, token, json=body)["id"]
+    return made
 
 
 def wait(api: Api, sign_in: dict[str, str], base: str) -> None:
@@ -159,44 +165,19 @@ def main() -> int:
     options = parser.parse_args()
     api, people = Api(options.url), accounts()
 
-    operator = api.sign_in(people["platform"])["access_token"]
-    org = named(api.call("GET", "/organisations", operator), "slug", "halden-rail")
-    if org is None:
-        admin = people["admin"]
-        org = api.call(
-            "POST",
-            "/organisations",
-            operator,
-            json={"name": "Halden Rail", "slug": "halden-rail", "admin_name": admin["name"]}
-            | {"admin_email": admin["email"], "admin_password": admin["password"]},
-        )
-    at = f"/organisations/{org['org_id']}"
-    token = api.sign_in(people["admin"])["access_token"]
-
-    held = {g["name"]: g["group_id"] for g in api.call("GET", f"{at}/groups", token)}
-    for name in GROUPS:
-        if name not in held:
-            held[name] = api.call("POST", f"{at}/groups", token, json={"name": name})["group_id"]
-    domain = named(api.call("GET", f"{at}/domains", token), "slug", "hr-policy") or api.call(
-        "POST", f"{at}/domains", token, json={"name": "HR policy", "slug": "hr-policy"}
-    )
-    base = f"{at}/domains/{domain['domain_id']}"
-    members = api.call("GET", f"{at}/members", token)
-    for key, (name, role, groups) in PEOPLE.items():
-        who = people[key]
-        member = named(members, "email", who["email"]) or api.call(
-            "POST",
-            f"{at}/members",
-            token,
-            json={"name": name, "email": who["email"], "password": who["password"]},
-        )
-        user = member["user_id"]
-        api.call(
-            "PUT",
-            f"{at}/roles",
-            token,
-            json={"user_id": user, "role": role, "domain_id": domain["domain_id"]},
-        )
+    operator, admin = api.sign_in(people["platform"])["access_token"], people["admin"]
+    first_admin = {f"admin_{k}": v for k, v in admin.items()}
+    organisation = {"name": "Halden Rail", "slug": "halden-rail"} | first_admin
+    at = f"/organisations/{ensure(api, operator, '/organisations', 'org_id', 'slug', organisation)}"
+    token = api.sign_in(admin)["access_token"]
+    held = {n: ensure(api, token, f"{at}/groups", "group_id", "name", {"name": n}) for n in GROUPS}
+    domain = {"name": "HR policy", "slug": "hr-policy"}
+    domain_id = ensure(api, token, f"{at}/domains", "domain_id", "slug", domain)
+    base = f"{at}/domains/{domain_id}"
+    for key, (_, role, groups) in PEOPLE.items():
+        user = ensure(api, token, f"{at}/members", "user_id", "email", people[key])
+        body = {"user_id": user, "role": role, "domain_id": domain_id}
+        api.call("PUT", f"{at}/roles", token, json=body)
         for group in groups:
             api.call("PUT", f"{at}/groups/{held[group]}/members/{user}", token)
 
@@ -246,7 +227,7 @@ def main() -> int:
     print(f"Ready after {time.monotonic() - started:.0f} s.")
 
     for asker, question, as_of, shows in [] if options.no_questions else QUESTIONS:
-        found = ask(api, people[asker], domain["domain_id"], question, as_of)
+        found = ask(api, people[asker], domain_id, question, as_of)
         done = found.get("done") or {}
         print(f"\n{people[asker]['name']}, {as_of or 'today'} ({shows}): {question}")
         print(f"  {done.get('outcome') or found.get('error')}: {found['text'][:300]}")
