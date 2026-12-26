@@ -191,7 +191,8 @@ async def test_an_owner_can_choose_groups_before_any_document_exists_stubbed(
     assert all(set(g) == {"group_id", "name"} for g in offered)
     other = await make_domain(domain.api, world)
     theirs = {g["group_id"] for g in await other.get("/access-groups")}
-    assert theirs and theirs.isdisjoint(g["group_id"] for g in offered)
+    assert theirs
+    assert theirs.isdisjoint(g["group_id"] for g in offered)
     path = domain.url + "/access-groups"
     assert (await domain.api.client.get(path, headers=domain.member)).status_code == 403
     assert (await domain.api.client.get(path, headers=other.owner)).status_code == 404
