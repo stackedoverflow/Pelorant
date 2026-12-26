@@ -81,7 +81,7 @@ function parsed(): ParsedView {
     document_id: "doc-expenses",
     title: "Expense policy",
     version: "3",
-    parser: "docling:2",
+    parser: "example:2",
     text,
     pages: [{ page: 1, start: 0, end: chars.length, width: 794, height: 1123, words: 150 }],
     blocks,
