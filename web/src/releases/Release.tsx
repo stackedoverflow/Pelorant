@@ -3,19 +3,13 @@ import { getRouteApi } from "@tanstack/react-router";
 import { Page } from "../app/Page";
 import { useScope } from "../app/scope";
 import { count, moment } from "../lib/format";
-import { settingName } from "../lib/words";
+import { RELEASE_STATE } from "./model";
+import { Differences } from "./Releases";
 
 const route = getRouteApi("/d/$domain/releases/$release");
 
-const STATE = {
-  building: "Being built",
-  ready: "Built, not live",
-  failed: "Failed to build",
-  live: "Live",
-  retired: "Was live",
-};
 const WARNING = {
-  threshold_not_tuned: "The refusal threshold has not been tuned.",
+  threshold_not_tuned: "Refusal threshold not tuned: it never refuses on a low score.",
   sends_text_to_hosted_model: "Text is sent to a hosted model.",
   model_version_not_pinned: "The model version is not pinned.",
   no_reranker: "There is no reranker.",
@@ -25,10 +19,13 @@ export default function ReleasePage() {
   const { detail: r, changes } = route.useLoaderData();
   const { domain } = useScope();
   return (
-    <Page crumbs={[{ label: "Reports", to: `/d/${domain.slug}/reports` }, { label: `Release ${r.number}` }]}>
+    <Page
+      crumbs={[{ label: "Releases", to: `/d/${domain.slug}/releases` }, { label: `Release ${r.number}` }]}
+    >
       <h1 className="screen-title">Release {r.number}</h1>
       <p className="lede">
-        {STATE[r.state]}. {r.note ? `${r.note.replace(/\.$/, "")}.` : "No note."} Built {moment(r.created_at)}
+        {RELEASE_STATE[r.state].label}.{r.gated === "without_gate" && " Promoted without the gate."}{" "}
+        {r.note ? `${r.note.replace(/\.$/, "")}.` : "No note."} Built {moment(r.created_at)}
         {r.created_by ? ` by ${r.created_by}` : ""}, from {count(r.documents)} documents.
       </p>
       {r.warnings.map((w) => (
@@ -38,28 +35,7 @@ export default function ReleasePage() {
       ))}
       <section>
         <h2>What changed</h2>
-        {changes.length === 0 ? (
-          <p>Nothing differs from the release it is compared with.</p>
-        ) : (
-          <table className="plain">
-            <thead>
-              <tr>
-                <th scope="col">Setting</th>
-                <th scope="col">Before</th>
-                <th scope="col">This release</th>
-              </tr>
-            </thead>
-            <tbody>
-              {changes.map((c) => (
-                <tr key={c.path}>
-                  <th scope="row">{c.document ? c.document.title : settingName(c.path)}</th>
-                  <td>{c.before ?? "Not set"}</td>
-                  <td>{c.after ?? "Removed"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+        <Differences changes={changes} />
       </section>
       <section>
         <h2>Models</h2>

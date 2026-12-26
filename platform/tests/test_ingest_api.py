@@ -182,6 +182,21 @@ async def test_nobody_from_outside_can_tell_a_document_exists_stubbed(
     assert nowhere.status_code == 404
 
 
+async def test_an_owner_can_choose_groups_before_any_document_exists_stubbed(
+    domain: Domain, world: World
+) -> None:
+    offered = await domain.get("/access-groups")
+    assert {g["group_id"] for g in offered} >= {domain.staff, domain.managers}
+    # Who is in a group stays with the organisation's admins.
+    assert all(set(g) == {"group_id", "name"} for g in offered)
+    other = await make_domain(domain.api, world)
+    theirs = {g["group_id"] for g in await other.get("/access-groups")}
+    assert theirs and theirs.isdisjoint(g["group_id"] for g in offered)
+    path = domain.url + "/access-groups"
+    assert (await domain.api.client.get(path, headers=domain.member)).status_code == 403
+    assert (await domain.api.client.get(path, headers=other.owner)).status_code == 404
+
+
 async def test_changing_access_changes_the_search_index_at_once_stubbed(
     domain: Domain, services: Services, qdrant: QdrantClient, stub_models: StubModels
 ) -> None:

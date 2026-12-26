@@ -16,6 +16,24 @@
   --fail: #a62b2b;
 }
 
+/* A document's page is paper in every theme, and what is marked on it keeps the light colours. */
+.paper {
+  color-scheme: light;
+  --canvas: #e9edee;
+  --surface: #fafbfb;
+  --sunken: #dde3e5;
+  --ink: #162226;
+  --ink-2: #44555b;
+  --ink-3: #5a6a70;
+  --control: #7e8e94;
+  --live: #2a66b8;
+  --candidate: #b07a12;
+  --third: #8a3f7d;
+  --pass: #1e6b45;
+  --hold: #8a5300;
+  --fail: #a62b2b;
+}
+
 :root[data-theme="dark"] {
   color-scheme: dark;
   --canvas: #12181a;

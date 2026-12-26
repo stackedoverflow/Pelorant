@@ -1,7 +1,7 @@
 import type { TraceView } from "../../../contracts/api";
-import { count, moment } from "../lib/format";
+import { count } from "../lib/format";
 import type { Claim, Passage, TraceRecord } from "../lib/record";
-import { score, sentence, stageName } from "../lib/say";
+import { score } from "../lib/say";
 
 export interface Traced extends Passage {
   title: string;
@@ -95,31 +95,6 @@ export const byOutcome = (a: Traced, b: Traced) =>
   (a.rerank_rank ?? 1e6) - (b.rerank_rank ?? 1e6) ||
   (a.fused_rank ?? 1e6) - (b.fused_rank ?? 1e6);
 
-/** The reasons, with numbers and stage names written as the rest of the screen writes them. */
-export function reasons(view: TraceView, { record, passages }: Model): string[] {
-  const best = Math.max(
-    0,
-    ...passages.flatMap((p) => (p.prompt_position === null ? [] : [p.rerank_score ?? 0])),
-  );
-  const slow = [...record.stages].sort((a, b) => b.duration_us - a.duration_us)[0];
-  return view.why.map((w) => {
-    if (w.code === "refused_low_score")
-      return sentence({ code: w.code, values: { score: best, line: record.used.threshold } });
-    if (w.code === "slowest_stage" && slow)
-      return sentence({
-        code: w.code,
-        values: {
-          total: Math.round(record.total_us / 1000),
-          stage: slow.name,
-          ms: Math.round(slow.duration_us / 1000),
-        },
-      });
-    // The server fills in the stage by its key.
-    if (w.code === "degraded") return w.sentence.replace(/^\w+(?= did)/, (key) => stageName(key));
-    return w.sentence.replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, (at) => moment(at));
-  });
-}
-
 /** What became of everything that passed the cut, so no line seems to stop for no reason. */
 export function cutSummary({ passages, keep, reranked }: Model): string | null {
   if (keep === null || !reranked) return null;
@@ -157,7 +132,7 @@ export function checkSummary({ claims }: TraceRecord): string | null {
   ).length;
   const checked =
     failed === 0
-      ? "Every claim cites a passage it was given, and no check on it failed."
+      ? "Every claim cites a passage it was given, and no check on it failed. These checks can't tell whether it answers the question that was asked."
       : `${count(failed)} of ${count(claims.length)} claims fail a check, marked above.`;
   const judge =
     judged === 0

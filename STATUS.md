@@ -13,7 +13,7 @@ Updated by whoever changes it. "Tested" means a command showed it.
 - Release report: the first screen, showing seven example reports marked as made-up data. It covers the verdict, every group, changed answers, stages, history with replay, conditions and the full record, down to one question. Tested in Chromium at four widths, in light, dark and high contrast, by keyboard, by automatic accessibility checks and in print. On this Mac the built page shows its main content in 0.14 s and opens a row in under 0.1 s
 
 - Model layer: answers, streaming and embeddings work with OpenAI, and reranking works locally. 44 tests cover the spending limit, crashes and errors against an imitation provider. Paid calls are off by default
-- Model trial: results in `docs/models.md`. $0.0094 spent
+- Model trial: results in `docs/models.md`. $0.0094 spent on it, and $0.0142 in all by 26 December 2026
 
 - Metrics: every code-scored metric, the answer-key marker and single-release intervals. Ranking metrics match `ir_measures` on 1,000 random rankings. The marker agrees with a hand marking on 30 real answers, though one of its rules was added after seeing them. Dashboard measurements, a time and cost breakdown per answer, and release comparison are built. Not yet run on real traces
 - Release gate: `assay gate` decides from a results file, and `assay validate-gate` measures the gate on simulated releases. Results are in `evals/runs/gate-validation/`
@@ -27,6 +27,7 @@ Updated by whoever changes it. "Tested" means a command showed it.
 - Read API: answers, traces, comparing two answers, analytics, overview, reports and models. Checked at 100,000 traces
 - App: sign-in, Reports, Ask, Trace and Compare, tested on example data in Chromium
 - The whole path with the real services: `scripts/seed_demo.py` uploads the 29 HR files, publishes, asks five questions and prints their traces, all through the app's address. Reading the files took about six minutes. Run with the stub model, so its answers say nothing about quality
+- First answers from the real model: 20 tuning questions, chosen at random across the eight types, on 26 December 2026. 18 right, 1 wrong, 1 unclear, for $0.0041. Too few to call a quality score, and the refusal line isn't tuned yet. The wrong one answered a question the documents don't answer
 
 - `make dev` starts everything and creates the database tables
 

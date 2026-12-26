@@ -43,6 +43,7 @@ export type NeedCode =
 // Documents -------------------------------------------------------------------
 // GET    /organisations/{org}/domains/{domain}/documents ?q=&state=&cursor=&limit= -> Page<DocumentRow>
 // POST   .../documents   multipart -> 202 Uploaded
+// GET    .../access-groups                                -> GroupRef[]. Names only, for whoever may upload here
 //        file (required), title, external_id, version, effective_from, effective_to, access_groups (repeat; required)
 //        Same external_id: a new version. Same bytes as the current version: 200 and nothing new. PDF, DOCX, Markdown or text, up to 50 MB.
 // GET    .../documents/{document}                          -> DocumentDetail

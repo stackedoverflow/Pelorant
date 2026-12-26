@@ -12,8 +12,11 @@ export default defineConfig({
     strictPort: true,
     ...(real && {
       proxy: {
-        "/api": { target: "http://127.0.0.1:58000", rewrite: (path: string) => path.slice(4) },
-        "/v1": "http://127.0.0.1:58088",
+        "/api": {
+          target: process.env.ASSAY_PLATFORM ?? "http://127.0.0.1:58001",
+          rewrite: (path: string) => path.slice(4),
+        },
+        "/v1": process.env.ASSAY_GATEWAY ?? "http://127.0.0.1:58088",
       },
     }),
   },

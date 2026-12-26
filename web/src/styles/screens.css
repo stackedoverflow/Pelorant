@@ -103,6 +103,11 @@ table.runs td {
   vertical-align: top;
 }
 
+/* A model's name with its revision has nowhere to break, and must not widen a phone. */
+table.plain .sub {
+  overflow-wrap: anywhere;
+}
+
 table.plain thead th,
 table.runs thead th {
   border-bottom: 1px solid var(--ink);
@@ -1254,13 +1259,14 @@ table.runs .track::before {
   }
 }
 
-.ranks ul {
+.ranks-rows,
+.ranks-key {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.ranks li,
+.ranks-rows li,
 .ranks-axis {
   display: grid;
   grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) 14rem;
@@ -1268,7 +1274,7 @@ table.runs .track::before {
   align-items: center;
 }
 
-.ranks li {
+.ranks-rows li {
   padding-block: var(--space-2);
   border-top: 1px solid var(--sunken);
 }
@@ -1310,19 +1316,62 @@ table.runs .track::before {
   margin-left: -7px;
 }
 
+.ranks-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  margin-bottom: var(--space-3);
+}
+
+.ranks-key li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Colour is a measurement: the live release is blue and the candidate gold, as in a report. */
+.ranks [data-role="live"] {
+  --side: var(--live);
+}
+
+.ranks [data-role="candidate"] {
+  --side: var(--candidate);
+}
+
+.ranks-cut,
+.cut-key {
+  position: absolute;
+  top: -8px;
+  bottom: -8px;
+  border-left: 2px solid var(--side, var(--ink));
+}
+
+.ranks-cut[data-shared] {
+  border-left-color: var(--ink);
+}
+
+.ranks-cut[data-side="b"]:not([data-shared]) {
+  border-left-style: dashed;
+}
+
+.cut-key {
+  position: static;
+  height: 16px;
+}
+
 /* A ring for the first and a smaller dot for the second, so one rank still shows both. */
 .rank-mark {
   display: inline-block;
   box-sizing: border-box;
   width: 14px;
   height: 14px;
-  border: 2px solid var(--ink-2);
+  border: 2px solid var(--side, var(--ink-2));
   border-radius: 50%;
 }
 
 .rank-mark[data-side="b"] {
   border: 3px solid var(--surface);
-  background: var(--ink);
+  background: var(--side, var(--ink));
 }
 
 .ranks-ends {
@@ -1334,7 +1383,7 @@ table.runs .track::before {
 }
 
 @media (max-width: 767px) {
-  .ranks li,
+  .ranks-rows li,
   .ranks-axis {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-1);

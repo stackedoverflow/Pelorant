@@ -76,6 +76,17 @@ async def in_domain(
 
 # Listing ---------------------------------------------------------------------
 
+
+@router.get(DOMAIN + "/access-groups")
+async def list_access_groups(org_id: str, domain_id: str, caller: Auth) -> list[schemas.GroupRef]:
+    """The groups an uploader can choose from. Who is in them stays with the organisation's admins."""
+    async with in_domain(caller, org_id, domain_id, "document.upload") as (ctx, _):
+        rows = await run(
+            ctx.conn, "SELECT group_id, name FROM groups WHERE org_id = :o ORDER BY name, group_id", o=ctx.org
+        )
+    return [schemas.GroupRef(group_id=r.group_id, name=r.name) for r in rows]
+
+
 _STATE = (
     "CASE WHEN p.version IS NOT NULL THEN 'ready' WHEN j.state = 'failed' THEN 'failed' "
     "WHEN j.state = 'running' THEN 'parsing' ELSE 'waiting' END"

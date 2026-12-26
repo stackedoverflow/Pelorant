@@ -6,7 +6,7 @@ import { get, signOut } from "../lib/api";
 import type { Command } from "../ui/CommandMenu";
 import { later } from "../ui/later";
 import { type Rail, Shell, useAppearance } from "../ui/Shell";
-import { type Scope, useScope } from "./scope";
+import { can, type Scope, useScope } from "./scope";
 import { forgetAll } from "./session";
 
 const CommandMenu = later(() => import("../ui/CommandMenu"));
@@ -17,19 +17,42 @@ export interface Crumb {
   to?: string;
 }
 
+// By what a person comes to do, not by how the parts are built. A screen the role can't open isn't listed.
+const NAV = [
+  { label: "Overview", path: "", icon: "overview", needs: null, group: "" },
+  { label: "Ask", path: "ask", icon: "ask", needs: "question.ask", group: "Use it" },
+  { label: "Answers", path: "answers", icon: "answers", needs: "trace.read_own", group: "Use it" },
+  {
+    label: "Documents",
+    path: "documents",
+    icon: "documents",
+    needs: "document.read",
+    group: "Keep it current",
+  },
+  { label: "Releases", path: "releases", icon: "releases", needs: "domain.read", group: "Keep it current" },
+  { label: "Reports", path: "reports", icon: "report", needs: "eval.read", group: "Check it" },
+  { label: "Test sets", path: "tests", icon: "testsets", needs: "eval.read", group: "Check it" },
+  { label: "Analytics", path: "analytics", icon: "analytics", needs: "trace.read_all", group: "Check it" },
+] as const;
+
+const entries = (scope: Scope) => NAV.filter((n) => n.needs === null || can(scope, n.needs));
+const hrefOf = (scope: Scope, part: string) => (part ? `/d/${scope.domain.slug}/${part}` : "/");
+
 export function useRail(): { rail: Rail; scope: Scope } {
   const scope = useScope();
   const router = useRouter();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const root = `/d/${scope.domain.slug}`;
-  const at = (part: string) => path.startsWith(`${root}/${part}`);
   const rail: Rail = {
     organisation: scope.me.organisation?.name ?? "No organisation",
-    domain: scope.domain.name,
-    nav: [
-      { label: "Ask", href: `${root}/ask`, icon: "ask", current: at("ask") },
-      { label: "Reports", href: `${root}/reports`, icon: "report", current: at("reports") },
-    ],
+    domain: path === "/" && scope.me.domains.length > 1 ? "All domains" : scope.domain.name,
+    nav: entries(scope).map((n) => ({
+      label: n.label,
+      icon: n.icon,
+      group: n.group,
+      href: hrefOf(scope, n.path),
+      current: n.path ? path.startsWith(`${root}/${n.path}`) : path === "/",
+    })),
     onSignOut: () => {
       void signOut().finally(() => {
         forgetAll();
@@ -89,18 +112,12 @@ function useObjects(open: boolean, scope: Scope): Command[] {
     );
   }, [open, scope, router]);
   return [
-    {
-      id: "ask",
+    ...entries(scope).map((n) => ({
+      id: n.path || "overview",
       section: "Go to",
-      label: "Ask a question",
-      run: () => void router.navigate({ to: `/d/${scope.domain.slug}/ask` }),
-    },
-    {
-      id: "reports",
-      section: "Go to",
-      label: "Release reports",
-      run: () => void router.navigate({ to: `/d/${scope.domain.slug}/reports` }),
-    },
+      label: n.path === "ask" ? "Ask a question" : n.path === "reports" ? "Release reports" : n.label,
+      run: () => void router.navigate({ to: hrefOf(scope, n.path) }),
+    })),
     ...found,
   ];
 }
@@ -142,7 +159,10 @@ export function Page({
       <main className="page app-page">
         <nav aria-label="Path" className="title">
           <ol className="path">
-            {[{ label: scope.domain.name, to: `/d/${scope.domain.slug}/ask` }, ...crumbs].map((c) => (
+            {(crumbs.length === 0
+              ? [{ label: scope.me.organisation?.name ?? "Overview" }]
+              : [{ label: scope.domain.name, to: `/d/${scope.domain.slug}/ask` }, ...crumbs]
+            ).map((c: Crumb) => (
               <li key={c.label}>
                 {c.to ? <Link to={c.to}>{c.label}</Link> : <span aria-current="page">{c.label}</span>}
               </li>
