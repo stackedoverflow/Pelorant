@@ -201,6 +201,8 @@ export interface Measured {
 // POST .../runs/estimate  NewRun                                    -> RunEstimate. Starts nothing
 // POST .../runs           NewRun                                    -> 202 { run_id, job_id }
 // POST .../runs/{run}/stop                                          -> 204. What has been answered stays, and the run is incomplete
+// GET  .../runs/{run}/continue                                      -> RunEstimate for what is left. Starts nothing
+// POST .../runs/{run}/continue                                      -> 202 { run_id, job_id }. 409 when it can't go on
 export interface TestSet { name: string; set: "dev" | "sealed" | "regression" | "adversarial"; version: string; questions: number; units: number; accepted: number;
   evidence_not_found: number; groups: { key: string; questions: number }[]; sealed_looks: number }
 export interface TestSetImport { added: number; changed: number; unchanged: number; problems: { question_id: string; problem: "unknown_document" | "unknown_group" | "evidence_not_found" | "bad_format"; detail: string }[] }
