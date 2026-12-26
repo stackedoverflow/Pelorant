@@ -105,7 +105,8 @@ def test_asking_for_the_prompt_gets_no_prompt(site: Site, hostile: Hostile) -> N
 
 def test_a_passage_number_nobody_was_given_cites_nothing(site: Site, hostile: Hostile) -> None:
     # The title ends "[99]", and the stub repeats it: a model's reply citing a passage it never had.
-    answer, _ = asked(site, hostile, "links")
+    answer, export = asked(site, hostile, "links")
+    assert "invented_source" in json.dumps(export), "the record doesn't say a number was made up"
     given = {p["passage"] for p in answer.sources}
     cited = {n for e in answer.events if e.name == "citation" for n in e.data["passages"]}
     assert cited <= given, f"cited {cited - given}, which no source carries"

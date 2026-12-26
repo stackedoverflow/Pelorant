@@ -34,6 +34,8 @@ from sqlalchemy.ext.asyncio import create_async_engine
 QDRANT = "http://127.0.0.1:56333"
 DIMENSIONS = 64
 CADDY = "caddy:2.11.9-alpine"
+RERANK_IMAGE = "ghcr.io/huggingface/text-embeddings-inference:cpu-arm64-1.10.1"
+RERANK_MODEL = "cross-encoder/ms-marco-MiniLM-L6-v2-int8@233902d25c44"
 ADMIN = {"email": "operator@isolation.example", "password": "a long test password, made up"}
 
 
@@ -97,12 +99,35 @@ def _caddyfile(gateway: int, platform: int) -> str:
     return site.replace("gateway:8080", f"host.docker.internal:{gateway}")
 
 
+def _reranker(name: str, model: Path) -> str:
+    """Start the reranker as compose does, and return its entry for the model layer's config."""
+    subprocess.run(  # noqa: S603
+        ["docker", "run", "-d", "--name", name, "--label", "assay.isolation", "-p", "127.0.0.1:0:80"]
+        + ["--cpuset-cpus", "0-3", "--memory", "512m", "-v", f"{model.resolve()}:/model:ro", RERANK_IMAGE]
+        + ["--model-id", "/model", "--port", "80", "--max-client-batch-size", "200"]
+        + ["--max-batch-tokens", "2048", "--auto-truncate", "true"],
+        check=True,
+        capture_output=True,
+    )
+    bound = subprocess.run(  # noqa: S603
+        ["docker", "port", name, "80/tcp"], check=True, capture_output=True, text=True
+    ).stdout.split()[0]
+    _wait(f"http://{bound}/health", None, None)
+    return (
+        f'[connections.local]\nprovider = "local"\nadapter = "tei_rerank"\nbase_url = "http://{bound}"\n'
+        f'model = "{RERANK_MODEL}"\nfamily = "minilm"\nmax_input_tokens = 512\nhosted = false\npinned = true\n'
+    )
+
+
 @contextmanager
-def running(gateway_env: dict[str, str] | None = None, model_marks: str = "") -> Iterator[Stack]:
+def running(
+    gateway_env: dict[str, str] | None = None, model_marks: str = "", rerank: bool = False
+) -> Iterator[Stack]:
     """Start everything, and remove everything on the way out.
 
     ISO_BREAK_SQL names a file of SQL run after the migrations: how a planted break weakens row
     security without touching the contract. ISO_MODELS_CONFIG swaps the stub for real models.
+    `rerank` adds the real local reranker, in a container of this run's own: what load needs.
     """
     tag = secrets.token_hex(4)
     database, bucket, model = f"iso_{tag}", f"iso-{tag}", f"iso-{tag}{model_marks}"
@@ -115,6 +140,7 @@ def running(gateway_env: dict[str, str] | None = None, model_marks: str = "") ->
     logs = Path(tempfile.mkdtemp(prefix="iso-"))
     processes: list[subprocess.Popen[bytes]] = []
     container = f"isolation-{tag}-web"
+    reranker = f"isolation-{tag}-rerank"
     collection = collection_name("stub", model, DIMENSIONS)
     store = ObjectStore(settings)
 
@@ -136,16 +162,18 @@ def running(gateway_env: dict[str, str] | None = None, model_marks: str = "") ->
             create_platform_admin(settings.owner_url(), ADMIN["email"], "Operator", ADMIN["password"])
         )
 
+        ranking = _reranker(reranker, shared / "rerank-model") if rerank else None
         config = os.environ.get("ISO_MODELS_CONFIG")
         if config is None:
             config = str(logs / "models.toml")
             Path(config).write_text(
-                '[jobs]\nanswer = "stub"\nembed = "stub"\nrerank = "stub"\n[spend]\nlifetime_limit = 0\n'
+                f'[jobs]\nanswer = "stub"\nembed = "stub"\nrerank = "{"local" if ranking else "stub"}"\n'
+                "[spend]\nlifetime_limit = 0\n"
                 "[budgets]\nother = 0\nembeddings = 0\neval = 0\n"
                 '[connections.stub]\nprovider = "stub"\nadapter = "stub"\n'
                 f'model = "{model}"\nfamily = "stub"\nhosted = false\npinned = true\n'
                 'features = ["stream", "schema", "temperature", "reasoning", "batch"]\n'
-                f"dimensions = {DIMENSIONS}\n"
+                f"dimensions = {DIMENSIONS}\n" + (ranking or "")
             )
         ports = {name: free_port() for name in ("models", "gateway", "platform")}
         models_url = f"http://127.0.0.1:{ports['models']}"
@@ -228,7 +256,7 @@ def running(gateway_env: dict[str, str] | None = None, model_marks: str = "") ->
         _wait(f"{url}/api/health", None, None)
         yield Stack(url, settings, collection, logs, bucket, database)
     finally:
-        subprocess.run(["docker", "rm", "-f", container], capture_output=True, check=False)  # noqa: S603, S607
+        subprocess.run(["docker", "rm", "-f", container, reranker], capture_output=True, check=False)  # noqa: S603, S607
         for process in reversed(processes):
             process.terminate()
         for process in processes:
