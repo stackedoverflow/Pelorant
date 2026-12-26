@@ -5,7 +5,7 @@ from collections.abc import Mapping
 from typing import Any, Literal
 from uuid import UUID
 
-from assay_evals.metrics import AnswerKey, check, parse_key
+from assay_evals.metrics import AnswerKey, check, in_words, parse_key
 from pydantic import ValidationError
 from sqlalchemy import text
 
@@ -160,15 +160,15 @@ def _lost_at(sides: Mapping[str, Mapping[Any, Any]]) -> str | None:
 
 async def _side(
     texts: Texts, row: Mapping[Any, Any] | None, key: AnswerKey | None, question: str
-) -> tuple[dict[str, Any], str]:
+) -> dict[str, Any]:
     """One release's answer: the verdict, and what the marker took the answer to be."""
     if row is None:
-        return {"verdict": "not_run", "read": "", "trace_id": None, "score": None}, ""
+        return {"verdict": "not_run", "read": "", "trace_id": None, "score": None}
     score = row["scores"].get(_PRIMARY)
     trace_id = None if row["trace_id"] is None else str(row["trace_id"])
     out = {"verdict": "failed", "read": "", "trace_id": trace_id, "score": score}
     if row["failed"] is not None:
-        return out, ""
+        return out
     answer = await texts.read("artifact", row["answer_ref"])
     marked = None
     if key is not None and answer is not None and row["outcome"] is not None:
@@ -180,7 +180,7 @@ async def _side(
         out["verdict"] = "unclear"
     else:
         out["verdict"] = "wrong"
-    return out, "" if marked is None else marked.expected
+    return out
 
 
 async def _question(
@@ -192,13 +192,15 @@ async def _question(
         key = parse_key(first["body"]["key"])
     except KeyError, ValidationError:
         key = None
-    live, expected = await _side(texts, sides.get("live"), key, question)
-    candidate, again = await _side(texts, sides.get("candidate"), key, question)
+    live = await _side(texts, sides.get("live"), key, question)
+    candidate = await _side(texts, sides.get("candidate"), key, question)
     return {
         "question_id": question_id,
         "question": question,
         "groups": first["groups"],
-        "expected": expected or again,
+        # From the key itself, so a question whose answer failed still says what was expected.
+        "expected": "" if key is None else in_words(key),
+        "should_refuse": key is not None and key.type == "refusal",
         "live": live,
         "candidate": candidate,
         "change": change,

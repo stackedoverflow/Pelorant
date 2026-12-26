@@ -1868,6 +1868,10 @@
             "title": "Question Id",
             "type": "string"
           },
+          "should_refuse": {
+            "title": "Should Refuse",
+            "type": "boolean"
+          },
           "verdict": {
             "enum": [
               "right",
@@ -1881,6 +1885,7 @@
         "required": [
           "question_id",
           "expected",
+          "should_refuse",
           "verdict",
           "lost_at"
         ],

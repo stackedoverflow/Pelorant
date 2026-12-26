@@ -304,24 +304,46 @@ def _list(key: ListKey, whole: str) -> _Judged:
     return _Judged(RIGHT, Why.MATCH, read)
 
 
-def _expected(key: AnswerKey) -> str:
+_SIGNS = {"gbp": "£", "usd": "$", "eur": "€"}
+
+
+def _amount(key: NumberKey) -> str:
+    minus = "-" if key.value.startswith("-") else ""
+    whole, point, rest = key.value.removeprefix("-").partition(".")
+    scale = "" if key.scale == "one" else f" {key.scale}"
+    number = f"{int(whole):,}{point}{rest}{scale}"
+    unit = key.unit or ""
+    if sign := _SIGNS.get(unit):
+        return f"{minus}{sign}{number}"
+    number = f"{minus}{number}"
+    if unit == "percent":
+        return f"{number}%"
+    if (key.value, key.scale) != ("1", "one"):
+        # Only units whose plural is in the table have one: "hertz" and "pence" stay as they are.
+        plural = "people" if unit == "person" else f"{unit}s"
+        unit = plural if plural in ALIASES_OF.get(unit, ()) else unit
+    return f"{number} {unit}".strip()
+
+
+def in_words(key: AnswerKey) -> str:
+    """The expected answer as a person reads it. Every place that shows one uses this wording,
+    and none reads it back: whether to refuse is a fact of its own."""
     match key:
         case NumberKey():
-            scale = "" if key.scale == "one" else f" {key.scale}"
-            return f"{key.value}{scale} {key.unit or ''}".strip()
+            return _amount(key)
         case DateKey() | IdKey() | ChoiceKey():
             return key.value
         case ListKey():
             return (" then " if key.ordered else ", ").join(item[0] for item in key.items)
         case RefusalKey():
-            return f"refusal ({key.reason})"
+            return "Decline to answer"
         case TextKey():
             return "; ".join(key.facts)
 
 
 def check(key: AnswerKey, outcome: Outcome, answer: str, question: str = "") -> Verdict:
     """Give the verdict for one answer. `question` matters only for bare numbers."""
-    expected = _expected(key)
+    expected = in_words(key)
     if outcome not in ("answered", "refused"):
         return Verdict(WRONG, Why.FAILED, expected)
     if outcome == "refused" or answer.strip() == SENTINEL:

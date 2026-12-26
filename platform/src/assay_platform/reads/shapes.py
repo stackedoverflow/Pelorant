@@ -117,6 +117,7 @@ LostAt = Literal[
 class Marking(BaseModel):
     question_id: str
     expected: str
+    should_refuse: bool
     verdict: Literal["right", "wrong", "unclear"]
     lost_at: str | None
 

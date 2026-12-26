@@ -306,6 +306,7 @@ async def test_usual_marking_experiments_and_parent_stubbed_models(reader: Publi
     asked = await copy(reader.world, seed, question_id="hr-dev-0001", kind="eval")
     marking = (await get(reader, org, f"/traces/{asked}"))["question_marking"]
     assert (marking["question_id"], marking["expected"], marking["lost_at"]) == ("hr-dev-0001", "18", None)
+    assert marking["should_refuse"] is False
     assert marking["verdict"] in ("right", "wrong", "unclear")
 
     # Where the run says it was lost.
@@ -684,13 +685,15 @@ async def test_runs_show_their_report_and_questions_stubbed_models(reader: Publi
         "live": await copy(reader.world, seed, kind="eval"),
         "candidate": await copy(reader.world, seed, kind="eval"),
     }
+    weeks = {"type": "number", "value": "18", "unit": "week"}
+    refusal = {"type": "refusal", "reason": "not_in_sources"}
     for n, (live, candidate) in enumerate(((0, 1), (1, 0), (1, 1), (1, None))):
         await reader.world.sql(
             "INSERT INTO test_questions (org_id, domain_id, question_id, set_name, unit_id, body, origin) "
             "VALUES (:o, :d, :q, 'dev', :q, CAST(:b AS jsonb), 'generated')",
             **ids,
             q=f"q{n}",
-            b=json.dumps({"text": f"Question {n}", "key": {"type": "number", "value": "18", "unit": None}}),
+            b=json.dumps({"text": f"Question {n}", "key": refusal if n == 3 else weeks}),
         )
         for role, correct in (("live", live), ("candidate", candidate)):
             if correct is not None:
@@ -737,9 +740,24 @@ async def test_runs_show_their_report_and_questions_stubbed_models(reader: Publi
     ]  # fmt: skip
     assert found["total"] == 3
     broke = found["items"][0]
-    assert (broke["question"], broke["expected"], broke["live"]["verdict"]) == ("Question 1", "18", "right")
+    assert (broke["question"], broke["expected"], broke["live"]["verdict"]) == (
+        "Question 1",
+        "18 weeks",
+        "right",
+    )
     assert broke["candidate"]["trace_id"] == answered["candidate"]
     assert found["items"][3]["candidate"]["verdict"] == "not_run"
+    assert [q["should_refuse"] for q in found["items"]] == [False, False, False, True]
+    assert found["items"][3]["expected"] == "Decline to answer"
+    # A question whose every answer failed still says what was expected of it.
+    await reader.world.sql(
+        "UPDATE question_results SET failed = 'timeout' WHERE run_id = :r AND question_id = 'q1'", r=run_id
+    )
+    failed = (await get(reader, org, f"/runs/{run_id}/questions?group=lookup"))["items"]
+    assert [q["expected"] for q in failed if q["question_id"] == "q1"] == ["18 weeks"]
+    await reader.world.sql(
+        "UPDATE question_results SET failed = NULL WHERE run_id = :r AND question_id = 'q1'", r=run_id
+    )
     later = await get(reader, org, f"/runs/{run_id}/questions?group=lookup&cursor=1&limit=1")
     assert [q["question_id"] for q in later["items"]] == ["q0"]
     assert (later["group"], later["total"]) == ("lookup", 2)

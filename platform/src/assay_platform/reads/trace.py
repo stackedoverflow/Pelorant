@@ -103,7 +103,8 @@ async def _marking(
     if body is None or question is None or text_was_lost:
         return None
     try:
-        verdict = check(parse_key(body["key"]), record["outcome"], answer or "", question)
+        key = parse_key(body["key"])
+        verdict = check(key, record["outcome"], answer or "", question)
     except KeyError, ValidationError:
         log.error("a test question's key can't be read: %s", record["question_id"])
         return None
@@ -121,6 +122,7 @@ async def _marking(
     return shapes.Marking(
         question_id=record["question_id"],
         expected=verdict.expected,
+        should_refuse=key.type == "refusal",
         verdict=verdict.verdict.value,
         lost_at=lost_at,
     )
