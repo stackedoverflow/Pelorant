@@ -215,6 +215,15 @@ pub async fn retrieve(app: &App, run: &mut Run, plan: &Plan) -> Option<Vec<Found
                 }
             };
             let embed_status = end.status;
+            // Judged by the clock, not by what came back: the vector client has a timeout of its
+            // own, and its error can arrive instead of ours. Without a vector, meaning search ran
+            // out of time if the embedding did.
+            let dense_out_of_time = if embed_ok {
+                dense_at >= deadline.min(embedded_at + search_budget)
+            } else {
+                embed_status == Status::TimedOut
+            };
+            let out_of_time = dense_out_of_time && keyword_at >= keyword_until;
             run.close_at(StageName::Embed, started, embedded_at, end)
                 .await;
             if !embed_ok {
@@ -245,14 +254,14 @@ pub async fn retrieve(app: &App, run: &mut Run, plan: &Plan) -> Option<Vec<Found
             let dense = dense.and_then(Result::ok);
             let keyword = keyword.and_then(Result::ok);
             if dense.is_none() && keyword.is_none() {
-                fail(
-                    run,
-                    if embed_ok {
-                        "internal"
-                    } else {
-                        "models_unavailable"
-                    },
-                );
+                let code = if out_of_time {
+                    "deadline"
+                } else if embed_ok {
+                    "internal"
+                } else {
+                    "models_unavailable"
+                };
+                fail(run, code);
                 return None;
             }
             (dense.unwrap_or_default(), keyword.unwrap_or_default())
