@@ -143,6 +143,11 @@ const release: Release = {
   ],
 };
 
+const keepOf = (record: TraceRecord) => {
+  const keep = record.stages.find((s) => s.name === "pack")?.settings?.keep;
+  return typeof keep === "number" ? keep : null;
+};
+
 const comparison = (a: Scenario, b: Scenario): TraceComparison => {
   const [one, two] = [trace(`t-${a}`, a), trace(`t-${b}`, b)];
   const [x, y] = [one, two].map((t) => t.record as unknown as TraceRecord) as [TraceRecord, TraceRecord];
@@ -214,6 +219,7 @@ const comparison = (a: Scenario, b: Scenario): TraceComparison => {
       a_us: stage(x, name)?.duration_us ?? null,
       b_us: stage(y, name)?.duration_us ?? null,
     })),
+    keep: { a: keepOf(x), b: keepOf(y) },
     passages: chunks.map((chunk_id) => ({
       chunk_id,
       title: one.passages[chunk_id]?.title ?? two.passages[chunk_id]?.title ?? null,

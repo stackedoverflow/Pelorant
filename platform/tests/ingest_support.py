@@ -11,7 +11,6 @@ import tempfile
 import time
 import zipfile
 from collections.abc import AsyncIterator, Iterator
-from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass, replace
 from io import BytesIO
 from pathlib import Path
@@ -21,31 +20,19 @@ import httpx
 import pytest
 from assay_platform.core.app import create_app
 from assay_platform.core.db import Database
-from assay_platform.core.jobs import Job, JobWorker
-from assay_platform.core.scope import SystemScope
+from assay_platform.core.jobs import JobWorker
 from assay_platform.core.settings import REPO_ROOT, Settings
 from assay_platform.files.store import ObjectStore
 from assay_platform.ingest.models import ModelLayer
 from assay_platform.ingest.work import Services, run_one
 from assay_platform.store.vectors import Vectors, collection_name
 from qdrant_client import QdrantClient
-from sqlalchemy.ext.asyncio import AsyncConnection
 
 from tests.support import Api, Tenant, User, World
 
 QDRANT = "http://127.0.0.1:56333"
 DIMENSIONS = 64
 MODELS_BINARY = REPO_ROOT / "target" / "debug" / "assay-models"
-
-
-class Queue(JobWorker):
-    """The queue with the one method the worker still needs from core/jobs.py (it is in no file
-    this work owns). This is that method, word for word."""
-
-    def session(self, job: Job) -> AbstractAsyncContextManager[AsyncConnection]:
-        if job.org_id is None:
-            raise ValueError("this job belongs to no organisation")
-        return self._db.system_session(SystemScope(job.org_id))
 
 
 def free_port() -> int:
@@ -138,7 +125,7 @@ async def services(settings: Settings, stub_models: StubModels, db: Database) ->
     vectors = Vectors(QDRANT, settings.secret("qdrant_key"))
     models = Embeds(stub_models.url, settings.secret("models_token"))
     models.sent = []
-    yield Services(Queue(db), ObjectStore(settings), vectors, models)
+    yield Services(JobWorker(db), ObjectStore(settings), vectors, models)
     await vectors.close()
 
 

@@ -16,13 +16,12 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from assay_platform.core.db import Database
+from assay_platform.core.jobs import JobWorker
 from assay_platform.files.store import OrgFiles
 from assay_platform.ingest import parsing, work
 from assay_platform.ingest.models import ModelLayer
 from assay_platform.releases import build
 from assay_platform.store.vectors import Vectors
-
-from tests.ingest_support import Queue
 
 LEASE = timedelta(seconds=2)
 
@@ -70,7 +69,7 @@ def crash_at(point: str) -> None:
     elif point == "parse:files":  # files stored, rows not committed
         around(parsing, "store_chunks", before=always)
     elif point == "parse:committed":
-        around(Queue, "complete", before=kind("document.parse"))
+        around(JobWorker, "complete", before=kind("document.parse"))
     elif point == "index:before-embed":
         around(ModelLayer, "embed", before=always)
     elif point == "index:vectors-saved":  # paid for and stored, not yet in Qdrant
@@ -81,7 +80,7 @@ def crash_at(point: str) -> None:
         build.BATCH = 1
         around(ModelLayer, "embed", before=second)
     elif point == "index:built":
-        around(Queue, "complete", before=kind("index.build"))
+        around(JobWorker, "complete", before=kind("index.build"))
     elif point == "store:keeps-trace-texts":  # not a crash: the store says yes and keeps the file
         real = OrgFiles.delete
 
@@ -93,7 +92,7 @@ def crash_at(point: str) -> None:
     elif point.startswith("purge:"):
         stage = point.removeprefix("purge:")
         if stage == "done":
-            around(Queue, "complete", before=kind("document.purge"))
+            around(JobWorker, "complete", before=kind("document.purge"))
         elif stage == "vectors-deleted":
             around(Vectors, "delete_document", after=always)
         else:  # reaching a stage means every earlier one has finished
@@ -114,8 +113,10 @@ def main() -> int:
     if point := os.environ.get("ASSAY_TEST_CRASH"):
         crash_at(point)  # after the recorder, so a crash "before embed" records nothing
 
-    def queue(db: Database) -> Queue:
-        return Queue(db, lease=LEASE, backoff=timedelta(seconds=60))  # a failure shows, and is not retried
+    def queue(db: Database) -> JobWorker:
+        return JobWorker(
+            db, lease=LEASE, backoff=timedelta(seconds=60)
+        )  # a failure shows, and is not retried
 
     if os.environ.get("ASSAY_TEST_ONCE"):
         real = work.work
