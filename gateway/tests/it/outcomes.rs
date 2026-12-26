@@ -591,6 +591,35 @@ async fn both_searches_failing_is_an_error_with_a_record_stubbed() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn both_searches_running_out_of_time_is_a_deadline_stubbed() {
+    // A vector store that takes the connection and never answers, as an overloaded one does.
+    let silent = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}", silent.local_addr().unwrap());
+    let held = tokio::spawn(async move {
+        let mut open = Vec::new();
+        while let Ok((socket, _)) = silent.accept().await {
+            open.push(socket);
+        }
+    });
+    let g = Gateway::with(Options {
+        vectors_url: Some(url),
+        budgets: Budgets {
+            search: Duration::from_millis(300),
+            ..patient()
+        },
+        ..Options::default()
+    })
+    .await;
+    let a = g.organisation(&[leave()]).await;
+    let reply = g.ask(&a, a.member, QUESTION).await;
+    assert_eq!(reply.one("error")["code"], "deadline", "{}", reply.body);
+    let trace = g.trace(reply.trace_id()).await;
+    assert_eq!(trace["error_code"], "deadline");
+    assert_eq!(stage(&trace, "generate")["skip_reason"], "not_reached");
+    held.abort();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_disconnect_cancels_upstream_work_and_is_recorded_stubbed() {
     let g = Gateway::start().await;
     let a = g.organisation(&[leave()]).await;
