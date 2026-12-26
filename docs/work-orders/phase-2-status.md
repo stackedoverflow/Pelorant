@@ -1,27 +1,21 @@
-# Phase 2: where it stopped
+# Phase 2: where it is
 
-Stopped on 26 December 2026 at a usage limit. Nothing is pushed, and no paid call was made in phase 2.
+Updated 26 December 2026. Nothing is pushed. What works is in `STATUS.md`; this is what is left.
 
-**Merged into `build`:** B (read API, reviewed) and D (the app: sign-in, Reports list, Ask, Trace, Compare; reviewed, tested only on example data).
-
-**Finished but not reviewed or merged:** C, on `work/gateway-2`. Its worker reports all checks passing. Before merging, review the answer cache and `as_groups`, and rerun the tests with `--test-threads=4`.
-
-**Stopped before reporting, so nothing here is checked:**
-- A (`work/ingest`): its work and evidence are committed. It stopped in the middle of merging `build`, with a conflict in `compose.yaml` to settle.
-- E (`work/web-screens`): a first version of all its screens is committed (25b6e4e). One test file is uncommitted.
-- F (`work/eval-runs`): a first draft, all of it uncommitted in its worktree.
+| Order | Branch | State |
+|---|---|---|
+| A, B, C, D, E | | Reviewed and merged into `build` |
+| F, eval runs | `work/eval-runs` | Built, its worker is finishing the evidence. Not reviewed |
+| G, isolation and load | `work/isolation` | Started |
 
 ## Next, in order
 
-1. Review and merge C, then A.
-2. Add an `eval` budget to `config/models.toml`, set `ASSAY_EVAL_BUDGET` in `compose.yaml`, and add Rust `opentelemetry_sdk` 0.33.1 to `docs/stack.md`.
-3. Rebuild the stack with the platform, worker, web and new gateway. Upload the HR documents, publish, ask and open the trace, with the stub model layer.
-4. Resume E and F, then G.
-5. Ask the user before the first paid run, with its highest cost.
+1. Review and merge F, then G.
+2. Rerun every test suite on `build`.
+3. Ask the user before the next paid run, with its highest cost: tune the refusal threshold, then the first full comparison of two releases.
 
-## Known faults and open points
+## Open points
 
-- With real traces, two access checks with the same result share a React key on the Trace screen (found by E).
-- `retrieval.md` should say that a cache hit also compares which documents the asker can read.
-- Eval traffic meets the limit of 120 questions a minute per person: the runner must honour `Retry-After`.
-- When both searches time out, the gateway answers `internal`. `deadline` would be truer.
+- When both searches time out, the gateway answers `internal`. `deadline` would be truer (in order G).
+- A reviewer who can't open every document may see hidden documents' IDs in a release's detail (in order G, not confirmed).
+- Reranking takes 0.7 to 1.7 seconds of a 2 second answer. Try fewer candidates or a faster model through the gate.
