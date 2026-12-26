@@ -42,6 +42,7 @@
   - it is the domain's first live release
   - `decision_id` names the newest decision of a run comparing exactly the release live now with this one, and it says `promote`
   - a `reason` is given. It is stored, and shown as "Promoted without the gate" wherever the release appears
+- A release can't be promoted or rolled back to when the embedding, reranker or answer model it names isn't the one the model layer runs now: it would refuse every question. The error is `models_changed` and names the model. If the model layer can't be reached within 3 seconds the change goes ahead, because rolling back must work in an outage, and the audit record says `models_checked: false`.
 - A request being answered keeps the release it started with. The next question uses the new one.
 
 ## Deletion

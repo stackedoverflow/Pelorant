@@ -25,7 +25,7 @@ Updated by whoever changes it. "Tested" means a command showed it.
 - Question path additions: answer cache, eval requests, request limits, trace export and release swaps under load. At 200 questions a second for a minute, with a stub model, no record was lost (`evals/runs/gateway-load/2026-12-25-80b6bcc.json`, run by the worker, not repeated by the reviewer)
 - Uploads, parsing, releases, index builds and deletion. `kill -9` at every stage doubles nothing and embeds nothing twice. A deletion is checked in every place before it counts as done
 - Read API: answers, traces, comparing two answers, analytics, overview, reports and models. Checked at 100,000 traces
-- App: sign-in, Reports, Ask, Trace and Compare, tested on example data in Chromium
+- App: sign-in, Overview, Ask, Answers, Trace, Compare, Documents, Releases, Reports and Analytics. Every screen but Reports was opened on the real services as an owner, and some as a reviewer and an employee. The rest of the testing is on example data in Chromium
 - The whole path with the real services: `scripts/seed_demo.py` uploads the 29 HR files, publishes, asks five questions and prints their traces, all through the app's address. Reading the files took about six minutes. Run with the stub model, so its answers say nothing about quality
 - First answers from the real model: 20 tuning questions, chosen at random across the eight types, on 26 December 2026. 18 right, 1 wrong, 1 unclear, for $0.0041. Too few to call a quality score, and the refusal line isn't tuned yet. The wrong one answered a question the documents don't answer
 
@@ -39,6 +39,7 @@ Updated by whoever changes it. "Tested" means a command showed it.
 - Judge-scored gating: unit tests and the two-gate comparison cover it, but no simulation has measured its false promotion rate. Don't let a judge's scores promote anything before that
 
 - Release report: not tried with a real screen reader, a touch device, Firefox or Safari. It reads example files, not a server
+- App: promoting a release and uploading a PDF were done through the API on the real services, not by clicking. Not tried in Firefox, Safari or with a screen reader
 
 ## Not built
 
@@ -46,6 +47,6 @@ Updated by whoever changes it. "Tested" means a command showed it.
 - Gate: planted pipeline faults, which need the real pipeline
 - Data layer: a sign-in limit shared between server processes
 - Gateway: trying a release on live traffic. Its request limits and answer cache are per process, and it has not met a real OpenTelemetry collector
-- Eval runs, and the Overview, Documents, Releases, Answers and Analytics screens: being built
+- Eval runs: being built. Until they are merged, the Test sets screen says there is nothing there
 - The full isolation and load tests of phase 2, and `docs/build-plan.md` from phase 3 onwards
 - The public filings domain

@@ -1,5 +1,6 @@
 """Releases, promotion and rolling back."""
 
+import asyncio
 import json
 from typing import Any, Literal
 from uuid import UUID, uuid7
@@ -29,6 +30,39 @@ async def _connections(deps: Deps) -> dict[str, Connection]:
         return await deps.models.connections()
     except ModelFailed as error:
         raise model_error(error) from error
+
+
+async def _served_now(deps: Deps) -> dict[str, Connection] | None:
+    """The models running now, or None when nobody can say. Rolling back must work in an outage."""
+    try:
+        async with asyncio.timeout(3):
+            return await deps.models.connections()
+    except ModelFailed, TimeoutError:
+        return None
+
+
+# How a manifest names each model, how the model layer does, and what to call it on screen.
+MODEL_JOBS = (
+    ("embedding", "embed", "embedding"),
+    ("reranker", "rerank", "reranker"),
+    ("generation", "answer", "answer"),
+)
+
+
+def _must_be_served(manifest: dict[str, Any], serving: dict[str, Connection]) -> None:
+    """A release answers only with the models it was built with, so without them it refuses everything."""
+    for part, job, name in MODEL_JOBS:
+        pinned, now = manifest[part], serving.get(job)
+        if part == "reranker" and "none" in (pinned["provider"], pinned["model"]):
+            continue
+        wanted = (pinned["provider"], pinned["model"], pinned["revision"])
+        if now is None or (now.provider, now.model, now.revision) != wanted:
+            running = "none is set up" if now is None else f"{now.model} is running"
+            raise Conflict(
+                f"That release needs the {name} model {pinned['model']}, but {running}. It couldn't answer "
+                "anything. Ask whoever runs Assay to bring that model back, or build a new release.",
+                code="models_changed",
+            )
 
 
 def _ref(by_id: dict[str, schemas.ReleaseRow], release_id: str | None) -> ReleaseRef | None:
@@ -469,10 +503,11 @@ async def _make_live(
     change: str,
     decision_id: UUID | None,
     reason: str | None,
+    serving: dict[str, Connection] | None,
 ) -> None:
     ready = await one(
         ctx.conn,
-        "SELECT i.state FROM releases r JOIN indexes i ON i.org_id = r.org_id AND i.domain_id = r.domain_id "
+        "SELECT i.state, r.manifest FROM releases r JOIN indexes i ON i.org_id = r.org_id AND i.domain_id = r.domain_id "
         "AND i.index_id = r.index_id WHERE r.domain_id = :dm AND r.release_id = :r",
         dm=tenant.domain_id,
         r=release_id,
@@ -483,6 +518,8 @@ async def _make_live(
         raise Conflict("That release isn't built yet. Wait for its index to finish.", code="not_built")
     if traffic.live_release == release_id:
         raise Conflict("That release is already live.", code="already_live")
+    if serving is not None:
+        _must_be_served(ready.manifest, serving)
     before = {
         "live_release": traffic.live_release,
         "candidate_release": traffic.candidate_release,
@@ -523,7 +560,7 @@ async def _make_live(
         action=f"release.{change}",
         object_kind="release",
         object_id=release_id,
-        detail={"gated": decision_id is not None},
+        detail={"gated": decision_id is not None, "models_checked": serving is not None},
     )
 
 
@@ -544,19 +581,23 @@ async def _says_promote(ctx: RequestContext, tenant: Tenant, decision_id: UUID, 
 
 
 @router.post(DOMAIN + "/releases/roll-back")
-async def roll_back(org_id: str, domain_id: str, body: schemas.RollBack, caller: Auth) -> schemas.Traffic:
+async def roll_back(
+    org_id: str, domain_id: str, body: schemas.RollBack, caller: Auth, deps: Needs
+) -> schemas.Traffic:
+    serving = await _served_now(deps)
     async with in_domain(caller, org_id, domain_id, "release.roll_back") as (ctx, tenant):
         traffic = await _lock_traffic(ctx, tenant)
         if not any(h.after.get("live_release") == body.release_id for h in await _history(ctx, tenant)):
             raise Invalid("You can only roll back to a release that has been live before.")
-        await _make_live(ctx, tenant, traffic, body.release_id, "roll_back", None, body.reason)
+        await _make_live(ctx, tenant, traffic, body.release_id, "roll_back", None, body.reason, serving)
         return await _traffic(ctx, tenant)
 
 
 @router.post(DOMAIN + "/releases/{release_id}/promote")
 async def promote(
-    org_id: str, domain_id: str, release_id: str, body: schemas.Promote, caller: Auth
+    org_id: str, domain_id: str, release_id: str, body: schemas.Promote, caller: Auth, deps: Needs
 ) -> schemas.Traffic:
+    serving = await _served_now(deps)
     async with in_domain(caller, org_id, domain_id, "release.promote") as (ctx, tenant):
         traffic = await _lock_traffic(ctx, tenant)
         live, decision, reason = traffic.live_release, None, None
@@ -570,5 +611,5 @@ async def promote(
                     "No gate decision allows this. Run the comparison, or give a reason to promote without the gate.",
                     code="promotion_needs_gate",
                 )
-        await _make_live(ctx, tenant, traffic, release_id, "promote", decision, reason)
+        await _make_live(ctx, tenant, traffic, release_id, "promote", decision, reason, serving)
         return await _traffic(ctx, tenant)

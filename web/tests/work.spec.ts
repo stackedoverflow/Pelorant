@@ -1,6 +1,7 @@
 // The overview, documents, releases, answers, analytics and test sets, against the examples.
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
+import { ME } from "../fixtures/api/serve.ts";
 import { expect, test } from "./served";
 
 async function open(page: Page, path: string) {
@@ -20,6 +21,11 @@ test("opens on what needs doing, most urgent first, and a quiet domain stays qui
   await expect(domains.nth(0).locator(".needs li").first()).toContainText("9 questions failed");
   await expect(domains.nth(1)).toHaveAttribute("data-quiet", "true");
   await expect(domains.nth(1)).toContainText("Nothing needs doing");
+  const listed = sent(page, "GET", /\/answers$/);
+  await page.getByRole("link", { name: "See the failures" }).click();
+  expect((await listed).url()).toMatch(/outcome=broken&kind=live&from=20/);
+  await expect(page.getByRole("button", { name: /Outcome: Failed or stopped early/ })).toBeVisible();
+  await page.goBack();
   await page.getByRole("link", { name: "See which" }).click();
   await expect(page).toHaveURL(/\/d\/hr\/documents\?state=failed$/);
 });
@@ -35,10 +41,47 @@ test("sends a file only after somebody is named who may read it", async ({ page 
   const upload = page.getByRole("button", { name: "Upload 1 file" });
   await expect(upload).toBeDisabled();
   await page.getByRole("checkbox", { name: "managers" }).check();
+  await page.getByRole("checkbox", { name: "all-staff" }).check();
   const request = sent(page, "POST", /\/documents$/);
   await upload.click();
-  expect((await request).postData()).toContain("g-managers");
+  const body = (await request).postData();
+  expect(body).toContain("g-managers");
+  expect(body).toContain("g-all");
   await expect(page.getByText("rules.md: Received as version 1.")).toBeVisible();
+});
+
+test("says which file wasn't taken, and why", async ({ page }) => {
+  await open(page, "/d/hr/documents");
+  await page.route(/\/documents$/, (route) =>
+    route.request().method() === "POST"
+      ? route.fulfill({
+          status: 415,
+          contentType: "application/json",
+          body: JSON.stringify({ error: { code: "unsupported_type", message: "Upload a PDF." } }),
+        })
+      : route.fallback(),
+  );
+  await page.getByTestId("files").setInputFiles({
+    name: "photo.heic",
+    mimeType: "image/heic",
+    buffer: Buffer.from("x"),
+  });
+  await page.getByRole("checkbox", { name: "managers" }).check();
+  await page.getByRole("button", { name: "Upload 1 file" }).click();
+  await expect(page.getByText("photo.heic: Upload a PDF.")).toBeVisible();
+});
+
+test("rolls back with the reason it was given", async ({ page }) => {
+  await open(page, "/d/hr/releases");
+  await page.getByRole("button", { name: "Roll back to it" }).first().click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("textbox").fill("Wrong leave figures");
+  const request = sent(page, "POST", /\/releases\/roll-back$/);
+  await dialog.getByRole("button", { name: "Roll back" }).click();
+  expect((await request).postDataJSON()).toEqual({
+    release_id: expect.any(String),
+    reason: "Wrong leave figures",
+  });
 });
 
 test("marks the box for a paragraph and the paragraph for a box, and shows what was read wrongly", async ({
@@ -172,6 +215,8 @@ test("answers one question with its sample size, and each point leads to the ans
   await expect(page.getByRole("region", { name: "Answers behind it" })).toContainText("14 answers");
   await page.getByRole("button", { name: /under 1,000 ms\s*170\s*answers/ }).click();
   await expect(page.getByRole("region", { name: "Answers behind it" })).toContainText("170 answers");
+  await open(page, "/d/hr/analytics?m=cost.answer");
+  await expect(page.getByText("3 are estimates, not the provider's figures.")).toBeVisible();
   await open(page, "/d/hr/analytics?m=check.unclear");
   await expect(page.locator(".answer")).toHaveText("Not measured: no check has run.");
   await expect(page.locator(".point")).toHaveCount(0);
@@ -204,6 +249,18 @@ test("offers no action the role doesn't allow", async ({ page }) => {
     "Answers",
     "Documents",
   ]);
+});
+
+test("somebody who only asks starts at the question, with no overview to open", async ({ page }) => {
+  await page.route("**/api/me", (route) => {
+    const domains = ME.domains.filter((d) => d.slug === "safety");
+    return route.fulfill({ json: { ...ME, domains } });
+  });
+  await open(page, "/");
+  await expect(page).toHaveURL(/\/d\/safety\/ask$/);
+  await expect(
+    page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Overview" }),
+  ).toHaveCount(0);
 });
 
 const SCREENS = [

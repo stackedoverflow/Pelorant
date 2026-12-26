@@ -427,11 +427,18 @@ export function server(options: { signedIn?: boolean } = {}) {
     if (path === "/api/me") return { status: 200, body: ME };
     const missing = error(404, "not_found", "There is nothing here by that name. Check the address.");
     if (path === "/api/organisations/org-halden/overview") return { status: 200, body: work.overview() };
-    if (/\/domains\/[^/]+\/access-groups$/.test(path)) return { status: 200, body: work.GROUPS };
     const rest = path.match(/^\/api\/organisations\/org-halden\/domains\/(domain-hr|domain-safety)\/(.*)$/);
     if (!rest) return missing;
     const empty = rest[1] === "domain-safety";
     const [what, id, sub] = (rest[2] ?? "").split("/");
+    // What the real server refuses a member, so a screen that asks for it fails here too.
+    if (empty && !["answers", "traces", "documents"].includes(what ?? ""))
+      return error(
+        403,
+        "forbidden",
+        "Your role doesn't allow this. Ask an organisation admin if you need it.",
+      );
+    if (what === "access-groups") return { status: 200, body: work.GROUPS };
     if (what === "runs") {
       if (id === "estimate")
         return {

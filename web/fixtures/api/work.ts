@@ -81,7 +81,7 @@ function parsed(): ParsedView {
     document_id: "doc-expenses",
     title: "Expense policy",
     version: "3",
-    parser: "docling:2",
+    parser: "example:2",
     text,
     pages: [{ page: 1, start: 0, end: chars.length, width: 794, height: 1123, words: 150 }],
     blocks,
@@ -343,7 +343,7 @@ export function analytics(metric: string, empty: boolean): Analytics {
     samples: none ? 0 : samples,
     missing: 0,
     reason: none ? (metric === "check.unclear" ? "no check has run" : "no answers in this period") : null,
-    estimated: 0,
+    estimated: unit === "nano_dollars" && !none ? 3 : 0,
     trace_ids: none ? [] : ["t-answered", "t-refused"],
     behind: none ? 0 : samples,
   });

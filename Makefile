@@ -13,7 +13,10 @@ export ASSAY_UID := $(shell id -u)
 help: ## Show this list
 	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-16s %s\n", $$1, $$2}'
 
-dev: ## Start everything and wait until it is ready
+.data/rerank-model: scripts/fetch_reranker.py
+	uv run python scripts/fetch_reranker.py $@ && touch $@
+
+dev: .data/rerank-model ## Start everything and wait until it is ready
 	@mkdir -p .data/secrets .spend && chmod 700 .data .spend
 	docker compose up -d --wait
 	uv run assay-platform migrate

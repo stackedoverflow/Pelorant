@@ -1,0 +1,8 @@
+# The stack tests start the real gateway and a stub model layer, so the answers are nonsense: they
+# prove the machinery only, and say nothing about quality.
+uv run pytest platform/tests/test_eval_runs.py evals/tests/test_eval_run_library.py evals/tests/test_eval_run_loop.py -n 4 -q -p no:warnings
+uv run pytest evals/tests platform/tests -n 4 -q -p no:warnings
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy evals platform
+uv run python scripts/check_boundaries.py

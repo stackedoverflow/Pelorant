@@ -76,10 +76,17 @@ def main(argv: list[str] | None = None) -> int:
     admin.add_argument("--password-stdin", action="store_true", help="read the password from standard input")
     openapi = commands.add_parser("openapi", help="write the API description")
     openapi.add_argument("path", type=Path, nargs="?", default=PLATFORM_DIR / "openapi.json")
-    commands.add_parser("work", help="run parse, index and purge jobs")
+    working = commands.add_parser("work", help="run queued jobs: parse, index, purge and eval runs")
+    # The worker that reads uploaded files should not also hold the key that signs people in,
+    # which eval runs need. So each can be told to take only its own kinds.
+    chosen = working.add_mutually_exclusive_group()
+    chosen.add_argument("--only", action="append", choices=work.KINDS, metavar="KIND", help="take this kind")
+    chosen.add_argument(
+        "--without", action="append", choices=work.KINDS, metavar="KIND", help="leave this kind"
+    )
     args = parser.parse_args(argv)
     if args.command == "work":
-        return work.main()
+        return work.main(kinds=args.only or [k for k in work.KINDS if k not in (args.without or [])])
     if args.command == "openapi":
         args.path.write_text(openapi_text(), encoding="utf-8")
         return 0

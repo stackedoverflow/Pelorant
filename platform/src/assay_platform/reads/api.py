@@ -38,7 +38,7 @@ async def read_answers(
     org_id: str,
     domain_id: str,
     caller: Auth,
-    outcome: Outcome | None = None,
+    outcome: Outcome | Literal["broken"] | None = None,
     kind: Kind | None = None,
     role: Role | None = None,
     release: Text = None,

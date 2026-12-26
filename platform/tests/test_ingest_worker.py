@@ -9,13 +9,15 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from assay_platform.core.settings import Settings
+from assay_platform.core.settings import REPO_ROOT, Settings
+from assay_platform.ingest.work import KINDS, Services, _handlers, run_one
 from qdrant_client import QdrantClient
 
 from tests.ingest_support import Domain, StubModels, run_worker
 from tests.ingest_support import app_api as app_api
 from tests.ingest_support import domain as domain
 from tests.ingest_support import qdrant as qdrant
+from tests.ingest_support import services as services
 from tests.ingest_support import stub_models as stub_models
 from tests.support import World
 
@@ -34,7 +36,9 @@ async def test_the_worker_as_shipped_parses_an_upload_stubbed(
     document_id = await domain.add("leave.md", TEXT)
     env = os.environ | {"ASSAY_SECRETS_DIR": str(settings.secrets_dir)}
     worker = await asyncio.create_subprocess_exec(
-        sys.executable, "-m", "assay_platform.core.cli", "work", env=env, stderr=asyncio.subprocess.PIPE
+        *(sys.executable, "-m", "assay_platform.core.cli", "work", "--without", "eval.run"),
+        env=env,
+        stderr=asyncio.subprocess.PIPE,
     )
     try:
         async with asyncio.timeout(60):
@@ -45,6 +49,27 @@ async def test_the_worker_as_shipped_parses_an_upload_stubbed(
         if worker.returncode is None:
             worker.terminate()
         await worker.wait()
+
+
+async def test_a_worker_leaves_the_kinds_it_was_not_given_stubbed(domain: Domain, services: Services) -> None:
+    document_id = await domain.add("leave.md", TEXT)
+    services.kinds = ["eval.run"]
+    assert not await run_one(services)
+    assert (await domain.get(f"/documents/{document_id}"))["state"] == "waiting"
+    services.kinds = KINDS
+    assert await run_one(services)
+    assert (await domain.get(f"/documents/{document_id}"))["state"] == "ready"
+
+
+def test_every_kind_of_job_has_a_handler_and_a_service_that_takes_it() -> None:
+    assert set(_handlers()) == set(KINDS)
+    compose = (REPO_ROOT / "compose.yaml").read_text(encoding="utf-8")
+    readers = compose.split("\n  worker:\n")[1].split("\n\n")[0]
+    evaluators = compose.split("\n  evaluator:\n")[1].split("\n\n")[0]
+    assert '"--without", "eval.run"]' in readers
+    assert '"--only", "eval.run"]' in evaluators
+    # The key that signs people in stays away from whatever reads uploaded files.
+    assert '"./.data/secrets/gateway:/secrets:ro"' in readers
 
 
 async def counts(world: World, domain: Domain) -> dict[str, Any]:

@@ -39,5 +39,11 @@ mkdir -p "$dir/gateway"
 for name in postgres_app qdrant_key s3_access s3_secret object_master_key models_token token_public; do
   cp "$dir/$name" "$dir/gateway/$name"
 done
+# The worker that runs evals asks questions as the person who started the run, so it alone also
+# gets the signing key. The worker that reads uploaded files never does.
+mkdir -p "$dir/evaluator"
+for name in postgres_app qdrant_key s3_access s3_secret object_master_key models_token token_signing; do
+  cp "$dir/$name" "$dir/evaluator/$name"
+done
 find "$dir" -type f -exec chmod 0644 {} +
-chmod 0711 "$dir" "$dir/gateway"
+chmod 0711 "$dir" "$dir/gateway" "$dir/evaluator"

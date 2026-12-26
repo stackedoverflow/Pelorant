@@ -6,7 +6,7 @@ import { get, signOut } from "../lib/api";
 import type { Command } from "../ui/CommandMenu";
 import { later } from "../ui/later";
 import { type Rail, Shell, useAppearance } from "../ui/Shell";
-import { can, type Scope, useScope } from "./scope";
+import { can, reviews, type Scope, useScope } from "./scope";
 import { forgetAll } from "./session";
 
 const CommandMenu = later(() => import("../ui/CommandMenu"));
@@ -35,7 +35,8 @@ const NAV = [
   { label: "Analytics", path: "analytics", icon: "analytics", needs: "trace.read_all", group: "Check it" },
 ] as const;
 
-const entries = (scope: Scope) => NAV.filter((n) => n.needs === null || can(scope, n.needs));
+const entries = (scope: Scope) =>
+  NAV.filter((n) => (n.needs === null ? reviews(scope.me) : can(scope, n.needs)));
 const hrefOf = (scope: Scope, part: string) => (part ? `/d/${scope.domain.slug}/${part}` : "/");
 
 export function useRail(): { rail: Rail; scope: Scope } {

@@ -2,14 +2,17 @@
 layer is a real one of the test's own with stub connections."""
 
 import json
+from dataclasses import replace
 from uuid import UUID
 
 import jsonschema
 import pytest
 from assay_platform.core.settings import REPO_ROOT
+from assay_platform.ingest.models import ModelFailed, ModelLayer
 from assay_platform.ingest.work import Services
 from assay_platform.releases.manifest import digest
 from qdrant_client import QdrantClient
+from sqlalchemy import text
 
 from tests.ingest_support import (
     Domain,
@@ -191,7 +194,8 @@ async def test_an_owner_can_choose_groups_before_any_document_exists_stubbed(
     assert all(set(g) == {"group_id", "name"} for g in offered)
     other = await make_domain(domain.api, world)
     theirs = {g["group_id"] for g in await other.get("/access-groups")}
-    assert theirs and theirs.isdisjoint(g["group_id"] for g in offered)
+    assert theirs
+    assert theirs.isdisjoint(g["group_id"] for g in offered)
     path = domain.url + "/access-groups"
     assert (await domain.api.client.get(path, headers=domain.member)).status_code == 403
     assert (await domain.api.client.get(path, headers=other.owner)).status_code == 404
@@ -310,6 +314,48 @@ async def test_promotion_needs_a_gate_decision_or_a_reason_stubbed(
     assert rows[2]["live_until"] is not None
     forced = await domain.post(f"/releases/{two['release_id']}/promote", {"reason": "needed today"})
     assert (forced["live"]["gated"], forced["history"][0]["reason"]) == ("without_gate", "needed today")
+
+
+async def test_a_release_whose_models_are_gone_cannot_go_live_but_an_outage_never_blocks_a_roll_back_stubbed(
+    domain: Domain, services: Services, world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await domain.add("leave.md", LEAVE)
+    await drain(services)
+    one = await domain.release(services, "first")
+    two = await domain.release(services, "narrower", **{"reranker.keep": 3})
+    await domain.post(f"/releases/{one['release_id']}/promote", {})
+    await domain.post(f"/releases/{two['release_id']}/promote", {"reason": "trying it"})
+    now = await services.models.connections()
+    back = {"release_id": one["release_id"], "reason": "worse"}
+
+    def running(answer: object) -> None:
+        async def connections(_: ModelLayer) -> object:
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+
+        monkeypatch.setattr(ModelLayer, "connections", connections)
+
+    for job, name in (("embed", "embedding"), ("rerank", "reranker"), ("answer", "answer")):
+        was = now[job]
+        for other in (replace(was, model="x"), replace(was, revision="x"), replace(was, provider="x")):
+            running(now | {job: other})
+            refused = await domain.post("/releases/roll-back", back, status=409)
+            assert refused["error"]["code"] == "models_changed"
+            assert f"the {name} model" in refused["error"]["message"]
+    running({job: c for job, c in now.items() if job != "rerank"})
+    refused = await domain.post(f"/releases/{one['release_id']}/promote", {"reason": "try"}, status=409)
+    assert "none is set up" in refused["error"]["message"]
+    assert (await domain.get("/traffic"))["live"]["number"] == 2
+
+    running(ModelFailed("models_unreachable"))
+    assert (await domain.post("/releases/roll-back", back))["live"]["number"] == 1
+    async with world.engine.connect() as conn:
+        told = await conn.scalar(
+            text("SELECT detail->>'models_checked' FROM audit_log WHERE object_id = :r AND action = :a"),
+            {"r": one["release_id"], "a": "release.roll_back"},
+        )
+    assert told == "false"
 
 
 async def decision(
