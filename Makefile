@@ -7,6 +7,8 @@ export RERANK_IMAGE_TAG := cpu-1.10.1
 endif
 PKG ?= all
 export ASSAY_UID := $(shell id -u)
+# Built into the platform's image. `changed` when there are uncommitted changes, which matches nothing.
+export ASSAY_CODE_VERSION := $(shell scripts/code-version)
 
 .PHONY: python-packages fixtures fixtures-check help dev down test test-python test-rust test-web lint lint-python lint-rust lint-web lint-boundaries reset stack-check evidence golden
 

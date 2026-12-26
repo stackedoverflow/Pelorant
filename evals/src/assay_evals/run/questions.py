@@ -51,21 +51,35 @@ def parse_line(text: str) -> Line:
 
 
 def set_version(bodies: Iterable[Mapping[str, object]]) -> tuple[str, bytes]:
-    """The version of a test set and the bytes it is the SHA-256 of (`canonical-json.md`)."""
-    ordered = sorted(bodies, key=lambda b: str(b["question_id"]))
+    """The version of a test set and the bytes it is the SHA-256 of (`canonical-json.md`).
+
+    Who accepted a question is no part of it: accepting doesn't make a new version.
+    """
+    ordered = sorted(
+        ({k: v for k, v in b.items() if k != "accepted_by"} for b in bodies),
+        key=lambda b: str(b["question_id"]),
+    )
     normal = json.loads(unicodedata.normalize("NFC", json.dumps(ordered, ensure_ascii=False)))
     data = rfc8785.dumps(normal)
     return hashlib.sha256(data).hexdigest(), data
 
 
-# Neither api.d.ts nor the config keys give the owner a way to set these yet, so every run
-# locks these and shows them in its report.
 _CRITICAL = ("unanswerable", "access_restricted")
-_HARD_CHECKS = ("isolation", "deleted_content", "invented_sources")
+# Not a setting: nobody can turn a hard check off.
+_HARD_CHECKS = ("isolation", "deleted_content", "invented_sources", "cost_budget")
 
 
-def default_config(types: Sequence[str], units: int, seed: int, max_units: int | None) -> dict[str, Any]:
-    """A `gate_config`. Critical groups are the ones that the test set actually holds."""
+def default_config(
+    types: Sequence[str],
+    units: int,
+    seed: int,
+    max_units: int | None,
+    settings: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """A `gate_config`: the built-in values, with whatever the person starting the run set.
+
+    Critical groups are built in as the ones that the test set actually holds.
+    """
     return {
         "schema_version": 1,
         "mode": "improve",
@@ -78,7 +92,8 @@ def default_config(types: Sequence[str], units: int, seed: int, max_units: int |
         "seed": seed,
         "latency_budget_ms": 10_000,
         "latency_margin_bp": 500,
-        "cost_budget_nano_per_answer": 0,
+        "cost_budget_nano_per_answer": 2_000_000,
         "label_share_bp": 0,
         "hard_checks": list(_HARD_CHECKS),
+        **(settings or {}),
     }

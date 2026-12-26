@@ -1,5 +1,6 @@
 """Estimating, starting and stopping a run. Each is one transaction of a signed-in person."""
 
+import hashlib
 import json
 import os
 import platform
@@ -12,9 +13,10 @@ from typing import Any, Literal
 from uuid import UUID, uuid7
 
 import httpx
+from assay_evals.gate.config import CriticalGroup, GateConfig
 from assay_evals.gate.order import unit_order
 from assay_evals.run import default_config, set_version
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import text
 
 from assay_platform.core import audit, jobs
@@ -24,7 +26,8 @@ from assay_platform.core.settings import Settings
 from assay_platform.core.tokens import new_refresh_token, refresh_hash
 from assay_platform.files.store import ObjectStore
 
-from .testsets import STOPPED, SetName, live_bodies
+from .safety import code_version
+from .testsets import STOPPED, SetName, accepted_ids, live_bodies, sealed_readers
 
 KIND = "eval.run"
 # Far longer than any run. The worker deletes the row when the run ends.
@@ -33,12 +36,26 @@ _PROMPT_FRAMING = 1_000
 STUB_HARDWARE = "STUB MODELS: not a quality result"
 
 
+class GateSettings(BaseModel):
+    """What the person starting a run may set. What is left out is built in; hard checks can't be set."""
+
+    model_config = ConfigDict(extra="forbid")
+    mode: Literal["improve", "no_worse"] | None = None
+    margin_bp: int | None = Field(default=None, ge=0, le=10_000)
+    critical_groups: list[CriticalGroup] | None = None
+    min_units: int | None = Field(default=None, ge=100, le=1_000_000)
+    latency_budget_ms: int | None = Field(default=None, ge=0, le=3_600_000)
+    latency_margin_bp: int | None = Field(default=None, ge=0, le=10_000)
+    cost_budget_nano_per_answer: int | None = Field(default=None, ge=0, le=10**12)
+
+
 class NewRun(BaseModel):
     model_config = ConfigDict(extra="forbid")
     kind: Literal["comparison", "single"]
     candidate: str | None = None
     test_set: SetName
     max_units: int | None = Field(default=None, ge=1)
+    gate: GateSettings | None = None
 
 
 class CannotStart(AppError):
@@ -52,7 +69,23 @@ class _Draft:
     candidate: str | None
     manifests: list[dict[str, Any]]
     bodies: list[dict[str, Any]]
+    config: dict[str, Any]
     estimate: dict[str, Any]
+
+
+def _settings_of(config: dict[str, Any]) -> dict[str, Any]:
+    """`GateSettings` of api.d.ts, from a locked configuration."""
+    return {name: config[name] for name in GateSettings.model_fields}
+
+
+def _config(bodies: Sequence[dict[str, Any]], units: int, new: NewRun) -> dict[str, Any]:
+    chosen = new.gate.model_dump(mode="json", exclude_none=True) if new.gate else {}
+    config = default_config([b["type"] for b in bodies], units, secrets.randbits(31), new.max_units, chosen)
+    try:
+        GateConfig.model_validate(config)
+    except ValidationError:
+        raise Invalid("These gate settings don't work together. List each critical group once.") from None
+    return config
 
 
 async def _releases(
@@ -177,7 +210,7 @@ async def _draft(ctx: RequestContext, settings: Settings, domain_id: UUID, new: 
             "The run could cost more than is left of the eval budget. Ask fewer units, or raise the budget "
             "that ASSAY_EVAL_BUDGET names."
         )
-    estimate = {
+    estimate: dict[str, Any] = {
         "questions": len(asked),
         "answers": len(asked) * len(manifests),
         "units": asked_units,
@@ -186,7 +219,16 @@ async def _draft(ctx: RequestContext, settings: Settings, domain_id: UUID, new: 
         "allowed": reason is None,
         "reason": reason,
     }
-    return _Draft(live, candidate, manifests, bodies, estimate)
+    config = _config(bodies, asked_units, new)
+    estimate["gate"] = _settings_of(config)
+    return _Draft(live, candidate, manifests, bodies, config, estimate)
+
+
+def _code() -> str:
+    built = code_version()
+    if built != "unknown":
+        return built
+    return f"assay-platform {version('assay-platform')}, assay-evals {version('assay-evals')}"
 
 
 async def estimate(ctx: RequestContext, settings: Settings, domain_id: UUID, new: NewRun) -> dict[str, Any]:
@@ -216,9 +258,7 @@ async def start(
     test_set_version, snapshot = set_version(draft.bodies)
     # The questions as they are now. The run reads this copy, so editing the set can't change it.
     await (await store.for_org(ctx.conn, ctx.org)).put("artifact", snapshot)
-    config = default_config(
-        [b["type"] for b in draft.bodies], draft.estimate["units"], secrets.randbits(31), new.max_units
-    )
+    config = draft.config
     if look_every is not None:
         config["look_every"] = look_every
 
@@ -236,6 +276,8 @@ async def start(
                 )
             ).scalar_one()
         )
+    # How many people had seen these questions before the run, for "How this was measured".
+    readers = await sealed_readers(ctx, domain_id) if new.test_set == "sealed" else None
     stub = is_stub(draft.manifests)
     machine = f"{platform.system()} {platform.machine()}, {os.cpu_count()} cores"
     record = {
@@ -252,7 +294,7 @@ async def start(
         "accepted_share_bp": share(sum(b["accepted_by"] is not None for b in draft.bodies)),
         "judge_version": None,
         "metric_version": "1",
-        "code_version": f"assay-platform {version('assay-platform')}, assay-evals {version('assay-evals')}",
+        "code_version": _code(),
         "seed": config["seed"],
         "hardware": f"{STUB_HARDWARE} ({machine})" if stub else machine,
         "started_at": datetime.now(UTC).isoformat(),
@@ -292,7 +334,8 @@ async def start(
             ),
             {"o": ctx.org, "l": uuid7(), "d": domain_id, "r": run_id, "v": test_set_version},
         )
-    job_id = await _queue(ctx, domain_id, run_id, {})
+    accepted = await accepted_ids(ctx, domain_id, draft.bodies)
+    job_id = await _queue(ctx, domain_id, run_id, {"accepted": await _frozen(ctx, store, accepted)})
     await audit.record(
         ctx.conn,
         org_id=ctx.org,
@@ -300,12 +343,25 @@ async def start(
         action="eval_run.start",
         object_kind="eval_run",
         object_id=str(run_id),
-        detail={"kind": new.kind, "test_set": new.test_set, "questions": len(draft.bodies)},
+        detail={
+            "kind": new.kind,
+            "test_set": new.test_set,
+            "questions": len(draft.bodies),
+            "sealed_readers": readers,
+            "gate_settings_set": ",".join(sorted(new.gate.model_fields_set)) if new.gate else "",
+        },
     )
     return {"run_id": str(run_id), "job_id": str(job_id)}
 
 
-async def _queue(ctx: RequestContext, domain_id: UUID, run_id: UUID, extra: dict[str, UUID]) -> UUID:
+async def _frozen(ctx: RequestContext, store: ObjectStore, accepted: Sequence[str]) -> str:
+    """Keep the list of accepted questions, and give the hash it is kept under."""
+    data = json.dumps(sorted(accepted)).encode()
+    await (await store.for_org(ctx.conn, ctx.org)).put("artifact", data)
+    return hashlib.sha256(data).hexdigest()
+
+
+async def _queue(ctx: RequestContext, domain_id: UUID, run_id: UUID, extra: dict[str, UUID | str]) -> UUID:
     """Open the session the run asks in, as the person asking now, and queue the job.
 
     Only the person's own transaction may create the session, and nobody is ever given its
@@ -366,13 +422,14 @@ async def estimate_rest(
     ).first()
     if row is None:
         raise NotFound
-    nothing = {
+    nothing: dict[str, Any] = {
         "questions": 0,
         "answers": 0,
         "units": 0,
         "highest_cost_nano": None,
         "budget_left_nano": None,
         "allowed": False,
+        "gate": _settings_of(row.config),
     }
     if row.state != "incomplete":
         return {**nothing, "reason": "Only an incomplete run can be continued."}
@@ -439,6 +496,7 @@ async def estimate_rest(
         "budget_left_nano": budget_left,
         "allowed": reason is None,
         "reason": reason,
+        "gate": _settings_of(row.config),
     }
 
 
@@ -480,7 +538,23 @@ async def continue_run(
         ),
         {"o": ctx.org, "r": run_id, "record": json.dumps(record)},
     )
-    job_id = await _queue(ctx, domain_id, run_id, {} if last is None else {"after": last})
+    # Acceptance is taken again now; the questions themselves are the ones locked at the start.
+    files = await store.for_org(ctx.conn, ctx.org)
+    bodies = json.loads(await files.get(f"org/{ctx.org}/artifact/{record['test_set_version']}"))
+    accepted = await accepted_ids(ctx, domain_id, bodies)
+    record = (
+        await ctx.conn.execute(
+            text(
+                "UPDATE eval_runs SET record = jsonb_set(record, '{accepted_share_bp}', to_jsonb(CAST(:share AS int))) "
+                "WHERE org_id = :o AND run_id = :r RETURNING record"
+            ),
+            {"o": ctx.org, "r": run_id, "share": len(accepted) * 10_000 // len(bodies)},
+        )
+    ).scalar_one()
+    extra: dict[str, UUID | str] = {"accepted": await _frozen(ctx, store, accepted)}
+    if last is not None:
+        extra["after"] = last
+    job_id = await _queue(ctx, domain_id, run_id, extra)
     await audit.record(
         ctx.conn,
         org_id=ctx.org,

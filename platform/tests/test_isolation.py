@@ -105,7 +105,8 @@ async def tables(world: World) -> list[str]:
         "SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
         "WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') ORDER BY 1"
     )
-    return [r[0] for r in rows]
+    # A table of no organisation is listed with its reason, and the service role can't touch it at all.
+    return [r[0] for r in rows if f"public.{r[0]}" not in global_tables()]
 
 
 def global_tables() -> dict[str, str]:

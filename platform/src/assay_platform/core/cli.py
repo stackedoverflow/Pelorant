@@ -14,6 +14,7 @@ from sqlalchemy import URL, text
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from assay_platform.ingest import work
+from assay_platform.runs.safety import record_safety
 
 from . import audit
 from .app import build_app
@@ -76,6 +77,8 @@ def main(argv: list[str] | None = None) -> int:
     admin.add_argument("--password-stdin", action="store_true", help="read the password from standard input")
     openapi = commands.add_parser("openapi", help="write the API description")
     openapi.add_argument("path", type=Path, nargs="?", default=PLATFORM_DIR / "openapi.json")
+    safety = commands.add_parser("record-safety", help="store a safety suite's result file")
+    safety.add_argument("file", type=Path)
     working = commands.add_parser("work", help="run queued jobs: parse, index, purge and eval runs")
     # The worker that reads uploaded files should not also hold the key that signs people in,
     # which eval runs need. So each can be told to take only its own kinds.
@@ -93,6 +96,19 @@ def main(argv: list[str] | None = None) -> int:
     url = Settings.from_env().owner_url()
     if args.command == "migrate":
         migrate(url)
+        return 0
+    if args.command == "record-safety":
+        try:
+            stored = asyncio.run(record_safety(url, args.file))
+        except ValueError as error:
+            print(error, file=sys.stderr)
+            return 1
+        for one in stored:
+            said = f"{one.check}: {one.state}, {one.failures} failures in {one.attempts} attempts."
+            print(
+                said
+                + (f" {one.not_tried} tests need a real model and weren't tried." if one.not_tried else "")
+            )
         return 0
     password = sys.stdin.readline().rstrip("\n") if args.password_stdin else getpass.getpass("Password: ")
     try:

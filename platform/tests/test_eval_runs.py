@@ -34,7 +34,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import NullPool
 
 from tests.eval_worker import work_one
-from tests.eval_world import HR, EvalWorld, hr_documents, import_questions, publish
+from tests.eval_world import HR, EvalWorld, accept_each, hr_documents, import_questions, publish
 from tests.reads_stack import Publisher, Stack
 from tests.support import PASSWORD
 
@@ -324,7 +324,7 @@ async def _check_report(
                 "state": "complete",
                 "judge_same_family": None,
             },
-            "hard_checks": dict.fromkeys(row.config["hard_checks"], "not_run"),
+            "hard_checks": {c["check"]: c["state"] for c in row.report["hard_checks"]},
             "questions": [
                 {
                     "question_id": q,
@@ -406,12 +406,8 @@ async def test_a_run_stops_at_the_first_look_that_decides_stubbed(
     reader: Publisher, programs: Stack, settings: Settings, db: Database
 ) -> None:
     made = await small(reader, [unanswerable(n) for n in range(100)], live=REFUSES, candidate=ANSWERS)
-    # Only accepted questions can decide anything. A person accepts them; here it is done for them.
-    await reader.world.sql(
-        "UPDATE test_questions SET accepted_by = :u, accepted_at = now() WHERE org_id = :o",
-        u=made.org.user("org_admin").user_id,
-        o=made.org.tenant.org_id,
-    )
+    # Only accepted questions can decide anything, so a person accepts them.
+    await accept_each(reader, made)
     run_id = await start(reader, settings, db, made, look_every=20)
     await work_one(db, settings, programs.gateway)
 
@@ -443,7 +439,7 @@ async def test_a_run_stops_at_the_first_look_that_decides_stubbed(
                 "run_id": str(run_id), "decision_id": str(uuid7()), "stage": "offline",
                 "decided_at": "2026-01-01T00:00:00Z", "state": "complete", "judge_same_family": None,
             },
-            "hard_checks": dict.fromkeys(row.config["hard_checks"], "not_run"),
+            "hard_checks": {c["check"]: c["state"] for c in row.report["hard_checks"]},
             "questions": [
                 {"question_id": u, "unit_id": u, "groups": ["unanswerable"], "accepted": True,
                  "live": side(u, "live"), "candidate": side(u, "candidate")}

@@ -53,8 +53,10 @@ dimensions = {DIMENSIONS}
 """
 
 
-def manifest(*, threshold: int = 300_000, budget: int = 1_000, keep: int = 8) -> dict[str, Any]:
-    model = {"provider": "stub", "model": "stub-1", "revision": "1"}
+def manifest(
+    *, threshold: int = 300_000, budget: int = 1_000, keep: int = 8, revision: str = "1"
+) -> dict[str, Any]:
+    model = {"provider": "stub", "model": "stub-1", "revision": revision}
     return {
         "schema_version": 1,
         "documents": [],

@@ -72,6 +72,8 @@ class Memory:
         self.looks: dict[int, tuple[str, int]] = {}
         self.stages: list[str] = []
         self.die_after: int | None = None
+        self.broke: dict[str, int] = {}
+        """Hard checks that fail once this many results are saved."""
 
     async def ask(self, item: Item, role: Role) -> Reply:
         side = (item.question_id, role)
@@ -109,11 +111,15 @@ class Memory:
             raise _Died  # the process is gone: the record is stored, the result is not
         self.saved[result.question_id, result.role] = result
 
+    async def checks(self, results: Sequence[Result]) -> dict[str, str]:
+        return {check: "fail" for check, after in self.broke.items() if len(self.saved) >= after}
+
     async def look(
         self, decision: dict[str, Any] | None, results: Sequence[Result], *, interrupted: bool = False
-    ) -> None:
+    ) -> dict[str, Any] | None:
         if decision is not None and not interrupted:
             self.looks.setdefault(decision["look"], (decision["decision"], decision["units"]))
+        return decision
 
     async def progress(self, done: int, total: int, stage: str) -> None:
         self.stages.append(stage)
@@ -461,3 +467,27 @@ async def test_the_report_matches_one_worked_out_separately(seed: int) -> None:
     for name in ("rows", "stage_metrics", "questions_changed", "speed_cost", "on_time"):
         schema = {**SCHEMA["$defs"]["report"]["properties"][name], "$defs": SCHEMA["$defs"]}
         validator_for(SCHEMA)(schema).validate(report[name])
+
+
+@pytest.mark.parametrize("after", [0, 7])
+async def test_a_failed_hard_check_stops_the_run_before_the_first_look(after: int) -> None:
+    memory = Memory(lambda q, role: RIGHT)
+    memory.broke = {"isolation": after}
+    made = plan([item(n) for n in range(40)])
+    ended = await execute(made, memory, memory)
+    assert ended.state == "complete"
+    assert ended.decision is not None
+    assert ended.decision["decision"] == "roll_back"
+    assert made.hard_checks["isolation"] == "fail"
+    # It stops at once: nothing is asked after the result that showed the failure.
+    assert len(memory.saved) <= after + 1
+
+
+async def test_a_failed_check_in_a_single_run_stops_it_without_a_decision() -> None:
+    memory = Memory(lambda q, role: RIGHT)
+    memory.broke = {"invented_sources": 3}
+    made = plan([item(n) for n in range(10)])
+    single = Plan(made.run_id, made.config, made.items, ("live",), made.hard_checks)
+    ended = await execute(single, memory, memory)
+    assert (ended.state, ended.reason, ended.decision) == ("incomplete", "hard_check_failed", None)
+    assert len(memory.saved) == 3

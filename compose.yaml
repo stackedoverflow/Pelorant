@@ -143,7 +143,11 @@ services:
   # The API. Run `assay-platform migrate` first, as `make dev` does.
   platform: &platform
     <<: *limits
-    build: { context: ., dockerfile: platform/Dockerfile }
+    build:
+      context: .
+      dockerfile: platform/Dockerfile
+      # Which code this is, so that a safety result counts only for the code it tested.
+      args: { ASSAY_CODE_VERSION: "${ASSAY_CODE_VERSION:-unknown}" }
     image: assay-platform
     depends_on:
       secrets: { condition: service_completed_successfully }

@@ -35,6 +35,9 @@ COPY contracts /app/contracts
 COPY prompts /app/prompts
 ENV PATH=/opt/venv/bin:$PATH ASSAY_PARSER_MODELS=/opt/parser-models ASSAY_SECRETS_DIR=/secrets \
     PYTHONDONTWRITEBYTECODE=1
+# What `scripts/code-version` printed when this image was built.
+ARG ASSAY_CODE_VERSION=unknown
+ENV ASSAY_CODE_VERSION=$ASSAY_CODE_VERSION
 WORKDIR /app
 USER 65532:65532
 EXPOSE 8000

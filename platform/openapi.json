@@ -1,6 +1,21 @@
 {
   "components": {
     "schemas": {
+      "Accept": {
+        "additionalProperties": false,
+        "properties": {
+          "body_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Body Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "body_sha256"
+        ],
+        "title": "Accept",
+        "type": "object"
+      },
       "AccessChange": {
         "additionalProperties": false,
         "properties": {
@@ -833,6 +848,28 @@
         "title": "Created",
         "type": "object"
       },
+      "CriticalGroup": {
+        "additionalProperties": false,
+        "properties": {
+          "group": {
+            "minLength": 1,
+            "title": "Group",
+            "type": "string"
+          },
+          "margin_bp": {
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Margin Bp",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "group",
+          "margin_bp"
+        ],
+        "title": "CriticalGroup",
+        "type": "object"
+      },
       "DeleteRequest": {
         "additionalProperties": false,
         "properties": {
@@ -1334,6 +1371,108 @@
           "sentence"
         ],
         "title": "FirstDifference",
+        "type": "object"
+      },
+      "GateSettings": {
+        "additionalProperties": false,
+        "description": "What the person starting a run may set. What is left out is built in; hard checks can't be set.",
+        "properties": {
+          "cost_budget_nano_per_answer": {
+            "anyOf": [
+              {
+                "maximum": 1000000000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Budget Nano Per Answer"
+          },
+          "critical_groups": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/CriticalGroup"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Critical Groups"
+          },
+          "latency_budget_ms": {
+            "anyOf": [
+              {
+                "maximum": 3600000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency Budget Ms"
+          },
+          "latency_margin_bp": {
+            "anyOf": [
+              {
+                "maximum": 10000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency Margin Bp"
+          },
+          "margin_bp": {
+            "anyOf": [
+              {
+                "maximum": 10000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Bp"
+          },
+          "min_units": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 100.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Units"
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "improve",
+                  "no_worse"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mode"
+          }
+        },
+        "title": "GateSettings",
         "type": "object"
       },
       "Grant": {
@@ -2255,6 +2394,16 @@
               }
             ],
             "title": "Candidate"
+          },
+          "gate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GateSettings"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "kind": {
             "enum": [
@@ -3351,6 +3500,22 @@
           "traces_scrubbed"
         ],
         "title": "Removed",
+        "type": "object"
+      },
+      "Retire": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "Retire",
         "type": "object"
       },
       "RoleBody": {
@@ -8210,6 +8375,319 @@
           }
         ],
         "summary": "Import Test Set"
+      }
+    },
+    "/organisations/{org_id}/domains/{domain_id}/test-sets/{set_name}/questions": {
+      "get": {
+        "operationId": "read_questions_organisations__org_id__domains__domain_id__test_sets__set_name__questions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "domain_id",
+            "required": true,
+            "schema": {
+              "title": "Domain Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "set_name",
+            "required": true,
+            "schema": {
+              "enum": [
+                "dev",
+                "sealed",
+                "regression",
+                "adversarial"
+              ],
+              "title": "Set Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "waiting",
+                    "accepted",
+                    "retired"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "in": "query",
+            "name": "group",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Group"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Read Questions Organisations  Org Id  Domains  Domain Id  Test Sets  Set Name  Questions Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Read Questions"
+      }
+    },
+    "/organisations/{org_id}/domains/{domain_id}/test-sets/{set_name}/questions/{question_id}/accept": {
+      "post": {
+        "operationId": "accept_question_organisations__org_id__domains__domain_id__test_sets__set_name__questions__question_id__accept_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "domain_id",
+            "required": true,
+            "schema": {
+              "title": "Domain Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "set_name",
+            "required": true,
+            "schema": {
+              "enum": [
+                "dev",
+                "sealed",
+                "regression",
+                "adversarial"
+              ],
+              "title": "Set Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "title": "Question Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Accept"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Accept Question Organisations  Org Id  Domains  Domain Id  Test Sets  Set Name  Questions  Question Id  Accept Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Accept Question"
+      }
+    },
+    "/organisations/{org_id}/domains/{domain_id}/test-sets/{set_name}/questions/{question_id}/retire": {
+      "post": {
+        "operationId": "retire_question_organisations__org_id__domains__domain_id__test_sets__set_name__questions__question_id__retire_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "domain_id",
+            "required": true,
+            "schema": {
+              "title": "Domain Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "set_name",
+            "required": true,
+            "schema": {
+              "enum": [
+                "dev",
+                "sealed",
+                "regression",
+                "adversarial"
+              ],
+              "title": "Set Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "title": "Question Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Retire"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Retire Question Organisations  Org Id  Domains  Domain Id  Test Sets  Set Name  Questions  Question Id  Retire Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Retire Question"
       }
     },
     "/organisations/{org_id}/domains/{domain_id}/traces/{trace_id}": {
