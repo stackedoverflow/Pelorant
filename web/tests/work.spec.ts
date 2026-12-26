@@ -2,6 +2,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { ME } from "../fixtures/api/serve.ts";
+import * as work from "../fixtures/api/work.ts";
 import { expect, test } from "./served";
 
 async function open(page: Page, path: string) {
@@ -314,3 +315,38 @@ for (const width of [1920, 1024, 390]) {
     }
   });
 }
+
+test("draws a recent period by the hour, and keeps a period that was chosen", async ({ page }) => {
+  const hour = new Date(Math.floor(Date.now() / 3_600_000) * 3_600_000 - 3_600_000).toISOString();
+  await page.route(/\/analytics\?metric=traffic\.questions/, async (route) => {
+    const body = work.analytics("traffic.questions", false);
+    await route.fulfill({
+      json: { ...body, points: [{ start: hour, rows: body.points[0]?.rows ?? [] }] },
+    });
+  });
+  const listed = page.waitForRequest(/\/analytics\?metric=time\.total/);
+  await open(page, "/d/hr/analytics");
+  expect((await listed).url()).toContain("by=hour");
+  await expect(page.getByText("answers each hour")).toBeVisible();
+  const week = page.waitForRequest(/\/analytics\?metric=time\.total/);
+  await open(page, "/d/hr/analytics?days=30");
+  expect((await week).url()).toContain("by=day");
+});
+
+test("says where the money went by call, and from how many answers", async ({ page }) => {
+  await open(page, "/d/hr/analytics?m=time.stage");
+  const money = page.getByRole("region", { name: "Money, by call" });
+  await expect(money.getByRole("row", { name: /^Answer/ })).toBeVisible();
+  await expect(money).toContainText("From the calls of 2 of 318 answers, the dearest first.");
+});
+
+test("sets two releases side by side with their samples, and judges neither", async ({ page }) => {
+  const one = page.waitForRequest(/release=rel-13/);
+  const two = page.waitForRequest(/release=rel-12/);
+  await open(page, "/d/hr/analytics?a=rel-13&b=rel-12");
+  await Promise.all([one, two]);
+  const sides = page.getByRole("region", { name: "Two releases side by side" });
+  await expect(sides.getByRole("row", { name: /Answers counted\s*318\s*318/ })).toBeVisible();
+  await expect(sides).toContainText("not a test");
+  await expect(sides.locator("table")).not.toContainText(/better|faster|slower|worse/i);
+});

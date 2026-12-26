@@ -12,7 +12,6 @@ import {
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import type {
-  Analytics,
   AnswerRow,
   Deletion,
   DocumentDetail,
@@ -31,6 +30,7 @@ import type {
   TraceView,
   Traffic,
 } from "../../contracts/api";
+import { type Asked, loadAnalytics } from "./analytics/load";
 import { KEYS, query } from "./answers/filters";
 import { Failed, Reading } from "./app/Fallbacks";
 import { can, reviews, type Scope } from "./app/scope";
@@ -348,17 +348,16 @@ const answers = createRoute({
 const analytics = createRoute({
   ...screen,
   path: "/analytics",
-  validateSearch: (raw: Record<string, unknown>): { m?: string; days?: string; stage?: string } => ({
+  validateSearch: (raw: Record<string, unknown>): Asked => ({
     ...(typeof raw.m === "string" && { m: raw.m }),
     ...((typeof raw.days === "string" || typeof raw.days === "number") && { days: String(raw.days) }),
     ...(typeof raw.stage === "string" && { stage: raw.stage }),
+    ...(typeof raw.a === "string" && { a: raw.a }),
+    ...(typeof raw.b === "string" && { b: raw.b }),
   }),
-  loaderDeps: ({ search }) => ({ m: search.m, days: search.days }),
-  loader: ({ context, deps }) => {
-    const from = new Date(Date.now() - Number(deps.days ?? 30) * 86_400_000).toISOString();
-    const metric = encodeURIComponent(deps.m ?? "time.total");
-    return get<Analytics>(`${context.scope.base}/analytics?metric=${metric}&by=day&from=${from}`);
-  },
+  // Choosing a stage redraws what is already here.
+  loaderDeps: ({ search }) => ({ m: search.m, days: search.days, a: search.a, b: search.b }),
+  loader: ({ context, deps }) => loadAnalytics(context.scope, deps as Asked),
   component: lazyRouteComponent(() => import("./analytics/Analytics")),
 });
 

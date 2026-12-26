@@ -167,7 +167,9 @@ describe("changes of what is live", () => {
       live_from,
     });
     expect(
-      wentLive([live(2, "2026-12-26T03:00:00Z"), live(1, "2026-12-26T02:00:00Z")]).map((m) => m.label),
+      wentLive([live(2, "2026-12-26T03:00:00Z"), live(1, "2026-12-26T02:00:00Z")], 86_400_000).map(
+        (m) => m.label,
+      ),
     ).toEqual(["Releases 1, then 2"]);
   });
 });
