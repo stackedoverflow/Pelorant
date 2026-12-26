@@ -755,13 +755,15 @@ mod tests {
                 .map(|_| PIECES[next(PIECES.len())])
                 .collect();
             let (whole, removed) = clean(&[&reply], &PASSAGES);
-            let mut chunks = vec![String::new()];
+            let mut chunks = Vec::new();
+            let mut chunk = String::new();
             for c in reply.chars() {
                 if next(3) == 0 {
-                    chunks.push(String::new());
+                    chunks.push(std::mem::take(&mut chunk));
                 }
-                chunks.last_mut().unwrap().push(c);
+                chunk.push(c);
             }
+            chunks.push(chunk);
             let chunks: Vec<&str> = chunks.iter().map(String::as_str).collect();
             assert_eq!(
                 clean(&chunks, &PASSAGES),
