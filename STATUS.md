@@ -22,6 +22,11 @@ Updated by whoever changes it. "Tested" means a command showed it.
 - Secure data layer: organisations, members, roles, groups, temporary access, config with origins, audit log, sign-in, job queue and encrypted files. Every table is attacked across organisations as six kinds of user, with no leak found
 
 - Gateway core: answers a question end to end with access checks before search, after search, before the first word and at the end, and keeps a full record of each answer. Tested against the real platform sign-in, data key and database, with a stub in place of paid models. Its own time per answer is 0.19 ms (half of answers) and 0.21 ms (95%), measured with stubs and one question at a time. It runs in the local stack
+- Question path additions: answer cache, eval requests, request limits, trace export and release swaps under load. At 200 questions a second for a minute, with a stub model, no record was lost (`evals/runs/gateway-load/2026-12-25-80b6bcc.json`, run by the worker, not repeated by the reviewer)
+- Uploads, parsing, releases, index builds and deletion. `kill -9` at every stage doubles nothing and embeds nothing twice. A deletion is checked in every place before it counts as done
+- Read API: answers, traces, comparing two answers, analytics, overview, reports and models. Checked at 100,000 traces
+- App: sign-in, Reports, Ask, Trace and Compare, tested on example data in Chromium
+
 - `make dev` starts everything and creates the database tables
 
 ## Works but untested
@@ -37,8 +42,8 @@ Updated by whoever changes it. "Tested" means a command showed it.
 
 - Metrics: judge scoring, and recall without access filters
 - Gate: planted pipeline faults, which need the real pipeline
-- Data layer: job endpoints, and a sign-in limit shared between server processes
-- Gateway: load test, live models, rate limits, trying a release on live traffic, answer cache and trace export
-- Publishing documents and releases from the platform, so nobody can ask a question in the local stack yet
-- Every screen except the release report, and the rest of `docs/build-plan.md` from phase 2 onwards
+- Data layer: a sign-in limit shared between server processes
+- Gateway: trying a release on live traffic. Its request limits and answer cache are per process, and it has not met a real OpenTelemetry collector
+- Eval runs, and the Overview, Documents, Releases, Answers and Analytics screens: being built
+- The full isolation and load tests of phase 2, and `docs/build-plan.md` from phase 3 onwards
 - The public filings domain
