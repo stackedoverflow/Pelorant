@@ -499,6 +499,7 @@ async def shipped_worker(
         "ASSAY_SECRETS_DIR": str(secrets),
         "ASSAY_DB_NAME": settings.db_name,
         "ASSAY_S3_BUCKET": settings.s3_bucket,
+        "ASSAY_MODELS_URL": programs.models,
         "ASSAY_GATEWAY_URL": programs.gateway,
     }
     worker = await asyncio.create_subprocess_exec(
