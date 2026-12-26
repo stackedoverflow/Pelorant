@@ -1,0 +1,174 @@
+/* Scores on one line from 0 to 1, and the line that decides what is refused. */
+.refusal-plot {
+  --dot-step: 9px;
+
+  position: relative;
+  padding: var(--space-8) 0 var(--space-8);
+  cursor: ew-resize;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+/* Above the line, so a label is never struck through by it. */
+.score-lane h2 {
+  position: relative;
+  z-index: 2;
+  width: fit-content;
+  margin: 0;
+  padding-right: var(--space-1);
+  background: var(--surface);
+  font-stretch: 100%;
+  line-height: 18px;
+  color: var(--ink-3);
+  font-weight: 400;
+  font-size: 12px;
+}
+
+.score-lane-dots {
+  position: relative;
+  margin-bottom: var(--space-4);
+  border-bottom: 1px solid var(--control);
+}
+
+.dot-link,
+.dot-key {
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--live);
+  border-radius: 50%;
+  background: var(--surface);
+  print-color-adjust: exact;
+}
+
+.dot-link {
+  position: absolute;
+  translate: -50% 0;
+}
+
+.dot-link[data-right],
+.dot-key[data-right] {
+  background: var(--live);
+}
+
+/* Refused at this line: it loses its colour, and keeps its shape. */
+.dot-link[data-refused] {
+  border-color: var(--control);
+}
+
+.dot-link[data-refused][data-right] {
+  background: var(--control);
+}
+
+.refusal-line {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: calc(var(--space-8) + 18px);
+  width: 2px;
+  background: var(--ink);
+  translate: -1px 0;
+}
+
+.refusal-line::before {
+  position: absolute;
+  inset: 0 -12px;
+  content: "";
+}
+
+.refusal-line > span {
+  position: absolute;
+  top: 0;
+  left: var(--space-2);
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.refusal-line[data-side="left"] > span {
+  right: var(--space-2);
+  left: auto;
+}
+
+.refusal-axis {
+  position: relative;
+  display: block;
+  height: 18px;
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+.refusal-plot .refusal-axis > span {
+  position: absolute;
+  translate: -50% 0;
+}
+
+.refusal-plot .refusal-axis > span:first-child {
+  translate: 0;
+}
+
+.refusal-plot .refusal-axis > span:last-child {
+  translate: -100% 0;
+}
+
+.not-judged {
+  position: absolute;
+  bottom: var(--space-8);
+  left: 0;
+  overflow: hidden;
+  border-right: 1px dashed var(--control);
+  color: var(--ink-3);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.refusal-key {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin-bottom: var(--space-8);
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+.refusal-key .dot-key:not(:first-child) {
+  margin-left: var(--space-4);
+}
+
+.line-counts caption {
+  padding-block: 0 var(--space-3);
+  color: var(--ink-3);
+  font-weight: 400;
+  font-size: 12px;
+  text-align: left;
+}
+
+.line-counts td[data-better="true"] {
+  color: var(--pass);
+}
+
+.line-counts td[data-better="false"] {
+  color: var(--fail);
+}
+
+.refusal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: var(--space-6) 0 var(--space-12);
+}
+
+.behind-two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
+  gap: var(--space-8);
+}
+
+.behind-list {
+  padding: 0;
+  list-style: none;
+}
+
+.behind-list li {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--sunken);
+  overflow-wrap: anywhere;
+}

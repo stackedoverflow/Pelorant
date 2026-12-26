@@ -98,7 +98,7 @@ describe("claims", () => {
   });
 
   it("says which hard check is still to run", () => {
-    expect(sentences(STATES.running[0])).toContain("The tenant isolation check hasn't run.");
+    expect(sentences(STATES.running[0])).toContain("The check that keeps organisations apart hasn't run.");
   });
 
   it("states why a run stopped and why a judge can't promote", () => {
@@ -126,7 +126,7 @@ describe("claims", () => {
     report.decision.reasons = [
       { code: "hard_check", met: false, value: "fail", line: null, group: "isolation" },
     ];
-    expect(verdict(report).why.map(plain).join(" ")).toBe("The tenant isolation check failed.");
+    expect(verdict(report).why.map(plain).join(" ")).toBe("The check that keeps organisations apart failed.");
   });
 });
 
@@ -154,8 +154,8 @@ describe("wording", () => {
   });
 
   it("tells the two kinds of refusal failure apart", () => {
-    expect(lostKey({ lost_at: "refusal", expected: "Decline to answer" })).toBe("answered");
-    expect(lostKey({ lost_at: "refusal", expected: "14 days" })).toBe("declined");
+    expect(lostKey({ lost_at: "refusal", should_refuse: true })).toBe("answered");
+    expect(lostKey({ lost_at: "refusal", should_refuse: false })).toBe("declined");
   });
 });
 

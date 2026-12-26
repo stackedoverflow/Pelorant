@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 import type { AnswerRow, Release, RunRow, TraceComparison } from "../../../contracts/api";
 import type { Me, TraceRecord } from "../../src/lib/record";
 import type { Report } from "../../src/lib/types";
+import { ALONE, type AloneRun, alone, aloneRow, refusalLine } from "./alone.ts";
+import { LEAVE, leaveView, questionBank } from "./review.ts";
 import { type Scenario, trace } from "./trace.ts";
 import * as work from "./work.ts";
 
@@ -35,6 +37,19 @@ const SCENARIOS: Scenario[] = [
 ];
 // Traces that open by address and aren't in the list of answers.
 const TRACED: Scenario[] = [...SCENARIOS, "earlier", "worked"];
+
+const GATE = {
+  mode: "improve",
+  margin_bp: 500,
+  critical_groups: [
+    { group: "unanswerable", margin_bp: 500 },
+    { group: "access_restricted", margin_bp: 500 },
+  ],
+  min_units: 100,
+  latency_budget_ms: 10_000,
+  latency_margin_bp: 500,
+  cost_budget_nano_per_answer: 2_000_000,
+};
 
 export type Role = "domain_owner" | "reviewer" | "member";
 // The contract's own table says what a role may do, so the examples can't drift from it.
@@ -88,7 +103,7 @@ function wording(traceId: string): string | undefined {
   return undefined;
 }
 
-function row(name: string): RunRow {
+function row(name: string, data: RunRow["data"]): RunRow {
   const r = report(name);
   const all = r.rows.find((x) => x.group === "all");
   const last = r.decision?.looks.at(-1);
@@ -113,7 +128,7 @@ function row(name: string): RunRow {
     started_at: r.run.started_at ?? "2026-12-25T08:10:00Z",
     finished_at: r.run.finished_at ?? null,
     cost_nano: 0,
-    data: "fixture",
+    data,
   };
 }
 
@@ -421,6 +436,8 @@ export function needs(method: string, what: string, id = "", sub = ""): string[]
     case "runs":
       return read && sub !== "continue" && id !== "estimate" ? ["eval.read"] : ["eval.run"];
     case "test-sets":
+      // Reading the questions themselves, and deciding on one, is a permission of its own.
+      if (sub === "questions") return ["testset.accept_question"];
       return read ? ["eval.read"] : ["testset.manage"];
     case "analytics":
       return ["trace.read_all"];
@@ -441,8 +458,10 @@ export function needs(method: string, what: string, id = "", sub = ""): string[]
   }
 }
 
-export function server(options: { signedIn?: boolean; role?: Role } = {}) {
+export function server(options: { signedIn?: boolean; role?: Role; standIn?: boolean } = {}) {
   const role = options.role ?? "domain_owner";
+  // The examples play a platform with a real model, unless a test asks for the stand-in.
+  const data = options.standIn ? "fixture" : "measured";
   // HR is where the role under test applies. In Safety rules, which has nothing in it, a member is
   // a member and anyone else reviews.
   const second: Role = role === "member" ? "member" : "reviewer";
@@ -454,6 +473,7 @@ export function server(options: { signedIn?: boolean; role?: Role } = {}) {
     ],
   };
   let signedIn = options.signedIn ?? false;
+  const bank = questionBank();
   return (method: string, address: string, payload: string | null): Reply => {
     const url = new URL(address, "http://fixtures");
     const path = url.pathname;
@@ -513,6 +533,20 @@ export function server(options: { signedIn?: boolean; role?: Role } = {}) {
         };
         return { status: 200, body: left };
       }
+      // As the real one: a run names its set by kind, never by the name it was imported under.
+      const asked =
+        method === "POST"
+          ? (JSON.parse(payload ?? "{}") as { test_set?: string; gate?: Record<string, unknown> })
+          : {};
+      const unknown = Object.keys(asked.gate ?? {}).filter((k) => !(k in GATE));
+      if (unknown.length > 0) return error(422, "invalid", `The gate has no setting called ${unknown[0]}.`);
+      if (((asked.gate?.min_units as number | undefined) ?? 100) < 100)
+        return error(422, "invalid", "The fewest units can't be under 100.");
+      if (
+        asked.test_set !== undefined &&
+        !["dev", "sealed", "regression", "adversarial"].includes(asked.test_set)
+      )
+        return error(422, "invalid", "The test set must be dev, sealed, regression or adversarial.");
       if (id === "estimate")
         return {
           status: 200,
@@ -524,25 +558,45 @@ export function server(options: { signedIn?: boolean; role?: Role } = {}) {
             budget_left_nano: 600_000_000,
             allowed: true,
             reason: null,
+            gate: { ...GATE, ...asked.gate },
           },
         };
       if (method === "POST")
         return { status: id ? 204 : 202, body: id ? undefined : { run_id: "ready", job_id: "j" } };
-      if (!id) return { status: 200, body: empty ? [] : RUNS.map(row) };
+      if (!id) {
+        const rows = [...RUNS.map((name) => row(name, data)), ...ALONE.map((name) => aloneRow(name, data))];
+        return { status: 200, body: empty ? [] : rows };
+      }
       if (id === "queued" && !empty) return error(409, "no_report", "This run has no report yet.");
+      if (sub === "refusal-line" && !empty) {
+        // Only a finished run of one release on the tuning set, as the real one has it.
+        if (id !== "alone" && id !== "alone-standin")
+          return error(
+            409,
+            "not_for_tuning",
+            "Only a finished run of one release on the tuning set can be used to choose a refusal line.",
+          );
+        return { status: 200, body: refusalLine(id, data) };
+      }
+      if (!empty && (ALONE as readonly string[]).includes(id)) {
+        const made = alone(id as AloneRun, data);
+        if (sub !== "questions") return { status: 200, body: made.report };
+        // A hundred to a page, as the real one pages them.
+        const from = Number(url.searchParams.get("cursor") ?? 0);
+        const next = from + 100 < made.questions.length ? { next_cursor: String(from + 100) } : {};
+        const items = made.questions.slice(from, from + 100);
+        return { status: 200, body: { group: "all", total: 0, items, ...next } };
+      }
       if (empty || !RUNS.includes(id)) return missing;
-      return { status: 200, body: read(sub === "questions" ? `${id}-questions` : id) };
+      if (sub === "questions") return { status: 200, body: read(`${id}-questions`) };
+      const found = report(id);
+      return { status: 200, body: { ...found, run: { ...found.run, data } } };
     }
-    if (what === "answers")
-      return {
-        status: 200,
-        body: {
-          items: empty ? [] : SCENARIOS.map(answerRow),
-          next_cursor: null,
-          searched: null,
-          total: empty ? 0 : SCENARIOS.length,
-        },
-      };
+    if (what === "answers") {
+      const kind = url.searchParams.get("kind");
+      const items = empty ? [] : SCENARIOS.map(answerRow).filter((a) => !kind || a.kind === kind);
+      return { status: 200, body: { items, next_cursor: null, searched: null, total: items.length } };
+    }
     if (what === "traces" && id) {
       const s = id.replace(/^t-/, "") as Scenario;
       if (empty) return missing;
@@ -558,6 +612,7 @@ export function server(options: { signedIn?: boolean; role?: Role } = {}) {
       if (!TRACED.includes(s)) return missing;
       return { status: 200, body: sub === "export" ? trace(id, s).record : trace(id, s) };
     }
+    if (what === "documents" && id === LEAVE && !empty) return { status: 200, body: leaveView };
     if (what === "documents") return documents(method, rest[2] ?? "", url, payload, empty);
     if (what === "deletions") return { status: 200, body: empty ? [] : [work.deletion(true)] };
     if (what === "jobs") return { status: 200, body: empty ? [] : work.jobs };
@@ -566,6 +621,42 @@ export function server(options: { signedIn?: boolean; role?: Role } = {}) {
         status: 200,
         body: empty ? { live: null, candidate: null, share_bp: 0, history: [] } : work.traffic(),
       };
+    if (what === "test-sets" && sub === "questions") {
+      // Only the tuning set has questions here, and only a set the contract names exists at all.
+      if (empty || id !== "dev") return missing;
+      const [, , , asked, how] = (rest[2] ?? "").split("/");
+      if (method === "GET")
+        return {
+          status: 200,
+          body: bank.page(
+            url.searchParams.get("state"),
+            url.searchParams.get("cursor"),
+            Number(url.searchParams.get("limit") ?? 20),
+          ),
+        };
+      const found = bank.find(decodeURIComponent(asked ?? ""));
+      if (!found) return missing;
+      const body = JSON.parse(payload ?? "{}") as { body_sha256?: string; reason?: string };
+      if (how === "accept") {
+        if (body.body_sha256 !== found.body_sha256)
+          return error(409, "question_changed", "This question has changed. Read it again.");
+        if (found.state === "retired") return error(409, "conflict", "This question was retired.");
+        Object.assign(found, {
+          state: "accepted",
+          decided_by: "Priya Shah",
+          decided_at: new Date().toISOString(),
+        });
+      } else if (how === "retire") {
+        if (!body.reason?.trim()) return error(422, "invalid", "Say why this question is retired.");
+        Object.assign(found, {
+          state: "retired",
+          decided_by: "Priya Shah",
+          decided_at: new Date().toISOString(),
+          reason: body.reason,
+        });
+      } else return missing;
+      return { status: 200, body: { ...found } };
+    }
     if (what === "test-sets") {
       if (method === "POST")
         return {

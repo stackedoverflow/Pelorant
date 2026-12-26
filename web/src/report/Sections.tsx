@@ -1,4 +1,5 @@
-import { basisPoints, count, measure, moment, percent, points } from "../lib/format";
+import { count, marginPoints, measure, moment, percent, points } from "../lib/format";
+import { changed } from "../lib/gate";
 import type { Report } from "../lib/types";
 import { checkName, releases, settingName } from "../lib/words";
 import { ReleaseMark } from "../ui/marks";
@@ -39,30 +40,49 @@ export function Settings({ report }: { report: Report }) {
 
 const CHECK_STATE = { pass: "✓ Passed", fail: "✕ Failed", not_run: "– Not run" };
 
+/** What a check that didn't run needs, so `not_run` is never a dead end. */
+function remedy(check: string, config: Report["config"]): string {
+  if (check === "isolation" || check === "deleted_content")
+    return "To run it: put this version of the code through the isolation tests, record the result with assay-platform record-safety, then run this test again.";
+  if (check === "cost_budget")
+    return config?.cost_budget_nano_per_answer
+      ? "To run it: it needs a priced model and at least 20 answers."
+      : "To run it: set a cost limit when starting the next run.";
+  return "To run it: start a new run, which checks every answer as it is saved.";
+}
+
 export function Checks({ report }: { report: Report }) {
+  const { run } = report;
   if (!report.hard_checks.length) return <p>No hard check has run.</p>;
   return (
-    <table className="compact">
-      <thead>
-        <tr>
-          <th>Check</th>
-          <th>Result</th>
-          <th>Attempts</th>
-        </tr>
-      </thead>
-      <tbody>
-        {report.hard_checks.map((c) => (
-          <tr key={c.check} data-state={c.state}>
-            <th scope="row">
-              {checkName(c.check)}
-              {c.detail && <span className="path-name">{c.detail}</span>}
-            </th>
-            <td className="word">{CHECK_STATE[c.state]}</td>
-            <td className="figures">{c.attempts === undefined ? "Not measured" : count(c.attempts)}</td>
+    <>
+      <table className="compact checks">
+        <thead>
+          <tr>
+            <th>Check, and what was tried</th>
+            <th>Result</th>
+            <th>Attempts</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {report.hard_checks.map((c) => (
+            <tr key={c.check} data-state={c.state}>
+              <th scope="row">
+                {checkName(c.check)}
+                {c.detail && <span className="path-name">{c.detail}</span>}
+                {c.state === "not_run" && <span className="path-name">{remedy(c.check, report.config)}</span>}
+              </th>
+              <td className="word">{CHECK_STATE[c.state]}</td>
+              <td className="figures">{c.attempts === undefined ? "None" : count(c.attempts)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="sub">
+        This run {run.finished_at ? "ran from" : "started"} {moment(run.started_at)}
+        {run.finished_at && ` to ${moment(run.finished_at)}`}.
+      </p>
+    </>
   );
 }
 
@@ -130,7 +150,7 @@ export function Measured({ report }: { report: Report }) {
           config?.critical_groups
             .map(
               (g) =>
-                `${report.rows.find((r) => r.group === g.group)?.label ?? g.group}, margin ${basisPoints(g.margin_bp)}`,
+                `${report.rows.find((r) => r.group === g.group)?.label ?? g.group}, margin ${marginPoints(g.margin_bp)}`,
             )
             .join("; ") ?? "Not recorded",
         ],
@@ -140,6 +160,7 @@ export function Measured({ report }: { report: Report }) {
             ? `Every ${count(config.look_every)} units, up to ${count(config.max_units)}`
             : "Not recorded",
         ],
+        ["Settings not built in", config ? changed(config, run.gate_changed) : "Not recorded"],
         ["Intervals", "95%, valid at every look (a confidence sequence)"],
       ],
     ],
@@ -156,6 +177,14 @@ export function Measured({ report }: { report: Report }) {
             : "Code. No judge was used.",
         ],
         ["Times the sealed set was looked at", count(run.sealed_looks)],
+        ...(run.test_set === "sealed"
+          ? [
+              [
+                "People who had read these sealed questions",
+                run.sealed_readers === undefined ? "Not recorded" : count(run.sealed_readers),
+              ] as [string, string],
+            ]
+          : []),
         ["Traffic", TRAFFIC[run.traffic]],
       ],
     ],

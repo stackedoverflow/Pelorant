@@ -51,7 +51,10 @@ export function Scores({ model, selected }: { model: Model; selected: string | u
       </div>
       {rows.map((p) => (
         <div className="score-row" key={p.chunk_id} data-on={p.chunk_id === selected || undefined}>
-          <span>{p.title}</span>
+          <span>
+            {p.title}
+            {p.where && <span className="where">{p.where}</span>}
+          </span>
           {track([p])}
           <strong className="num">{score(p.rerank_score)}</strong>
         </div>

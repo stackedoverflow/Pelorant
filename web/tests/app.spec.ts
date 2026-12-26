@@ -43,7 +43,7 @@ test.describe("signed out", () => {
 
 test("goes from the reports list to a report, to a question's trace, and back", async ({ page }) => {
   await open(page, "/d/hr/reports");
-  await expect(page.getByRole("row")).toHaveCount(8);
+  await expect(page.getByRole("row")).toHaveCount(12);
   await page.getByRole("link", { name: "Release 13 against 12" }).nth(1).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Rejected");
   await page.locator('[data-row="unanswerable"]').click();
@@ -120,7 +120,7 @@ test("says why in a sentence and shows what reranking moved", async ({ page }) =
 
 test("marks a chosen passage everywhere and keeps it in the address", async ({ page }) => {
   await open(page, "/d/hr/traces/t-answered");
-  await page.getByRole("button", { name: /^1 Bereavement leave\. Meaning search/ }).click();
+  await page.getByRole("button", { name: /^1 .*Bereavement leave\. Meaning search/ }).click();
   await expect(page).toHaveURL(/\?p=chunk-0$/);
   await expect(page.locator(".journey-line[data-on]")).toHaveCount(1);
   await expect(page.locator(".score-dot[data-on]")).toHaveCount(1);
@@ -183,8 +183,69 @@ test("gives each run the gate's own reason", async ({ page }) => {
   await open(page, "/d/hr/reports");
   await expect(page.getByRole("row").nth(2)).toContainText("Unanswerable got worse.");
   await expect(page.locator("main")).not.toContainText("Open the report for");
-  await expect(page.getByText("Every run below is example data")).toBeVisible();
-  await expect(page.getByText("Example data", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("table", { name: /^Releases compared/ })).not.toContainText("Stand-in model");
+  await expect(page.getByText("The run is real, but the answers mean nothing")).toHaveCount(0);
+});
+
+test.describe("with the stand-in model", () => {
+  test.use({ standIn: true });
+
+  test("calls its runs real runs whose answers mean nothing", async ({ page }) => {
+    await open(page, "/d/hr/reports");
+    await expect(page.getByText("The run is real, but the answers mean nothing")).toBeVisible();
+    await expect(page.locator("main")).not.toContainText("example data");
+    await page.getByRole("link", { name: "Release 13 against 12" }).first().click();
+    await expect(page.getByText("The stand-in model wrote these answers.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Fixture data" })).toHaveCount(0);
+  });
+
+  test("shows no score from it on the overview", async ({ page }) => {
+    await open(page, "/");
+    const right = page.locator(".domain .ledger > div").first();
+    await expect(right).toContainText("Not measured");
+    await expect(right).toContainText("No real model has been tested yet.");
+    await expect(right).not.toContainText("% right");
+    await expect(right.getByRole("link", { name: "See that run" })).toHaveAttribute(
+      "href",
+      "/d/hr/reports/ready",
+    );
+  });
+});
+
+test("counts only people's own questions until test questions are asked for", async ({ page }) => {
+  const recent = page.waitForRequest(/\/answers\?kind=live&limit=8$/);
+  await open(page, "/d/hr/ask");
+  await recent;
+
+  const own = page.waitForRequest(/\/analytics\?metric=time\.total&.*&kind=live$/);
+  await page.goto("/d/hr/analytics?days=7");
+  await own;
+  const tests = page.waitForRequest(/\/analytics\?metric=time\.total&.*&kind=eval$/);
+  await page.getByRole("button", { name: /people's questions/ }).click();
+  await page.getByRole("menuitem", { name: "test questions", exact: true }).click();
+  await tests;
+  await expect(page.getByRole("button", { name: /Which answers: test questions/ })).toBeVisible();
+
+  const both: string[] = [];
+  page.on("request", (r) => r.url().includes("/analytics?") && both.push(r.url()));
+  await page.getByRole("button", { name: /Which answers: test questions/ }).click();
+  await page.getByRole("menuitem", { name: "people's and test questions" }).click();
+  await expect(page.getByRole("button", { name: /people's and test questions/ })).toBeVisible();
+  expect(both.length).toBeGreaterThan(0);
+  expect(both.filter((u) => u.includes("kind="))).toEqual([]);
+});
+
+test.describe("as a member", () => {
+  test.use({ role: "member" });
+
+  test("says who may see Analytics and leads back, with nothing to try again", async ({ page }) => {
+    await open(page, "/d/hr/analytics");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your role doesn't allow this.");
+    await expect(page.locator("main")).toContainText("only reviewers, domain owners and organisation admins");
+    await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(0);
+    await page.getByRole("link", { name: "Back to the start" }).click();
+    await expect(page).toHaveURL(/\/d\/hr\/ask$/);
+  });
 });
 
 test("shows on a phone the claim and its passage together", async ({ page }) => {
@@ -295,6 +356,10 @@ const SCREENS = [
   "/d/hr/traces/t-removed",
   "/d/hr/traces/t-purged",
   "/d/hr/reports/queued",
+  "/d/hr/reports/alone",
+  "/d/hr/reports/alone-stopped",
+  "/d/hr/reports/alone/refusal",
+  "/d/hr/tests/dev/review",
 ];
 
 for (const [name, theme, contrast] of [
@@ -413,4 +478,12 @@ test("an earlier answer that can't be read says so and leaves the question box",
   await open(page, "/d/hr/ask?a=t-nobody");
   await expect(page.getByText("That answer can't be opened.")).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Your question" })).toBeVisible();
+});
+
+test("tells apart passages that carry one document's title", async ({ page }) => {
+  await open(page, "/d/hr/traces/t-answered");
+  const rows = page.locator("table.passages tbody tr th");
+  await expect(rows.first().locator(".where")).toContainText(/p\. \d/);
+  const shown = await rows.allTextContents();
+  expect(new Set(shown).size).toBe(shown.length);
 });

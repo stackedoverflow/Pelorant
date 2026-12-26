@@ -1,0 +1,163 @@
+/* One question at a time: the claim on the left, the proof on the right. */
+.progress {
+  margin-top: var(--space-4);
+}
+
+.progress-bar {
+  display: flex;
+  height: 6px;
+  margin: var(--space-2) 0;
+  background: var(--sunken);
+}
+
+.progress-bar > span {
+  background: var(--ink);
+  print-color-adjust: exact;
+}
+
+.progress-bar > span[data-retired] {
+  background: var(--control);
+}
+
+.review {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: var(--space-12);
+  align-items: start;
+  margin-top: var(--space-8);
+}
+
+.review-question {
+  position: sticky;
+  top: var(--space-4);
+}
+
+.review-question > .sub {
+  margin-bottom: var(--space-3);
+}
+
+.review-question h1,
+.review-done h1 {
+  font-size: 28px;
+  line-height: 36px;
+  overflow-wrap: anywhere;
+}
+
+.review-question h1[data-size="long"] {
+  font-size: 20px;
+  line-height: 28px;
+}
+
+.review-question h1:focus,
+.review-done h1:focus {
+  outline: none;
+}
+
+.review-question dt {
+  margin-top: var(--space-4);
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+.review-question dd {
+  margin: 0;
+}
+
+.review-question .review-expected {
+  font-weight: 650;
+  font-size: 24px;
+  line-height: 32px;
+}
+
+.review-decided {
+  margin-top: var(--space-4);
+  font-weight: 650;
+}
+
+.review-actions,
+.retire {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: end;
+  margin-top: var(--space-8);
+}
+
+.retire .field {
+  flex: 1 1 100%;
+}
+
+.evidence-doc {
+  margin: 0 0 var(--space-8);
+}
+
+.evidence-doc figcaption {
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--ink);
+  font-weight: 650;
+}
+
+.evidence-doc blockquote {
+  margin: var(--space-4) 0 0;
+  max-width: 70ch;
+  color: var(--ink-2);
+  line-height: 26px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.evidence-doc mark {
+  padding: 1px 0;
+  border-bottom: 2px solid var(--ink);
+  background: var(--sunken);
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.evidence-doc .cut {
+  color: var(--ink-3);
+}
+
+.review-done {
+  margin-top: var(--space-12);
+}
+
+.review-done p {
+  margin-top: var(--space-3);
+}
+
+@media (max-width: 1023px) {
+  .review {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-8);
+  }
+
+  .review-question {
+    position: static;
+  }
+
+  /* On a phone the decision stays under the thumb. */
+  .review-actions {
+    position: fixed;
+    z-index: 2;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    border-top: 1px solid var(--control);
+    background: var(--surface);
+  }
+
+  .review {
+    padding-bottom: 96px;
+  }
+
+  .review-actions kbd {
+    display: none;
+  }
+}
+
+.app-page section.review-evidence {
+  margin-top: 0;
+}

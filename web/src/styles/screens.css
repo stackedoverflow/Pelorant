@@ -1455,6 +1455,14 @@ table.runs .track::before {
   color: var(--fail);
 }
 
+/* A question can run to hundreds of words. The list shows its start, and the link opens all of it. */
+.recent li > a {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
 .recent-lead {
   display: block;
   overflow: hidden;
@@ -1501,4 +1509,25 @@ table.runs .track::before {
   .app > .page {
     flex: 1;
   }
+}
+
+/* Heading and page, to tell apart passages that carry one document's title. */
+.where {
+  display: block;
+  color: var(--ink-3);
+  font-weight: 400;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.journey-ends .where {
+  display: inline;
+  margin-right: var(--space-2);
+  color: var(--ink);
+  font-weight: 650;
+}
+
+/* With the earlier answers beside it, the title and their heading start on one line. */
+.ask[data-empty] .screen-title {
+  margin-top: 0;
 }

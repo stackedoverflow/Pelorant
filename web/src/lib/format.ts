@@ -29,6 +29,9 @@ export const interval = (lower: number, upper: number) => `${points(lower)} to $
 export const percent = (value: number | null) =>
   value === null ? NOT_MEASURED : `${(value * 100).toFixed(1)}%`;
 
+/** A gate margin, in the words of the gate form. */
+export const marginPoints = (bp: number) => `${bp / 100} ${bp === 100 ? "point" : "points"}`;
+
 export const basisPoints = (bp: number) => `${(bp / 100).toFixed(bp % 100 === 0 ? 0 : 1)}%`;
 
 export function measure(value: number | null, unit: "ms" | "nano_usd" | "tokens"): string {

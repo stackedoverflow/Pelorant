@@ -14,9 +14,9 @@ export function Chosen({ passage: p, model }: { passage: Traced; model: Model })
   return (
     <aside className="chosen" aria-label="Selected passage" aria-live="polite">
       <h3>{p.title}</h3>
+      {p.where && <p className="where">{p.where}</p>}
       <p className="sub">
         {p.version && `Version ${p.version}`}
-        {p.page !== undefined && `, page ${p.page}`}
         {p.matched_words.length > 0 && `. Shares with the question: ${p.matched_words.join(", ")}`}
       </p>
       <dl className="steps">

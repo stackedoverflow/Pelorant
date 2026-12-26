@@ -222,7 +222,8 @@ def make(state: str, plan: dict[str, Any]) -> tuple[dict[str, Any], dict[str, An
         items.append(
             {
                 "question_id": question_id, "question": source["text"], "groups": [source["type"]],
-                "expected": answer, "live": shown(live, role="live"), "candidate": shown(candidate, role="candidate"),
+                "expected": answer, "should_refuse": refusal, "live": shown(live, role="live"),
+                "candidate": shown(candidate, role="candidate"),
                 "change": kind,
                 "lost_at": None if kind not in ("introduced", "still_failing") else "refusal" if refusal
                 else r.choice(["retrieval", "reranking", "packing", "generation"]),

@@ -3,6 +3,7 @@ import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { Suspense, useEffect, useState } from "react";
 import type { AnswerRow, Page as Listed, RunRow } from "../../../contracts/api";
 import { get, signOut } from "../lib/api";
+import { runName, SETS } from "../lib/words";
 import type { Command } from "../ui/CommandMenu";
 import { later } from "../ui/later";
 import { type Rail, Shell, useAppearance } from "../ui/Shell";
@@ -105,7 +106,7 @@ function useObjects(open: boolean, scope: Scope): Command[] {
           go(
             r.run_id,
             "Reports",
-            `Release ${r.candidate?.number ?? "?"} against ${r.live?.number ?? "none"}: ${r.test_set}`,
+            `${runName(r)}: ${SETS[r.test_set] ?? r.test_set}`,
             `${root}/reports/${r.run_id}`,
           ),
         ),

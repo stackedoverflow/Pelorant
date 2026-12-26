@@ -1,14 +1,23 @@
-import { NOT_MEASURED, percent, points } from "../lib/format";
+import { interval, NOT_MEASURED, percent, points } from "../lib/format";
 import { notJudged } from "../lib/series";
 import type { Report, StageMetric } from "../lib/types";
-import { metricName, releases } from "../lib/words";
+import { isDifference, lowerIsBetter, metricName, releases } from "../lib/words";
 import { pct, ReleaseMark } from "../ui/marks";
 
-const range = (m: StageMetric | undefined) =>
-  m?.lower == null || m.upper === null ? "" : `${percent(m.lower)} to ${percent(m.upper)}`;
+/** The value in words: a share as a percentage, a difference in signed points. */
+export function figure(m: StageMetric | undefined) {
+  if (m?.value == null) return NOT_MEASURED;
+  return isDifference(m.metric) ? `${points(m.value)} points` : percent(m.value);
+}
 
-function Whisker({ of, m }: { of: "live" | "candidate"; m: StageMetric | undefined }) {
-  if (m?.value == null) return null;
+export function range(m: StageMetric | undefined) {
+  if (m?.lower == null || m.upper === null) return "";
+  return isDifference(m.metric) ? interval(m.lower, m.upper) : `${percent(m.lower)} to ${percent(m.upper)}`;
+}
+
+export function Whisker({ of, m }: { of: "live" | "candidate"; m: StageMetric | undefined }) {
+  // The line runs from none to all, which a difference has no place on.
+  if (m?.value == null || isDifference(m.metric)) return null;
   return (
     <span className={`whisker whisker-${of}`}>
       {m.lower !== null && m.upper !== null && (
@@ -32,7 +41,7 @@ export function Stages({ report }: { report: Report }) {
   if (!rows.length) return <p>{NOT_MEASURED}</p>;
   const value = (m: StageMetric | undefined) => (
     <>
-      <strong>{percent(m?.value ?? null)}</strong>
+      <strong>{figure(m)}</strong>
       <span className="range">{range(m)}</span>
     </>
   );
@@ -42,8 +51,8 @@ export function Stages({ report }: { report: Report }) {
         <tr>
           <th>Measure</th>
           <th className="stage-plot">0 to 100%</th>
-          <th>{Live}</th>
-          <th>{Next}</th>
+          <th className="with-range">{Live}</th>
+          <th className="with-range">{Next}</th>
           <th>Change, pt</th>
         </tr>
       </thead>
@@ -56,14 +65,14 @@ export function Stages({ report }: { report: Report }) {
           return (
             <tr key={was.metric} data-moved={(change !== null && points(change) !== "0.0") || undefined}>
               <th scope="row">
-                {metricName(was.metric)}
-                {was.k === null ? "" : `, top ${was.k}`}
+                {metricName(was.metric, was.k)}
+                {lowerIsBetter(was.metric) && <span className="path-name">Lower is better</span>}
                 {unjudged && <span className="path-name">An uncalibrated judge's marks</span>}
               </th>
               <td className="stage-plot" aria-hidden="true">
                 <Whisker of="live" m={was} />
                 <span className="move">
-                  {change !== null && points(change) !== "0.0" && (
+                  {change !== null && points(change) !== "0.0" && !isDifference(was.metric) && (
                     <span
                       style={{
                         left: pct(Math.min(was.value ?? 0, now?.value ?? 0) * 100),

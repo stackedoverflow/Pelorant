@@ -5,9 +5,10 @@ import { useState } from "react";
 import type { Draft, Job, Release, ReleaseRow } from "../../../contracts/api";
 import { Page } from "../app/Page";
 import { can, useScope } from "../app/scope";
-import { change, said } from "../lib/api";
+import { change, Problem, said } from "../lib/api";
 import { count, measure, moment } from "../lib/format";
 import { useWhile } from "../lib/refresh";
+import { NEVER_REFUSES, score } from "../lib/say";
 import { settingName, words, workName } from "../lib/words";
 import { Confirm, State } from "../ui/parts";
 import { differences, RELEASE_STATE, rolledBack, settingValue, spans, stretch, type Way } from "./model";
@@ -26,15 +27,20 @@ export function Differences({ changes }: { changes: Parameters<typeof difference
         return (
           <div key={group}>
             <h3>
-              {group}, {count(mine.length)} changed
+              {group}, {count(mine.reduce((n, r) => n + (r.stands_for ?? 1), 0))} changed
             </h3>
             <ul className="rows differences">
               {mine.map((r) => (
                 <li key={r.key}>
                   <span>{r.what}</span>
                   <span>
-                    <span className="was">{r.before}</span> <span aria-hidden="true">→</span>
-                    <span className="sr-only">became</span> <b>{r.after}</b>
+                    {r.before && (
+                      <>
+                        <span className="was">{r.before}</span> <span aria-hidden="true">→</span>
+                        <span className="sr-only">became</span>{" "}
+                      </>
+                    )}
+                    <b>{r.after}</b>
                   </span>
                 </li>
               ))}
@@ -46,11 +52,21 @@ export function Differences({ changes }: { changes: Parameters<typeof difference
   );
 }
 
-function Publish({ draft }: { draft: Draft }) {
+// A refusal line is typed as the score people see everywhere else, and stored in millionths.
+const MILLION = 1_000_000;
+const isLine = (path: string) => path === "refusal_threshold";
+const typed = (s: Draft["settings"][number]) =>
+  !isLine(s.path) ? String(s.value) : s.value === NEVER_REFUSES ? "" : String(Number(s.value) / MILLION);
+const stored = (path: string, text: string) =>
+  isLine(path) ? Math.round(Number(text) * MILLION) : Number(text);
+
+function Publish({ draft, line }: { draft: Draft; line: number | undefined }) {
   const { base } = useScope();
   const router = useRouter();
   const [note, setNote] = useState("");
-  const [changes, setChanges] = useState<Record<string, string>>({});
+  const [changes, setChanges] = useState<Record<string, string>>(
+    line === undefined ? {} : { refusal_threshold: String(line / MILLION) },
+  );
   const [busy, setBusy] = useState(false);
   const [wrong, setWrong] = useState("");
   const { passages, highest_cost_nano: highest } = draft.to_embed;
@@ -64,8 +80,9 @@ function Publish({ draft }: { draft: Draft }) {
         setWrong("");
         const chosen = Object.fromEntries(
           draft.settings
-            .filter((s) => changes[s.path] !== undefined && changes[s.path] !== String(s.value))
-            .map((s) => [s.path, s.choices ? changes[s.path] : Number(changes[s.path])]),
+            // An emptied box asks for no change.
+            .filter((s) => changes[s.path] && changes[s.path] !== typed(s))
+            .map((s) => [s.path, s.choices ? changes[s.path] : stored(s.path, changes[s.path] as string)]),
         );
         change<Release>("POST", `${base}/releases`, {
           note: note.trim(),
@@ -80,7 +97,13 @@ function Publish({ draft }: { draft: Draft }) {
           .finally(() => setBusy(false));
       }}
     >
-      <details>
+      {line !== undefined && (
+        <p className="notice">
+          This release would refuse a question whose best passage scores under {score(line)}. Say what it is
+          for and publish it, then test it before it goes live.
+        </p>
+      )}
+      <details open={line !== undefined}>
         <summary>Change a setting for this release only</summary>
         <div className="settings">
           {draft.settings.map((s) => (
@@ -107,9 +130,11 @@ function Publish({ draft }: { draft: Draft }) {
                 <input
                   id={s.path}
                   type="number"
-                  min={s.low}
-                  max={s.high}
-                  value={changes[s.path] ?? s.value}
+                  min={isLine(s.path) ? (s.low ?? 0) / MILLION : s.low}
+                  max={isLine(s.path) ? (s.high ?? 0) / MILLION : s.high}
+                  step={isLine(s.path) ? "any" : undefined}
+                  placeholder={isLine(s.path) ? "not tuned" : undefined}
+                  value={changes[s.path] ?? typed(s)}
                   onChange={(e) => set(s.path, e.target.value)}
                 />
               )}
@@ -139,29 +164,40 @@ function Publish({ draft }: { draft: Draft }) {
   );
 }
 
+const FAILED_SINCE =
+  "A safety check has failed for the running version of Assay since that test, so its decision can't be used. Fix the fault and test again.";
+
 function Promote({ release, way }: { release: ReleaseRow; way: Way }) {
   const { base, domain } = useScope();
   const router = useRouter();
-  const without = way.kind === "without";
+  // A safety check that failed after the gate run takes its decision away, so promoting needs a reason.
+  const [failedSince, setFailedSince] = useState(false);
+  const without = way.kind === "without" || failedSince;
   return (
     <Confirm
       trigger="Promote"
       title={`Promote release ${release.number}?`}
       action={without ? "Promote without the gate" : "Promote"}
       {...(without && { reason: "Why promote it without the gate?" })}
-      primary={way.kind === "gate"}
+      primary={way.kind === "gate" && !failedSince}
       onConfirm={async (reason) => {
-        await change("POST", `${base}/releases/${release.release_id}/promote`, {
-          ...(way.kind === "gate" && { decision_id: way.decision_id }),
-          ...(without && { reason }),
-        });
+        try {
+          await change("POST", `${base}/releases/${release.release_id}/promote`, {
+            ...(way.kind === "gate" && !failedSince && { decision_id: way.decision_id }),
+            ...(without && { reason }),
+          });
+        } catch (error) {
+          if (!(error instanceof Problem) || error.code !== "check_failed_since") throw error;
+          setFailedSince(true);
+          throw new Error(FAILED_SINCE);
+        }
         await router.invalidate();
       }}
     >
       {way.kind === "first" && (
         <p>This is the first release to go live here, so there is nothing to compare it with.</p>
       )}
-      {way.kind === "gate" && (
+      {way.kind === "gate" && !failedSince && (
         <p>
           The gate compared it with release {way.live}, which is live, and said promote.{" "}
           <Link to="/d/$domain/reports/$run" params={{ domain: domain.slug, run: way.run_id }}>
@@ -170,11 +206,21 @@ function Promote({ release, way }: { release: ReleaseRow; way: Way }) {
           .
         </p>
       )}
-      {without && (
+      {way.kind === "without" && (
         <p>
           No gate decision says to promote release {release.number}
           {way.live === null ? "" : ` over release ${way.live}`}. You can still promote it. It will be shown
           as “Promoted without the gate”, with your reason, wherever it appears.
+        </p>
+      )}
+      {failedSince && way.kind === "gate" && (
+        <p>
+          You can still promote release {release.number} with a reason. It will be shown as “Promoted without
+          the gate”.{" "}
+          <Link to="/d/$domain/reports/$run" params={{ domain: domain.slug, run: way.run_id }}>
+            Read the report
+          </Link>
+          .
         </p>
       )}
       <p>The next question is answered from it.</p>
@@ -203,6 +249,7 @@ function RollBack({ release }: { release: ReleaseRow }) {
 
 export default function Releases() {
   const { releases, draft, traffic, jobs, ways } = route.useLoaderData();
+  const { line } = route.useSearch();
   const scope = useScope();
   const { domain } = scope;
   useWhile(releases.some((r) => r.state === "building"));
@@ -254,7 +301,7 @@ export default function Releases() {
             </p>
           )}
           {draft.changes.length > 0 && <Differences changes={draft.changes} />}
-          {can(scope, "release.create") && <Publish draft={draft} />}
+          {can(scope, "release.create") && <Publish draft={draft} line={line} />}
         </section>
       )}
 

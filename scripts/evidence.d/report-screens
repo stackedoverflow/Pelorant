@@ -1,0 +1,16 @@
+# Reports and questions people can use (order I). Run from the repo root after `npm ci` in web/.
+cd web && npm run lint
+cd web && npm test
+cd web && npm run build && ls -l dist/assets/*.js | awk '{printf "%.2f kB %s\n", $5/1000, $9}' | sort -rn
+# No example data may reach the built site: this must find nothing.
+! grep -rlE "Halden|fixture-access|fixture-0137|Bereavement|Expense policy|hr-policy-dev" web/dist
+# The order's own screens: the report of one release, the refusal line, accepting questions, the gate.
+cd web && ../scripts/heavy npx playwright test alone.spec.ts refusal.spec.ts review.spec.ts gate.spec.ts contract.spec.ts narrow.spec.ts
+cd web && ../scripts/heavy npx playwright test work.spec.ts
+cd web && ../scripts/heavy npx playwright test app.spec.ts
+cd web && ../scripts/heavy npx playwright test report.spec.ts
+cd web && ../scripts/heavy npx playwright test edge.spec.ts
+cd web && ../scripts/heavy npx playwright test axe.spec.ts
+cd web && ../scripts/heavy npx playwright test overview.spec.ts
+# Every link on every screen as owner, reviewer and member.
+cd web && ../scripts/heavy npx playwright test roles.spec.ts

@@ -1,0 +1,68 @@
+/* One share on the line from none to all, with the live release's mark. */
+.share {
+  position: relative;
+  display: block;
+  height: 16px;
+}
+
+.share::before {
+  position: absolute;
+  top: calc(50% - 0.5px);
+  inset-inline: 0;
+  border-top: 1px solid var(--sunken);
+  content: "";
+}
+
+.share-iv,
+.share-at {
+  position: absolute;
+  top: 50%;
+}
+
+.share-iv {
+  height: 10px;
+  border-inline: 2px solid var(--live);
+  background: var(--sunken);
+  translate: 0 -50%;
+  print-color-adjust: exact;
+}
+
+/* The live release's mark: hollow, so it reads without colour. */
+.share-at {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--live);
+  border-radius: 50%;
+  background: var(--surface);
+  translate: -50% -50%;
+}
+
+.share-ticks {
+  display: flex;
+  justify-content: space-between;
+  color: var(--ink-3);
+  font-weight: 400;
+  font-size: 12px;
+}
+
+.alone-runs {
+  margin-top: var(--space-12);
+}
+
+.alone-runs caption {
+  padding-bottom: var(--space-3);
+  font-weight: 650;
+  font-size: 20px;
+  text-align: left;
+}
+
+@media (max-width: 767px) {
+  .alone-runs caption {
+    display: block;
+  }
+
+  /* The column's heading is gone on a phone, so the figure says what it is a share of. */
+  .alone-runs td.num strong::after {
+    content: " right";
+  }
+}

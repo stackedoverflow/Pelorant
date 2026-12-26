@@ -200,6 +200,13 @@ export const draft: Draft = {
     { path: "reranker.keep", value: 10, origin: "domain", low: 1, high: 100 },
     { path: "reranker.degraded_policy", value: "refuse", origin: "built_in", choices: ["answer", "refuse"] },
     { path: "token_budget", value: 2400, origin: "platform", low: 100, high: 100000 },
+    {
+      path: "refusal_threshold",
+      value: -100_000_000,
+      origin: "built_in",
+      low: -100_000_000,
+      high: 100_000_000,
+    },
   ],
   to_embed: { passages: 37, tokens: 8100, highest_cost_nano: 810000 },
 };
@@ -401,9 +408,23 @@ export const testSets: TestSet[] = [
     version: "b".repeat(64),
     questions: 24,
     units: 24,
-    accepted: 20,
+    accepted: 24,
     evidence_not_found: 2,
     groups: [{ key: "access_restricted", questions: 24 }],
+    sealed_looks: 0,
+  },
+  {
+    name: "HR tuning questions",
+    set: "dev",
+    version: "8a6534afcd4e5175c130d017ee5c49ee993e1fdb0eac67bf4d6bad9a9cf11356",
+    questions: 900,
+    units: 870,
+    accepted: 312,
+    evidence_not_found: 1,
+    groups: [
+      { key: "lookup", questions: 600 },
+      { key: "unanswerable", questions: 300 },
+    ],
     sealed_looks: 0,
   },
 ];

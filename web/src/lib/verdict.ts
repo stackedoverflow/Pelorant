@@ -2,7 +2,7 @@ import type { RunRow } from "../../../contracts/api";
 import { against, count, interval, points } from "./format";
 import { ALL, alarmFired, atLook, gatedKeys, LATENCY, notJudged, seriesName } from "./series";
 import type { Interval, Report } from "./types";
-import { checkName, groupName, releases } from "./words";
+import { checkPhrase, groupName, releases } from "./words";
 
 export type Kind =
   "ready" | "rejected" | "rolled_back" | "inconclusive" | "running" | "stopped" | "hold" | "none";
@@ -35,7 +35,7 @@ const gap = (i: Interval) => {
 };
 
 // The sentences the report and the reports list share, so they can't disagree.
-const checkFailed = (group: string) => `The ${checkName(group).toLowerCase()} check failed.`;
+const checkFailed = (group: string) => `The ${checkPhrase(group)} failed.`;
 const alarmBound = (upper: number, line: number) =>
   `Even the alarm's stricter upper bound, ${against(upper, line)} pt, is below the ${points(line)} line.`;
 const gainShown = (lower: number, upper: number) =>
@@ -49,7 +49,7 @@ const unclearChange = (lower: number, upper: number, line: number) =>
 const notCalibrated = (release: string) =>
   `A judge no person has calibrated gave these scores, so they make no claim either way and can't promote ${release}.`;
 const tooSmall = (value: unknown, line: unknown) => ` has ${value} of the ${line} questions it needs.`;
-const notRun = (check: string) => `The ${checkName(check).toLowerCase()} check hasn't run.`;
+const notRun = (check: string) => `The ${checkPhrase(check)} hasn't run.`;
 const unitsIn = (units: number, max: number | null) =>
   `${count(units)}${max === null ? "" : ` of up to ${count(max)}`} units are in. Nothing is decided.`;
 

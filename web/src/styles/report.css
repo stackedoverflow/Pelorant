@@ -276,7 +276,7 @@
 
 .measured dl > div {
   display: grid;
-  grid-template-columns: 2fr 3fr;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   gap: var(--space-3);
   padding: var(--space-2) 0;
   border-bottom: 1px solid var(--sunken);
@@ -289,6 +289,7 @@
 
 .measured dd {
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 /* The table view of the plot */
@@ -642,7 +643,7 @@
     grid-column: 2;
   }
 
-  .compact .path-name,
+  .compact code.path-name,
   .stages .stage-plot,
   .stages .range {
     display: none;
@@ -726,8 +727,20 @@
 /* With room to spare, a value and its range share a line and the record runs two across. */
 @container page (min-width: 1040px) {
   .stages .range {
-    display: inline;
+    display: inline-block;
+    width: 9em;
     margin-left: var(--space-2);
+    text-align: left;
+  }
+
+  /* A value and its range are one line: a narrow column takes the room from the plot. */
+  .stages td.figures {
+    white-space: nowrap;
+  }
+
+  /* The heading stands over the values, not over the ranges beside them. */
+  .stages thead .with-range {
+    padding-right: calc(9em + var(--space-2));
   }
 
   .measured {
@@ -747,7 +760,17 @@
 @media print {
   .stages .range {
     display: block;
+    width: auto;
     margin-left: 0;
+    text-align: inherit;
+  }
+
+  .stages td.figures {
+    white-space: normal;
+  }
+
+  .stages thead .with-range {
+    padding-right: var(--space-2);
   }
 
   .measured > :last-child dl {

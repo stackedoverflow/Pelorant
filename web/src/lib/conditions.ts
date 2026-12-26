@@ -1,7 +1,7 @@
 import { against, count, points } from "./format";
 import { ALL, isRunning, LATENCY, notJudged, seriesName } from "./series";
 import type { Reason, Report } from "./types";
-import { checkName } from "./words";
+import { checkPhrase } from "./words";
 
 export interface Condition {
   id: string;
@@ -71,7 +71,8 @@ export function condition(reason: Reason, report: Report): Condition {
       return needed("Enough units", units, floor);
     case "hard_check": {
       const state = reason.value === "pass" ? "Passed" : reason.value === "fail" ? "Failed" : "Not run";
-      return needed(`${checkName(group ?? "")} check`, state, "must pass");
+      const phrase = checkPhrase(group ?? "");
+      return needed(phrase.charAt(0).toUpperCase() + phrase.slice(1), state, "must pass");
     }
     case "metric_calibrated":
       return needed(

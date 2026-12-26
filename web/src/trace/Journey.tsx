@@ -26,7 +26,8 @@ const LOST_AT: Partial<Record<Traced["fate"], string>> = {
 
 export const describe = (p: Traced) =>
   [
-    `${p.title}.`,
+    // Heading first, as on screen: a long title is cut off before anything after it.
+    `${p.where && `${p.where} `}${p.title}.`,
     `Meaning search ${p.dense_rank ?? "not found"}, keyword search ${p.keyword_rank ?? "not found"},`,
     `fused ${p.fused_rank ?? "none"}, reranked ${p.rerank_rank ?? "not reranked"}.`,
     `${FATE[p.fate]}.`,
@@ -305,7 +306,14 @@ export function Journey({
                   onPointerEnter={() => setHover(p.chunk_id)}
                   onPointerLeave={() => setHover(undefined)}
                 >
-                  <b>{p.prompt_position}</b> {!narrow && <span>{p.title}</span>}
+                  <b>{p.prompt_position}</b>{" "}
+                  {!narrow && (
+                    <span>
+                      {p.where && <strong className="where">{p.where}</strong>}
+                      {p.where && " "}
+                      {p.title}
+                    </span>
+                  )}
                 </button>
               </li>
             ))}

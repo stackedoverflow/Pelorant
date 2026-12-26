@@ -8,6 +8,8 @@ import { ReleaseLink } from "../app/ReleaseLink";
 import { can, useScope } from "../app/scope";
 import { count, moment } from "../lib/format";
 import { cost, ms, OUTCOME, stageName } from "../lib/say";
+import type { LostAt } from "../lib/types";
+import { LOST, lostKey } from "../lib/words";
 import { Icon } from "../ui/Icon";
 import { type Mark, Markdown } from "../ui/Markdown";
 import { Section } from "../ui/Section";
@@ -62,6 +64,8 @@ export default function Trace() {
   const long = question.length > 160;
   const [first, ...rest] = view.why.map((w) => w.sentence);
   const mark = view.question_marking;
+  // The same words as the report, so a refusal is never left to mean either of two opposite mistakes.
+  const lost = mark && lostKey({ lost_at: mark.lost_at as LostAt | null, should_refuse: mark.should_refuse });
   const root = `/d/${domain.slug}`;
   const crumbs = [
     ...(record.run_id && can(scope, "eval.read")
@@ -92,8 +96,8 @@ export default function Trace() {
           <p className="because">{first ?? "No reason was recorded."}</p>
           {mark && (
             <p className="because">
-              This question is marked {mark.verdict}. It expected “{mark.expected}”
-              {mark.lost_at ? ` and was lost at ${mark.lost_at.replaceAll("_", " ")}.` : "."}
+              This question is marked {mark.verdict}. It expected “{mark.expected}”.
+              {lost && ` Where it went wrong: ${LOST[lost].charAt(0).toLowerCase()}${LOST[lost].slice(1)}.`}
             </p>
           )}
           <ul className="reasons">

@@ -8,10 +8,12 @@ import { Page } from "../app/Page";
 import { can, useScope } from "../app/scope";
 import { change, get, said } from "../lib/api";
 import { count, measure, moment } from "../lib/format";
+import { BUILT_IN, CRITICAL, CRITICAL_MARGIN, overrides } from "../lib/gate";
 import { useWhile } from "../lib/refresh";
 import { groupName, words } from "../lib/words";
 import { Choice, Confirm } from "../ui/parts";
 import "../styles/work.css";
+import { Gate } from "./Gate";
 
 const route = getRouteApi("/d/$domain/tests");
 
@@ -106,6 +108,12 @@ function Import() {
   );
 }
 
+/** A run records its set's kind. People know the set by the name it was imported under. */
+function useSetName() {
+  const { sets } = route.useLoaderData();
+  return (kind: string) => sets.find((s) => s.set === kind)?.name ?? kind;
+}
+
 function Start() {
   const { sets, releases } = route.useLoaderData();
   const { base, domain } = useScope();
@@ -113,10 +121,23 @@ function Start() {
   const ready = releases.filter((r) => r.state === "ready" || r.state === "retired");
   const [kind, setKind] = useState<NewRun["kind"]>("comparison");
   const [candidate, setCandidate] = useState(ready[0]?.release_id ?? "");
-  const [set, setSet] = useState(sets[0]?.name ?? "");
+  const [set, setSet] = useState<string>(sets[0]?.set ?? "dev");
   const [estimate, setEstimate] = useState<RunEstimate | null>(null);
   const [wrong, setWrong] = useState("");
-  const wanted: NewRun = { kind, candidate: kind === "comparison" ? candidate : null, test_set: set };
+  const [values, setValues] = useState(BUILT_IN);
+  const [chosen, setChosen] = useState<Record<string, number>>({});
+  const holds = sets.find((s) => s.set === set)?.groups.map((g) => g.key) ?? [];
+  const margins = CRITICAL.filter((g) => holds.includes(g)).map((group) => ({
+    group,
+    margin_bp: chosen[group] ?? CRITICAL_MARGIN,
+  }));
+  const gate = overrides(values, margins);
+  const wanted: NewRun = {
+    kind,
+    candidate: kind === "comparison" ? candidate : null,
+    test_set: set,
+    ...(gate && { gate }),
+  };
   // Any change makes the figures shown belong to another run.
   const choose = (apply: () => void) => {
     apply();
@@ -159,10 +180,17 @@ function Start() {
         <Choice
           name="Test set"
           value={set}
-          options={sets.map((s) => [s.name, s.name] as const)}
+          options={sets.map((s) => [s.set, s.name] as const)}
           onPick={(v) => choose(() => setSet(v))}
         />
       </p>
+      <Gate
+        kind={kind}
+        values={values}
+        margins={margins}
+        onValue={(key, value) => choose(() => setValues((v) => ({ ...v, [key]: value })))}
+        onMargin={(group, margin) => choose(() => setChosen((c) => ({ ...c, [group]: margin })))}
+      />
       {!estimate && (
         <button
           type="button"
@@ -222,13 +250,14 @@ function Continue({ run }: { run: RunRow }) {
   const [left, setLeft] = useState<RunEstimate | null>(null);
   const [wrong, setWrong] = useState("");
   const [busy, setBusy] = useState(false);
+  const named = useSetName();
   const at = `${base}/runs/${run.run_id}/continue`;
   const does = (work: Promise<unknown>) => {
     setBusy(true);
     setWrong("");
     work.catch((error: unknown) => setWrong(said(error))).finally(() => setBusy(false));
   };
-  const name = `${run.candidate ? `Release ${run.candidate.number} against release` : "Release"} ${run.live?.number ?? "none"} on ${run.test_set}`;
+  const name = `${run.candidate ? `Release ${run.candidate.number} against release` : "Release"} ${run.live?.number ?? "none"} on ${named(run.test_set)}`;
   return (
     <li>
       <span>
@@ -292,6 +321,7 @@ export default function TestSets() {
   const { sets, runs } = route.useLoaderData();
   const scope = useScope();
   const router = useRouter();
+  const named = useSetName();
   const going = runs.filter((r) => r.state === "queued" || r.state === "running");
   const stopped = can(scope, "eval.run") ? runs.filter((r) => r.state === "incomplete") : [];
   useWhile(going.length > 0, 3000);
@@ -307,7 +337,7 @@ export default function TestSets() {
               <li key={r.run_id}>
                 <span>
                   {r.candidate ? `Release ${r.candidate.number} against ` : ""}release{" "}
-                  {r.live?.number ?? "none"} on {r.test_set}.{" "}
+                  {r.live?.number ?? "none"} on {named(r.test_set)}.{" "}
                   {r.state === "queued"
                     ? "Waiting to start."
                     : `${count(r.units)}${r.max_units === null ? "" : ` of ${count(r.max_units)}`} units done.`}
@@ -340,38 +370,52 @@ export default function TestSets() {
           </ul>
         </section>
       )}
-      {sets.length === 0 ? (
-        <p className="empty">No test set yet.</p>
-      ) : (
-        <ul className="rows">
-          {sets.map((s) => (
-            <li key={s.name}>
-              <span>
-                <b>{s.name}</b>
-                <span className="sub">
-                  {SETS[s.set]}. {count(s.questions)} questions in {count(s.units)} units, {count(s.accepted)}{" "}
-                  accepted by a person.
-                  {s.set === "sealed" && ` Looked at by ${count(s.sealed_looks)} runs.`}
-                </span>
-                {s.evidence_not_found > 0 && (
-                  <span className="sub wrong">
-                    {count(s.evidence_not_found)} have evidence that isn't in the documents. They count as
-                    failures.
+      <section>
+        <h2>Sets of questions</h2>
+        {sets.length === 0 ? (
+          <p className="empty">No test set yet.</p>
+        ) : (
+          <ul className="rows">
+            {sets.map((s) => (
+              <li key={s.name}>
+                <span>
+                  <b>{s.name}</b>
+                  <span className="sub">
+                    {SETS[s.set]}. {count(s.questions)} questions in {count(s.units)} units,{" "}
+                    {count(s.accepted)} accepted by a person.
+                    {s.set === "sealed" && ` Looked at by ${count(s.sealed_looks)} runs.`}
                   </span>
-                )}
-              </span>
-              <span className="sub">
-                {s.groups
-                  .map(
-                    (g) =>
-                      `${g.key in shared.groups ? groupName(g.key) : words(g.key)} ${count(g.questions)}`,
-                  )
-                  .join(", ")}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
+                  {s.accepted < s.questions && can(scope, "testset.accept_question") && (
+                    <span className="sub">
+                      <Link
+                        to="/d/$domain/tests/$set/review"
+                        params={{ domain: scope.domain.slug, set: s.set }}
+                      >
+                        Read and accept the {count(s.questions - s.accepted)} waiting
+                      </Link>
+                    </span>
+                  )}
+                  {s.evidence_not_found > 0 && (
+                    <span className="sub wrong">
+                      {s.evidence_not_found === 1
+                        ? "1 question has evidence that isn't in the documents. It counts as a failure."
+                        : `${count(s.evidence_not_found)} questions have evidence that isn't in the documents. They count as failures.`}
+                    </span>
+                  )}
+                </span>
+                <span className="sub">
+                  {s.groups
+                    .map(
+                      (g) =>
+                        `${g.key in shared.groups ? groupName(g.key) : words(g.key)} ${count(g.questions)}`,
+                    )
+                    .join(", ")}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       {can(scope, "eval.run") && (
         <>
           <section>

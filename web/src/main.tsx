@@ -21,10 +21,12 @@ import type {
   Job,
   Page as Listed,
   ParsedView,
+  RefusalLine,
   Release,
   ReleaseRow,
   RunRow,
   Change as SettingChange,
+  TestQuestions,
   TestSet,
   TraceComparison,
   TraceView,
@@ -43,6 +45,7 @@ import type { Change, Questions, Report } from "./lib/types";
 import { CHANGE, LOST, type LostKey } from "./lib/words";
 import { gateRun, type Way } from "./releases/model";
 import type { Search } from "./report/ReportScreen";
+import { overall } from "./report/single";
 import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/app.css";
@@ -70,7 +73,9 @@ function validateSearch(raw: Record<string, unknown>): Search {
   const search: Search = {};
   if (typeof raw.row === "string") search.row = raw.row;
   if (typeof raw.q === "string") search.q = raw.q;
-  if (typeof raw.lost === "string" && raw.lost in LOST) search.lost = raw.lost as LostKey;
+  // "unrecorded" is a failed question whose record doesn't say where it was lost.
+  if (typeof raw.lost === "string" && (raw.lost in LOST || raw.lost === "unrecorded"))
+    search.lost = raw.lost as LostKey;
   if (typeof raw.change === "string" && raw.change in CHANGE) search.change = raw.change as Change;
   if (raw.view === "table") search.view = "table";
   if (typeof raw.look === "number" && Number.isInteger(raw.look) && raw.look > 0) search.look = raw.look;
@@ -186,11 +191,49 @@ const ask = createRoute({
 const reports = createRoute({
   ...screen,
   path: "/reports",
-  loader: ({ context }) => get<RunRow[]>(`${context.scope.base}/runs`),
+  // A row for a run of one release shows its share of right answers, which only its report holds.
+  loader: async ({ context }) => {
+    const runs = await get<RunRow[]>(`${context.scope.base}/runs`);
+    const alone = await Promise.all(
+      runs
+        .filter((r) => r.kind === "single")
+        // A run with no report yet, or one that can't be read, is listed without a score.
+        .map((r) =>
+          get<Report>(`${context.scope.base}/runs/${r.run_id}`).then(
+            (report) => [r.run_id, overall(report)] as const,
+            () => [r.run_id, null] as const,
+          ),
+        ),
+    );
+    return { runs, alone: Object.fromEntries(alone) };
+  },
   component: lazyRouteComponent(() => import("./reports/List")),
 });
 
 const NoReport = lazyRouteComponent(() => import("./reports/NoReport"));
+
+/** A run's questions, every page of them. */
+async function everyQuestion(at: string): Promise<Questions> {
+  const first = await get<Questions>(`${at}/questions`);
+  let cursor = first.next_cursor;
+  while (cursor) {
+    const more = await get<typeof first>(`${at}/questions?cursor=${encodeURIComponent(cursor)}`);
+    first.items.push(...more.items);
+    cursor = more.next_cursor;
+  }
+  return first;
+}
+
+const refusal = createRoute({
+  ...screen,
+  path: "/reports/$run/refusal",
+  loader: async ({ context, params }) => {
+    const at = `${context.scope.base}/runs/${params.run}`;
+    const [data, asked] = await Promise.all([get<RefusalLine>(`${at}/refusal-line`), everyQuestion(at)]);
+    return { data, questions: asked.items };
+  },
+  component: lazyRouteComponent(() => import("./refusal/Refusal")),
+});
 
 const run = createRoute({
   ...screen,
@@ -200,17 +243,8 @@ const run = createRoute({
   validateSearch,
   loader: async ({ context, params }) => {
     const at = `${context.scope.base}/runs/${params.run}`;
-    const [report, first] = await Promise.all([
-      get<Report>(at),
-      get<Questions & { next_cursor?: string | null }>(`${at}/questions`),
-    ]);
-    let cursor = first.next_cursor;
-    while (cursor) {
-      const more = await get<typeof first>(`${at}/questions?cursor=${encodeURIComponent(cursor)}`);
-      first.items.push(...more.items);
-      cursor = more.next_cursor;
-    }
-    return { report, questions: first as Questions };
+    const [report, questions] = await Promise.all([get<Report>(at), everyQuestion(at)]);
+    return { report, questions };
   },
   component: lazyRouteComponent(() => import("./report/routes"), "Real"),
 });
@@ -296,6 +330,9 @@ const document_ = createRoute({
 const releases = createRoute({
   ...screen,
   path: "/releases",
+  // A refusal line chosen on its own screen, in millionths, to start the new release from.
+  validateSearch: (raw: Record<string, unknown>): { line?: number } =>
+    typeof raw.line === "number" && Number.isInteger(raw.line) ? { line: raw.line } : {},
   loader: async ({ context }) => {
     const { scope } = context;
     const [releases, traffic, jobs, draft, runs] = await Promise.all([
@@ -356,9 +393,16 @@ const analytics = createRoute({
     ...(typeof raw.stage === "string" && { stage: raw.stage }),
     ...(typeof raw.a === "string" && { a: raw.a }),
     ...(typeof raw.b === "string" && { b: raw.b }),
+    ...((raw.kind === "live" || raw.kind === "eval" || raw.kind === "all") && { kind: raw.kind }),
   }),
   // Choosing a stage redraws what is already here.
-  loaderDeps: ({ search }) => ({ m: search.m, days: search.days, a: search.a, b: search.b }),
+  loaderDeps: ({ search }) => ({
+    m: search.m,
+    days: search.days,
+    a: search.a,
+    b: search.b,
+    kind: search.kind,
+  }),
   loader: ({ context, deps }) => loadAnalytics(context.scope, deps as Asked),
   component: lazyRouteComponent(() => import("./analytics/Analytics")),
 });
@@ -376,6 +420,16 @@ const tests = createRoute({
     return { sets, runs, releases };
   },
   component: lazyRouteComponent(() => import("./tests/TestSets")),
+});
+
+const review = createRoute({
+  ...screen,
+  path: "/tests/$set/review",
+  // Always read again: what is waiting changes with every decision.
+  gcTime: 0,
+  loader: ({ context, params }) =>
+    get<TestQuestions>(`${context.scope.base}/test-sets/${params.set}/questions?state=waiting`),
+  component: lazyRouteComponent(() => import("./review/Review")),
 });
 
 const release = createRoute({
@@ -403,9 +457,11 @@ const router = createRouter({
       release,
       reports,
       run,
+      refusal,
       trace,
       compare,
       tests,
+      review,
       analytics,
     ]),
   ]),
