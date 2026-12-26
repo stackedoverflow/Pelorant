@@ -1,0 +1,11 @@
+# The tests build and start the real gateway and model layer (stubbed models), so cargo must be on PATH.
+# The recorded simulation, as measured. Measure again with: uv run python -m assay_evals.metrics.refusal_line evals/runs/refusal-line/false-clear.json
+uv run python -c "import json;[print(f\"{r['name']:24} runs {r['runs']}  clear {r['clear']:5} ({r['clear_share']:.2%}, 95% {r['clear_share_lower']:.2%} to {r['clear_share_upper']:.2%})  a line helps: {r['a_line_helps']}\") for r in json.load(open('evals/runs/refusal-line/false-clear.json'))['results']]"
+# The replay against real runs, on all 240 dev questions and the unscored ones.
+ASSAY_REPLAY_ALL=1 uv run pytest platform/tests/test_refusal_line.py -n 3 -p no:warnings
+uv run pytest platform/tests -n 3 -p no:warnings
+uv run pytest evals/tests -n 3 -p no:warnings
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy evals platform
+uv run python scripts/check_boundaries.py

@@ -9,7 +9,7 @@ from fastapi import APIRouter, Query, Response
 from assay_platform.core import audit
 from assay_platform.core.app import Auth, _uuid
 
-from . import analytics, answers, compare, models, overview, runs, shapes, trace
+from . import analytics, answers, compare, models, overview, refusal_line, runs, shapes, trace
 from .common import Texts, answer_reader
 
 router = APIRouter()
@@ -156,6 +156,17 @@ async def read_report(org_id: str, domain_id: str, run_id: str, caller: Auth) ->
         domain = _uuid(domain_id)
         await ctx.require_domain("eval.read", domain)
         return await runs.report(ctx, domain, _uuid(run_id))
+
+
+@router.get(f"{_DOMAIN}/runs/{{run_id}}/refusal-line")
+async def read_refusal_line(
+    org_id: str, domain_id: str, run_id: str, caller: Auth
+) -> refusal_line.RefusalReply:
+    async with caller.context(org_id) as ctx:
+        domain = _uuid(domain_id)
+        await ctx.require_domain("eval.read", domain)
+        texts = await Texts.of(ctx, caller.services.settings)
+        return await refusal_line.read(ctx, texts, domain, _uuid(run_id))
 
 
 @router.get(f"{_DOMAIN}/runs/{{run_id}}/questions")
