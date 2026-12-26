@@ -90,9 +90,8 @@ class Memory:
             trace |= {"outcome": "incomplete"}
         if how == DOWN:
             trace |= {"outcome": "error", "error_code": "models_unavailable", "answer": None}
-        for stage in trace["stages"]:
-            failed = how == DOWN and stage["name"] == "generate"
-            stage["error_code"] = "provider_error" if failed else None
+        if how == DOWN:  # a stored stage carries a code only when it failed
+            trace["stages"] = [{**trace["stages"][0], "error_code": "provider_error"}]
         return Reply(trace, answer)
 
     async def results(self) -> list[Result]:

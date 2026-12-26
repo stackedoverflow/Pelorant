@@ -130,13 +130,14 @@ def classify(trace: Mapping[str, Any]) -> str | None:
         # An answer that began and then broke off is a broken answer, whatever broke it.
         if stage["name"] == "generate" and trace["outcome"] == "incomplete":
             continue
-        if stage["error_code"] in UNAVAILABLE:
-            raise Stop("over_budget" if stage["error_code"] == "over_budget" else "models_unavailable")
+        # A stage that did not fail has no code at all.
+        if (code := stage.get("error_code")) in UNAVAILABLE:
+            raise Stop("over_budget" if code == "over_budget" else "models_unavailable")
     if trace["outcome"] == "access_removed":
         raise Stop("access_removed")
     if trace["outcome"] in ("answered", "refused"):
         return None
-    errors = [s["error_code"] for s in trace["stages"] if s["error_code"]]
+    errors = [s["error_code"] for s in trace["stages"] if s.get("error_code")]
     return str(trace["error_code"] or (errors[-1] if errors else trace["outcome"]))
 
 

@@ -10,7 +10,7 @@ import sys
 from collections import Counter
 from collections.abc import Awaitable, Callable
 from dataclasses import replace
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid7
 
@@ -652,14 +652,23 @@ async def test_a_run_ends_when_the_person_it_borrows_from_loses_the_right_stubbe
         else:
             reply = await reader.api.call("POST", f"{made.base}/runs/{run_id}/stop", admin)
         assert reply.status_code == 204, reply.text
+        lost.append(datetime.now(UTC))
 
+    lost: list[datetime] = []
     after_saving(monkeypatch, 4, lose_it)
     await work_one(db, settings, programs.gateway)
     row = await run_row(reader, run_id)
     assert row.state == "incomplete", row.record
     assert reason in row.record["incomplete_reason"]
-    # At most the questions already on their way when it happened.
-    assert 4 <= sum((await asked(reader, run_id)).values()) <= 12
+    # Other questions go on while the request that takes the access away is being made. Once it
+    # has been answered, at most a question already past its check can still arrive.
+    assert 4 <= sum((await asked(reader, run_id)).values()) < 60
+    late = await reader.world.scalar(
+        "SELECT count(*) FROM traces WHERE run_id = :r AND started_at > :t",
+        r=run_id,
+        t=lost[0] + timedelta(seconds=1),
+    )
+    assert late == 0
     assert row.report["decision"]["decision"] == "hold"
     assert await sessions_left(reader, made) == 0
 

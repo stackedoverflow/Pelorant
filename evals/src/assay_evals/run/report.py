@@ -186,23 +186,24 @@ def _on_time(
     found: Mapping[tuple[str, Role], Result],
     used: Sequence[Item],
     decision: Mapping[str, Any] | None,
-) -> dict[str, Any] | None:
+) -> dict[str, Any]:
+    """The shares are measured; the change and its bounds are the gate's, so without a look there are none."""
     looks = [] if decision is None else decision["looks"]
     latency = next((i for i in looks[-1]["intervals"] if i["series"] == "latency"), None) if looks else None
-    if latency is None:
-        return None
     budget = plan.config["latency_budget_ms"]
 
     def share(role: Role) -> float | None:
+        if role not in plan.roles:
+            return None
         results = [found[i.question_id, role] for i in used]
         return _mean([float(r.failed is None and (r.scores[TIME] or 0) <= budget) for r in results])
 
     return {
         "budget_ms": budget,
         "margin_bp": plan.config["latency_margin_bp"],
-        "units": latency["units"],
+        "units": len({i.unit_id for i in used}) if latency is None else latency["units"],
         "live": share("live"),
         "candidate": share("candidate"),
-        "change": latency["mean"],
-        **{k: latency[k] for k in ("lower", "upper", "alarm_upper")},
+        "change": None if latency is None else latency["mean"],
+        **{k: None if latency is None else latency[k] for k in ("lower", "upper", "alarm_upper")},
     }
