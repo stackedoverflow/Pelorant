@@ -69,7 +69,10 @@ def private(site: Site, world: World, key: str, people: tuple[str, ...], groups:
 
 
 def question(org: Org, group: str = "staff", salt: str = "") -> dict[str, Any]:
-    return {"domain_id": org.domains["policy"].id, "question": f"{org.document('policy', group).question} {salt}"}
+    return {
+        "domain_id": org.domains["policy"].id,
+        "question": f"{org.document('policy', group).question} {salt}",
+    }
 
 
 def poll(seconds: float, check: Any) -> Any:

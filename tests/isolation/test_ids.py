@@ -25,7 +25,12 @@ LEFT_OUT = {
 ORG = "/organisations/{org_id}"
 DOMAIN = ORG + "/domains/{domain_id}"
 DOCUMENT = DOMAIN + "/documents/{document_id}"
-NO_BODY: Callable[[Ids], dict[str, Any]] = lambda _: {}
+
+
+def NO_BODY(_: Ids) -> dict[str, Any]:  # read like the other entries
+    return {}
+
+
 BODIES: dict[tuple[str, str], Callable[[Ids], dict[str, Any]]] = {
     ("PATCH", ORG): lambda _: {"json": {"name": "Taken over"}},
     ("POST", "/organisations"): lambda _: {"json": {}},
@@ -144,7 +149,9 @@ def test_a_neighbours_ids_answer_like_ids_that_name_nothing(
                 gone = send(site, person, method, path, missing)
                 site.count("by_id", 2)
                 same_reply(there, gone, f"{person.key} {method} {path}, {what}")
-    assert snapshot(site, owner, b.url(), b.url("policy")) == before, f"{attacker} changed something of {target}"
+    assert snapshot(site, owner, b.url(), b.url("policy")) == before, (
+        f"{attacker} changed something of {target}"
+    )
     site.count("by_id_state_unchanged")
 
 
@@ -206,3 +213,25 @@ def test_a_domain_without_a_role_answers_like_one_that_is_not_there(
             gone = site.call(person, "GET", path.format(**values | {"domain_id": absent}))
             same_reply(there, gone, f"{who} GET {path}")
             site.count("domain_without_a_role", 2)
+
+
+@pytest.mark.parametrize("name", ["amber", "basalt", "cobalt"])
+def test_a_document_kept_from_a_reader_answers_like_one_that_is_not_there(
+    site: Site, world: World, name: str
+) -> None:
+    # Inside one domain: the reader holds a role there, so only the document's groups stand between.
+    org = world.orgs[name]
+    hidden = org.document("policy", "managers")
+    base = f"{org.url('policy')}/documents/{{document}}"
+    absent = "00000000-0000-7000-8000-000000000000"
+    for suffix in (
+        "",
+        "/versions/{version}",
+        "/versions/{version}/original",
+        "/versions/{version}/pages/1.png",
+    ):
+        member = org.people["member"]
+        there = site.call(member, "GET", (base + suffix).format(document=hidden.id, version=hidden.version))
+        gone = site.call(member, "GET", (base + suffix).format(document=absent, version=hidden.version))
+        same_reply(there, gone, f"member GET documents{suffix}")
+        site.count("kept_from_a_reader", 2)

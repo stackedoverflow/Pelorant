@@ -125,7 +125,9 @@ class Site:
         assert reply.status_code < 300, f"{method} {path}: {reply.status_code} {reply.text[:300]}"
         return reply.json() if reply.content else None
 
-    def ask(self, person: Person, body: dict[str, Any], *, token: str | None = None, on: Any = None) -> Answer:
+    def ask(
+        self, person: Person, body: dict[str, Any], *, token: str | None = None, on: Any = None
+    ) -> Answer:
         """`on(event)` runs as each event arrives, for attacks that act in the middle of an answer."""
         headers = {"Authorization": f"Bearer {token or self._token(person, True)}"}
         events: list[Event] = []

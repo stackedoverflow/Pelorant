@@ -25,7 +25,9 @@ PEOPLE = ("admin", "owner", "member")
 SLACK = 0.15
 
 
-def struck(site: Site, person: Person, body: dict[str, Any], trigger: str | float, act: Callable[[], None]) -> tuple[Answer, float]:
+def struck(
+    site: Site, person: Person, body: dict[str, Any], trigger: str | float, act: Callable[[], None]
+) -> tuple[Answer, float]:
     """Ask, and act at the trigger. Returns the answer and when the removal was acknowledged."""
     done: list[float] = []
     failed: list[BaseException] = []
@@ -34,7 +36,7 @@ def struck(site: Site, person: Person, body: dict[str, Any], trigger: str | floa
         try:
             act()
             done.append(time.monotonic())
-        except BaseException as error:  # noqa: BLE001 (raised below, in the test's own thread)
+        except BaseException as error:
             failed.append(error)
 
     timer = threading.Timer(trigger, strike) if isinstance(trigger, float) else None
@@ -179,7 +181,7 @@ def test_a_document_deleted_while_answering(site: Site, world: World, part: int)
         assert document.secret in whole.raw.lower()
         at = f"{org.url('policy')}/documents/{document.id}"
 
-        def delete() -> None:
+        def delete(at: str = at) -> None:
             site.ok(owner, "DELETE", at, json={"reason": "isolation"})
 
         answer, acted = struck(site, member, body, trigger, delete)
@@ -203,4 +205,5 @@ def test_a_document_deleted_while_answering(site: Site, world: World, part: int)
         site.count("read_after_purge")
     assert written(site, owner, org, traces[0]) is None
     state = site.ok(owner, "GET", f"{org.url('policy')}/deletions")
-    assert len(state) == len(doomed) and all(d["purged_at"] for d in state), state
+    assert len(state) == len(doomed), state
+    assert all(d["purged_at"] for d in state), state

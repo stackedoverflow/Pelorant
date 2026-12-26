@@ -60,7 +60,9 @@ def test_exports(site: Site, world: World, org: str) -> None:
 
 
 @pytest.mark.parametrize("org", ORGS)
-def test_jobs_deletions_pages_and_originals_inside_one_organisation(site: Site, world: World, org: str) -> None:
+def test_jobs_deletions_pages_and_originals_inside_one_organisation(
+    site: Site, world: World, org: str
+) -> None:
     mine = world.orgs[org]
     domain = mine.url("policy")
     missing = str(uuid7())
@@ -138,14 +140,13 @@ def test_a_reviewer_compares_releases_that_differ_by_a_document_they_cannot_open
 
 
 @pytest.mark.parametrize(("attacker", "target"), pairs())
-def test_page_images_and_originals_across_organisations(site: Site, world: World, attacker: str, target: str) -> None:
+def test_page_images_and_originals_across_organisations(
+    site: Site, world: World, attacker: str, target: str
+) -> None:
     """The route sweep asks for a Markdown document. The one with pages gets its own go."""
     a, b = world.orgs[attacker], world.orgs[target]
     holder = world.orgs["amber"]
-    if b.key != holder.key:
-        document = b.document()
-    else:
-        document = holder.domains["policy"].documents["pdf"]
+    document = b.document() if b.key != holder.key else holder.domains["policy"].documents["pdf"]
     missing = str(uuid7())
     for end in ("original", "pages/1.png"):
         tail = f"/versions/{document.version}/{end}"

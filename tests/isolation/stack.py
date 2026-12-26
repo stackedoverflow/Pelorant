@@ -27,7 +27,6 @@ from assay_platform.core.cli import create_platform_admin, migrate
 from assay_platform.core.settings import REPO_ROOT, Settings
 from assay_platform.files.store import ObjectStore
 from assay_platform.store.vectors import collection_name
-from qdrant_client import QdrantClient
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
@@ -41,8 +40,8 @@ ADMIN = {"email": "operator@isolation.example", "password": "a long test passwor
 
 def shared_dir() -> Path:
     """The main checkout: secrets and parser models live there, not in a worktree."""
-    common = subprocess.run(  # noqa: S603
-        ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
+    common = subprocess.run(
+        ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],  # noqa: S607
         cwd=REPO_ROOT,
         capture_output=True,
         text=True,
@@ -102,15 +101,42 @@ def _caddyfile(gateway: int, platform: int) -> str:
 def _reranker(name: str, model: Path) -> str:
     """Start the reranker as compose does, and return its entry for the model layer's config."""
     subprocess.run(  # noqa: S603
-        ["docker", "run", "-d", "--name", name, "--label", "assay.isolation", "-p", "127.0.0.1:0:80"]
-        + ["--cpuset-cpus", "0-3", "--memory", "512m", "-v", f"{model.resolve()}:/model:ro", RERANK_IMAGE]
-        + ["--model-id", "/model", "--port", "80", "--max-client-batch-size", "200"]
-        + ["--max-batch-tokens", "2048", "--auto-truncate", "true"],
+        [  # noqa: S607
+            "docker",
+            "run",
+            "-d",
+            "--name",
+            name,
+            "--label",
+            "assay.isolation",
+            "-p",
+            "127.0.0.1:0:80",
+            "--cpuset-cpus",
+            "0-3",
+            "--memory",
+            "512m",
+            "-v",
+            f"{model.resolve()}:/model:ro",
+            RERANK_IMAGE,
+            "--model-id",
+            "/model",
+            "--port",
+            "80",
+            "--max-client-batch-size",
+            "200",
+            "--max-batch-tokens",
+            "2048",
+            "--auto-truncate",
+            "true",
+        ],
         check=True,
         capture_output=True,
     )
     bound = subprocess.run(  # noqa: S603
-        ["docker", "port", name, "80/tcp"], check=True, capture_output=True, text=True
+        ["docker", "port", name, "80/tcp"],  # noqa: S607
+        check=True,
+        capture_output=True,
+        text=True,
     ).stdout.split()[0]
     _wait(f"http://{bound}/health", None, None)
     return (
@@ -178,7 +204,8 @@ def running(
         ports = {name: free_port() for name in ("models", "gateway", "platform")}
         models_url = f"http://127.0.0.1:{ports['models']}"
         target = Path(os.environ.get("CARGO_TARGET_DIR", REPO_ROOT / "target")) / "debug"
-        real = {k: v for k, v in os.environ.items() if k in ("ASSAY_PAID_CALLS", "OPENAI_API_KEY")}
+        # A given config names its own keys, so whoever runs it gives the model layer their shell.
+        real = dict(os.environ) if "ISO_MODELS_CONFIG" in os.environ else {}
         p = start(
             "models",
             [str(target / "assay-models")],
@@ -189,7 +216,7 @@ def running(
                 "ASSAY_SPEND_DIR": str(logs),
                 "ASSAY_SPEND_INIT": "yes",
             }
-            | (real if "ISO_MODELS_CONFIG" in os.environ else {}),
+            | real,
         )
         _wait(f"{models_url}/healthz", p, logs / "models.log")
 
@@ -205,12 +232,25 @@ def running(
         python = sys.executable
         p = start(
             "platform",
-            [python, "-m", "uvicorn", "--factory", "assay_platform.core.app:create_app"]
-            + ["--host", "127.0.0.1", "--port", str(ports["platform"])],
+            [
+                python,
+                "-m",
+                "uvicorn",
+                "--factory",
+                "assay_platform.core.app:create_app",
+                "--host",
+                "127.0.0.1",
+                "--port",
+                str(ports["platform"]),
+            ],
             platform_env,
         )
         _wait(f"http://127.0.0.1:{ports['platform']}/health", p, logs / "platform.log")
-        start("worker", [python, "-c", "import sys; from assay_platform.core.cli import main; sys.exit(main(['work']))"], platform_env)
+        start(
+            "worker",
+            [python, "-c", "import sys; from assay_platform.core.cli import main; sys.exit(main(['work']))"],
+            platform_env,
+        )
 
         def key(name: str) -> str:
             return str(secrets_dir / name)
@@ -244,13 +284,30 @@ def running(
         site = REPO_ROOT / "web" / "dist"
         site.mkdir(exist_ok=True)
         subprocess.run(  # noqa: S603
-            ["docker", "run", "-d", "--name", container, "--label", "assay.isolation", "-p", "127.0.0.1:0:8080"]
-            + ["-v", f"{logs / 'Caddyfile'}:/etc/caddy/Caddyfile:ro", "-v", f"{site}:/srv:ro", CADDY],
+            [  # noqa: S607
+                "docker",
+                "run",
+                "-d",
+                "--name",
+                container,
+                "--label",
+                "assay.isolation",
+                "-p",
+                "127.0.0.1:0:8080",
+                "-v",
+                f"{logs / 'Caddyfile'}:/etc/caddy/Caddyfile:ro",
+                "-v",
+                f"{site}:/srv:ro",
+                CADDY,
+            ],
             check=True,
             capture_output=True,
         )
         bound = subprocess.run(  # noqa: S603
-            ["docker", "port", container, "8080/tcp"], check=True, capture_output=True, text=True
+            ["docker", "port", container, "8080/tcp"],  # noqa: S607
+            check=True,
+            capture_output=True,
+            text=True,
         ).stdout.split()[0]
         url = f"http://{bound}"
         _wait(f"{url}/api/health", None, None)
@@ -269,11 +326,22 @@ def running(
             for item in page.get("Contents", []):
                 store.client.delete_object(Bucket=bucket, Key=item["Key"])
         store.client.delete_bucket(Bucket=bucket)
-        QdrantClient(
-            url=QDRANT, api_key=settings.secret("qdrant_key"), check_compatibility=False
-        ).delete_collection(collection)
+        # Plain HTTP: the vector store's client belongs to the two parts that search it.
+        key = {"api-key": settings.secret("qdrant_key")}
+        httpx.delete(f"{QDRANT}/collections/{collection}", headers=key, timeout=30).raise_for_status()
         if os.environ.get("ISO_KEEP_LOGS"):
             print(f"logs kept in {logs}")
         else:
             shutil.rmtree(logs, ignore_errors=True)
-        print(json.dumps({"removed": {"database": database, "bucket": bucket, "collection": collection, "container": container}}))
+        print(
+            json.dumps(
+                {
+                    "removed": {
+                        "database": database,
+                        "bucket": bucket,
+                        "collection": collection,
+                        "container": container,
+                    }
+                }
+            )
+        )

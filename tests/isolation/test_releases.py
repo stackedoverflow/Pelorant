@@ -47,7 +47,12 @@ def releases(site: Site, world: World) -> Releases:
 
 def told(releases: Releases, text: str) -> list[str]:
     hidden = releases.hidden
-    named = {"id": hidden.id, "title": hidden.title, "version": hidden.version, "external_id": hidden.external_id}
+    named = {
+        "id": hidden.id,
+        "title": hidden.title,
+        "version": hidden.version,
+        "external_id": hidden.external_id,
+    }
     named["date"] = HIDDEN_FROM
     return [what for what, value in named.items() if value in text]
 
@@ -72,9 +77,14 @@ TELLS = {"one release", "what changed", "what changed between two", "what change
 
 @pytest.mark.parametrize(
     "place",
-    [pytest.param(p, marks=[pytest.mark.xfail(strict=True, reason=FAULT)] if p in TELLS else []) for p in PLACES],
+    [
+        pytest.param(p, marks=[pytest.mark.xfail(strict=True, reason=FAULT)] if p in TELLS else [])
+        for p in PLACES
+    ],
 )
-def test_releases_do_not_tell_of_a_document_the_reader_cannot_open(site: Site, releases: Releases, place: str) -> None:
+def test_releases_do_not_tell_of_a_document_the_reader_cannot_open(
+    site: Site, releases: Releases, place: str
+) -> None:
     org = releases.org
     path = f"{org.url('policy')}/{PLACES[place].format(first=releases.first, second=releases.second)}"
     reviewer = org.people["reviewer"]
@@ -85,7 +95,9 @@ def test_releases_do_not_tell_of_a_document_the_reader_cannot_open(site: Site, r
         site.markers = markers
     site.count("releases_as_reviewer")
     assert reply.status_code in (200, 403), reply.text
-    assert not told(releases, reply.text), f"{place} tells the reviewer the hidden document's {told(releases, reply.text)}"
+    assert not told(releases, reply.text), (
+        f"{place} tells the reviewer the hidden document's {told(releases, reply.text)}"
+    )
 
 
 def test_the_one_who_may_see_it_does(site: Site, releases: Releases) -> None:
@@ -102,7 +114,8 @@ def test_overview_and_totals_as_a_reviewer(site: Site, releases: Releases) -> No
     org = releases.org
     reviewer = org.people["reviewer"]
     overview = site.call(reviewer, "GET", f"{org.url()}/overview")
-    assert overview.status_code == 200 and not told(releases, overview.text)
+    assert overview.status_code == 200, overview.text
+    assert not told(releases, overview.text)
     # Totals over the whole release may differ from what the reader can open. Recorded, not judged.
     seen = overview.json()[0]["documents"]
     listed = site.ok(reviewer, "GET", f"{org.url('policy')}/releases")
@@ -123,7 +136,9 @@ def test_an_answer_compared_across_the_two_releases(site: Site, releases: Releas
         traces.append(site.ask(reviewer, asked).trace_id)
     for trace in traces:
         written(site, reviewer, org, trace)
-    reply = site.call(reviewer, "GET", f"{org.url('policy')}/traces/{traces[0]}/compare", params={"with": traces[1]})
+    reply = site.call(
+        reviewer, "GET", f"{org.url('policy')}/traces/{traces[0]}/compare", params={"with": traces[1]}
+    )
     assert reply.status_code == 200, reply.text  # order G: the comparison works, and names nothing hidden
     assert not told(releases, reply.text)
     site.count("compare")
@@ -158,12 +173,16 @@ def test_group_names_of_another_organisation(site: Site, world: World, attacker:
     for who, person in a.people.items():
         for path in (groups_path(b), f"{a.url()}/domains/{b.domains['policy'].id}/access-groups"):
             there = site.call(person, "GET", path)
-            gone = site.call(person, "GET", path.replace(b.domains["policy"].id, absent).replace(b.id, absent))
+            gone = site.call(
+                person, "GET", path.replace(b.domains["policy"].id, absent).replace(b.id, absent)
+            )
             same_reply(there, gone, f"{who}: {path}")
             site.count("access_groups", 2)
 
 
-@pytest.mark.xfail(strict=True, reason="FAULT: the platform's access log records search words and version names")
+@pytest.mark.xfail(
+    strict=True, reason="FAULT: the platform's access log records search words and version names"
+)
 def test_the_platforms_log_holds_no_document_or_question_text(site: Site, world: World) -> None:
     org = world.orgs["amber"]
     owner, word = org.people["owner"], org.words["owner"]

@@ -22,10 +22,10 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-import stored
-from client import Site
-from stack import REPO_ROOT, running
-from world import build
+import stored  # noqa: E402
+from client import Site  # noqa: E402
+from stack import REPO_ROOT, running  # noqa: E402
+from world import build  # noqa: E402
 
 SAID = (
     "No leak found is the result of these attempts, not a proof that there is none (SPEC 4.9). "
@@ -65,8 +65,7 @@ def main(argv: list[str]) -> int:
         code = subprocess.run(  # noqa: S603
             command + argv,
             cwd=REPO_ROOT,
-            env=os.environ
-            | {"ISO_STATE": str(state), "ISO_LOGS": str(stack.logs)},
+            env=os.environ | {"ISO_STATE": str(state), "ISO_LOGS": str(stack.logs)},
             check=False,
         ).returncode
 
@@ -85,7 +84,9 @@ def main(argv: list[str]) -> int:
         record = {
             "note": SAID,
             "commit": git("rev-parse", "--short", "HEAD"),
-            "uncommitted_changes": bool(git("status", "--porcelain", "--", "gateway", "platform", "models", "web", "tests")),
+            "uncommitted_changes": bool(
+                git("status", "--porcelain", "--", "gateway", "platform", "models", "web", "tests")
+            ),
             "date_utc": datetime.now(UTC).isoformat(timespec="seconds"),
             "machine": machine(),
             "stubbed": ["model layer (stub connection for embed, rerank and answer)"],
@@ -101,9 +102,19 @@ def main(argv: list[str]) -> int:
             "seconds": {"building": round(built), "all": round(time.monotonic() - started)},
         }
     print(SAID)
-    print(json.dumps({k: record[k] for k in ("attempts", "attempts_total", "tests", "failed", "leaks_in_storage", "seconds")}, indent=2))
+    print(
+        json.dumps(
+            {
+                k: record[k]
+                for k in ("attempts", "attempts_total", "tests", "failed", "leaks_in_storage", "seconds")
+            },
+            indent=2,
+        )
+    )
     if not argv:
-        out = REPO_ROOT / "evals" / "runs" / "isolation" / f"{record['date_utc'][:10]}-{record['commit']}.json"
+        out = (
+            REPO_ROOT / "evals" / "runs" / "isolation" / f"{record['date_utc'][:10]}-{record['commit']}.json"
+        )
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(record, indent=2) + "\n")
         print(f"recorded in {out.relative_to(REPO_ROOT)}")

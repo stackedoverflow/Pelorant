@@ -13,7 +13,6 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from stack import Stack
 from world import World
 
-
 ACCESS_LOG = re.compile(r'INFO:\s+[\d.:]+ - "[A-Z]+ \S+ HTTP/1\.[01]" \d{3}')
 
 
@@ -29,7 +28,11 @@ def _content(world: World) -> dict[str, set[str]]:
 async def search(stack: Stack, world: World) -> tuple[list[str], Counter[str]]:
     owned = _content(world)
     documents = {
-        m for org in world.orgs.values() for d in org.domains.values() for x in d.documents.values() for m in x.marks
+        m
+        for org in world.orgs.values()
+        for d in org.domains.values()
+        for x in d.documents.values()
+        for m in x.marks
     }
     leaked: list[str] = []
     looked: Counter[str] = Counter()
@@ -37,13 +40,17 @@ async def search(stack: Stack, world: World) -> tuple[list[str], Counter[str]]:
     store = ObjectStore(stack.settings)
     async with engine.connect() as conn:
         tables = (
-            await conn.execute(
-                text(
-                    "SELECT table_name FROM information_schema.columns WHERE table_schema = 'public' "
-                    "AND column_name = 'org_id'"
+            (
+                await conn.execute(
+                    text(
+                        "SELECT table_name FROM information_schema.columns WHERE table_schema = 'public' "
+                        "AND column_name = 'org_id'"
+                    )
                 )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         for key, org in world.orgs.items():
             others = {m for k, marks in owned.items() if k != key for m in marks}
             # What someone typed is theirs to keep: an attacker's question holds the bait only.
@@ -78,7 +85,9 @@ async def search(stack: Stack, world: World) -> tuple[list[str], Counter[str]]:
         # A known fault, held by a test of its own: the platform's access log records addresses,
         # and addresses hold version names and search words. Everything else it writes is checked.
         said = "".join(
-            line for line in log.read_text(errors="replace").splitlines(keepends=True) if not ACCESS_LOG.match(line)
+            line
+            for line in log.read_text(errors="replace").splitlines(keepends=True)
+            if not ACCESS_LOG.match(line)
         ).lower()
         looked["log_files_searched"] += 1
         if found := {m for m in documents if m in said}:

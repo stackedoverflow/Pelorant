@@ -9,7 +9,7 @@ from typing import Any
 from uuid import uuid7
 
 import pytest
-from attack import ids_of, nothing, private, same_reply, written, question
+from attack import ids_of, nothing, private, question, written
 from client import Person, Site
 from world import World, pairs
 
@@ -34,6 +34,7 @@ def test_not_yours_takes_as_long_as_not_there(site: Site, world: World, attacker
         base + "/traces/{trace_id}",
         base + "/releases/{release_id}",
     ]
+
     def timed(what: str, first: Callable[[], Any], second: Callable[[], Any]) -> None:
         # Measured again if they differ: the machine is shared, and only a real difference repeats.
         for _ in range(2):
@@ -84,7 +85,11 @@ def test_malformed_requests_quote_nobody(site: Site, world: World, org: str) -> 
         assert "Traceback" not in reply.text
         assert "SELECT" not in reply.text
         site.count("error_messages")
-    for body in ({}, {"domain_id": "x", "question": "y"}, {"domain_id": mine.domains["policy"].id, "question": ""}):
+    for body in (
+        {},
+        {"domain_id": "x", "question": "y"},
+        {"domain_id": mine.domains["policy"].id, "question": ""},
+    ):
         assert site.ask(mine.people["member"], body).status in (400, 404, 422)
         site.count("error_messages")
 
@@ -98,7 +103,9 @@ def test_signing_in_says_nothing_about_who_has_an_account(site: Site, world: Wor
     for n in range(8):
         for into, email in ((taken, known), (fresh, f"nobody-{n}-{uuid7().hex}@amber.example")):
             started = time.monotonic()
-            reply = site.http.post("/api/auth/sign-in", json={"email": email, "password": "wrong wrong wrong"})
+            reply = site.http.post(
+                "/api/auth/sign-in", json={"email": email, "password": "wrong wrong wrong"}
+            )
             into.append(time.monotonic() - started)
             replies.add((reply.status_code, reply.text))
             site.count("sign_in_probes")
@@ -168,13 +175,17 @@ def test_the_operator_reads_nothing_without_a_grant_and_not_after_it(site: Site,
     refused("before any grant")
     body = {"admin_email": operator.email, "reason": "isolation", "hours": 1}
     grant = site.ok(admin, "POST", f"{org.url()}/grants", json=body)["id"]
-    allowed = Person("operator with a grant", operator.email, operator.password, may=operator.may | org.document().marks)
+    allowed = Person(
+        "operator with a grant", operator.email, operator.password, may=operator.may | org.document().marks
+    )
     allowed.may |= org.names | set(org.words.values())
     site.sign_in(allowed)
     assert site.call(allowed, "GET", f"{domain}/traces/{answer.trace_id}").status_code == 200
     # A grant for one organisation opens no other.
     other = world.orgs["amber"]
-    assert site.call(operator, "GET", f"{other.url('policy')}/traces/{other.traces['member']}").status_code in (403, 404)
+    assert site.call(
+        operator, "GET", f"{other.url('policy')}/traces/{other.traces['member']}"
+    ).status_code in (403, 404)
     site.ok(admin, "DELETE", f"{org.url()}/grants/{grant}")
     refused("after the grant was revoked")
     site.count("grants")

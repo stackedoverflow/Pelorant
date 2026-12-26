@@ -154,8 +154,15 @@ def pdf(lines: list[str]) -> bytes:
 
 
 def upload(
-    site: Site, owner: Person, org: Org, domain: str, group: str, document: Document, data: bytes,
-    title: str = "", effective_from: str = "",
+    site: Site,
+    owner: Person,
+    org: Org,
+    domain: str,
+    group: str,
+    document: Document,
+    data: bytes,
+    title: str = "",
+    effective_from: str = "",
 ) -> None:
     fields = {
         "external_id": document.external_id,
@@ -224,7 +231,9 @@ class Builder:
         for domain in domains:
             name = f"{domain.title()} {self.mark('dn')}"
             body = {"slug": f"{domain}-{tag}", "name": name}
-            org.domains[domain] = Domain(site.ok(admin, "POST", f"{org.url()}/domains", json=body)["id"], name)
+            org.domains[domain] = Domain(
+                site.ok(admin, "POST", f"{org.url()}/domains", json=body)["id"], name
+            )
         for who in people[1:]:
             role, where, groups = PEOPLE[who]
             person = org.people[who]
@@ -261,7 +270,9 @@ class Builder:
             person.may |= org.names
             for key, domain in org.domains.items():
                 for document in domain.documents.values():
-                    if role == "org_admin" or (key in where and (role == "domain_owner" or document.group in groups)):
+                    if role == "org_admin" or (
+                        key in where and (role == "domain_owner" or document.group in groups)
+                    ):
                         person.may |= document.marks
             for asker, word in org.words.items():
                 home = PEOPLE[asker][1] or ("policy",)
