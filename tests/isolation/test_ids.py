@@ -67,6 +67,11 @@ BODIES: dict[tuple[str, str], Callable[[Ids], dict[str, Any]]] = {
         "json": {"release_id": i["release_id"], "reason": "not yours"}
     },
     ("POST", DOMAIN + "/releases/{release_id}/promote"): lambda _: {"json": {"reason": "not yours"}},
+    ("POST", DOMAIN + "/test-sets"): lambda _: {"json": {"set": "dev", "name": "Planted", "lines": "{}"}},
+    ("POST", DOMAIN + "/runs/estimate"): lambda _: {"json": {"kind": "single", "test_set": "dev"}},
+    ("POST", DOMAIN + "/runs"): lambda _: {"json": {"kind": "single", "test_set": "dev"}},
+    ("POST", DOMAIN + "/runs/{run_id}/stop"): NO_BODY,
+    ("POST", DOMAIN + "/runs/{run_id}/continue"): NO_BODY,
 }
 QUERIES: dict[str, Callable[[Ids], dict[str, str]]] = {
     DOMAIN + "/traces/{trace_id}/compare": lambda i: {"with": i["trace_id"]},
