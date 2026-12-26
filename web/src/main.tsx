@@ -26,6 +26,7 @@ import type {
   ReleaseRow,
   RunRow,
   Change as SettingChange,
+  TestQuestions,
   TestSet,
   TraceComparison,
   TraceView,
@@ -421,6 +422,16 @@ const tests = createRoute({
   component: lazyRouteComponent(() => import("./tests/TestSets")),
 });
 
+const review = createRoute({
+  ...screen,
+  path: "/tests/$set/review",
+  // Always read again: what is waiting changes with every decision.
+  gcTime: 0,
+  loader: ({ context, params }) =>
+    get<TestQuestions>(`${context.scope.base}/test-sets/${params.set}/questions?state=waiting`),
+  component: lazyRouteComponent(() => import("./review/Review")),
+});
+
 const release = createRoute({
   ...screen,
   path: "/releases/$release",
@@ -450,6 +461,7 @@ const router = createRouter({
       trace,
       compare,
       tests,
+      review,
       analytics,
     ]),
   ]),

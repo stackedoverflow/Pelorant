@@ -5,6 +5,7 @@ import type { AnswerRow, Release, RunRow, TraceComparison } from "../../../contr
 import type { Me, TraceRecord } from "../../src/lib/record";
 import type { Report } from "../../src/lib/types";
 import { ALONE, type AloneRun, alone, aloneRow, refusalLine } from "./alone.ts";
+import { LEAVE, leaveView, questionBank } from "./review.ts";
 import { type Scenario, trace } from "./trace.ts";
 import * as work from "./work.ts";
 
@@ -422,6 +423,8 @@ export function needs(method: string, what: string, id = "", sub = ""): string[]
     case "runs":
       return read && sub !== "continue" && id !== "estimate" ? ["eval.read"] : ["eval.run"];
     case "test-sets":
+      // Reading the questions themselves, and deciding on one, is a permission of its own.
+      if (sub === "questions") return ["testset.accept_question"];
       return read ? ["eval.read"] : ["testset.manage"];
     case "analytics":
       return ["trace.read_all"];
@@ -457,6 +460,7 @@ export function server(options: { signedIn?: boolean; role?: Role; standIn?: boo
     ],
   };
   let signedIn = options.signedIn ?? false;
+  const bank = questionBank();
   return (method: string, address: string, payload: string | null): Reply => {
     const url = new URL(address, "http://fixtures");
     const path = url.pathname;
@@ -516,6 +520,13 @@ export function server(options: { signedIn?: boolean; role?: Role; standIn?: boo
         };
         return { status: 200, body: left };
       }
+      // As the real one: a run names its set by kind, never by the name it was imported under.
+      const asked = method === "POST" ? (JSON.parse(payload ?? "{}") as { test_set?: string }) : {};
+      if (
+        asked.test_set !== undefined &&
+        !["dev", "sealed", "regression", "adversarial"].includes(asked.test_set)
+      )
+        return error(422, "invalid", "The test set must be dev, sealed, regression or adversarial.");
       if (id === "estimate")
         return {
           status: 200,
@@ -580,6 +591,7 @@ export function server(options: { signedIn?: boolean; role?: Role; standIn?: boo
       if (!TRACED.includes(s)) return missing;
       return { status: 200, body: sub === "export" ? trace(id, s).record : trace(id, s) };
     }
+    if (what === "documents" && id === LEAVE && !empty) return { status: 200, body: leaveView };
     if (what === "documents") return documents(method, rest[2] ?? "", url, payload, empty);
     if (what === "deletions") return { status: 200, body: empty ? [] : [work.deletion(true)] };
     if (what === "jobs") return { status: 200, body: empty ? [] : work.jobs };
@@ -588,6 +600,42 @@ export function server(options: { signedIn?: boolean; role?: Role; standIn?: boo
         status: 200,
         body: empty ? { live: null, candidate: null, share_bp: 0, history: [] } : work.traffic(),
       };
+    if (what === "test-sets" && sub === "questions") {
+      // Only the tuning set has questions here, and only a set the contract names exists at all.
+      if (empty || id !== "dev") return missing;
+      const [, , , asked, how] = (rest[2] ?? "").split("/");
+      if (method === "GET")
+        return {
+          status: 200,
+          body: bank.page(
+            url.searchParams.get("state"),
+            url.searchParams.get("cursor"),
+            Number(url.searchParams.get("limit") ?? 20),
+          ),
+        };
+      const found = bank.find(decodeURIComponent(asked ?? ""));
+      if (!found) return missing;
+      const body = JSON.parse(payload ?? "{}") as { body_sha256?: string; reason?: string };
+      if (how === "accept") {
+        if (body.body_sha256 !== found.body_sha256)
+          return error(409, "question_changed", "This question has changed. Read it again.");
+        if (found.state === "retired") return error(409, "conflict", "This question was retired.");
+        Object.assign(found, {
+          state: "accepted",
+          decided_by: "Priya Shah",
+          decided_at: new Date().toISOString(),
+        });
+      } else if (how === "retire") {
+        if (!body.reason?.trim()) return error(422, "invalid", "Say why this question is retired.");
+        Object.assign(found, {
+          state: "retired",
+          decided_by: "Priya Shah",
+          decided_at: new Date().toISOString(),
+          reason: body.reason,
+        });
+      } else return missing;
+      return { status: 200, body: { ...found } };
+    }
     if (what === "test-sets") {
       if (method === "POST")
         return {

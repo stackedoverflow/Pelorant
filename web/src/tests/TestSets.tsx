@@ -106,6 +106,12 @@ function Import() {
   );
 }
 
+/** A run records its set's kind. People know the set by the name it was imported under. */
+function useSetName() {
+  const { sets } = route.useLoaderData();
+  return (kind: string) => sets.find((s) => s.set === kind)?.name ?? kind;
+}
+
 function Start() {
   const { sets, releases } = route.useLoaderData();
   const { base, domain } = useScope();
@@ -113,7 +119,7 @@ function Start() {
   const ready = releases.filter((r) => r.state === "ready" || r.state === "retired");
   const [kind, setKind] = useState<NewRun["kind"]>("comparison");
   const [candidate, setCandidate] = useState(ready[0]?.release_id ?? "");
-  const [set, setSet] = useState(sets[0]?.name ?? "");
+  const [set, setSet] = useState<string>(sets[0]?.set ?? "dev");
   const [estimate, setEstimate] = useState<RunEstimate | null>(null);
   const [wrong, setWrong] = useState("");
   const wanted: NewRun = { kind, candidate: kind === "comparison" ? candidate : null, test_set: set };
@@ -159,7 +165,7 @@ function Start() {
         <Choice
           name="Test set"
           value={set}
-          options={sets.map((s) => [s.name, s.name] as const)}
+          options={sets.map((s) => [s.set, s.name] as const)}
           onPick={(v) => choose(() => setSet(v))}
         />
       </p>
@@ -222,13 +228,14 @@ function Continue({ run }: { run: RunRow }) {
   const [left, setLeft] = useState<RunEstimate | null>(null);
   const [wrong, setWrong] = useState("");
   const [busy, setBusy] = useState(false);
+  const named = useSetName();
   const at = `${base}/runs/${run.run_id}/continue`;
   const does = (work: Promise<unknown>) => {
     setBusy(true);
     setWrong("");
     work.catch((error: unknown) => setWrong(said(error))).finally(() => setBusy(false));
   };
-  const name = `${run.candidate ? `Release ${run.candidate.number} against release` : "Release"} ${run.live?.number ?? "none"} on ${run.test_set}`;
+  const name = `${run.candidate ? `Release ${run.candidate.number} against release` : "Release"} ${run.live?.number ?? "none"} on ${named(run.test_set)}`;
   return (
     <li>
       <span>
@@ -292,6 +299,7 @@ export default function TestSets() {
   const { sets, runs } = route.useLoaderData();
   const scope = useScope();
   const router = useRouter();
+  const named = useSetName();
   const going = runs.filter((r) => r.state === "queued" || r.state === "running");
   const stopped = can(scope, "eval.run") ? runs.filter((r) => r.state === "incomplete") : [];
   useWhile(going.length > 0, 3000);
@@ -307,7 +315,7 @@ export default function TestSets() {
               <li key={r.run_id}>
                 <span>
                   {r.candidate ? `Release ${r.candidate.number} against ` : ""}release{" "}
-                  {r.live?.number ?? "none"} on {r.test_set}.{" "}
+                  {r.live?.number ?? "none"} on {named(r.test_set)}.{" "}
                   {r.state === "queued"
                     ? "Waiting to start."
                     : `${count(r.units)}${r.max_units === null ? "" : ` of ${count(r.max_units)}`} units done.`}
@@ -353,10 +361,21 @@ export default function TestSets() {
                   accepted by a person.
                   {s.set === "sealed" && ` Looked at by ${count(s.sealed_looks)} runs.`}
                 </span>
+                {s.accepted < s.questions && can(scope, "testset.accept_question") && (
+                  <span className="sub">
+                    <Link
+                      to="/d/$domain/tests/$set/review"
+                      params={{ domain: scope.domain.slug, set: s.set }}
+                    >
+                      Read and accept the {count(s.questions - s.accepted)} waiting
+                    </Link>
+                  </span>
+                )}
                 {s.evidence_not_found > 0 && (
                   <span className="sub wrong">
-                    {count(s.evidence_not_found)} have evidence that isn't in the documents. They count as
-                    failures.
+                    {s.evidence_not_found === 1
+                      ? "1 question has evidence that isn't in the documents. It counts as a failure."
+                      : `${count(s.evidence_not_found)} questions have evidence that isn't in the documents. They count as failures.`}
                   </span>
                 )}
               </span>
