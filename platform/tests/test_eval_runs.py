@@ -11,6 +11,7 @@ from collections import Counter
 from collections.abc import Awaitable, Callable
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid7
 
@@ -23,7 +24,6 @@ from assay_platform.core.db import Database
 from assay_platform.core.settings import REPO_ROOT, Settings
 from assay_platform.core.tokens import TokenKeys
 from assay_platform.files.store import ObjectStore
-from assay_platform.ingest import work
 from assay_platform.runs import job as eval_job
 from assay_platform.runs import service
 from jsonschema.validators import validator_for
@@ -32,7 +32,6 @@ from sqlalchemy.pool import NullPool
 
 from tests.eval_worker import work_one
 from tests.eval_world import HR, EvalWorld, hr_documents, import_questions, publish
-from tests.ingest_support import Queue
 from tests.reads_stack import Publisher, Stack
 
 SCHEMA = json.loads((REPO_ROOT / "contracts" / "records.schema.json").read_text(encoding="utf-8"))
@@ -472,32 +471,58 @@ async def test_max_units_limits_what_is_asked_and_a_single_run_makes_no_claim_st
     assert (top["questions"], top["candidate"], top["change"], top["state"]) == (4, None, None, "too_few")
 
 
-async def test_the_platform_worker_picks_up_the_job_stubbed(
-    reader: Publisher,
-    programs: Stack,
-    settings: Settings,
-    db: Database,
-    monkeypatch: pytest.MonkeyPatch,
+async def shipped_worker(
+    reader: Publisher, programs: Stack, settings: Settings, run_id: UUID, secrets: Path
+) -> Any:
+    """`assay-platform work` as a process of its own, told where things are by the environment,
+    until the run is over. Only the model layer behind the gateway is a stub."""
+    env = os.environ | {
+        "ASSAY_SECRETS_DIR": str(secrets),
+        "ASSAY_DB_NAME": settings.db_name,
+        "ASSAY_S3_BUCKET": settings.s3_bucket,
+        "ASSAY_GATEWAY_URL": programs.gateway,
+    }
+    worker = await asyncio.create_subprocess_exec(
+        sys.executable, "-m", "assay_platform.core.cli", "work", env=env, stderr=asyncio.subprocess.DEVNULL
+    )
+    try:
+        async with asyncio.timeout(60):
+            while True:
+                row = await run_row(reader, run_id)
+                job = await reader.world.sql(
+                    "SELECT state, progress FROM jobs WHERE payload->>'run_id' = :r", r=str(run_id)
+                )
+                if job[0].state not in ("queued", "running"):
+                    return row, job[0]
+                assert worker.returncode is None, "the worker stopped"
+                await asyncio.sleep(0.2)
+    finally:
+        if worker.returncode is None:
+            worker.terminate()
+        await worker.wait()
+
+
+async def test_the_worker_as_shipped_runs_an_eval_stubbed(
+    reader: Publisher, programs: Stack, settings: Settings, db: Database
 ) -> None:
-    """Through `assay-platform work`'s own loop, which is told where things are by the environment.
-    Its queue is the tests' one, because core/jobs.py has no `session` method yet."""
     made = await small(reader, [question(n) for n in range(2)])
     run_id = await start(reader, settings, db, made)
-    for name, value in (
-        ("ASSAY_DB_NAME", settings.db_name),
-        ("ASSAY_S3_BUCKET", settings.s3_bucket),
-        ("ASSAY_GATEWAY_URL", programs.gateway),
-    ):
-        monkeypatch.setenv(name, value)
-    services = work.Services(Queue(db), ObjectStore(settings), None, None)  # type: ignore[arg-type]
-    assert await work.run_one(services) is True
-    row = await run_row(reader, run_id)
+    row, job = await shipped_worker(reader, programs, settings, run_id, settings.secrets_dir)
     assert row.state == "complete", row.record
-    job = await reader.world.sql(
-        "SELECT state, progress FROM jobs WHERE payload->>'run_id' = :r", r=str(run_id)
-    )
-    assert job[0].state == "done", job
-    assert job[0].progress == {"done": 4, "total": 4, "stage": "asking"}
+    assert (job.state, job.progress) == ("done", {"done": 4, "total": 4, "stage": "asking"})
+    assert sum((await asked(reader, run_id)).values()) == 4
+
+
+async def test_a_worker_without_the_signing_key_says_so_stubbed(
+    reader: Publisher, programs: Stack, settings: Settings, db: Database
+) -> None:
+    """The secrets compose.yaml gives its worker today."""
+    made = await small(reader, [question(n) for n in range(2)])
+    run_id = await start(reader, settings, db, made)
+    row, job = await shipped_worker(reader, programs, settings, run_id, settings.secrets_dir / "gateway")
+    assert (row.state, job.state) == ("incomplete", "done")
+    assert "token_signing" in row.record["incomplete_reason"]
+    assert not await asked(reader, run_id)
 
 
 # What counts against a release, and what says nothing about it

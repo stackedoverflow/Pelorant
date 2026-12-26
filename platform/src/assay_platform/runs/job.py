@@ -40,6 +40,10 @@ _TRIES = 3
 
 _REASONS = {
     "stopped": "Someone stopped the run.",
+    "no_signing_key": (
+        "This worker can't ask the gateway: it was not given the token_signing secret. "
+        "Give it to the worker, then start a new run."
+    ),
     "signed_out": "The person who started the run signed out everywhere or was removed. Start a new run.",
     "access_lost": "The person who started the run may no longer ask as a release. Start a new run.",
     "groups_changed": "The person who started the run is no longer in every group the questions are asked as.",
@@ -126,7 +130,16 @@ class _Gateway:
 
     def __init__(self, run: _Run, client: httpx.AsyncClient, settle: float) -> None:
         self.run, self.client, self.settle = run, client, settle
-        self.keys = TokenKeys(run.settings.key("token_signing"))
+        self.keys: TokenKeys | None = None
+
+    def _keys(self) -> TokenKeys:
+        # A worker without the key would otherwise fail ten times and never say why.
+        if self.keys is None:
+            try:
+                self.keys = TokenKeys(self.run.settings.key("token_signing"))
+            except OSError:
+                raise Stop("no_signing_key") from None
+        return self.keys
 
     async def ask(self, item: Item, role: Role) -> Reply:
         run = self.run
@@ -175,7 +188,7 @@ class _Gateway:
             body["as_of"] = item.as_of
         failures = 0
         while True:
-            token = self.keys.issue(run.identity, "gateway")
+            token = self._keys().issue(run.identity, "gateway")
             try:
                 async with self.client.stream(
                     "POST", "/v1/ask", json=body, headers={"Authorization": f"Bearer {token}"}
