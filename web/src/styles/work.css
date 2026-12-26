@@ -663,7 +663,7 @@ fieldset legend {
 .spread button,
 .stage-ranks button {
   display: grid;
-  grid-template-columns: var(--columns, 7rem minmax(0, 1fr) 3rem);
+  grid-template-columns: var(--columns, 9rem minmax(0, 1fr) 3rem);
   gap: var(--space-2);
   align-items: center;
   width: 100%;

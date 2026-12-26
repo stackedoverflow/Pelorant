@@ -70,6 +70,12 @@ export interface Span {
   live: boolean;
 }
 
+/** The latest change of what is live, when it was a roll back: why the live release is live. */
+export function rolledBack(history: Traffic["history"]) {
+  const last = [...history].sort((a, b) => a.at.localeCompare(b.at)).at(-1);
+  return last?.change === "roll_back" ? { from: last.from?.number ?? null, reason: last.reason } : null;
+}
+
 /** Each stretch during which one release was live, oldest first. */
 export function spans(history: Traffic["history"], now: number): Span[] {
   const changes = [...history].sort((a, b) => a.at.localeCompare(b.at));

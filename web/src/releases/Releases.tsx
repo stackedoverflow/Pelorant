@@ -10,7 +10,7 @@ import { count, measure, moment } from "../lib/format";
 import { useWhile } from "../lib/refresh";
 import { settingName, words, workName } from "../lib/words";
 import { Confirm, State } from "../ui/parts";
-import { differences, RELEASE_STATE, settingValue, spans, type Way } from "./model";
+import { differences, RELEASE_STATE, rolledBack, settingValue, spans, type Way } from "./model";
 import "../styles/work.css";
 
 const route = getRouteApi("/d/$domain/releases");
@@ -212,6 +212,7 @@ export default function Releases() {
   const stretches = spans(traffic.history, now);
   const start = stretches[0]?.from ?? now;
   const live = traffic.live;
+  const back = rolledBack(traffic.history);
   return (
     <Page crumbs={[{ label: "Releases" }]}>
       <h1 className="screen-title">{live ? `Release ${live.number} is live.` : "Nothing is live yet."}</h1>
@@ -220,6 +221,8 @@ export default function Releases() {
           ? `Since ${moment(live.live_since)}, from ${count(live.documents)} documents.`
           : "Questions can't be answered until a release is promoted."}
         {live?.gated === "without_gate" && " Promoted without the gate."}
+        {live && back && back.from !== null && ` Rolled back from release ${back.from}`}
+        {live && back && back.from !== null && (back.reason ? `: ${back.reason.replace(/\.$/, "")}.` : ".")}
       </p>
 
       {stretches.length > 0 && (

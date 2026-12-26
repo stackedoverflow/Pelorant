@@ -103,6 +103,11 @@ table.runs td {
   vertical-align: top;
 }
 
+/* A model's name with its revision has nowhere to break, and must not widen a phone. */
+table.plain .sub {
+  overflow-wrap: anywhere;
+}
+
 table.plain thead th,
 table.runs thead th {
   border-bottom: 1px solid var(--ink);

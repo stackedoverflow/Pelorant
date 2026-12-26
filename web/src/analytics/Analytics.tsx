@@ -8,7 +8,7 @@ import { useScope } from "../app/scope";
 import { count, moment } from "../lib/format";
 import { stageName } from "../lib/say";
 import { Choice } from "../ui/parts";
-import { amount, answer, ceiling, QUESTIONS, series } from "./model";
+import { amount, answer, ceiling, QUESTIONS, series, wentLive } from "./model";
 import "../styles/work.css";
 
 const route = getRouteApi("/d/$domain/analytics");
@@ -85,17 +85,17 @@ function Over({ data, stage, open }: { data: Analytics; stage: string | null; op
             <path className="main" d={path(main)} />
             {upper && <path className="upper" d={path(upper)} />}
           </svg>
-          {data.releases.map((r) => {
-            const at = x(Date.parse(r.live_from) - DAY_MS / 2);
+          {wentLive(data.releases).map(({ day, label }) => {
+            const at = x(day);
             return (
               // Near the right edge the name is written before the line, so it stays in the drawing.
               <span
-                key={r.release_id}
+                key={day}
                 className="went-live"
                 data-end={at > 80 || undefined}
                 style={at > 80 ? { right: `${100 - at}%` } : { left: `${at}%` }}
               >
-                Release {r.number}
+                {label}
               </span>
             );
           })}

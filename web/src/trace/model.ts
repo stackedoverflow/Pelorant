@@ -132,7 +132,7 @@ export function checkSummary({ claims }: TraceRecord): string | null {
   ).length;
   const checked =
     failed === 0
-      ? "Every claim cites a passage it was given, and no check on it failed."
+      ? "Every claim cites a passage it was given, and no check on it failed. These checks can't tell whether it answers the question that was asked."
       : `${count(failed)} of ${count(claims.length)} claims fail a check, marked above.`;
   const judge =
     judged === 0

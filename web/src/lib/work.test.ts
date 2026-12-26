@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { ReleaseRow, RunRow, TraceView, Traffic } from "../../../contracts/api";
 import { analytics, CHANGES, overview, releaseRows, traffic, view } from "../../fixtures/api/work";
-import { answer, ceiling } from "../analytics/model";
+import { answer, ceiling, wentLive } from "../analytics/model";
 import { query } from "../answers/filters";
 import { lost, table } from "../documents/model";
 import { need, waiting } from "../overview/model";
-import { differences, gateRun, spans } from "../releases/model";
+import { differences, gateRun, rolledBack, spans } from "../releases/model";
 import { changed, readings } from "../trace/reading";
 
 describe("a parsed document", () => {
@@ -130,5 +130,29 @@ describe("what two answers read", () => {
       { before: "may buy up to", a: "10", b: "5", after: "extra days." },
     ]);
     expect(changed("Same words here.", "Same  words\nhere.")).toEqual([]);
+  });
+});
+
+describe("changes of what is live", () => {
+  const change = (at: string, kind: string, from: number) =>
+    ({ at, change: kind, from: { number: from }, reason: "Wrong figures" }) as Traffic["history"][number];
+
+  it("says a roll back only while it is the latest change", () => {
+    expect(rolledBack([change("2026-12-02", "roll_back", 2), change("2026-12-01", "promote", 1)])).toEqual({
+      from: 2,
+      reason: "Wrong figures",
+    });
+    expect(rolledBack([change("2026-12-02", "promote", 1), change("2026-12-01", "roll_back", 2)])).toBeNull();
+  });
+
+  it("gives one mark to releases that went live on one day", () => {
+    const live = (number: number, live_from: string) => ({
+      release_id: `r${number}${live_from}`,
+      number,
+      live_from,
+    });
+    expect(
+      wentLive([live(2, "2026-12-26T03:00:00Z"), live(1, "2026-12-26T02:00:00Z")]).map((m) => m.label),
+    ).toEqual(["Releases 1, then 2"]);
   });
 });

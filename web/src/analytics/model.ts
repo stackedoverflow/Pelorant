@@ -72,3 +72,16 @@ export function ceiling(values: number[], unit: string): number {
   const step = 10 ** Math.floor(Math.log10(top));
   return Math.ceil(top / step) * step;
 }
+
+/** Releases that went live on the same day share one mark, or their names print over each other. */
+export function wentLive(releases: Analytics["releases"]): { day: number; label: string }[] {
+  const days = new Map<number, number[]>();
+  for (const r of [...releases].sort((a, b) => a.live_from.localeCompare(b.live_from))) {
+    const day = Math.floor(Date.parse(r.live_from) / 86_400_000) * 86_400_000;
+    days.set(day, [...(days.get(day) ?? []), r.number]);
+  }
+  return [...days].map(([day, numbers]) => ({
+    day,
+    label: numbers.length === 1 ? `Release ${numbers[0]}` : `Releases ${numbers.join(", then ")}`,
+  }));
+}

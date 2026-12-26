@@ -219,7 +219,7 @@ export default function Answers() {
                       <State tone={TONE[a.outcome]}>{OUTCOME[a.outcome]}</State>
                       {a.claims_failed > 0 && (
                         <span className="sub wrong">
-                          {count(a.claims_failed)} of {count(a.claims)} claims unsupported
+                          {count(a.claims_failed)} of {count(a.claims)} claims fail a check
                         </span>
                       )}
                       {a.degraded && <span className="sub">Degraded</span>}
