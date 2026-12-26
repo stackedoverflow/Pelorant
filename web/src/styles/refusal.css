@@ -9,8 +9,14 @@
   user-select: none;
 }
 
+/* Above the line, so a label is never struck through by it. */
 .score-lane h2 {
+  position: relative;
+  z-index: 2;
+  width: fit-content;
   margin: 0;
+  padding-right: var(--space-1);
+  background: var(--surface);
   font-stretch: 100%;
   line-height: 18px;
   color: var(--ink-3);
