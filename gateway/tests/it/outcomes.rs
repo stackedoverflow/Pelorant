@@ -635,6 +635,17 @@ async fn broken_long_and_failed_generation_each_end_as_the_contract_says_stubbed
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_reply_that_breaks_off_shows_its_last_word_and_records_the_same_stubbed() {
+    let g = Gateway::start().await;
+    let a = g.organisation(&[leave()]).await;
+    g.stub
+        .set(steps(vec![Step::Delta("18 weeks".into()), Step::Cut]));
+    let reply = g.ask(&a, a.member, QUESTION).await;
+    assert_eq!(reply.outcome(), "incomplete", "{}", reply.body);
+    assert_eq!(reply.text(), "18 weeks");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn both_searches_failing_is_an_error_with_a_record_stubbed() {
     let g = Gateway::start().await;
     let a = g.organisation(&[leave()]).await;

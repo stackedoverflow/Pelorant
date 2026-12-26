@@ -450,6 +450,10 @@ impl Trace {
         if invented > 0 {
             add("invented_source", values([("count", count(invented))]));
         }
+        let links = self.decisions.iter().find(|d| d.code == "link_removed");
+        if let Some(n) = links.and_then(|d| d.value) {
+            add("link_removed", values([("count", n.into())]));
+        }
         for (stage, instead) in &titles.instead {
             add(
                 "degraded",
