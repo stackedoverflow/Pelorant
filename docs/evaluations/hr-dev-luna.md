@@ -14,6 +14,7 @@ It can't:
 - **speak for real employees.** A model wrote every question and no person has accepted one. The company and its documents are fictional.
 - **show how much answers vary between runs.** Each question is asked once.
 - **say anything about hostile documents.** That needs its own paid test.
+- **count as a fresh test.** The prompt and the model were chosen after seeing answers to 47 of these questions. The results give A and B again without those 47.
 - **show an improvement.** There is one release here, so nothing is compared.
 
 ## What runs
@@ -45,7 +46,7 @@ No single headline. A system that declines everything gets 107 of 240, 44.6%, so
 
 ## What I expect
 
-Written down so the results can prove me wrong. They come from the trial of 30 questions on 25 December (25 right) and from today's free run.
+Written down so the results can prove me wrong. They come from the trial of 30 questions on 25 December (25 right), the first 20 answers from the running app on 26 December (18 right), and today's free run.
 
 | | Expected | Would worry me |
 |---|---|---|
@@ -88,7 +89,7 @@ I read all 240 questions against the documents, and searched the other 14 docume
 
 **Some accepted wordings were too narrow.** "Special leave" wasn't accepted for the special leave policy.
 
-42 questions changed. Ten of them were in the trial, so I had already seen a real answer to each. I marked those ten answers again with the new keys: all ten verdicts stayed the same (8 right, 2 wrong).
+42 questions changed. I had already seen real answers to 47 of the 240, from the trial of 30 and from the first 20 answers of the running app, and 15 of those 47 are among the 42. I marked their earlier answers again with the new keys, and no verdict changed.
 
 **Found and left alone:** the pay policy says a promotion brings at least 6%, the offer guide says 4%. No question here turns on it. The sealed set has 11 doubtful questions of its own (`docs/questions-to-review.md`).
 

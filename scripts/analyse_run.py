@@ -31,6 +31,8 @@ RESAMPLES = 10_000
 HR = Path("fixtures/halden-rail/hr-policy")
 QUESTIONS = HR / "questions.dev.jsonl"
 DECLINE = ("unanswerable", "access_restricted")
+# Real answers to these were seen before the run, while the model and prompt were being chosen.
+SEEN_BEFORE = ("evals/runs/trial/answers-none-30.json", "evals/runs/first-answers/2026-12-26.json")
 Row = dict[str, Any]
 
 
@@ -195,6 +197,10 @@ def report(out: Path) -> None:
     both = (sum(map(right, answerable)) / len(answerable) + sum(map(right, decline)) / len(decline)) / 2
     say(f"  Mean of A and B: {both:.1%}. Always declining scores 50.0%.")
     say(f"  All questions together: {share(rows, right)}. Always declining: {len(decline) / len(rows):.1%}.")
+    seen = {i for path in SEEN_BEFORE for i in re.findall(r"hr-policy-dev-\d{4}", Path(path).read_text())}
+    say(f"  Without the {len(seen)} questions whose answers were seen before:")
+    say(f"     A: {share([r for r in answerable if r['question_id'] not in seen], right)}")
+    say(f"     B: {share([r for r in decline if r['question_id'] not in seen], right)}")
     say("\nOUTCOMES ON ANSWERABLE QUESTIONS")
     for name, test in (
         ("right", right),
