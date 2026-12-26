@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import type { AnswerRow, Release, RunRow, TraceComparison } from "../../../contracts/api";
 import type { Me, TraceRecord } from "../../src/lib/record";
 import type { Report } from "../../src/lib/types";
+import { ALONE, type AloneRun, alone, aloneRow } from "./alone.ts";
 import { type Scenario, trace } from "./trace.ts";
 import * as work from "./work.ts";
 
@@ -530,8 +531,20 @@ export function server(options: { signedIn?: boolean; role?: Role; standIn?: boo
         };
       if (method === "POST")
         return { status: id ? 204 : 202, body: id ? undefined : { run_id: "ready", job_id: "j" } };
-      if (!id) return { status: 200, body: empty ? [] : RUNS.map((name) => row(name, data)) };
+      if (!id) {
+        const rows = [...RUNS.map((name) => row(name, data)), ...ALONE.map((name) => aloneRow(name, data))];
+        return { status: 200, body: empty ? [] : rows };
+      }
       if (id === "queued" && !empty) return error(409, "no_report", "This run has no report yet.");
+      if (!empty && (ALONE as readonly string[]).includes(id)) {
+        const made = alone(id as AloneRun, data);
+        if (sub !== "questions") return { status: 200, body: made.report };
+        // A hundred to a page, as the real one pages them.
+        const from = Number(url.searchParams.get("cursor") ?? 0);
+        const next = from + 100 < made.questions.length ? { next_cursor: String(from + 100) } : {};
+        const items = made.questions.slice(from, from + 100);
+        return { status: 200, body: { group: "all", total: 0, items, ...next } };
+      }
       if (empty || !RUNS.includes(id)) return missing;
       if (sub === "questions") return { status: 200, body: read(`${id}-questions`) };
       const found = report(id);

@@ -4,10 +4,10 @@ import type { Report, StageMetric } from "../lib/types";
 import { lowerIsBetter, metricName, releases } from "../lib/words";
 import { pct, ReleaseMark } from "../ui/marks";
 
-const range = (m: StageMetric | undefined) =>
+export const range = (m: StageMetric | undefined) =>
   m?.lower == null || m.upper === null ? "" : `${percent(m.lower)} to ${percent(m.upper)}`;
 
-function Whisker({ of, m }: { of: "live" | "candidate"; m: StageMetric | undefined }) {
+export function Whisker({ of, m }: { of: "live" | "candidate"; m: StageMetric | undefined }) {
   if (m?.value == null) return null;
   return (
     <span className={`whisker whisker-${of}`}>

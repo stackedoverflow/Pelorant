@@ -110,3 +110,20 @@ export const workName = (code: string) => STAGES_OF_WORK[code] ?? words(code);
 export const STAND_IN = "Stand-in model";
 export const STAND_IN_MEANS =
   "The stand-in model wrote these answers. The run is real, but the answers mean nothing, so no score here is a result.";
+
+export const SETS: Record<string, string> = {
+  dev: "tuning questions",
+  sealed: "sealed questions",
+  regression: "regression questions",
+  adversarial: "attack questions",
+};
+
+/** What a run is called wherever it is listed. */
+export const runName = (run: {
+  kind: string;
+  candidate: { number: number } | null;
+  live: { number: number } | null;
+}) =>
+  run.kind === "single"
+    ? `Release ${run.live?.number ?? "?"} tested alone`
+    : `Release ${run.candidate?.number ?? "?"} against ${run.live?.number ?? "none"}`;

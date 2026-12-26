@@ -43,6 +43,7 @@ import type { Change, Questions, Report } from "./lib/types";
 import { CHANGE, LOST, type LostKey } from "./lib/words";
 import { gateRun, type Way } from "./releases/model";
 import type { Search } from "./report/ReportScreen";
+import { overall } from "./report/single";
 import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/app.css";
@@ -70,7 +71,9 @@ function validateSearch(raw: Record<string, unknown>): Search {
   const search: Search = {};
   if (typeof raw.row === "string") search.row = raw.row;
   if (typeof raw.q === "string") search.q = raw.q;
-  if (typeof raw.lost === "string" && raw.lost in LOST) search.lost = raw.lost as LostKey;
+  // "unrecorded" is a failed question whose record doesn't say where it was lost.
+  if (typeof raw.lost === "string" && (raw.lost in LOST || raw.lost === "unrecorded"))
+    search.lost = raw.lost as LostKey;
   if (typeof raw.change === "string" && raw.change in CHANGE) search.change = raw.change as Change;
   if (raw.view === "table") search.view = "table";
   if (typeof raw.look === "number" && Number.isInteger(raw.look) && raw.look > 0) search.look = raw.look;
@@ -186,7 +189,22 @@ const ask = createRoute({
 const reports = createRoute({
   ...screen,
   path: "/reports",
-  loader: ({ context }) => get<RunRow[]>(`${context.scope.base}/runs`),
+  // A row for a run of one release shows its share of right answers, which only its report holds.
+  loader: async ({ context }) => {
+    const runs = await get<RunRow[]>(`${context.scope.base}/runs`);
+    const alone = await Promise.all(
+      runs
+        .filter((r) => r.kind === "single")
+        // A run with no report yet, or one that can't be read, is listed without a score.
+        .map((r) =>
+          get<Report>(`${context.scope.base}/runs/${r.run_id}`).then(
+            (report) => [r.run_id, overall(report)] as const,
+            () => [r.run_id, null] as const,
+          ),
+        ),
+    );
+    return { runs, alone: Object.fromEntries(alone) };
+  },
   component: lazyRouteComponent(() => import("./reports/List")),
 });
 

@@ -355,7 +355,10 @@ test("continues a stopped run only after the cost of what is left has been seen"
   const posted: string[] = [];
   page.on("request", (r) => r.method() === "POST" && posted.push(new URL(r.url()).pathname));
   await open(page, "/d/hr/tests");
-  await page.getByRole("button", { name: /^Continue the run:/ }).click();
+  await page
+    .getByRole("button", { name: /^Continue the run:/ })
+    .first()
+    .click();
   await expect(page.getByText("620 answers left to ask, at most $0.062.")).toBeVisible();
   expect(posted.filter((p) => p.endsWith("/continue"))).toEqual([]);
   await page.getByRole("button", { name: "Continue the run", exact: true }).click();
@@ -368,7 +371,10 @@ test("says why a run can't be continued and offers no way to", async ({ page }) 
     route.fulfill({ status: 409, json: { error: { code: "conflict", message: reason } } }),
   );
   await open(page, "/d/hr/tests");
-  await page.getByRole("button", { name: /^Continue the run:/ }).click();
+  await page
+    .getByRole("button", { name: /^Continue the run:/ })
+    .first()
+    .click();
   await expect(page.getByRole("alert")).toHaveText(reason);
   await expect(page.getByRole("button", { name: "Continue the run", exact: true })).toHaveCount(0);
 });
@@ -389,7 +395,10 @@ test("a run the budget no longer covers says why and can't be continued", async 
     }),
   );
   await open(page, "/d/hr/tests");
-  await page.getByRole("button", { name: /^Continue the run:/ }).click();
+  await page
+    .getByRole("button", { name: /^Continue the run:/ })
+    .first()
+    .click();
   await expect(page.getByText(reason)).toBeVisible();
   await expect(page.getByRole("button", { name: "Continue the run", exact: true })).toBeDisabled();
 });

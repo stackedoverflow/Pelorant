@@ -80,6 +80,8 @@ export interface GateConfig {
 
 export interface EvalRun {
   run_id: string;
+  /** "single" is a run of one release, which has nothing to be compared with. */
+  kind?: string;
   state: "queued" | "running" | "complete" | "incomplete" | "failed";
   test_set: string;
   test_set_version: string;

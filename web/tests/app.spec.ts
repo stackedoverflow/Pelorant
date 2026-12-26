@@ -43,7 +43,7 @@ test.describe("signed out", () => {
 
 test("goes from the reports list to a report, to a question's trace, and back", async ({ page }) => {
   await open(page, "/d/hr/reports");
-  await expect(page.getByRole("row")).toHaveCount(8);
+  await expect(page.getByRole("row")).toHaveCount(12);
   await page.getByRole("link", { name: "Release 13 against 12" }).nth(1).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Rejected");
   await page.locator('[data-row="unanswerable"]').click();
@@ -183,7 +183,8 @@ test("gives each run the gate's own reason", async ({ page }) => {
   await open(page, "/d/hr/reports");
   await expect(page.getByRole("row").nth(2)).toContainText("Unanswerable got worse.");
   await expect(page.locator("main")).not.toContainText("Open the report for");
-  await expect(page.locator("main")).not.toContainText("Stand-in model");
+  await expect(page.getByRole("table", { name: /^Releases compared/ })).not.toContainText("Stand-in model");
+  await expect(page.getByText("The run is real, but the answers mean nothing")).toHaveCount(0);
 });
 
 test.describe("with the stand-in model", () => {
@@ -355,6 +356,8 @@ const SCREENS = [
   "/d/hr/traces/t-removed",
   "/d/hr/traces/t-purged",
   "/d/hr/reports/queued",
+  "/d/hr/reports/alone",
+  "/d/hr/reports/alone-stopped",
 ];
 
 for (const [name, theme, contrast] of [
