@@ -32,6 +32,7 @@ Updated by whoever changes it. "Tested" means a command showed it.
 - Several people at once: up to 8 asking together all got an answer on this Mac, with stub answers and the real reranker. The middle wait is 3.6 to 6.4 seconds with 8. With 16, some answers skip reranking and say so (`evals/runs/isolation/load-2026-12-26-e04ffad*.json`)
 - A gate that can say yes: the hard checks are measured and not assumed, people accept test questions one at a time on a screen, and gate settings are chosen before a run. A promotion was shown end to end in tests, with stand-in answers. No real release has been promoted by the gate
 - Where to refuse: one finished run is replayed at every refusal line. The replay matched real runs on all 240 HR questions, with the stub model. A small real gain over 240 questions reads as clear only about 1 time in 10
+- All four hard checks are measured on the running app: the 240 tuning questions with the stand-in model passed them on 26 December 2026
 - A report for a run of one release, and a deletion that also removes the test questions and stored test-set copies that quote the document
 - Making a release live is refused when its models aren't the ones running, because it would refuse every question
 - First answers from the real model: 20 tuning questions, chosen at random across the eight types, on 26 December 2026. 18 right, 1 wrong, 1 unclear, for $0.0041. Too few to call a quality score, and the refusal line isn't tuned yet. The wrong one answered a question the documents don't answer
@@ -54,8 +55,9 @@ Updated by whoever changes it. "Tested" means a command showed it.
 - Gate: planted pipeline faults, which need the real pipeline
 - Data layer: a sign-in limit shared between server processes
 - Gateway: trying a release on live traffic. Its request limits and answer cache are per process, and it has not met a real OpenTelemetry collector
+- One test is not steady: `test_right_cited_answers_to_answerable_questions_are_promoted_stubbed` failed once on 26 December 2026, when its run ended early on a busy Mac, and then passed 12 times. The cause isn't known. It now prints the reason a run gives for ending
 - The checks of a run don't cover sources shown with a refusal that never had a prompt
-- Deletion, two narrow gaps: a test question that is being asked at the moment its document is deleted may leave its own wording in one trace, and a run that fails while starting may leave a stored copy of its questions that no deletion finds
+- Deletion, three narrow gaps: if the database fails between storing a record's texts and the record, and the document is deleted before the next try, those texts stay in storage with nothing pointing at them; a test question that is being asked at the moment its document is deleted may leave its own wording in one trace, and a run that fails while starting may leave a stored copy of its questions that no deletion finds
 - Reports: single runs have no interval for each group, and a hard check doesn't say when its tests last ran
 - `docs/build-plan.md` from phase 3 onwards
 - The public filings domain

@@ -319,6 +319,7 @@ async def test_right_cited_answers_to_answerable_questions_are_promoted_stubbed(
             row = await compare(publisher, settings, db, programs, made)
 
             assert answers.answered, "the stand-in was never asked"
+            assert row.record.get("incomplete_reason") is None, row.record["incomplete_reason"]
             assert states(row) == dict.fromkeys(CHECKS, "pass"), row.report["hard_checks"]
             assert unmet(row) == set(), row.report["decision"]["reasons"]
             assert row.report["decision"]["decision"] == "promote"
