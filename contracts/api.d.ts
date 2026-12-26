@@ -221,7 +221,7 @@ export interface RefusalLine {
 export interface TestQuestions { questions: TestQuestion[]; next_cursor: string | null; waiting: number; accepted: number; retired: number; out_of_reach: number }
 export interface TestQuestion {
   question_id: string; body_sha256: string; text: string; type: string; origin: string; as_of: string | null; asker_groups: string[];
-  expected: string;                                       // the answer key in words, such as "18 weeks" or "Should be refused"
+  expected: string;                                       // the answer key in words, such as "18 weeks" or "Decline to answer"
   evidence: { document_id: Id; title: string; version: string; quote: string; found: boolean }[];
   state: "waiting" | "accepted" | "retired"; decided_by: string | null; decided_at: string | null; reason: string | null;
 }

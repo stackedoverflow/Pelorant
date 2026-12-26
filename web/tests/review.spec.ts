@@ -33,6 +33,18 @@ test("shows the question, the expected answer and the evidence marked in its doc
   await expect(tally(page)).toContainText("2 more rest on documents you can't open.");
 });
 
+test("shows a quoted table row in its table, under the names of its columns", async ({ page }) => {
+  await page.goto(at);
+  await expect(id(page)).toHaveText("hr-policy-dev-0313");
+  await page.keyboard.press("s");
+  await expect(id(page)).toHaveText("hr-policy-dev-0314");
+  const table = page.locator(".evidence-doc table");
+  await expect(table.getByRole("columnheader")).toHaveText(["Relationship", "Paid working days"]);
+  await expect(table.locator("tr[data-marked]")).toHaveCount(1);
+  await expect(table.locator("tr[data-marked] td")).toHaveText(["Child or partner", "10"]);
+  await expect(page.locator(".evidence-doc")).not.toContainText("Shown on its own");
+});
+
 test("accepts, skips and goes back from the keyboard, sending what was read", async ({ page }) => {
   const sent = posts(page);
   await page.goto(at);

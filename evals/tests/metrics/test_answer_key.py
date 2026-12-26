@@ -56,6 +56,11 @@ def test_an_amount_reads_as_a_person_writes_it(key: dict[str, Any], said: str) -
     assert in_words(parse_key({"type": "number", **key})) == said
 
 
+def test_a_choice_reads_as_words() -> None:
+    options = {"same_day": ["same day"], "next_day": ["next day"]}
+    assert in_words(parse_key({"type": "choice", "value": "same_day", "options": options})) == "same day"
+
+
 def test_an_expected_refusal_is_worded_as_one_and_is_what_the_verdict_carries() -> None:
     key = parse_key({"type": "refusal", "reason": "not_in_sources"})
     assert in_words(key) == check(key, "answered", "18 weeks").expected == "Decline to answer"

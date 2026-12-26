@@ -106,12 +106,51 @@
   white-space: pre-wrap;
 }
 
+.evidence-doc blockquote > * + * {
+  margin-top: var(--space-3);
+}
+
+.excerpt-table {
+  overflow-x: auto;
+}
+
+.excerpt-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.excerpt-table th,
+.excerpt-table td {
+  padding: var(--space-1) var(--space-4) var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--sunken);
+  text-align: left;
+  vertical-align: top;
+}
+
+.excerpt-table th {
+  border-bottom-color: var(--control);
+  color: var(--ink-3);
+  font-weight: 500;
+}
+
+/* The row is the quote, so the row carries the mark and its cells need none of their own. */
+.excerpt-table [data-marked] {
+  background: var(--sunken);
+  box-shadow: inset 0 -2px var(--ink);
+}
+
 .evidence-doc mark {
   padding: 1px 0;
   border-bottom: 2px solid var(--ink);
   background: var(--sunken);
   color: var(--ink);
   font-weight: 650;
+}
+
+.excerpt-table [data-marked] mark {
+  padding: 0;
+  border: 0;
+  background: none;
 }
 
 .evidence-doc .cut {

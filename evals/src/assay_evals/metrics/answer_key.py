@@ -331,8 +331,10 @@ def in_words(key: AnswerKey) -> str:
     match key:
         case NumberKey():
             return _amount(key)
-        case DateKey() | IdKey() | ChoiceKey():
+        case DateKey() | IdKey():
             return key.value
+        case ChoiceKey():
+            return key.value.replace("_", " ")
         case ListKey():
             return (" then " if key.ordered else ", ").join(item[0] for item in key.items)
         case RefusalKey():

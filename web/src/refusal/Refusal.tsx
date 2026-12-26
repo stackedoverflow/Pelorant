@@ -13,8 +13,9 @@ import { SETS, STAND_IN_MEANS } from "../lib/words";
 import { pct } from "../ui/marks";
 import { Section } from "../ui/Section";
 import { type Counted, changes, indexAt, type Point, stacked, startAt } from "./model";
-import "../styles/alone.css";
+// The same order as report/routes.tsx: the build keeps one order for both screens.
 import "../styles/report.css";
+import "../styles/alone.css";
 import "../styles/refusal.css";
 
 const route = getRouteApi("/d/$domain/reports/$run/refusal");

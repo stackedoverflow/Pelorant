@@ -8,7 +8,7 @@ import { useScope } from "../app/scope";
 import { change, get, Problem, said } from "../lib/api";
 import { count, moment } from "../lib/format";
 import { groupName, SETS, words } from "../lib/words";
-import { around } from "./model";
+import { around, type Block, blocks } from "./model";
 import "../styles/work.css";
 import "../styles/review.css";
 
@@ -27,11 +27,48 @@ function readDocument(base: string, evidence: TestQuestion["evidence"][number]) 
   return found;
 }
 
+function Excerpt({ block }: { block: Block }) {
+  if (block.kind === "text")
+    return (
+      <p>
+        {block.before}
+        {block.quote && <mark>{block.quote}</mark>}
+        {block.after}
+      </p>
+    );
+  const [head, ...rows] = block.rows;
+  return (
+    <div className="excerpt-table">
+      <table>
+        {head && (
+          <thead>
+            <tr data-marked={head.marked || undefined}>
+              {head.cells.map((cell, n) => (
+                <th key={n} scope="col">
+                  {head.marked ? <mark>{cell}</mark> : cell}
+                </th>
+              ))}
+            </tr>
+          </thead>
+        )}
+        <tbody>
+          {rows.map((row, r) => (
+            <tr key={r} data-marked={row.marked || undefined}>
+              {row.cells.map((cell, n) => (
+                <td key={n}>{row.marked ? <mark>{cell}</mark> : cell}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function Evidence({ evidence }: { evidence: TestQuestion["evidence"][number] }) {
   const { base, domain } = useScope();
   const [view, setView] = useState<ParsedView | null>(null);
   const [wrong, setWrong] = useState("");
-  const mark = useRef<HTMLElement>(null);
   useEffect(() => {
     let stale = false;
     setView(null);
@@ -63,11 +100,11 @@ function Evidence({ evidence }: { evidence: TestQuestion["evidence"][number] }) 
       )}
       {found ? (
         <blockquote>
-          {found.cut.start && <span className="cut">…</span>}
-          {found.before}
-          <mark ref={mark}>{found.quote}</mark>
-          {found.after}
-          {found.cut.end && <span className="cut">…</span>}
+          {found.cut.start && <p className="cut">…</p>}
+          {blocks(found).map((block, n) => (
+            <Excerpt key={n} block={block} />
+          ))}
+          {found.cut.end && <p className="cut">…</p>}
         </blockquote>
       ) : (
         <>
