@@ -113,7 +113,7 @@ async def test_a_replayed_line_is_what_a_release_with_that_line_really_does_stub
     replay = await line_of(reader, made, first)
     assert (replay["line_now"], replay["lowest_line"], replay["data"]) == (None, None, "fixture")
     assert replay["questions"] == len(base) == len(should_refuse)
-    assert replay["now"] == {"line": 0, **counts(base, should_refuse)}
+    assert replay["now"] == {"line": None, **counts(base, should_refuse)}
     for unscored in ("q-901", "q-902", "q-903"):
         assert base[unscored].score is None, unscored
     assert base["q-903"].refused
@@ -221,11 +221,11 @@ async def test_a_reviewer_learns_nothing_of_questions_on_documents_they_cannot_o
     run_id = await single_run(reader, programs, settings, db, made)
 
     whole = await line_of(reader, made, run_id)
-    assert whole["questions"] == 4
+    assert (whole["questions"], whole["out_of_reach"]) == (4, 0)
     assert {p["question_id"] for p in whole["points"]} >= {"secret-1", "secret-2"}
 
     seen = await line_of(reader, made, run_id, "reviewer")
-    assert seen["questions"] == 2
+    assert (seen["questions"], seen["out_of_reach"]) == (2, 2)
     assert {p["question_id"] for p in seen["points"]} == {"q-001", "q-002"}
     assert sum(seen["now"][k] for k in ("right", "wrong_shown", "wrongly_refused", "failed")) == 2
     visible = {p["score"] for p in seen["points"]}
@@ -248,7 +248,7 @@ async def test_a_reviewer_learns_nothing_of_questions_on_documents_they_cannot_o
     assert {p["question_id"] for p in after["points"]} == {"q-002"}
     # Gone altogether, and not left behind as a question that looks as if it had no score.
     counted = sum(v for k, v in after["now"].items() if k != "line")
-    assert (after["questions"], after["without_score"], counted) == (1, 0, 1)
+    assert (after["questions"], after["out_of_reach"], after["without_score"], counted) == (1, 3, 0, 1)
 
 
 async def test_only_a_finished_dev_run_of_one_release_can_be_tuned_on_stubbed_models(

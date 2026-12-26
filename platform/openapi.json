@@ -3015,8 +3015,15 @@
             "type": "integer"
           },
           "line": {
-            "title": "Line",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line"
           },
           "right": {
             "title": "Right",
@@ -3118,6 +3125,10 @@
           "now": {
             "$ref": "#/components/schemas/RefusalCounts"
           },
+          "out_of_reach": {
+            "title": "Out Of Reach",
+            "type": "integer"
+          },
           "points": {
             "items": {
               "$ref": "#/components/schemas/RefusalPoint"
@@ -3157,6 +3168,7 @@
           "release",
           "data",
           "questions",
+          "out_of_reach",
           "without_score",
           "line_now",
           "lowest_line",

@@ -44,7 +44,7 @@ class QuestionsUnreadable(AppError):
 
 
 class RefusalCounts(BaseModel):
-    line: int
+    line: int | None
     right: int
     wrong_shown: int
     wrongly_refused: int
@@ -75,6 +75,7 @@ class RefusalReply(BaseModel):
     release: shapes.ReleaseRef
     data: Literal["measured", "fixture"]
     questions: int
+    out_of_reach: int
     without_score: int
     line_now: int | None
     lowest_line: int | None
@@ -140,6 +141,15 @@ async def read(ctx: RequestContext, texts: Texts, domain_id: UUID, run_id: UUID)
         values,
     )
     found = rows.mappings().all()
+    asked = (
+        await ctx.conn.execute(
+            text(
+                "SELECT count(*) FROM question_results "
+                "WHERE org_id = :o AND run_id = :r AND release_role = 'live'"
+            ),
+            values,
+        )
+    ).scalar_one()
     seed = run.config["seed"]
 
     def work_out() -> tuple[RefusalLine, list[RefusalPoint]]:
@@ -161,6 +171,8 @@ async def read(ctx: RequestContext, texts: Texts, domain_id: UUID, run_id: UUID)
     return RefusalReply.model_validate(
         {
             **asdict(result),
+            "now": {**asdict(result.now), "line": line_now},
+            "out_of_reach": asked - len(found),
             "run_id": run_id,
             "release": release,
             "data": run.record["data"],
