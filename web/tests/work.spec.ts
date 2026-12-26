@@ -78,27 +78,39 @@ test("says what deleting can't reach, then shows what was removed", async ({ pag
   );
 });
 
-test("promoting without the gate needs a reason, and with it sends the decision", async ({ page }) => {
+test("shows what was live when, and promotes on the gate's word by sending its decision", async ({
+  page,
+}) => {
   await open(page, "/d/hr/releases");
   await expect(title(page)).toHaveText("Release 12 is live.");
   await expect(page.locator(".axis li")).toHaveCount(3);
   await expect(page.getByText("Refusal threshold", { exact: true })).toBeVisible();
   await expect(page.locator(".releases li").nth(0)).toContainText("Embedding passages, 640 of 1,210");
-  // The examples' newest run of this pair said to roll back or nothing at all, so the gate is no help.
   await page.getByRole("button", { name: "Promote", exact: true }).click();
   const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("said promote");
   const request = sent(page, "POST", /\/releases\/rel-13\/promote$/);
-  if (await dialog.getByRole("textbox").count()) {
-    await dialog.getByRole("button", { name: "Promote without the gate" }).click();
-    await expect(dialog).toBeVisible();
-    await dialog.getByRole("textbox").fill("Law changed");
-    await dialog.getByRole("button", { name: "Promote without the gate" }).click();
-    expect((await request).postDataJSON()).toEqual({ reason: "Law changed" });
-  } else {
-    await expect(dialog).toContainText("said promote");
-    await dialog.getByRole("button", { name: "Promote" }).click();
-    expect((await request).postDataJSON()).toHaveProperty("decision_id");
-  }
+  await dialog.getByRole("button", { name: "Promote" }).click();
+  expect((await request).postDataJSON()).toHaveProperty("decision_id");
+});
+
+test("promoting without the gate needs a reason, and sends it", async ({ page }) => {
+  // With no run that compared this pair, the gate has nothing to say.
+  await page.route(/\/runs$/, (route) => route.fulfill({ contentType: "application/json", body: "[]" }));
+  const posted: unknown[] = [];
+  page.on("request", (r) => {
+    if (r.method() === "POST" && r.url().endsWith("/promote")) posted.push(r.postDataJSON());
+  });
+  await open(page, "/d/hr/releases");
+  await page.getByRole("button", { name: "Promote", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Promote without the gate" }).click();
+  await expect(dialog).toBeVisible();
+  expect(posted).toEqual([]);
+  await dialog.getByRole("textbox").fill("Law changed");
+  await dialog.getByRole("button", { name: "Promote without the gate" }).click();
+  await expect(dialog).toBeHidden();
+  expect(posted).toEqual([{ reason: "Law changed" }]);
 });
 
 test("publishes with only the settings that were changed", async ({ page }) => {
