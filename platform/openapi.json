@@ -63,7 +63,7 @@
           },
           "points": {
             "items": {
-              "$ref": "#/components/schemas/Point"
+              "$ref": "#/components/schemas/assay_platform__reads__shapes__Point"
             },
             "title": "Points",
             "type": "array"
@@ -817,6 +817,39 @@
           "pinned"
         ],
         "title": "Connection",
+        "type": "object"
+      },
+      "Counts": {
+        "properties": {
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "line": {
+            "title": "Line",
+            "type": "integer"
+          },
+          "right": {
+            "title": "Right",
+            "type": "integer"
+          },
+          "wrong_shown": {
+            "title": "Wrong Shown",
+            "type": "integer"
+          },
+          "wrongly_refused": {
+            "title": "Wrongly Refused",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "line",
+          "right",
+          "wrong_shown",
+          "wrongly_refused",
+          "failed"
+        ],
+        "title": "Counts",
         "type": "object"
       },
       "Created": {
@@ -2760,28 +2793,6 @@
         "title": "PasswordChange",
         "type": "object"
       },
-      "Point": {
-        "properties": {
-          "rows": {
-            "items": {
-              "$ref": "#/components/schemas/Measured"
-            },
-            "title": "Rows",
-            "type": "array"
-          },
-          "start": {
-            "format": "date-time",
-            "title": "Start",
-            "type": "string"
-          }
-        },
-        "required": [
-          "start",
-          "rows"
-        ],
-        "title": "Point",
-        "type": "object"
-      },
       "Problem": {
         "properties": {
           "code": {
@@ -3353,6 +3364,99 @@
         "title": "Removed",
         "type": "object"
       },
+      "Reply": {
+        "description": "`RefusalLine` of api.d.ts.",
+        "properties": {
+          "data": {
+            "enum": [
+              "measured",
+              "fixture"
+            ],
+            "title": "Data",
+            "type": "string"
+          },
+          "line_now": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line Now"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/Counts"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "lowest_line": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lowest Line"
+          },
+          "now": {
+            "$ref": "#/components/schemas/Counts"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/assay_platform__reads__refusal_line__Point"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "questions": {
+            "title": "Questions",
+            "type": "integer"
+          },
+          "release": {
+            "$ref": "#/components/schemas/ReleaseRef"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "suggested": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Suggested"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "without_score": {
+            "title": "Without Score",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "run_id",
+          "release",
+          "data",
+          "questions",
+          "without_score",
+          "line_now",
+          "lowest_line",
+          "now",
+          "lines",
+          "suggested",
+          "points"
+        ],
+        "title": "Reply",
+        "type": "object"
+      },
       "RoleBody": {
         "additionalProperties": false,
         "properties": {
@@ -3864,6 +3968,43 @@
           "cost_nano"
         ],
         "title": "StageTime",
+        "type": "object"
+      },
+      "Suggested": {
+        "properties": {
+          "clear": {
+            "title": "Clear",
+            "type": "boolean"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/Counts"
+          },
+          "gain": {
+            "title": "Gain",
+            "type": "number"
+          },
+          "line": {
+            "title": "Line",
+            "type": "integer"
+          },
+          "lower": {
+            "title": "Lower",
+            "type": "number"
+          },
+          "upper": {
+            "title": "Upper",
+            "type": "number"
+          }
+        },
+        "required": [
+          "line",
+          "counts",
+          "gain",
+          "lower",
+          "upper",
+          "clear"
+        ],
+        "title": "Suggested",
         "type": "object"
       },
       "ToEmbed": {
@@ -4585,6 +4726,40 @@
         "title": "Group",
         "type": "object"
       },
+      "assay_platform__reads__refusal_line__Point": {
+        "properties": {
+          "question_id": {
+            "title": "Question Id",
+            "type": "string"
+          },
+          "right": {
+            "title": "Right",
+            "type": "boolean"
+          },
+          "score": {
+            "title": "Score",
+            "type": "integer"
+          },
+          "should_refuse": {
+            "title": "Should Refuse",
+            "type": "boolean"
+          },
+          "trace_id": {
+            "format": "uuid",
+            "title": "Trace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question_id",
+          "trace_id",
+          "score",
+          "should_refuse",
+          "right"
+        ],
+        "title": "Point",
+        "type": "object"
+      },
       "assay_platform__reads__shapes__Change": {
         "properties": {
           "after": {
@@ -4641,6 +4816,28 @@
           "change"
         ],
         "title": "Group",
+        "type": "object"
+      },
+      "assay_platform__reads__shapes__Point": {
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/Measured"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "rows"
+        ],
+        "title": "Point",
         "type": "object"
       },
       "assay_platform__releases__schemas__Change": {
@@ -8034,6 +8231,68 @@
           }
         ],
         "summary": "Read Run Questions"
+      }
+    },
+    "/organisations/{org_id}/domains/{domain_id}/runs/{run_id}/refusal-line": {
+      "get": {
+        "operationId": "read_refusal_line_organisations__org_id__domains__domain_id__runs__run_id__refusal_line_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "domain_id",
+            "required": true,
+            "schema": {
+              "title": "Domain Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reply"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Read Refusal Line"
       }
     },
     "/organisations/{org_id}/domains/{domain_id}/runs/{run_id}/stop": {

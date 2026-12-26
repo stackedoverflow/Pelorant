@@ -28,6 +28,7 @@ REPLIES = (
     (f"{_D}/traces/{{trace_id}}/compare", "get", "TraceComparison"),
     (f"{_D}/analytics", "get", "Analytics"),
     (f"{_D}/runs", "get", "RunRow[]"),
+    (f"{_D}/runs/{{run_id}}/refusal-line", "get", "RefusalLine"),
     ("/organisations/{org_id}/models", "get", "{ connections: { job: string, provider: string, model: string, "
      "hosted: boolean, pinned: boolean }[], local_models_only: boolean }"),
 )  # fmt: skip
