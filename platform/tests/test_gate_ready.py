@@ -16,6 +16,7 @@ import socket
 import subprocess
 import sys
 from collections.abc import AsyncIterator, Iterator
+from dataclasses import replace
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
@@ -24,6 +25,7 @@ from uuid import UUID, uuid7
 import httpx
 import pytest
 from assay_evals.run import Stop
+from assay_platform.core.app import create_app
 from assay_platform.core.db import Database
 from assay_platform.core.jobs import JobWorker
 from assay_platform.core.settings import REPO_ROOT, Settings
@@ -36,8 +38,9 @@ from sqlalchemy.pool import NullPool
 
 from tests.eval_worker import work_one
 from tests.eval_world import EvalWorld, accept_each, import_questions, publish, waiting_questions
-from tests.reads_stack import Publisher, Stack
-from tests.support import PASSWORD, execute_owner
+from tests.reads_stack import Publisher, Stack, stack
+from tests.stand_in import standing_in
+from tests.support import PASSWORD, Api, World, execute_owner
 from tests.test_eval_runs import (
     ANSWERS,
     LEAVE,
@@ -71,16 +74,24 @@ CHECKS = ["isolation", "deleted_content", "invented_sources", "cost_budget"]
 # Stored results -------------------------------------------------------------
 
 
+def checks(isolation: int = 0, deleted_content: int = 0) -> dict[str, Any]:
+    """Each check's own tally, with this many failures."""
+    return {
+        "isolation": {"attempts": 48, "failures": isolation},
+        "deleted_content": {"attempts": 8, "failures": deleted_content},
+    }
+
+
 def suite_result(code: str, **changes: Any) -> dict[str, Any]:
     """A result file in the form the isolation suite writes."""
     return {
         "note": "a test's own file",
         "code_version": code,
         "date_utc": datetime.now(UTC).isoformat(),
-        "attempts": {"by_id": 40, "deleted_mid_answer": 5, "read_after_purge": 3},
         "attempts_total": 48,
+        "checks": checks(),
         "failed": [],
-        "not_passing_by_design": [{"test": "test_x", "why": "needs a real model"}],
+        "not_passing_by_design": [{"test": "test_x", "why": "needs one", "kind": "needs_real_model"}],
         "leaks_in_storage": [],
         **changes,
     }
@@ -90,6 +101,13 @@ async def record(settings: Settings, folder: Path, result: dict[str, Any]) -> No
     path = folder / f"{uuid7()}.json"
     path.write_text(json.dumps(result), encoding="utf-8")
     await safety.record_safety(settings.owner_url(), path)
+
+
+@pytest.fixture(autouse=True)
+async def no_job_left(world: World) -> AsyncIterator[None]:
+    """The tests of a worker share one queue, and a job left here would be claimed by the next."""
+    yield
+    await world.sql("DELETE FROM jobs WHERE state IN ('queued', 'running') RETURNING 1")
 
 
 @pytest.fixture
@@ -248,6 +266,73 @@ async def test_a_really_better_release_is_promoted_and_goes_live_stubbed(
     assert str(gated) == row.report["decision"]["decision_id"], "it went live on something else"
 
 
+async def test_a_suite_failing_after_the_run_stops_the_decision_being_used_stubbed(
+    reader: Publisher,
+    programs: Stack,
+    settings: Settings,
+    db: Database,
+    code: str,
+    tmp_path: Path,
+) -> None:
+    await record(settings, tmp_path, suite_result(code))
+    made = await ready(reader)
+    row = await compare(reader, settings, db, programs, made)
+    assert row.report["decision"]["decision"] == "promote", row.report["decision"]["reasons"]
+    await record(settings, tmp_path, suite_result(code, checks=checks(deleted_content=1)))
+
+    owner = await reader.api.headers(made.org.user("domain_owner"))
+    url = f"{made.base}/releases/{made.candidate}/promote"
+    decided = {"decision_id": row.report["decision"]["decision_id"]}
+    refused = await reader.api.call("POST", url, owner, decided)
+    assert (refused.status_code, refused.json()["error"]["code"]) == (409, "check_failed_since"), refused.text
+    # A person may still take it on themselves, and the history says they did.
+    reply = await reader.api.call("POST", url, owner, {**decided, "reason": "known and accepted"})
+    assert reply.status_code == 200, reply.text
+    [change] = await reader.world.sql(
+        "SELECT decision_id, reason FROM traffic_history WHERE domain_id = :d AND change = 'promote'",
+        d=made.org.tenant.domain,
+    )
+    assert (change.decision_id, change.reason) == (None, "known and accepted")
+
+
+async def test_right_cited_answers_to_answerable_questions_are_promoted_stubbed(
+    settings: Settings, db: Database, world: World, tested: str
+) -> None:
+    """The whole path over questions that have an answer: citations, marking, checks, promotion.
+    The answers come from a stand-in (`tests/stand_in.py`), so this says nothing about a model."""
+    with standing_in() as answers, stack(settings, answers.before) as programs:
+        app = create_app(replace(settings, models_url=programs.models))
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://127.0.0.1"
+        ) as client:
+            publisher = Publisher(programs, world, Api(client))
+            made = await publish(
+                publisher,
+                LEAVE,
+                live={**ANSWERS, **RUNNING},
+                candidate={**ANSWERS, **RUNNING, "output": answers.output},
+            )
+            imported = await import_questions(publisher, made, lines([question(n) for n in range(QUESTIONS)]))
+            assert imported["problems"] == []
+            await accept_each(publisher, made)
+            row = await compare(publisher, settings, db, programs, made)
+
+            assert answers.answered, "the stand-in was never asked"
+            assert states(row) == dict.fromkeys(CHECKS, "pass"), row.report["hard_checks"]
+            assert unmet(row) == set(), row.report["decision"]["reasons"]
+            assert row.report["decision"]["decision"] == "promote"
+            overall = next(r for r in row.report["rows"] if r["group"] == "all")
+            assert (overall["live"], overall["candidate"]) == (0.0, 1.0)
+            [cited] = await world.sql(
+                "SELECT count(*) AS n FROM traces WHERE run_id = :r AND role = 'candidate' "
+                "AND jsonb_path_exists(record, '$.passages[*] ? (@.fate == \"cited\")')",
+                r=UUID(row.record["run_id"]),
+            )
+            assert cited.n == row.report["decision"]["units"]
+            assert await promote(publisher, made, row) == (200, made.candidate)
+        await app.state.services.db.close()
+
+
 # Saying no, each for its own reason -------------------------------------------------
 
 
@@ -367,7 +452,8 @@ async def test_code_that_has_not_been_through_the_suites_holds_stubbed(
     "fault",
     [
         {"failed": ["tests.isolation.test_ids.test_reading_by_id"]},
-        {"not_passing_by_design": [{"test": "test_links", "why": "FAULT: links get through"}]},
+        {"not_passing_by_design": [{"test": "test_links", "why": "links get through", "kind": "fault"}]},
+        {"checks": checks(isolation=1)},
         {"leaks_in_storage": ["a file that does not open with its organisation's key"]},
     ],
 )
@@ -708,10 +794,24 @@ async def test_reading_sealed_questions_is_logged_and_counted_at_the_start_of_a_
         made.org.user("reviewer").user_id,
         made.org.user("domain_owner").user_id,
     }
-    await start(reader, settings, db, made, test_set="sealed")
+    sealed = await start(reader, settings, db, made, test_set="sealed")
     assert (await logged("eval_run.start"))[0].detail["sealed_readers"] == 2
     # Leave no job behind for the next test to pick up.
     await work_one(db, settings, programs.gateway)
+    row = await run_row(reader, sealed)
+    assert (row.record["sealed_readers"], row.report["run"]["sealed_readers"]) == (2, 2)
+    assert (row.record["gate_changed"], row.report["run"]["gate_changed"]) == ([], [])
+
+    # A setting given at its built-in value is not a change. A dev run has no sealed readers.
+    await import_questions(reader, made, lines([unanswerable(3), unanswerable(4)]))
+    built_in = row.config["latency_margin_bp"]
+    changed = await start(
+        reader, settings, db, made, gate={"latency_budget_ms": 1, "latency_margin_bp": built_in}
+    )
+    await work_one(db, settings, programs.gateway)
+    row = await run_row(reader, changed)
+    assert row.report["run"]["gate_changed"] == ["latency_budget_ms"]
+    assert "sealed_readers" not in row.record
 
 
 # Continuing a run ---------------------------------------------------------------------------
@@ -819,14 +919,18 @@ async def test_record_safety_stores_a_result_that_the_service_cannot_write(
     settings: Settings, db: Database, code: str, tmp_path: Path
 ) -> None:
     path = tmp_path / "result.json"
-    path.write_text(json.dumps(suite_result(code, failed=["test_races.test_deleted_while_answering"])))
+    found = suite_result(
+        code, failed=["test_races.test_deleted_while_answering"], checks=checks(deleted_content=1)
+    )
+    path.write_text(json.dumps(found))
     program = str(Path(sys.executable).parent / "assay-platform")
     status, said = await command(environment(settings), program, "record-safety", str(path))
     assert status == 0, said
     assert "isolation: fail, 1 failures in 48 attempts." in said
     assert "deleted_content: fail, 1 failures in 8 attempts. 1 tests need a real model" in said
 
-    for wrong in ({"code_version": "changed"}, {"attempts_total": 0}, {"failed": None}):
+    unsaid = {"not_passing_by_design": [{"test": "test_x", "why": "FAULT: links get through"}]}
+    for wrong in ({"code_version": "changed"}, {"checks": None}, {"failed": None}, unsaid):
         path.write_text(json.dumps(suite_result(code, **wrong)))
         status, said = await command(environment(settings), program, "record-safety", str(path))
         assert (status, said.startswith("This isn't a safety suite's result. Check:")) == (1, True), said
@@ -844,7 +948,11 @@ async def test_record_safety_stores_a_result_that_the_service_cannot_write(
 
 
 def test_a_file_with_nothing_about_deleting_says_nothing_about_deleted_content() -> None:
-    suite = safety._Suite.model_validate(suite_result("a" * 64, attempts={"by_id": 40}))
+    untried = {
+        "isolation": {"attempts": 40, "failures": 0},
+        "deleted_content": {"attempts": 0, "failures": 0},
+    }
+    suite = safety._Suite.model_validate(suite_result("a" * 64, checks=untried))
     assert [one.check for one in safety.judge(suite)] == ["isolation"]
 
 
@@ -866,8 +974,8 @@ def test_a_source_that_was_shown_must_have_been_in_the_prompt(
 
 
 def test_the_code_version_changes_with_the_code_and_matches_nothing_while_uncommitted(tmp_path: Path) -> None:
-    for part in ("gateway", "platform", "models", "evals", "contracts", "config", "scripts"):
-        (tmp_path / part).mkdir()
+    for part in ("gateway", "platform", "models", "evals/src", "contracts", "config", "scripts"):
+        (tmp_path / part).mkdir(parents=True)
         (tmp_path / part / "file").write_text(part)
     for lock in ("Cargo.lock", "uv.lock"):
         (tmp_path / lock).write_text(lock)
@@ -886,6 +994,8 @@ def test_the_code_version_changes_with_the_code_and_matches_nothing_while_uncomm
     git("commit", "-qm", "one")
     first = version()
     assert len(first) == 64
+    (tmp_path / "evals" / "tests").mkdir()
+    (tmp_path / "evals" / "tests" / "file").write_text("tests decide nothing")
     (tmp_path / "scripts" / "file").write_text("not a part that decides anything")
     assert version() == first
     (tmp_path / "gateway" / "new").write_text("untracked")

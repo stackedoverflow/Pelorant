@@ -15,7 +15,7 @@ import subprocess
 import tempfile
 import time
 import uuid
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -54,7 +54,7 @@ dimensions = {DIMENSIONS}
 
 
 def manifest(
-    *, threshold: int = 300_000, budget: int = 1_000, keep: int = 8, revision: str = "1"
+    *, threshold: int = 300_000, budget: int = 1_000, keep: int = 8, revision: str = "1", output: int = 200
 ) -> dict[str, Any]:
     model = {"provider": "stub", "model": "stub-1", "revision": revision}
     return {
@@ -68,7 +68,7 @@ def manifest(
         "fusion": {"dense_weight_bp": 5000, "keyword_weight_bp": 5000, "k": 60},
         "reranker": {**model, "keep": keep, "degraded_policy": "answer"},
         "prompt": {"prompt_id": "answer.v1", "sha256": hashlib.sha256(PROMPT.encode()).hexdigest()},
-        "generation": {**model, "reasoning": "none", "max_output_tokens": 200},
+        "generation": {**model, "reasoning": "none", "max_output_tokens": output},
         "refusal_threshold": threshold,
         "token_budget": budget,
     }
@@ -155,8 +155,9 @@ class Stack:
 
 
 @contextmanager
-def stack(settings: Settings) -> Iterator[Stack]:
-    """Both programs on free ports, using the test database and bucket."""
+def stack(settings: Settings, between: Callable[[str], str] | None = None) -> Iterator[Stack]:
+    """Both programs on free ports, using the test database and bucket. `between` is given the
+    model layer's address and returns the one the gateway is to call instead."""
     collection = f"test_platform_{uuid7().hex}"
     with tempfile.TemporaryDirectory() as folder:
         config = Path(folder) / "models.toml"
@@ -191,6 +192,9 @@ def stack(settings: Settings) -> Iterator[Stack]:
                 )
             )
             _wait(f"http://{models_at}/healthz", programs[0])
+            answering = f"http://{models_at}"
+            if between is not None:
+                answering = between(answering)
             programs.append(
                 subprocess.Popen(  # noqa: S603
                     [_binary("assay-gateway")],
@@ -202,7 +206,7 @@ def stack(settings: Settings) -> Iterator[Stack]:
                         "ASSAY_QDRANT_URL": "http://127.0.0.1:56334",
                         "ASSAY_S3_URL": settings.s3_endpoint,
                         "ASSAY_S3_BUCKET": settings.s3_bucket,
-                        "ASSAY_MODELS_URL": f"http://{models_at}",
+                        "ASSAY_MODELS_URL": answering,
                         "MODELS_TOKEN_FILE": str(token),
                     },
                     stdout=log,
