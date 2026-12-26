@@ -159,7 +159,9 @@ async def read_report(org_id: str, domain_id: str, run_id: str, caller: Auth) ->
 
 
 @router.get(f"{_DOMAIN}/runs/{{run_id}}/refusal-line")
-async def read_refusal_line(org_id: str, domain_id: str, run_id: str, caller: Auth) -> refusal_line.Reply:
+async def read_refusal_line(
+    org_id: str, domain_id: str, run_id: str, caller: Auth
+) -> refusal_line.RefusalReply:
     async with caller.context(org_id) as ctx:
         domain = _uuid(domain_id)
         await ctx.require_domain("eval.read", domain)

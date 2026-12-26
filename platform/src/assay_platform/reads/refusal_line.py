@@ -43,7 +43,7 @@ class QuestionsUnreadable(AppError):
     message = "This run's copy of its questions can't be read, so it can't be used. Start a new run."
 
 
-class Counts(BaseModel):
+class RefusalCounts(BaseModel):
     line: int
     right: int
     wrong_shown: int
@@ -51,16 +51,16 @@ class Counts(BaseModel):
     failed: int
 
 
-class Suggested(BaseModel):
+class RefusalSuggestion(BaseModel):
     line: int
-    counts: Counts
+    counts: RefusalCounts
     gain: float
     lower: float
     upper: float
     clear: bool
 
 
-class Point(BaseModel):
+class RefusalPoint(BaseModel):
     question_id: str
     trace_id: UUID
     score: int
@@ -68,7 +68,7 @@ class Point(BaseModel):
     right: bool
 
 
-class Reply(BaseModel):
+class RefusalReply(BaseModel):
     """`RefusalLine` of api.d.ts."""
 
     run_id: UUID
@@ -78,13 +78,13 @@ class Reply(BaseModel):
     without_score: int
     line_now: int | None
     lowest_line: int | None
-    now: Counts
-    lines: list[Counts]
-    suggested: Suggested | None
-    points: list[Point]
+    now: RefusalCounts
+    lines: list[RefusalCounts]
+    suggested: RefusalSuggestion | None
+    points: list[RefusalPoint]
 
 
-async def read(ctx: RequestContext, texts: Texts, domain_id: UUID, run_id: UUID) -> Reply:
+async def read(ctx: RequestContext, texts: Texts, domain_id: UUID, run_id: UUID) -> RefusalReply:
     values = {"o": ctx.org, "d": domain_id, "r": run_id}
     run = (
         await ctx.conn.execute(
@@ -142,10 +142,10 @@ async def read(ctx: RequestContext, texts: Texts, domain_id: UUID, run_id: UUID)
     found = rows.mappings().all()
     seed = run.config["seed"]
 
-    def work_out() -> tuple[RefusalLine, list[Point]]:
+    def work_out() -> tuple[RefusalLine, list[RefusalPoint]]:
         made = [_question(row, should_refuse[row["question_id"]]) for row in found]
         points = [
-            Point(
+            RefusalPoint(
                 question_id=q.question_id,
                 trace_id=row["trace_id"],
                 score=q.score,
@@ -158,7 +158,7 @@ async def read(ctx: RequestContext, texts: Texts, domain_id: UUID, run_id: UUID)
         return refusal_line(made, line_now, seed), points
 
     result, points = await asyncio.to_thread(work_out)
-    return Reply.model_validate(
+    return RefusalReply.model_validate(
         {
             **asdict(result),
             "run_id": run_id,
