@@ -141,7 +141,7 @@ def _reranker(name: str, model: Path) -> str:
     _wait(f"http://{bound}/health", None, None)
     return (
         f'[connections.local]\nprovider = "local"\nadapter = "tei_rerank"\nbase_url = "http://{bound}"\n'
-        f'model = "{RERANK_MODEL}"\nfamily = "minilm"\nmax_input_tokens = 512\nhosted = false\npinned = true\n'
+        f'model = "{RERANK_MODEL}"\nfamily = "minilm"\nmax_input_tokens = 512\nhosted = false\npinned = true\nat_once = 1\n'
     )
 
 
