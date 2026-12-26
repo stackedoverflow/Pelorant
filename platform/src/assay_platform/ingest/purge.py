@@ -12,12 +12,13 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from assay_platform.core.errors import NotFound
 from assay_platform.files.store import Kind, ObjectStore
 
 from .db import ALIVE, lock_domain, lock_files, one, run
 from .work import JobFailed, Run
 
-STEPS = ("index", "passages", "embeddings", "files", "traces", "check")
+STEPS = ("index", "passages", "embeddings", "files", "traces", "tests", "check")
 
 
 async def _record(job: Run, tombstone_id: UUID, what: str, count: int) -> None:
@@ -82,6 +83,96 @@ async def _keys(store: ObjectStore, org_id: UUID, kind: Kind) -> list[str]:
     return await asyncio.to_thread(read)
 
 
+async def _questions(conn: AsyncConnection, domain_id: UUID, document_id: UUID) -> list[str]:
+    """The test questions whose evidence is in the document."""
+    rows = await run(
+        conn,
+        "SELECT question_id FROM test_questions WHERE domain_id = :dm AND documents @> ARRAY[CAST(:d AS uuid)]",
+        dm=domain_id,
+        d=document_id,
+    )
+    return [r.question_id for r in rows]
+
+
+def quotes(bodies: list[dict[str, Any]], question_ids: set[str], external_id: str) -> bool:
+    """Whether a stored test set can quote the document: it holds one of these questions, or
+    one whose evidence or near miss names the document."""
+    return any(
+        body.get("question_id") in question_ids
+        or any(e.get("doc_id") == external_id for e in body.get("evidence") or [])
+        or (body.get("near_miss") or {}).get("doc_id") == external_id
+        for body in bodies
+    )
+
+
+# Another domain's run keeps the same bytes, and that domain still has every question in them.
+_HELD_ELSEWHERE = (
+    "SELECT EXISTS (SELECT 1 FROM eval_runs r WHERE r.test_set_version = :v AND r.domain_id <> :dm "
+    "AND NOT EXISTS (SELECT 1 FROM unnest(CAST(:ids AS text[])) AS i(question_id) WHERE NOT EXISTS "
+    "(SELECT 1 FROM test_questions q WHERE q.org_id = r.org_id AND q.domain_id = r.domain_id "
+    "AND q.question_id = i.question_id))) AS held"
+)
+
+
+async def _copies(job: Run, conn: AsyncConnection, question_ids: set[str], document_id: UUID) -> list[str]:
+    """The stored test sets of this domain's runs that quote the document and are only ours to remove.
+
+    A copy is named by its content, so two domains with the same questions share one file. It
+    stays while the other domain has those questions, because it quotes that domain's document.
+    """
+    domain_id = job.tenant.domain_id
+    external_id = (
+        await one(conn, "SELECT external_id FROM documents WHERE document_id = :d", d=document_id)
+    ).external_id
+    found = []
+    versions = await run(
+        conn, "SELECT DISTINCT test_set_version FROM eval_runs WHERE domain_id = :dm", dm=domain_id
+    )
+    for row in versions:
+        key = f"org/{job.tenant.org_id}/artifact/{row.test_set_version}"
+        try:
+            bodies = json.loads(await job.files.get(key))
+        except NotFound:
+            continue
+        if not quotes(bodies, question_ids, external_id):
+            continue
+        ids = [body["question_id"] for body in bodies]
+        if not (await one(conn, _HELD_ELSEWHERE, v=row.test_set_version, dm=domain_id, ids=ids)).held:
+            found.append(key)
+    return found
+
+
+async def _remove_tests(job: Run, tombstone_id: UUID, document_id: UUID) -> None:
+    org = job.tenant.org_id
+    async with job.session() as conn:
+        # A run being started or a set being imported holds this too, so neither slips past.
+        await lock_files(conn, org)
+        ids = await _questions(conn, job.tenant.domain_id, document_id)
+        copies = await _copies(job, conn, set(ids), document_id)
+        await _record(job, tombstone_id, "test_questions", len(ids))
+        await _record(job, tombstone_id, "test_set_copies", len(copies))
+        # Copies first: the rows are what says which copies hold these questions.
+        for key in copies:
+            await job.files.delete(key)
+        if set(copies).intersection(await _keys(job.services.store, org, "artifact")):
+            raise JobFailed("left_test_set_copies")
+        await run(
+            conn,
+            "DELETE FROM test_questions WHERE domain_id = :dm AND question_id = ANY(:ids)",
+            dm=job.tenant.domain_id,
+            ids=ids,
+        )
+        # A near miss says why the document doesn't answer, which can quote it. The question stays.
+        await run(
+            conn,
+            "UPDATE test_questions SET body = jsonb_set(body, '{near_miss}', 'null') WHERE domain_id = :dm "
+            "AND body -> 'near_miss' ->> 'doc_id' = "
+            "(SELECT external_id FROM documents WHERE document_id = :d)",
+            dm=job.tenant.domain_id,
+            d=document_id,
+        )
+
+
 async def _unused_files(job: Run, conn: AsyncConnection) -> list[str]:
     """Originals and parsed texts that no live version points at, including any left by a crash."""
     used = {
@@ -118,11 +209,12 @@ async def purge_document(job: Run) -> None:
         await lock_domain(holder, org, tenant.domain_id)
         async with job.session() as conn:
             if version is None:
-                # The API can't write these: row security refuses a person both.
+                # The API can't write these: row security refuses a person both. The ID the
+                # document was uploaded as stays until the end: stored test sets name it by that.
                 await run(
                     conn,
-                    "UPDATE documents SET deleted_at = coalesce(deleted_at, now()), title = '', "
-                    "external_id = 'deleted-' || document_id, family = 'deleted-' || document_id WHERE document_id = :d",
+                    "UPDATE documents SET deleted_at = coalesce(deleted_at, now()), title = '' "
+                    "WHERE document_id = :d",
                     d=document_id,
                 )
             await run(
@@ -153,9 +245,6 @@ async def purge_document(job: Run) -> None:
         async with job.session() as conn:
             await run(conn, f"DELETE FROM chunks WHERE {mine}", d=document_id, v=version)  # noqa: S608
             await run(conn, f"DELETE FROM parsed_versions WHERE {mine}", d=document_id, v=version)  # noqa: S608
-            await run(
-                conn, "DELETE FROM test_questions WHERE documents @> ARRAY[CAST(:d AS uuid)]", d=document_id
-            )
 
         await job.progress(2, len(STEPS), "embeddings")
         unused = (
@@ -179,14 +268,26 @@ async def purge_document(job: Run) -> None:
         await job.progress(4, len(STEPS), "traces")
         await _scrub_traces(job, tombstone_id, document_id, version)
 
-        await job.progress(5, len(STEPS), "check")
+        # After the traces: the questions say which traces and copies hold their words.
+        await job.progress(5, len(STEPS), "tests")
+        await _remove_tests(job, tombstone_id, document_id)
+
+        await job.progress(6, len(STEPS), "check")
         await _check(job, document_id, version, collections, unused)
         async with job.session() as conn:
+            if version is None:
+                await run(
+                    conn,
+                    "UPDATE documents SET external_id = 'deleted-' || document_id, "
+                    "family = 'deleted-' || document_id WHERE document_id = :d",
+                    d=document_id,
+                )
             # Every number is present, so that a step with nothing to remove reports zero.
             await run(
                 conn,
                 "UPDATE tombstones SET purged_at = now(), removed = jsonb_build_object('files', 0, 'passages', 0, "
-                "'vectors', 0, 'stored_embeddings', 0, 'traces_scrubbed', 0) || coalesce(removed, '{}') "
+                "'vectors', 0, 'stored_embeddings', 0, 'traces_scrubbed', 0, 'test_questions', 0, "
+                "'test_set_copies', 0) || coalesce(removed, '{}') "
                 "WHERE tombstone_id = :t",
                 t=tombstone_id,
             )
@@ -206,10 +307,12 @@ def forget(
     version: str | None,
     at: str,
     kept: frozenset[str] = frozenset(),
+    *,
+    asked: bool = False,
 ) -> bool:
     """Take the document's text out of a record, whether or not it reached the prompt.
-    True if anything changed."""
-    hit = in_prompt(record, document_id, version) and bool(references(record))
+    `asked` says the question itself quotes the document. True if anything changed."""
+    hit = (asked or in_prompt(record, document_id, version)) and bool(references(record))
     mine = [
         p
         for p in record.get("passages", [])
@@ -235,7 +338,23 @@ def forget(
 async def _scrub_traces(job: Run, tombstone_id: UUID, document_id: UUID, version: str | None) -> None:
     async with job.session() as conn:
         traces = await _traces(conn, document_id)
-        hit = [t for t in traces if in_prompt(t.record, document_id, version) and references(t.record)]
+        # A test question that quotes the document puts its words in every trace that asked it,
+        # whether or not the document was found for the answer.
+        ids = await _questions(conn, job.tenant.domain_id, document_id)
+        asked = await run(
+            conn,
+            "SELECT trace_id, record FROM traces WHERE domain_id = :dm AND run_id IS NOT NULL "
+            "AND question_id = ANY(:ids)",
+            dm=job.tenant.domain_id,
+            ids=ids,
+        )
+        quoting = {t.trace_id for t in asked}
+        traces = list({t.trace_id: t for t in [*traces, *asked]}.values())
+        hit = [
+            t
+            for t in traces
+            if (t.trace_id in quoting or in_prompt(t.record, document_id, version)) and references(t.record)
+        ]
         refs = set().union(*(references(t.record) for t in hit)) if hit else set()
         refs |= {
             p["text_ref"]
@@ -284,7 +403,7 @@ async def _scrub_traces(job: Run, tombstone_id: UUID, document_id: UUID, version
         for trace in traces:
             used = {UUID(p["document_id"]) for p in trace.record.get("passages", []) if p["document_id"]}
             kept = frozenset(titles[d] for d in used if d in titles)
-            if forget(trace.record, document_id, version, at, kept):
+            if forget(trace.record, document_id, version, at, kept, asked=trace.trace_id in quoting):
                 await run(
                     conn,
                     "UPDATE traces SET record = CAST(:r AS jsonb) WHERE trace_id = :t",
@@ -318,6 +437,8 @@ async def _check(
         left["traces"] = sum(
             forget(t.record, document_id, version, "") for t in await _traces(conn, document_id)
         )
+        left["test_questions"] = len(await _questions(conn, job.tenant.domain_id, document_id))
+        left["test_set_copies"] = len(await _copies(job, conn, set(), document_id))
     for name, count in left.items():
         if count:
             raise JobFailed(f"left_{name}")

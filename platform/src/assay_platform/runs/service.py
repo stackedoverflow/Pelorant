@@ -25,9 +25,10 @@ from assay_platform.core.errors import AppError, Invalid, NotFound
 from assay_platform.core.settings import Settings
 from assay_platform.core.tokens import new_refresh_token, refresh_hash
 from assay_platform.files.store import ObjectStore
+from assay_platform.ingest.db import lock_files
 
 from .safety import code_version
-from .testsets import STOPPED, SetName, accepted_ids, live_bodies, sealed_readers
+from .testsets import QUOTES_DELETED, STOPPED, SetName, accepted_ids, live_bodies, sealed_readers
 
 KIND = "eval.run"
 # Far longer than any run. The worker deletes the row when the run ends.
@@ -86,6 +87,12 @@ def _config(bodies: Sequence[dict[str, Any]], units: int, new: NewRun) -> dict[s
     except ValidationError:
         raise Invalid("These gate settings don't work together. List each critical group once.") from None
     return config
+
+
+def _changed(config: dict[str, Any], bodies: Sequence[dict[str, Any]], units: int, new: NewRun) -> list[str]:
+    """The gate settings this run does not have at their built-in values."""
+    built_in = default_config([b["type"] for b in bodies], units, 0, new.max_units, {})
+    return sorted(name for name, value in _settings_of(built_in).items() if config[name] != value)
 
 
 async def _releases(
@@ -256,6 +263,11 @@ async def start(
         raise CannotStart(draft.estimate["reason"])
     run_id = uuid7()
     test_set_version, snapshot = set_version(draft.bodies)
+    # A purge holds this while it removes test questions and their copies. Held to the commit,
+    # so it either sees this run's copy or this run sees that the questions are gone.
+    await lock_files(ctx.conn, ctx.org)
+    if set_version(await live_bodies(ctx, domain_id, new.test_set))[0] != test_set_version:
+        raise CannotStart("The test questions changed while the run was being started. Try again.")
     # The questions as they are now. The run reads this copy, so editing the set can't change it.
     await (await store.for_org(ctx.conn, ctx.org)).put("artifact", snapshot)
     config = draft.config
@@ -305,7 +317,10 @@ async def start(
         "data": "fixture" if stub else "measured",
         "traffic": "test_set",
         "trace_complete_bp": 0,
+        "gate_changed": _changed(config, draft.bodies, draft.estimate["units"], new),
     }
+    if readers is not None:
+        record["sealed_readers"] = readers
     await ctx.conn.execute(
         text(
             "INSERT INTO eval_runs (org_id, run_id, domain_id, kind, state, live_release, candidate_release, "
@@ -450,7 +465,16 @@ async def estimate_rest(
     if not await live_bodies(ctx, domain_id, row.test_set):
         return {**nothing, "reason": f"The {row.test_set} set has gone. Start a new run."}
     files = await store.for_org(ctx.conn, ctx.org)
-    bodies = json.loads(await files.get(f"org/{ctx.org}/artifact/{row.test_set_version}"))
+    try:
+        bodies = json.loads(await files.get(f"org/{ctx.org}/artifact/{row.test_set_version}"))
+    except NotFound:
+        return {**nothing, "reason": QUOTES_DELETED}
+    held = await ctx.conn.execute(
+        text("SELECT question_id FROM test_questions WHERE org_id = :o AND domain_id = :d"),
+        {"o": ctx.org, "d": domain_id},
+    )
+    if {b["question_id"] for b in bodies} - {q.question_id for q in held}:
+        return {**nothing, "reason": QUOTES_DELETED}
     groups = await ctx.conn.execute(text("SELECT name FROM groups WHERE org_id = :o"), {"o": ctx.org})
     if gone := sorted({g for b in bodies for g in b["asker_groups"]} - {g.name for g in groups}):
         said = f"The access group {', '.join(gone)} no longer exists. Start a new run."

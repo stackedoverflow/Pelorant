@@ -95,6 +95,15 @@ def crash_at(point: str) -> None:
             around(JobWorker, "complete", before=kind("document.purge"))
         elif stage == "vectors-deleted":
             around(Vectors, "delete_document", after=always)
+        elif stage == "copies-deleted":  # the copies are gone, the questions not yet
+            removing = [False]
+
+            def reached(_run: object, _done: int, _total: int, at: str) -> bool:
+                removing[0] = at == "tests"
+                return False
+
+            around(work.Run, "progress", before=reached)
+            around(OrgFiles, "delete", after=lambda *_: removing[0])
         else:  # reaching a stage means every earlier one has finished
             around(work.Run, "progress", before=lambda _run, _done, _total, at: at == stage)
     else:

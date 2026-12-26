@@ -16,6 +16,7 @@ from assay_platform.core import audit
 from assay_platform.core.context import RequestContext
 from assay_platform.core.errors import Conflict, NotFound
 from assay_platform.files.store import ObjectStore, OrgFiles
+from assay_platform.ingest.db import lock_files
 
 SetName = Literal["dev", "sealed", "regression", "adversarial"]
 QuestionState = Literal["waiting", "accepted", "retired"]
@@ -28,6 +29,10 @@ _NAME = "test_set_name"
 
 # Why a run is incomplete when a person ended it. Such a run is not continued.
 STOPPED = "Someone stopped the run."
+# A purge removed the stored copy of the run's questions, or one of the questions.
+QUOTES_DELETED = (
+    "A document this run's test questions quote was deleted, so the run can't be continued. Start a new run."
+)
 
 
 class NewTestSet(BaseModel):
@@ -102,6 +107,8 @@ async def import_lines(
 ) -> dict[str, Any]:
     """`TestSetImport` of api.d.ts. Questions not named in the file stay as they are."""
     await ctx.require_domain("eval.run", domain_id)
+    # A purge holds this while it removes questions, so none is written back after it looked.
+    await lock_files(ctx.conn, ctx.org)
     groups = {
         r.name: r.group_id
         for r in await ctx.conn.execute(

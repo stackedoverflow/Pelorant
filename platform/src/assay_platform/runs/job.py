@@ -31,7 +31,7 @@ from assay_platform.core.tokens import Identity, TokenKeys
 from assay_platform.files.store import ObjectStore, OrgFiles
 
 from .safety import Checks, Found
-from .testsets import STOPPED, in_text, nfc
+from .testsets import QUOTES_DELETED, STOPPED, in_text, nfc
 
 log = logging.getLogger("assay.worker")
 
@@ -62,7 +62,12 @@ _REASONS = {
         "The run failed on our side after several tries. Continue it to carry on from the saved answers."
     ),
     "hard_check_failed": "A hard check failed, so the run stopped. The report says which one and why.",
+    "test_set_deleted": QUOTES_DELETED,
 }
+
+
+class _QuestionsGone(Exception):
+    """A document was deleted, and questions that quote it went with it."""
 
 
 class Claimed(Protocol):
@@ -205,6 +210,15 @@ class _Gateway:
     async def _post(self, item: Item, role: Role) -> str | None:
         """The trace ID the gateway gave, or None if the reply was lost after the question was sent."""
         run = self.run
+        # From the moment a document is deleted, a question that quotes it isn't sent again: the
+        # record of asking it would keep the words the purge is removing.
+        if not await run.rows(
+            "SELECT 1 FROM test_questions q WHERE q.org_id = :o AND q.domain_id = :d AND q.question_id = :q "
+            "AND NOT EXISTS (SELECT 1 FROM tombstones t WHERE t.org_id = q.org_id "
+            "AND t.document_id = ANY(q.documents) AND t.purged_at IS NULL)",
+            q=item.question_id,
+        ):
+            raise Stop("test_set_deleted")
         body: dict[str, object] = {
             "domain_id": str(run.domain_id),
             "question": item.text,
@@ -476,8 +490,15 @@ async def _load(run: _Run) -> tuple[Plan, dict[str, Any]]:
     """The locked questions, their evidence in each release's text, and what the report names."""
     record = run.record
     roles: tuple[Role, ...] = ("live", "candidate") if record["kind"] == "comparison" else ("live",)
-    snapshot = await run.files.get(f"org/{run.org_id}/artifact/{record['test_set_version']}")
+    try:
+        snapshot = await run.files.get(f"org/{run.org_id}/artifact/{record['test_set_version']}")
+    except NotFound:
+        raise _QuestionsGone from None
     bodies: list[dict[str, Any]] = json.loads(snapshot)
+    # The copy can outlast this domain's questions when another domain holds the same ones.
+    held = await run.rows("SELECT question_id FROM test_questions WHERE org_id = :o AND domain_id = :d")
+    if {b["question_id"] for b in bodies} - {q.question_id for q in held}:
+        raise _QuestionsGone
     run.groups = {
         r.name: r.group_id
         for r in await run.rows("SELECT group_id, name FROM groups WHERE org_id = :o")
@@ -667,22 +688,28 @@ async def carry_out(
                 gateway = _Gateway(run, client, settle)
                 ended = await execute(plan, gateway, store, at_once=at_once, pauses=pauses)
         await _publish(run, plan, names, store.found, await store.results(), ended.decision, ended)
+    except _QuestionsGone:
+        # There is nothing to report on. A report the run already had stays.
+        await _end_unreported(db, job, _REASONS["test_set_deleted"])
+        if run is not None:
+            await _close_session(run)
+        return
     except Exception:
         if closing:
             log.exception("eval run %s can't be reported", job.payload["run_id"])
-            await _end_unreported(db, job)
+            await _end_unreported(db, job, _REASONS["worker_failed"])
         raise  # the queue tries again, and saved results are kept
     await _close_session(run)
     if ended.reason == "worker_failed":
         raise RuntimeError("the run failed on every try")
 
 
-async def _end_unreported(db: Database, job: Job) -> None:
-    """When even the report can't be written, the run still doesn't stay `running`."""
+async def _end_unreported(db: Database, job: Job, reason: str) -> None:
+    """When the report can't be written, the run still doesn't stay `running`."""
     finished = json.dumps(
         {
             "state": "incomplete",
-            "incomplete_reason": _REASONS["worker_failed"],
+            "incomplete_reason": reason,
             "finished_at": datetime.now(UTC).isoformat(),
         }
     )
