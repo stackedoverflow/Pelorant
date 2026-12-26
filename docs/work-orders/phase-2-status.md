@@ -7,7 +7,7 @@ Updated 26 December 2026. Nothing is pushed. What works is in `STATUS.md`; this 
 | A to G | | Reviewed and merged into `build` |
 | H, a gate that can say yes | `work/gate-ready` | Being built |
 | I, reports and questions people can use | `work/report-screens` | Being built |
-| J, where to refuse | `work/refusal-line` | Being built |
+| J, where to refuse | | Merged. Its screen is part of order I |
 | K, several people at once, and the faults the attacks found | `work/crowd` | Started |
 
 ## Next, in order
