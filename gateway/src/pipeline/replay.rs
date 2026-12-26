@@ -12,7 +12,7 @@ use crate::app::App;
 use crate::cache::Entry;
 use crate::store::db::Chunk;
 use crate::trace::{Outcome, StageName, Status};
-use crate::writer::Blob;
+use crate::writer::{Blob, Source};
 
 /// Every passage the stored answer read, loaded again under row security for this caller.
 /// `Err` says why the entry can't be used.
@@ -107,7 +107,10 @@ pub async fn replay(app: &App, run: &mut Run, plan: &Plan, key: &str, mark: &str
             .insert(p.chunk_id.clone(), (chunk.title.clone(), chunk.superseded));
         run.blobs.push(Blob {
             kind: "passage",
-            document: Some(p.document_id.clone()),
+            document: Some(Source {
+                document_id: p.document_id.clone(),
+                version: p.version.clone(),
+            }),
             text: chunk.text.clone(),
         });
     }

@@ -182,3 +182,31 @@ async fn a_key_that_does_not_open_is_said_on_the_record_stubbed() {
     }
     assert!(rules.lock().unwrap().seen.is_empty());
 }
+
+/// A deletion may have removed the file, so the next answer sends the passage again.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_passage_is_stored_again_after_a_deletion_stubbed() {
+    let (g, a, rules) = start("nothing is refused", 0).await;
+    let name = object_key(
+        &a.org_id.to_string(),
+        "artifact",
+        &sha256_hex(TEXT.as_bytes()),
+    );
+    let sent = || {
+        let rules = rules.lock().unwrap();
+        let found = rules.seen.iter().find(|(path, _)| path.ends_with(&name));
+        found.map_or(0, |(_, counts)| counts.1)
+    };
+    record(&g, &a).await;
+    let again = g.ask(&a, a.member, "How long is parental leave?").await;
+    assert_eq!(again.outcome(), "answered");
+    g.settled().await;
+    assert_eq!(sent(), 1, "remembered while nothing is deleted");
+    g.sql(format!(
+        "UPDATE orgs SET tombstone_version = tombstone_version + 1 WHERE org_id = '{}'",
+        a.org_id
+    ))
+    .await;
+    record(&g, &a).await;
+    assert_eq!(sent(), 2);
+}

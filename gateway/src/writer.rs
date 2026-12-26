@@ -20,8 +20,8 @@ const QUEUE: usize = 1024;
 const AT_ONCE: usize = 16;
 const FILES_AT_ONCE: usize = 8;
 /// Every answer reads much the same passages, so a passage's file is not sent again for a while.
-/// Remembered per document: a text that returns under a new document, after the old one was
-/// purged, is uploaded again.
+/// Deleting a document, or one version of it, may remove a text that another still holds, so what
+/// is remembered holds only for that version and only until the organisation's next deletion.
 const REMEMBERED: u64 = 50_000;
 const REMEMBER_FOR: Duration = Duration::from_secs(300);
 const TRIES: u32 = 3;
@@ -29,11 +29,17 @@ const TRIES: u32 = 3;
 /// sent no traffic while unready still comes back.
 const UNHEALTHY_FOR: Duration = Duration::from_secs(30);
 
+/// The document version a passage came from.
+pub struct Source {
+    pub document_id: String,
+    pub version: String,
+}
+
 /// A piece of text the record refers to by hash.
 pub struct Blob {
     pub kind: &'static str,
     /// The document it came from, so it is not stored once that document is out of reach.
-    pub document: Option<String>,
+    pub document: Option<Source>,
     pub text: String,
 }
 
@@ -137,8 +143,12 @@ fn lost(counters: &Counters, trace_id: &str, why: &str) {
     tracing::error!(trace_id, why, "a trace could not be written");
 }
 
-/// Passage files sent lately, as `document/object`.
+/// Passage files sent lately, by `remembered`.
 type Stored = Cache<String, ()>;
+
+fn remembered(deletions: i64, from: &Source, object: &str) -> String {
+    format!("{deletions}/{}/{}/{object}", from.document_id, from.version)
+}
 
 async fn write(db: &Db, files: &Files, stored: &Stored, counters: &Counters, mut job: Job) {
     let trace_id = job.trace.trace_id.clone();
@@ -175,6 +185,7 @@ async fn upload(
     stored: &Stored,
     org: &str,
     wrapped: &[u8],
+    deletions: i64,
     blobs: &[Blob],
     sent: &mut HashSet<String>,
 ) -> Vec<(&'static str, String)> {
@@ -185,7 +196,10 @@ async fn upload(
         .map(|blob| {
             let hash = sha256_hex(blob.text.as_bytes());
             let name = object_key(org, file_kind(blob), &hash);
-            let seen = blob.document.as_ref().map(|d| format!("{d}/{name}"));
+            let seen = blob
+                .document
+                .as_ref()
+                .map(|from| remembered(deletions, from, &name));
             (name, (blob, hash, seen))
         })
         .filter(|(name, (_, _, seen))| {
@@ -274,12 +288,13 @@ async fn once(
     if job.trace.scrub(&readable) {
         // Only the question and text from documents still in reach are kept.
         job.blobs.retain(|b| match &b.document {
-            Some(d) => readable.contains(d),
+            Some(from) => readable.contains(&from.document_id),
             None => b.kind == "question",
         });
     }
     let org = job.org.to_string();
-    let missing = upload(files, stored, &org, &wrapped, &job.blobs, sent).await;
+    let deletions = job.trace.access.tombstone_version;
+    let missing = upload(files, stored, &org, &wrapped, deletions, &job.blobs, sent).await;
     // Who may read the record follows from the texts it used, stored or not.
     let documents = job.trace.documents();
     let mut record = job.trace.clone();
@@ -305,6 +320,18 @@ async fn once(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_stored_text_is_remembered_for_one_version_and_until_the_next_deletion() {
+        let from = |version: &str| Source {
+            document_id: "d".to_owned(),
+            version: version.to_owned(),
+        };
+        let first = remembered(4, &from("1"), "text");
+        assert_eq!(first, remembered(4, &from("1"), "text"));
+        assert_ne!(first, remembered(4, &from("2"), "text"));
+        assert_ne!(first, remembered(5, &from("1"), "text"));
+    }
 
     #[test]
     fn a_record_the_queue_has_no_room_for_is_counted_and_fails_readiness() {

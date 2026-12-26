@@ -14,7 +14,7 @@ use crate::retrieval::{self, Candidate, Packed, Verdict, Weights};
 use crate::store::db::Chunk;
 use crate::store::{Hit, IndexRef, SearchError, Sparse};
 use crate::trace::{Fate, Outcome, Passage, Span, StageName, Status};
-use crate::writer::Blob;
+use crate::writer::{Blob, Source};
 
 /// `contracts/model-layer.md`: a rerank call takes at most this many texts.
 const RERANK_LIMIT: usize = 200;
@@ -351,7 +351,10 @@ async fn fuse_and_load(
         );
         run.blobs.push(Blob {
             kind: "passage",
-            document: Some(passage.document_id.clone()),
+            document: Some(Source {
+                document_id: passage.document_id.clone(),
+                version: passage.version.clone(),
+            }),
             text: chunk.text.clone(),
         });
         found.push(Found { at, chunk });
