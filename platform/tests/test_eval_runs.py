@@ -28,6 +28,7 @@ from assay_platform.core.tokens import TokenKeys
 from assay_platform.files.store import ObjectStore
 from assay_platform.runs import job as eval_job
 from assay_platform.runs import service
+from assay_platform.runs.testsets import in_text
 from jsonschema.validators import validator_for
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import NullPool
@@ -522,6 +523,21 @@ async def shipped_worker(
         if worker.returncode is None:
             worker.terminate()
         await worker.wait()
+
+
+@pytest.mark.parametrize(
+    ("quote", "text", "found"),
+    [
+        ("| Governor | 4 |", "Role | Days\nGovernor | 4\n", "Governor | 4"),
+        ("| Governor   | 4 |", "| Governor   | 4 |\n", "| Governor   | 4 |"),
+        ("| Governor | 4 |", "Governor | 5\n", None),
+        ("4 days |", "4 days\n", None),
+        ("||", "a\n", None),
+        ("| Governor | 4 |\n| Clerk | 2 |", "Governor | 4\nClerk | 2\n", None),
+    ],
+)
+def test_a_table_row_is_found_as_the_parser_wrote_it(quote: str, text: str, found: str | None) -> None:
+    assert in_text(quote, text) == found
 
 
 async def test_the_worker_as_shipped_runs_an_eval_stubbed(

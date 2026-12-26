@@ -6,6 +6,7 @@
 
 - A domain's test questions come in as the JSON lines of `fixtures.md`. `doc_id` is the document's `external_id`, and group names are matched to the domain's access groups. A name that matches nothing is reported, and that question isn't added.
 - Every evidence quote must be found in the parsed text of the named version. If not, the question is added, but it is reported and marked `evidence_not_found`. It still counts in a run, as a failure, because leaving it out would flatter the release.
+- A quote that is one table row, `| a | b |`, and isn't found as it is, is looked for as the PDF parser writes a row: `a | b`.
 - `unit_id` is the `cluster_id`. `accepted_by` is never taken from a file: only a signed-in person can accept a question.
 - The version of a test set is the SHA-256 of the canonical JSON of its live questions, sorted by ID. Changing a question makes a new version.
 - Questions from a `sealed` set are never shown in the interface before a run has used them. Each run on one adds a row to `sealed_looks`, in the transaction that starts it.

@@ -34,6 +34,22 @@ def nfc(value: str) -> str:
     return unicodedata.normalize("NFC", value)
 
 
+def in_text(quote: str, body: str) -> str | None:
+    """The quote as this text holds it, or None (`contracts/eval-runs.md`).
+
+    Quotes are written from the Markdown source, where a table row has bars at both ends. The
+    parser of PDFs joins a row's cells with bars and puts none at the ends.
+    """
+    quote = nfc(quote)
+    if quote in body:
+        return quote
+    row = quote.strip()
+    if len(row) > 2 and row[0] == row[-1] == "|" and "\n" not in row:
+        cells = " | ".join(cell.strip() for cell in row[1:-1].split("|"))
+        return cells if cells in body else None
+    return None
+
+
 async def live_bodies(ctx: RequestContext, domain_id: UUID, set_name: str) -> list[dict[str, Any]]:
     """The live questions of a set, as the version is worked out from them."""
     rows = await ctx.conn.execute(
@@ -71,7 +87,7 @@ class _Evidence:
             self._texts[document_id, version] = [
                 nfc((await self._files.get(r.text_ref)).decode()) for r in rows
             ]
-        return any(nfc(quote) in t for t in self._texts[document_id, version])
+        return any(in_text(quote, t) for t in self._texts[document_id, version])
 
 
 async def import_lines(

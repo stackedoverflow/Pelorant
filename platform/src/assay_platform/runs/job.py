@@ -29,7 +29,7 @@ from assay_platform.core.settings import Settings
 from assay_platform.core.tokens import Identity, TokenKeys
 from assay_platform.files.store import ObjectStore, OrgFiles
 
-from .testsets import STOPPED, nfc
+from .testsets import STOPPED, in_text, nfc
 
 log = logging.getLogger("assay.worker")
 
@@ -438,9 +438,10 @@ async def _load(run: _Run) -> tuple[Plan, dict[str, Any]]:
             )
             texts[key] = nfc((await run.files.get(rows[0].text_ref)).decode()) if rows else None
         body = texts[key]
-        if body is None or nfc(quote) not in body:
+        found = None if body is None else in_text(quote, body)
+        if body is None or found is None:
             return None
-        return resolve_quote(str(document_id), version, body, nfc(quote))
+        return resolve_quote(str(document_id), version, body, found)
 
     items = []
     for body in bodies:
