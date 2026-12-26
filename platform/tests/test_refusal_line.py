@@ -244,9 +244,11 @@ async def test_a_reviewer_learns_nothing_of_questions_on_documents_they_cannot_o
         o=org,
         r=run_id,
     )
-    assert {p["question_id"] for p in (await line_of(reader, made, run_id, "reviewer"))["points"]} == {
-        "q-002"
-    }
+    after = await line_of(reader, made, run_id, "reviewer")
+    assert {p["question_id"] for p in after["points"]} == {"q-002"}
+    # Gone altogether, and not left behind as a question that looks as if it had no score.
+    counted = sum(v for k, v in after["now"].items() if k != "line")
+    assert (after["questions"], after["without_score"], counted) == (1, 0, 1)
 
 
 async def test_only_a_finished_dev_run_of_one_release_can_be_tuned_on_stubbed_models(
