@@ -846,3 +846,7 @@ fieldset legend {
 .page .sides > p.sub {
   margin-top: var(--space-4);
 }
+
+.page .rows .continue {
+  flex-basis: 100%;
+}

@@ -500,6 +500,19 @@ export function server(options: { signedIn?: boolean; role?: Role } = {}) {
       );
     if (what === "access-groups") return { status: 200, body: work.GROUPS };
     if (what === "runs") {
+      if (sub === "continue") {
+        if (method === "POST") return { status: 202, body: { run_id: id, job_id: "j" } };
+        const left = {
+          questions: 310,
+          answers: 620,
+          units: 290,
+          highest_cost_nano: 62_000_000,
+          budget_left_nano: 600_000_000,
+          allowed: true,
+          reason: null,
+        };
+        return { status: 200, body: left };
+      }
       if (id === "estimate")
         return {
           status: 200,

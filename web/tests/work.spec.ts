@@ -350,3 +350,25 @@ test("sets two releases side by side with their samples, and judges neither", as
   await expect(sides).toContainText("not a test");
   await expect(sides.locator("table")).not.toContainText(/better|faster|slower|worse/i);
 });
+
+test("continues a stopped run only after the cost of what is left has been seen", async ({ page }) => {
+  const posted: string[] = [];
+  page.on("request", (r) => r.method() === "POST" && posted.push(new URL(r.url()).pathname));
+  await open(page, "/d/hr/tests");
+  await page.getByRole("button", { name: /^Continue the run:/ }).click();
+  await expect(page.getByText("620 answers left to ask, at most $0.062.")).toBeVisible();
+  expect(posted.filter((p) => p.endsWith("/continue"))).toEqual([]);
+  await page.getByRole("button", { name: "Continue the run", exact: true }).click();
+  await expect.poll(() => posted.filter((p) => p.endsWith("/runs/stopped/continue")).length).toBe(1);
+});
+
+test("says why a run can't be continued and offers no way to", async ({ page }) => {
+  const reason = "A person stopped this run, so it can't be continued.";
+  await page.route(/\/runs\/stopped\/continue$/, (route) =>
+    route.fulfill({ status: 409, json: { error: { code: "conflict", message: reason } } }),
+  );
+  await open(page, "/d/hr/tests");
+  await page.getByRole("button", { name: /^Continue the run:/ }).click();
+  await expect(page.getByRole("alert")).toHaveText(reason);
+  await expect(page.getByRole("button", { name: "Continue the run", exact: true })).toHaveCount(0);
+});
