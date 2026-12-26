@@ -681,13 +681,32 @@ async def deletions(org_id: str, domain_id: str, caller: Auth) -> list[schemas.D
 _JOBS = "SELECT job_id, kind, state, payload, progress, attempts, error, created_at, finished_at FROM jobs "
 
 
-def _job(row: Record) -> schemas.Job:
+async def _openable(ctx: RequestContext, rows: list[Record]) -> set[str]:
+    """Which of the documents these jobs are about the reader can open."""
+    wanted = [r.payload["document_id"] for r in rows if r.payload.get("document_id")]
+    if not wanted:
+        return set()
+    found = await run(
+        ctx.conn,
+        "SELECT document_id FROM documents WHERE org_id = :o AND document_id = ANY(:ids)",
+        o=ctx.org,
+        ids=[UUID(d) for d in wanted],
+    )
+    return {str(r.document_id) for r in found}
+
+
+def _job(row: Record, openable: set[str]) -> schemas.Job:
     payload = row.payload
+    # A job about a document the reader can't open doesn't say which one.
+    if document := payload.get("document_id"):
+        subject = document if document in openable else None
+    else:
+        subject = payload.get("index_id") or payload.get("run_id")
     return schemas.Job(
         job_id=row.job_id,
         kind=row.kind,
         state=row.state,
-        subject_id=payload.get("document_id") or payload.get("index_id") or payload.get("run_id"),
+        subject_id=subject,
         progress=row.progress or None,
         attempts=row.attempts,
         error=row.error,
@@ -707,7 +726,8 @@ async def list_jobs(org_id: str, domain_id: str, caller: Auth, active: bool = Fa
             dm=str(tenant.domain_id),
             active=active,
         )
-        return [_job(r) for r in rows]
+        openable = await _openable(ctx, rows)
+        return [_job(r, openable) for r in rows]
 
 
 @router.get("/organisations/{org_id}/jobs/{job_id}")
@@ -720,7 +740,7 @@ async def get_job(org_id: str, job_id: str, caller: Auth) -> schemas.Job:
             await ctx.require_domain("eval.read", UUID(row.payload["domain_id"]))
         except AppError as error:
             raise NotFound from error
-        return _job(row)
+        return _job(row, await _openable(ctx, [row]))
 
 
 class ModelUnavailable(AppError):
