@@ -4,6 +4,16 @@
   white-space: nowrap;
 }
 
+p .run-verdict {
+  display: inline-flex;
+  vertical-align: bottom;
+}
+
+.publish > button,
+.publish .button {
+  margin-top: var(--space-2);
+}
+
 .answer {
   margin: var(--space-2) 0 var(--space-4);
   font-size: 20px;
@@ -279,26 +289,26 @@ fieldset legend {
   align-items: start;
 }
 
-.sheet {
+.page-picture {
   position: sticky;
   top: var(--space-4);
   margin: 0;
 }
 
 /* The picture keeps the page's shape and never outgrows the window. */
-.sheet > div {
+.page-picture > div {
   position: relative;
   max-width: calc((100vh - 64px) * 0.707);
   border: 1px solid var(--control);
   background: var(--surface);
 }
 
-.sheet img {
+.page-picture img {
   display: block;
   width: 100%;
 }
 
-.sheet p {
+.page-picture p {
   padding: var(--space-4);
   color: var(--ink);
 }
@@ -454,12 +464,18 @@ fieldset legend {
 }
 
 /* Answers */
-.answers .one-line {
+.answers .one-line,
+.answers th a {
   display: -webkit-box;
   max-width: 44rem;
   overflow: hidden;
+  overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 1;
+}
+
+.answers th a {
+  -webkit-line-clamp: 2;
 }
 
 .answers tr[data-on] {
@@ -579,6 +595,12 @@ fieldset legend {
   pointer-events: none;
 }
 
+.went-live[data-end] {
+  padding: 0 var(--space-1) 0 0;
+  border-width: 0 2px 0 0;
+  border-style: solid;
+}
+
 .point {
   position: absolute;
   width: 24px;
@@ -675,6 +697,10 @@ fieldset legend {
   font-weight: 650;
 }
 
+.stage-ranks button[aria-pressed="true"] .sub {
+  color: var(--ink-2);
+}
+
 .stage-ranks .track {
   position: relative;
   height: 12px;
@@ -703,7 +729,7 @@ fieldset legend {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .sheet {
+  .page-picture {
     position: static;
   }
 
@@ -730,9 +756,21 @@ fieldset legend {
     flex: 1 0 100%;
   }
 
-  .list td,
-  .list th {
+  /* As specific as the table's own cell rule, or its lines stay. */
+  table.list td,
+  table.list th {
+    padding-right: 0;
     border: 0;
+  }
+
+  /* The column headings are gone, so a bare figure carries its own. */
+  table.list td[data-label]::before {
+    content: attr(data-label) ": ";
+  }
+
+  /* The box to choose a row sits beside its question. */
+  table.answers th {
+    flex: 1 0 calc(100% - 3rem);
   }
 
   .answers td:nth-child(4),
@@ -749,7 +787,26 @@ fieldset legend {
 
   .spread button,
   .stage-ranks button {
-    --columns: 6rem minmax(0, 1fr) 3rem;
+    --columns: 8rem minmax(0, 1fr) 3rem;
     min-height: 44px;
   }
+}
+
+.confirm p {
+  margin: var(--space-3) 0 0;
+}
+
+/* Blocks that follow each other on these screens need air between them. */
+.page .sub + .actions,
+.page .lede + .rows,
+.page .stage-ranks ~ h2 {
+  margin-top: var(--space-4);
+}
+
+.page .more {
+  margin-top: var(--space-8);
+}
+
+.confirm .confirm-actions {
+  margin-top: var(--space-6);
 }

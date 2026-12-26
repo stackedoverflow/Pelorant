@@ -162,7 +162,6 @@ function Start() {
           options={sets.map((s) => [s.name, s.name] as const)}
           onPick={(v) => choose(() => setSet(v))}
         />
-        <span>.</span>
       </p>
       {!estimate && (
         <button
@@ -270,6 +269,12 @@ export default function TestSets() {
                   accepted by a person.
                   {s.set === "sealed" && ` Looked at by ${count(s.sealed_looks)} runs.`}
                 </span>
+                {s.evidence_not_found > 0 && (
+                  <span className="sub wrong">
+                    {count(s.evidence_not_found)} have evidence that isn't in the documents. They count as
+                    failures.
+                  </span>
+                )}
               </span>
               <span className="sub">
                 {s.groups
@@ -279,12 +284,6 @@ export default function TestSets() {
                   )
                   .join(", ")}
               </span>
-              {s.evidence_not_found > 0 && (
-                <span className="wrong">
-                  {count(s.evidence_not_found)} have evidence that isn't in the documents. They count as
-                  failures.
-                </span>
-              )}
             </li>
           ))}
         </ul>
@@ -302,7 +301,7 @@ export default function TestSets() {
         </>
       )}
       {runs.length > 0 && (
-        <p>
+        <p className="more">
           <Link to="/d/$domain/reports" params={{ domain: scope.domain.slug }}>
             Every run's report
           </Link>

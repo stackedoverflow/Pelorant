@@ -6,7 +6,7 @@ import { Page } from "../app/Page";
 import { can, useScope } from "../app/scope";
 import { count, moment } from "../lib/format";
 import { useWhile } from "../lib/refresh";
-import { words } from "../lib/words";
+import { workName } from "../lib/words";
 import { Choice, State } from "../ui/parts";
 import { DOCUMENT_STATE } from "./model";
 import { Upload } from "./Upload";
@@ -99,13 +99,17 @@ export default function Documents() {
                       <State tone={state.tone}>{state.label}</State>
                       {job?.progress && (
                         <span className="sub">
-                          {words(job.progress.stage)}, {job.progress.done} of {job.progress.total}
+                          {workName(job.progress.stage)}, {job.progress.done} of {job.progress.total}
                         </span>
                       )}
                     </td>
-                    <td className="num">{d.problems ? <b className="wrong">{d.problems}</b> : "None"}</td>
+                    <td className="num" data-label="Problems">
+                      {d.problems ? <b className="wrong">{d.problems}</b> : "None"}
+                    </td>
                     <td>{d.access_groups.map((g) => g.name).join(", ")}</td>
-                    <td className="num">{d.words === null ? "Not measured" : count(d.words)}</td>
+                    <td className="num" data-label="Words">
+                      {d.words === null ? "Not measured" : count(d.words)}
+                    </td>
                     <td>{moment(d.updated_at)}</td>
                   </tr>
                 );
@@ -129,7 +133,7 @@ export default function Documents() {
                 </span>
                 <span className="sub">
                   {d.removed
-                    ? `Removed and checked: ${count(d.removed.files)} files, ${count(d.removed.passages)} passages, ${count(d.removed.traces_scrubbed)} traces cleared.`
+                    ? `Removed and checked. Files: ${count(d.removed.files)}, passages: ${count(d.removed.passages)}, traces cleared: ${count(d.removed.traces_scrubbed)}.`
                     : "Hidden from every answer. Removal has not finished."}
                 </span>
               </li>

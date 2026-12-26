@@ -219,8 +219,15 @@ const compare = createRoute({
   path: "/compare",
   validateSearch: text("a", "b"),
   loaderDeps: ({ search }) => search as { a?: string; b?: string },
-  loader: ({ context, deps }) =>
-    get<TraceComparison>(`${context.scope.base}/traces/${deps.a}/compare?with=${deps.b}`),
+  loader: async ({ context, deps }) => {
+    const { base } = context.scope;
+    const [comparison, traffic] = await Promise.all([
+      get<TraceComparison>(`${base}/traces/${deps.a}/compare?with=${deps.b}`),
+      // Only says which release is live now, so a role that may not read it still gets the comparison.
+      get<Traffic>(`${base}/traffic`).catch(() => null),
+    ]);
+    return { comparison, traffic };
+  },
   component: lazyRouteComponent(() => import("./trace/Compare")),
 });
 

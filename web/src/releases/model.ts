@@ -2,10 +2,8 @@
 // of promoting applies (releases.md).
 import type { Change, ReleaseRow, RunRow, Traffic } from "../../../contracts/api";
 import { count } from "../lib/format";
-import { score } from "../lib/say";
+import { NEVER_REFUSES, score } from "../lib/say";
 import { settingName } from "../lib/words";
-
-export const NEVER_REFUSES = "-100000000";
 
 export const RELEASE_STATE = {
   building: { label: "Being built", tone: "hold" },
@@ -19,7 +17,7 @@ export const RELEASE_STATE = {
 export function settingValue(path: string, value: string | number | null): string {
   if (value === null) return "not set";
   if (path === "refusal_threshold")
-    return String(value) === NEVER_REFUSES ? "not tuned" : score(Number(value));
+    return Number(value) === NEVER_REFUSES ? "not tuned" : score(Number(value));
   const n = Number(value);
   if (/_bp$/.test(path) && Number.isFinite(n)) return `${n / 100}%`;
   return Number.isFinite(n) && String(value).trim() !== "" ? count(n) : String(value).replaceAll("_", " ");

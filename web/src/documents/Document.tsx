@@ -151,8 +151,8 @@ function Reading({ view, at }: { view: ParsedView; at: number | undefined }) {
       {/* biome-ignore lint/a11y/noStaticElementInteractions: leaving only clears the marking */}
       <div className="beside" data-paged={paged || undefined} onMouseLeave={() => setOn(null)}>
         {paged && (
-          <figure className="sheet paper">
-            <div style={size && { aspectRatio: `${size.width} / ${size.height}` }}>
+          <figure className="page-picture">
+            <div className="paper" style={size && { aspectRatio: `${size.width} / ${size.height}` }}>
               {picture.url ? (
                 <img src={picture.url} alt={`Page ${page} of the original file`} />
               ) : (
@@ -283,14 +283,14 @@ export default function DocumentPage() {
         </p>
         {r && (
           <ul className="rows">
-            <li>{count(r.files)} files removed</li>
-            <li>{count(r.passages)} passages removed</li>
-            <li>{count(r.vectors)} search vectors removed</li>
-            <li>{count(r.stored_embeddings)} stored embeddings removed</li>
-            <li>{count(r.traces_scrubbed)} traces cleared of its text</li>
+            <li>Files removed: {count(r.files)}</li>
+            <li>Passages removed: {count(r.passages)}</li>
+            <li>Search vectors removed: {count(r.vectors)}</li>
+            <li>Stored embeddings removed: {count(r.stored_embeddings)}</li>
+            <li>Traces cleared of its text: {count(r.traces_scrubbed)}</li>
           </ul>
         )}
-        <p>What this can't reach: backups, and whatever a hosted model provider keeps.</p>
+        <p className="notice">What this can't reach: backups, and whatever a hosted model provider keeps.</p>
       </Page>
     );
   }

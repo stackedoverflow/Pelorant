@@ -26,6 +26,7 @@ interface Behind {
 }
 
 const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+const DAY_MS = 86_400_000;
 const W = 1000;
 const H = 260;
 
@@ -40,10 +41,11 @@ function Over({ data, stage, open }: { data: Analytics; stage: string | null; op
     points.flatMap((p) => [value(p.row, main), upper ? value(p.row, upper) : null]).filter((v) => v !== null),
     data.unit,
   );
-  const start = Date.parse(data.from);
-  const span = Math.max(1, Date.parse(data.to) - start);
+  // Whole days at both ends, so the first and last day's points sit inside the drawing.
+  const start = Math.floor(Date.parse(data.from) / DAY_MS) * DAY_MS;
+  const span = Math.max(1, Math.ceil(Date.parse(data.to) / DAY_MS) * DAY_MS - start);
   // A day is drawn at its middle.
-  const x = (at: number) => Math.min(100, Math.max(0, ((at + 43_200_000 - start) / span) * 100));
+  const x = (at: number) => Math.min(100, Math.max(0, ((at + DAY_MS / 2 - start) / span) * 100));
   const y = (v: number) => 100 - (v / top) * 100;
   const path = (key: string) =>
     points
@@ -83,15 +85,20 @@ function Over({ data, stage, open }: { data: Analytics; stage: string | null; op
             <path className="main" d={path(main)} />
             {upper && <path className="upper" d={path(upper)} />}
           </svg>
-          {data.releases.map((r) => (
-            <span
-              key={r.release_id}
-              className="went-live"
-              style={{ left: `${x(Date.parse(r.live_from) - 43_200_000)}%` }}
-            >
-              Release {r.number}
-            </span>
-          ))}
+          {data.releases.map((r) => {
+            const at = x(Date.parse(r.live_from) - DAY_MS / 2);
+            return (
+              // Near the right edge the name is written before the line, so it stays in the drawing.
+              <span
+                key={r.release_id}
+                className="went-live"
+                data-end={at > 80 || undefined}
+                style={at > 80 ? { right: `${100 - at}%` } : { left: `${at}%` }}
+              >
+                Release {r.number}
+              </span>
+            );
+          })}
           {points.map((p) => {
             const v = value(p.row, main);
             if (v === null || !p.row) return null;
@@ -121,10 +128,7 @@ function Over({ data, stage, open }: { data: Analytics; stage: string | null; op
       </div>
       <p className="ends">
         <span>{DAY.format(start)}</span>
-        <span>
-          Bars underneath: answers each day, at most{" "}
-          {count(most === 1 && !points.some((p) => p.row?.samples) ? 0 : most)}
-        </span>
+        <span>Bars underneath: answers each day. The tallest is {count(most)}.</span>
         <span>{DAY.format(Date.parse(data.to))}</span>
       </p>
     </figure>
@@ -152,12 +156,12 @@ function Spread({ data, open }: { data: Analytics; open: (b: Behind) => void }) 
               <button
                 type="button"
                 disabled={b.count === 0}
-                aria-label={`${range}: ${count(b.count)} answers`}
                 onClick={() => open({ title: range, ids: b.trace_ids, total: b.count })}
               >
                 <span>{range}</span>
                 <i style={{ width: `${(b.count / most) * 100}%` }} />
                 <span>{count(b.count)}</span>
+                <span className="sr-only">answers</span>
               </button>
             </li>
           );
@@ -202,7 +206,6 @@ export default function AnalyticsPage() {
       <p className="sentence">
         <span>Over</span>
         <Choice name="Period" value={search.days ?? "30"} options={DAYS} onPick={(days) => set({ days })} />
-        <span>.</span>
         {missing > 0 && <span className="sub">{count(missing)} answers had no record of this.</span>}
         {estimated > 0 && (
           <span className="sub">{count(estimated)} are estimates, not the provider's figures.</span>

@@ -55,7 +55,7 @@ function Ranks({ rows, sides }: { rows: Pair[]; sides: [Side, Side] }) {
           <li key={side.name} data-role={side.role}>
             <span className="rank-mark" data-side={i ? "b" : "a"} />
             <b>{side.name}</b>
-            {side.role !== "none" && <span>{side.role === "live" ? "Live" : "Candidate"}</span>}
+            {side.role !== "none" && <span>{side.role === "live" ? "Live now" : "Candidate"}</span>}
             {side.keep !== null && <span>keeps {count(side.keep)}</span>}
           </li>
         ))}
@@ -126,14 +126,19 @@ function Ranks({ rows, sides }: { rows: Pair[]; sides: [Side, Side] }) {
 }
 
 export default function Compare() {
-  const c = route.useLoaderData() as TraceComparison;
+  const { comparison: c, traffic } = route.useLoaderData();
   const { domain } = useScope();
   const numbers = [c.a.release?.number, c.b.release?.number];
   const names: [string, string] =
     numbers[0] !== numbers[1] ? [`Release ${numbers[0]}`, `Release ${numbers[1]}`] : ["First", "Second"];
   const side_ = (row: AnswerRow, name: string, keep: number | null): Side => ({
     name,
-    role: row.role,
+    role:
+      row.release && row.release.release_id === traffic?.live?.release_id
+        ? "live"
+        : row.release && row.release.release_id === traffic?.candidate?.release_id
+          ? "candidate"
+          : "none",
     sent: row.outcome !== "refused",
     keep,
   });
@@ -193,7 +198,9 @@ export default function Compare() {
       <h1 className="screen-title">{c.a.question ?? "A question whose text can't be shown"}</h1>
       <p className="lede">
         {c.first_difference?.sentence ?? "The two answers took the same way at every step."}
-        {!c.same_question && " These are two different questions."}
+        {!c.same_question &&
+          c.first_difference?.stage !== "question" &&
+          " These are two different questions."}
       </p>
       <div className="two">
         {side(names[0], c.a)}

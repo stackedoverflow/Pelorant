@@ -120,14 +120,12 @@ export default function Answers() {
           <span>mentioning</span>
           <input key={search.q} name="q" type="search" defaultValue={search.q ?? ""} placeholder="anything" />
         </label>
-        <span>,</span>
         <Choice
           name="Order"
           value={search.sort ?? "newest"}
           options={SORTS}
           onPick={(v) => set("sort", v === "newest" ? "" : v)}
         />
-        <span>.</span>
         {rest.length > 0 && (
           <Choice
             name="Filter"

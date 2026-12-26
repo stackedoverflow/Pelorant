@@ -8,7 +8,7 @@ import { useScope } from "../app/scope";
 import { get } from "../lib/api";
 import { count, moment } from "../lib/format";
 import type { TraceRecord } from "../lib/record";
-import { cost, score, stageName } from "../lib/say";
+import { cost, NEVER_REFUSES, NOT_TUNED, score, stageName } from "../lib/say";
 import { words } from "../lib/words";
 
 type Decision = TraceRecord["decisions"][number];
@@ -31,6 +31,8 @@ export function decided(d: Decision, release: string): string {
     case "answer_or_refuse": {
       const verb = d.result === "refuse" ? "It refused" : "It answered";
       if (!scored) return `${verb}: ${d.reason}.`;
+      if (d.line === NEVER_REFUSES)
+        return `${verb}: the best score was ${score(d.value as number)}. ${NOT_TUNED}, so no score is too low.`;
       const against = (d.value as number) >= (d.line as number) ? "reaches" : "is under";
       return `${verb}: the best score, ${score(d.value as number)}, ${against} the line of ${score(d.line as number)}.`;
     }
@@ -53,7 +55,7 @@ function inputs(d: Decision): string[] {
   const out = d.stage ? [stageName(d.stage)] : [];
   if (d.code === "answer_or_refuse") {
     if (d.value !== undefined) out.push(`Best score ${score(d.value)}`);
-    if (d.line !== undefined) out.push(`Line ${score(d.line)}`);
+    if (d.line !== undefined && d.line !== NEVER_REFUSES) out.push(`Line ${score(d.line)}`);
     return out;
   }
   // The count is the decision's value. A record without one keeps the gateway's own words.
@@ -102,7 +104,7 @@ export function Used({ view, record }: { view: TraceView; record: TraceRecord })
     ["Model reported", u.model_reported ?? "Not reported"],
     ["Prompt", <code key="p">{u.prompt_id}</code>],
     ["Reasoning", u.reasoning],
-    ["Refusal line", score(u.threshold)],
+    ["Refusal line", u.threshold === NEVER_REFUSES ? NOT_TUNED : score(u.threshold)],
     ["Prompt token budget", count(u.token_budget)],
     ["Date the question was asked as of", record.as_of],
     ["Asked", `${moment(record.started_at)}${view.asked_by ? ` by ${view.asked_by}` : ""}`],

@@ -95,3 +95,12 @@ export const releases = ({ names }: Report) => ({
 
 /** A code from the record that has no sentence of its own, at least readable. */
 export const words = (code: string) => code.replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase());
+
+const STAGES_OF_WORK: Record<string, string> = {
+  parse: "Reading",
+  chunk: "Cutting into passages",
+  embed: "Embedding passages",
+  verify: "Checking the count",
+};
+/** What a job is doing, from its short code. */
+export const workName = (code: string) => STAGES_OF_WORK[code] ?? words(code);

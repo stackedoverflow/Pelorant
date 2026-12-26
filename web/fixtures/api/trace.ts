@@ -338,6 +338,13 @@ export function trace(id: string, scenario: Scenario): TraceView {
       ...(refused
         ? []
         : [
+            // As the gateway records it: checked before the first word and again at the end.
+            {
+              code: "access_recheck",
+              result: "unchanged",
+              reason: "before the first token: 0 used passages out of reach",
+              value: 0,
+            },
             {
               code: "access_recheck",
               result: removed ? "removed" : "unchanged",

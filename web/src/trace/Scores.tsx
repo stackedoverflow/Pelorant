@@ -1,13 +1,20 @@
 // The refusal check: each passage's score on one axis, measured against the line it needed.
-import { score } from "../lib/say";
+import { NEVER_REFUSES, NOT_TUNED, score } from "../lib/say";
 import { byOutcome, type Model } from "./model";
 
 export function Scores({ model, selected }: { model: Model; selected: string | undefined }) {
-  const line = model.record.used.threshold;
+  const threshold = model.record.used.threshold;
+  // An untuned line is no line: drawing it would squash every score into one corner.
+  const line = threshold === NEVER_REFUSES ? null : threshold;
   const scored = model.passages.filter((p) => p.rerank_score !== null).sort(byOutcome);
   if (scored.length === 0)
-    return <p>No passage has a reranker score, so the line of {score(line)} could not be applied.</p>;
-  const values = [line, ...scored.map((p) => p.rerank_score as number)];
+    return (
+      <p>
+        No passage has a reranker score
+        {line === null ? "." : `, so the line of ${score(line)} could not be applied.`}
+      </p>
+    );
+  const values = [line ?? 0, ...scored.map((p) => p.rerank_score as number)];
   const low = Math.min(0, ...values);
   const high = Math.max(...values) * 1.08 || 1;
   const x = (v: number) => `${((v - low) / (high - low)) * 100}%`;
@@ -15,12 +22,12 @@ export function Scores({ model, selected }: { model: Model; selected: string | u
   const rest = scored.filter((p) => !rows.includes(p));
   const track = (marks: typeof scored) => (
     <span className="score-track" aria-hidden="true">
-      <span className="score-line" style={{ left: x(line) }} />
+      {line !== null && <span className="score-line" style={{ left: x(line) }} />}
       {marks.map((p) => (
         <span
           key={p.chunk_id}
           className="score-dot"
-          data-over={(p.rerank_score as number) >= line || undefined}
+          data-over={line === null || (p.rerank_score as number) >= line || undefined}
           data-on={p.chunk_id === selected || undefined}
           style={{ left: x(p.rerank_score as number) }}
         />
@@ -32,9 +39,13 @@ export function Scores({ model, selected }: { model: Model; selected: string | u
       <div className="score-row score-head">
         <span>Passage</span>
         <span className="score-track">
-          <span className="score-need" style={{ left: x(line) }}>
-            Needs {score(line)}
-          </span>
+          {line === null ? (
+            <span>{NOT_TUNED}: no score is too low</span>
+          ) : (
+            <span className="score-need" style={{ left: x(line) }}>
+              Needs {score(line)}
+            </span>
+          )}
         </span>
         <span className="num">Score</span>
       </div>

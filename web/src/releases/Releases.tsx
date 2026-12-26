@@ -8,7 +8,7 @@ import { can, useScope } from "../app/scope";
 import { change, said } from "../lib/api";
 import { count, measure, moment } from "../lib/format";
 import { useWhile } from "../lib/refresh";
-import { settingName, words } from "../lib/words";
+import { settingName, words, workName } from "../lib/words";
 import { Confirm, State } from "../ui/parts";
 import { differences, RELEASE_STATE, settingValue, spans, type Way } from "./model";
 import "../styles/work.css";
@@ -288,7 +288,8 @@ export default function Releases() {
                     )}
                     {r.state === "building" && job?.progress && (
                       <span className="sub">
-                        {words(job.progress.stage)}, {count(job.progress.done)} of {count(job.progress.total)}
+                        {workName(job.progress.stage)}, {count(job.progress.done)} of{" "}
+                        {count(job.progress.total)}
                       </span>
                     )}
                   </span>

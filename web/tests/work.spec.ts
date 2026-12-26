@@ -26,7 +26,7 @@ test("opens on what needs doing, most urgent first, and a quiet domain stays qui
 
 test("sends a file only after somebody is named who may read it", async ({ page }) => {
   await open(page, "/d/hr/documents");
-  await expect(page.getByRole("row", { name: /Travel rules/ })).toContainText("Parse, 0 of 1");
+  await expect(page.getByRole("row", { name: /Travel rules/ })).toContainText("Reading, 0 of 1");
   await page.getByTestId("files").setInputFiles({
     name: "rules.md",
     mimeType: "text/markdown",
@@ -73,7 +73,9 @@ test("says what deleting can't reach, then shows what was removed", async ({ pag
   await dialog.getByRole("button", { name: "Delete it" }).click();
   expect((await request).postDataJSON()).toEqual({ reason: "Replaced" });
   await expect(title(page)).toHaveText("Deleted, and checked.");
-  await expect(page.getByRole("listitem").filter({ hasText: "traces cleared" })).toContainText("14");
+  await expect(page.getByRole("listitem").filter({ hasText: "Traces cleared" })).toContainText(
+    "Traces cleared of its text: 14",
+  );
 });
 
 test("promoting without the gate needs a reason, and with it sends the decision", async ({ page }) => {
@@ -81,7 +83,7 @@ test("promoting without the gate needs a reason, and with it sends the decision"
   await expect(title(page)).toHaveText("Release 12 is live.");
   await expect(page.locator(".axis li")).toHaveCount(3);
   await expect(page.getByText("Refusal threshold", { exact: true })).toBeVisible();
-  await expect(page.locator(".releases li").nth(0)).toContainText("Embed, 640 of 1,210");
+  await expect(page.locator(".releases li").nth(0)).toContainText("Embedding passages, 640 of 1,210");
   // The examples' newest run of this pair said to roll back or nothing at all, so the gate is no help.
   await page.getByRole("button", { name: "Promote", exact: true }).click();
   const dialog = page.getByRole("dialog");
@@ -113,12 +115,10 @@ test("keeps the filters in the address and compares two chosen answers", async (
   await open(page, "/d/hr/answers");
   const request = sent(page, "GET", /\/answers$/);
   await page.getByRole("button", { name: /Outcome: Every answer/ }).click();
-  await page
-    .getByRole("menuitemradio", { name: "Refused" })
-    .or(page.getByRole("option", { name: "Refused" }))
-    .click();
+  await page.getByRole("menuitem", { name: "Refused" }).click();
   await expect(page).toHaveURL(/outcome=refused/);
   expect((await request).url()).toContain("outcome=refused");
+  await expect(page.getByRole("link", { name: "Answers" })).toHaveAttribute("href", "/d/hr/answers");
   await page.reload();
   await expect(page.getByRole("button", { name: /Outcome: Refused/ })).toBeVisible();
   const boxes = page.getByRole("checkbox");
@@ -142,7 +142,7 @@ test("answers one question with its sample size, and each point leads to the ans
   await expect(page.locator(".went-live")).toHaveText("Release 12");
   await page.locator(".point").first().click();
   await expect(page.getByRole("region", { name: "Answers behind it" })).toContainText("14 answers");
-  await page.getByRole("button", { name: /under 1,000 ms: 170 answers/ }).click();
+  await page.getByRole("button", { name: /under 1,000 ms\s*170\s*answers/ }).click();
   await expect(page.getByRole("region", { name: "Answers behind it" })).toContainText("170 answers");
   await open(page, "/d/hr/analytics?m=check.unclear");
   await expect(page.locator(".answer")).toHaveText("Not measured: no check has run.");
