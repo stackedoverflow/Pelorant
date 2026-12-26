@@ -331,6 +331,12 @@ async def test_promotion_needs_a_gate_decision_or_a_reason_stubbed(
     # A decision that says promote, but about the pair the other way round.
     wrong = await decision(world, domain, live=two["release_id"], candidate=one["release_id"], said="promote")
     await domain.post(f"/releases/{two['release_id']}/promote", {"decision_id": wrong}, status=400)
+    # Or measured against a release that isn't the live one.
+    other = await domain.release(services, "never live", **{"reranker.keep": 4})
+    against = await decision(
+        world, domain, live=other["release_id"], candidate=two["release_id"], said="promote"
+    )
+    await domain.post(f"/releases/{two['release_id']}/promote", {"decision_id": against}, status=400)
     held = await decision(world, domain, live=one["release_id"], candidate=two["release_id"], said="hold")
     await domain.post(f"/releases/{two['release_id']}/promote", {"decision_id": held}, status=400)
     stale = await decision(
@@ -341,8 +347,7 @@ async def test_promotion_needs_a_gate_decision_or_a_reason_stubbed(
     passed = await domain.post(f"/releases/{two['release_id']}/promote", {"decision_id": good})
     assert (passed["live"]["number"], passed["live"]["gated"]) == (2, "passed")
 
-    never = await domain.release(services, "never live", **{"reranker.keep": 4})
-    back = {"release_id": never["release_id"], "reason": "worse"}
+    back = {"release_id": other["release_id"], "reason": "worse"}
     await domain.post("/releases/roll-back", back, status=422)
     rolled = await domain.post("/releases/roll-back", {"release_id": one["release_id"], "reason": "worse"})
     assert (rolled["live"]["number"], rolled["history"][0]["change"]) == (1, "roll_back")

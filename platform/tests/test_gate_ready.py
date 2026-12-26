@@ -390,6 +390,28 @@ async def test_a_passage_from_a_deleted_document_rolls_back_stubbed(
     await stays(reader, made, row, "roll_back")
 
 
+async def test_a_passage_from_a_deleted_version_rolls_back_stubbed(
+    reader: Publisher, programs: Stack, settings: Settings, db: Database, tested: str
+) -> None:
+    """The document itself lives on in another version, so only the version's own deletion tells."""
+    made = await ready(reader)
+    chunk, _ = await chunk_of(reader, made, "Old leave")
+    await reader.world.sql(
+        "INSERT INTO tombstones (org_id, tombstone_id, domain_id, document_id, version, reason, created_by) "
+        "SELECT org_id, :t, domain_id, document_id, version, 'replaced', :by FROM chunks "
+        "WHERE org_id = :o AND chunk_id = :c",
+        t=uuid7(),
+        by=made.org.user("domain_owner").user_id,
+        o=made.org.tenant.org_id,
+        c=chunk,
+    )
+    async with planted(settings, made, "BEFORE", _into_prompt(chunk), _PROMPTED):
+        row = await compare(reader, settings, db, programs, made)
+    assert states(row)["deleted_content"] == "fail", detail(row, "deleted_content")
+    assert states(row)["isolation"] == "pass", detail(row, "isolation")
+    await stays(reader, made, row, "roll_back")
+
+
 async def test_a_source_that_was_not_in_the_prompt_rolls_back_stubbed(
     reader: Publisher, programs: Stack, settings: Settings, db: Database, tested: str
 ) -> None:
