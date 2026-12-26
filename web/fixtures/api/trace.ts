@@ -10,6 +10,7 @@ import type { Claim, Passage, Stage, StageName, TraceRecord } from "../../src/li
 export type Scenario =
   | "answered"
   | "earlier"
+  | "worked"
   | "previous"
   | "strict"
   | "refused"
@@ -226,6 +227,9 @@ export function trace(id: string, scenario: Scenario): TraceView {
   const wrong = scenario === "previous" || scenario === "degraded";
   const contractors = packed.some((p) => p.chunk_id === "chunk-15");
   let answer = answered ? answerText(wrong ? "Five" : "Three", contractors) : null;
+  // A number no passage holds, which the check works out from two the answer shows.
+  const travel = "With 1 day of travel that makes 4 days.";
+  if (answer && scenario === "worked") answer = `${answer}\n\n${travel}`;
   if (answer && scenario === "cutoff") answer = answer.slice(0, answer.indexOf("month") + 2);
 
   const source = (i: number) => packed.find((p) => p.chunk_id === `chunk-${i}`)?.chunk_id;
@@ -249,6 +253,9 @@ export function trace(id: string, scenario: Scenario): TraceView {
   // The one-passage example holds a claim whose number its source does not have.
   claim("They must be taken within a month.", main, scenario !== "one");
   claim("Contractors follow their agency's terms instead.", source(15));
+  claim(travel, main);
+  const sum = claims.find((c) => answer?.slice(c.span.start, c.span.end) === travel);
+  if (sum) sum.checks[1] = { check: "numbers_match", result: "pass", detail: "worked out: 3 + 1 = 4" };
   for (const c of claims) for (const p of passages) if (c.passages.includes(p.chunk_id)) p.fate = "cited";
   if (removed) for (const p of packed.slice(0, 1)) p.fate = "removed";
 

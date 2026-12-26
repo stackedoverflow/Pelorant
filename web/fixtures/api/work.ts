@@ -363,7 +363,7 @@ export function analytics(metric: string, empty: boolean): Analytics {
       // A quiet weekend has no answers, and the line shows the gap.
       rows: day % 7 > 4 ? [] : stages.map((s) => measured(day, day === 9 ? 1 : 14, s)),
     })),
-    releases: [{ release_id: "rel-12", number: 12, live_from: "2026-12-20T11:00:00Z" }],
+    releases: empty ? [] : [{ release_id: "rel-12", number: 12, live_from: "2026-12-20T11:00:00Z" }],
     histogram:
       unit === "ms" || unit === "nano_dollars"
         ? {

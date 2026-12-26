@@ -2,13 +2,14 @@
 // holds no example data, so every request for it is met here.
 import { readFileSync } from "node:fs";
 import { test as base, expect } from "@playwright/test";
-import { frame, server } from "../fixtures/api/serve.ts";
+import { frame, type Role, server } from "../fixtures/api/serve.ts";
 
-export const test = base.extend<{ signedIn: boolean; served: undefined }>({
+export const test = base.extend<{ signedIn: boolean; role: Role; served: undefined }>({
   signedIn: [true, { option: true }],
+  role: ["domain_owner", { option: true }],
   served: [
-    async ({ context, signedIn }, use) => {
-      const handle = server({ signedIn });
+    async ({ context, signedIn, role }, use) => {
+      const handle = server({ signedIn, role });
       await context.route(/^[^?]*\/fixtures\/report\/[\w-]+\.json$/, (route) => {
         const name = new URL(route.request().url()).pathname.split("/").pop() as string;
         const file = new URL(`../fixtures/report/${name}`, import.meta.url);

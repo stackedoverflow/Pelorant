@@ -209,6 +209,14 @@ export interface Measured {
 export interface TestSet { name: string; set: "dev" | "sealed" | "regression" | "adversarial"; version: string; questions: number; units: number; accepted: number;
   evidence_not_found: number; groups: { key: string; questions: number }[]; sealed_looks: number }
 export interface TestSetImport { added: number; changed: number; unchanged: number; problems: { question_id: string; problem: "unknown_document" | "unknown_group" | "evidence_not_found" | "bad_format"; detail: string }[] }
+// GET  .../runs/{run}/refusal-line                                  -> RefusalLine. Needs `eval.read`. 409 `not_for_tuning`
+export interface RefusalCounts { line: number; right: number; wrong_shown: number; wrongly_refused: number; failed: number }   // line in millionths
+export interface RefusalLine {
+  run_id: Id; release: ReleaseRef; data: "measured" | "fixture"; questions: number; without_score: number; line_now: number | null; lowest_line: number | null;
+  now: RefusalCounts; lines: RefusalCounts[];             // lowest line first
+  suggested: { line: number; counts: RefusalCounts; gain: number; lower: number; upper: number; clear: boolean } | null;   // gain in right answers as a share, on held-out questions
+  points: { question_id: string; trace_id: Id; score: number; should_refuse: boolean; right: boolean }[];
+}
 export interface TestQuestions { questions: TestQuestion[]; next_cursor: string | null; waiting: number; accepted: number; retired: number; out_of_reach: number }
 export interface TestQuestion {
   question_id: string; body_sha256: string; text: string; type: string; origin: string; as_of: string | null; asker_groups: string[];

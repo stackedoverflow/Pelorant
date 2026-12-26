@@ -15,6 +15,7 @@
  "old_version_used": "It used version {version} of {title}, which applied on {as_of}.",
  "unsupported_claims": "{count} of {total} claims failed a check against their source.",
  "invented_source": "The model cited {count} sources it was not given. They were removed.",
+ "link_removed": "The model wrote {count} links or images that no passage has. They were removed.",
  "degraded": "{stage} did not return a result, so it used {instead}.",
  "cached": "Served from an answer stored at {at}.",
  "slowest_stage": "It took {total} ms. The slowest part was {stage}, at {ms} ms."

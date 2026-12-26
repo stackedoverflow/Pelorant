@@ -1,10 +1,10 @@
 // The smallest detail: every decision with its inputs, what was used, each call, the exact
 // prompt and the stored record.
 
-import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import type { TraceView } from "../../../contracts/api";
-import { useScope } from "../app/scope";
+import { ReleaseLink } from "../app/ReleaseLink";
+import { can, useScope } from "../app/scope";
 import { get } from "../lib/api";
 import { count, moment } from "../lib/format";
 import type { TraceRecord } from "../lib/record";
@@ -90,19 +90,15 @@ export function Decisions({ view, record }: { view: TraceView; record: TraceReco
 }
 
 export function Used({ view, record }: { view: TraceView; record: TraceRecord }) {
-  const { domain } = useScope();
   const u = record.used;
   const rows: [string, React.ReactNode][] = [
     [
       "Release",
       view.release ? (
-        <Link
-          to="/d/$domain/releases/$release"
-          params={{ domain: domain.slug, release: view.release.release_id }}
-        >
+        <ReleaseLink id={view.release.release_id}>
           Release {view.release.number}
           {view.release.live_now ? ", live now" : ", no longer live"}
-        </Link>
+        </ReleaseLink>
       ) : (
         u.release_display
       ),
@@ -180,7 +176,8 @@ export function Calls({ record }: { record: TraceRecord }) {
 }
 
 export function Exact({ view }: { view: TraceView }) {
-  const { base } = useScope();
+  const scope = useScope();
+  const { base } = scope;
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState<string>();
   const id = String(view.record.trace_id);
@@ -212,12 +209,14 @@ export function Exact({ view }: { view: TraceView }) {
         <summary>The stored record</summary>
         {open && <pre className="text">{JSON.stringify(view.record, null, 2)}</pre>}
       </details>
-      <p>
-        <button type="button" className="button" onClick={download}>
-          Download with texts
-        </button>
-        {failed && <span role="alert"> {failed}</span>}
-      </p>
+      {can(scope, "trace.export") && (
+        <p>
+          <button type="button" className="button" onClick={download}>
+            Download with texts
+          </button>
+          {failed && <span role="alert"> {failed}</span>}
+        </p>
+      )}
     </>
   );
 }

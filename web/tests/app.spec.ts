@@ -382,3 +382,35 @@ test("signs out and forgets", async ({ page }) => {
   await page.goto("/d/hr/ask");
   await expect(page).toHaveURL(/\/signin/);
 });
+
+test("a number the answer worked out is shown beside its claim, and not as a warning", async ({ page }) => {
+  await page.goto("/d/hr/traces/t-worked");
+  const note = page.getByText("Worked out, not quoted: 3 + 1 = 4");
+  await expect(note).toBeVisible();
+  await expect(note).not.toHaveClass("claim-bad");
+  await expect(page.locator(".claim[data-check='unsupported']")).toHaveCount(0);
+});
+
+test("an earlier answer opens with its passages beside it, and closes again", async ({ page }) => {
+  await open(page, "/d/hr/ask");
+  const recent = page.getByRole("region", { name: "Recent answers" });
+  await recent.getByRole("link").first().click();
+  await expect(page).toHaveURL(/\/d\/hr\/ask\?a=t-answered$/);
+  const sources = page.getByRole("complementary", { name: "Sources" });
+  await expect(sources.getByRole("listitem").first()).toBeVisible();
+  const beside = await sources.boundingBox();
+  const answer = await page.getByRole("article").boundingBox();
+  expect(beside?.x).toBeGreaterThan((answer?.x ?? 0) + (answer?.width ?? 0));
+  await expect(page.getByRole("link", { name: "Why this answer" })).toHaveAttribute(
+    "href",
+    "/d/hr/traces/t-answered",
+  );
+  await page.getByRole("link", { name: "Close" }).click();
+  await expect(recent).toBeVisible();
+});
+
+test("an earlier answer that can't be read says so and leaves the question box", async ({ page }) => {
+  await open(page, "/d/hr/ask?a=t-nobody");
+  await expect(page.getByText("That answer can't be opened.")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Your question" })).toBeVisible();
+});

@@ -8,6 +8,7 @@ Every request carries `Authorization: Bearer <token>`, from `MODELS_TOKEN` or th
 
 - `[jobs]` maps `answer`, `judge`, `embed`, `rerank` and `draft` to a connection name. A missing job returns `not_configured`.
 - `[connections.<name>]` holds `provider` (the name people see, such as `openai` or `local`; required), `adapter` (which API it speaks: `openai`, `tei_rerank` or `stub`), `base_url`, `model`, `family`, `pinned`, `hosted`, `key_env` (the name of an environment variable, never a key), limits, supported features, and prices in nano-dollars per token.
+- `at_once` (optional) limits how many calls a connection runs at the same time. Others wait their turn, first come first served. A caller that disconnects or passes its deadline while waiting leaves the queue, and nothing is sent for it. A deadline that passes in the queue returns `deadline` and no charge. `call.queued_ms` says how long the wait was. The local reranker runs 1 at a time: it uses all its cores for one call, and two at once only make both slower.
 - `[budgets]` maps a budget name to its limit in nano-dollars. `[spend] lifetime_limit` caps everything, for ever.
 - Bad settings stop the service at startup with a message naming the field.
 

@@ -12,7 +12,6 @@ import {
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import type {
-  Analytics,
   AnswerRow,
   Deletion,
   DocumentDetail,
@@ -31,6 +30,7 @@ import type {
   TraceView,
   Traffic,
 } from "../../contracts/api";
+import { type Asked, loadAnalytics } from "./analytics/load";
 import { KEYS, query } from "./answers/filters";
 import { Failed, Reading } from "./app/Fallbacks";
 import { can, reviews, type Scope } from "./app/scope";
@@ -147,6 +147,8 @@ const home = createRoute({
     const base = `/organisations/${me.organisation.org_id}/domains/${first.domain_id}`;
     return { scope: { me, domain: first, base } };
   },
+  validateSearch: (raw: Record<string, unknown>): { domain?: string } =>
+    typeof raw.domain === "string" ? { domain: raw.domain } : {},
   loader: ({ context }) =>
     get<DomainOverview[]>(`/organisations/${context.scope.me.organisation?.org_id}/overview`),
   component: lazyRouteComponent(() => import("./overview/Overview")),
@@ -172,7 +174,12 @@ const screen = { getParentRoute: () => domain, pendingComponent: Reading, errorC
 const ask = createRoute({
   ...screen,
   path: "/ask",
-  validateSearch: text("a"),
+  validateSearch: (raw: Record<string, unknown>): { a?: string } =>
+    typeof raw.a === "string" ? { a: raw.a } : {},
+  loaderDeps: ({ search }) => ({ a: search.a }),
+  // An answer that can't be read leaves the screen usable, and the screen says so.
+  loader: ({ context, deps }) =>
+    deps.a ? get<TraceView>(`${context.scope.base}/traces/${deps.a}`).catch(() => null) : null,
   component: lazyRouteComponent(() => import("./ask/Ask")),
 });
 
@@ -228,7 +235,7 @@ const compare = createRoute({
     const [comparison, traffic, one, two] = await Promise.all([
       get<TraceComparison>(`${base}/traces/${deps.a}/compare?with=${deps.b}`),
       // Only says which release is live now, so a role that may not read it still gets the comparison.
-      get<Traffic>(`${base}/traffic`).catch(() => null),
+      can(context.scope, "eval.read") ? get<Traffic>(`${base}/traffic`).catch(() => null) : null,
       view(deps.a),
       view(deps.b),
     ]);
@@ -343,17 +350,16 @@ const answers = createRoute({
 const analytics = createRoute({
   ...screen,
   path: "/analytics",
-  validateSearch: (raw: Record<string, unknown>): { m?: string; days?: string; stage?: string } => ({
+  validateSearch: (raw: Record<string, unknown>): Asked => ({
     ...(typeof raw.m === "string" && { m: raw.m }),
     ...((typeof raw.days === "string" || typeof raw.days === "number") && { days: String(raw.days) }),
     ...(typeof raw.stage === "string" && { stage: raw.stage }),
+    ...(typeof raw.a === "string" && { a: raw.a }),
+    ...(typeof raw.b === "string" && { b: raw.b }),
   }),
-  loaderDeps: ({ search }) => ({ m: search.m, days: search.days }),
-  loader: ({ context, deps }) => {
-    const from = new Date(Date.now() - Number(deps.days ?? 30) * 86_400_000).toISOString();
-    const metric = encodeURIComponent(deps.m ?? "time.total");
-    return get<Analytics>(`${context.scope.base}/analytics?metric=${metric}&by=day&from=${from}`);
-  },
+  // Choosing a stage redraws what is already here.
+  loaderDeps: ({ search }) => ({ m: search.m, days: search.days, a: search.a, b: search.b }),
+  loader: ({ context, deps }) => loadAnalytics(context.scope, deps as Asked),
   component: lazyRouteComponent(() => import("./analytics/Analytics")),
 });
 
