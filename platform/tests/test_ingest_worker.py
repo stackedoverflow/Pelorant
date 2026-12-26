@@ -182,6 +182,7 @@ async def test_a_killed_purge_finishes_with_the_same_numbers_stubbed(
     assert deletion["purged_at"] is not None
     assert deletion["removed"] == {
         "files": 3, "passages": 2, "vectors": 2, "stored_embeddings": 2, "traces_scrubbed": 0,
+        "test_questions": 0, "test_set_copies": 0,
     }  # fmt: skip
     assert await counts(world, domain) == {"parsed_versions": 0, "chunks": 0, "embeddings": 0}
     assert points(qdrant, stub_models, domain) == 0
