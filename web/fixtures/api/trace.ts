@@ -4,10 +4,12 @@
 // sentence and claim is worked out from the record below it.
 
 import type { TraceView } from "../../../contracts/api";
+import words from "../../../contracts/words.json" with { type: "json" };
 import type { Claim, Passage, Stage, StageName, TraceRecord } from "../../src/lib/record";
 
 export type Scenario =
   | "answered"
+  | "earlier"
   | "previous"
   | "strict"
   | "refused"
@@ -203,8 +205,19 @@ function stagesFor(scenario: Scenario, found: number, packed: number): Stage[] {
 
 const release = (scenario: Scenario) => (scenario === "previous" ? 12 : 13);
 
+/**
+ * The same question asked as of an earlier date: a changed document was at another version then, so
+ * its passages have other ids. Shaped like two traces the running product recorded.
+ */
+const asThen = (passages: Passage[]) =>
+  passages.map((p) => {
+    const i = Number(p.chunk_id.slice(6));
+    return i % 3 === 0 ? p : { ...p, chunk_id: `${p.chunk_id}-v1`, version: String(i % 3) };
+  });
+const numberOf = (chunk: string) => Number.parseInt(chunk.slice(6), 10);
+
 export function trace(id: string, scenario: Scenario): TraceView {
-  const passages = passagesFor(scenario);
+  const passages = scenario === "earlier" ? asThen(passagesFor(scenario)) : passagesFor(scenario);
   const refused = scenario === "refused" || scenario === "strict";
   const removed = scenario === "removed";
   const purged = scenario === "purged";
@@ -244,7 +257,8 @@ export function trace(id: string, scenario: Scenario): TraceView {
   const waited = stages.reduce((sum, s) => sum + (s.waiting_us ?? 0), 0);
   const missing =
     scenario === "missing" ? ["rerank", "citations", "usage"] : scenario === "cutoff" ? ["usage"] : [];
-  const threshold = scenario === "strict" ? 950_000 : 400_000;
+  // An untuned release has the lowest line there is, so nothing is under it (releases.md).
+  const threshold = scenario === "strict" ? 950_000 : scenario === "earlier" ? -100_000_000 : 400_000;
   const best = Math.max(0, ...packed.map((p) => p.rerank_score ?? 0)) || undefined;
   const slow = [...stages].sort((a, b) => b.duration_us - a.duration_us)[0] as Stage;
   const sent = !refused && scenario !== "cached";
@@ -263,7 +277,7 @@ export function trace(id: string, scenario: Scenario): TraceView {
     kind: "live",
     role: "live",
     started_at: scenario === "previous" ? "2026-12-23T09:41:02Z" : "2026-12-24T14:02:11Z",
-    as_of: scenario === "previous" ? "2026-12-23" : "2026-12-24",
+    as_of: scenario === "earlier" ? "2025-06-01" : "2026-12-24",
     used: {
       release_id: `rel-${n}`,
       release_display: `Release ${n}`,
@@ -337,10 +351,18 @@ export function trace(id: string, scenario: Scenario): TraceView {
       ...(refused
         ? []
         : [
+            // As the gateway records it: checked before the first word and again at the end.
+            {
+              code: "access_recheck",
+              result: "unchanged",
+              reason: "before the first token: 0 used passages out of reach",
+              value: 0,
+            },
             {
               code: "access_recheck",
               result: removed ? "removed" : "unchanged",
               reason: `at the end: ${removed ? 1 : 0} used passages out of reach`,
+              value: removed ? 1 : 0,
             },
           ]),
     ],
@@ -408,12 +430,13 @@ export function trace(id: string, scenario: Scenario): TraceView {
         ? OTHER_QUESTION
         : QUESTION;
   const moved = passages.find((p) => p.chunk_id === main);
+  const stageNames = words.stages as Record<string, string>;
   const why: [string, string][] = [];
   const cited = passages.filter((p) => p.fate === "cited").length;
   if (refused)
     why.push([
       "refused_low_score",
-      `Refused, because the best passage scored ${(best ?? 0) / 1e6} and this release needs ${threshold / 1e6}.`,
+      `Refused, because the best passage scored ${((best ?? 0) / 1e6).toFixed(3)} and this release needs ${(threshold / 1e6).toFixed(3)}.`,
     ]);
   else if (removed)
     why.push(["access_removed", "Withdrawn, because a source was removed while it was being written."]);
@@ -426,11 +449,11 @@ export function trace(id: string, scenario: Scenario): TraceView {
       `Reranking moved the passage cited most from ${moved.fused_rank} to ${moved.rerank_rank}.`,
     ]);
   if (scenario === "degraded")
-    why.push(["degraded", "rerank did not return a result, so it used the search order."]);
-  if (scenario === "cached") why.push(["cached", "Served from an answer stored at 2026-12-24T13:58:03Z."]);
+    why.push(["degraded", "Reranking did not return a result, so it used the search order."]);
+  if (scenario === "cached") why.push(["cached", "Served from an answer stored at 24 Dec 2026, 13:58 UTC."]);
   why.push([
     "slowest_stage",
-    `It took ${Math.floor(total / 1000)} ms. The slowest part was ${slow.name}, at ${Math.floor(slow.duration_us / 1000)} ms.`,
+    `It took ${Math.floor(total / 1000)} ms. The slowest part was ${stageNames[slow.name]}, at ${Math.floor(slow.duration_us / 1000)} ms.`,
   ]);
 
   let end = 0;
@@ -453,19 +476,22 @@ export function trace(id: string, scenario: Scenario): TraceView {
     prompt:
       purged || !record.prompt
         ? null
-        : `System: answer only from the passages.\n\n${packed.map((p) => `<<passage ${p.prompt_position}>>\n${body(Number(p.chunk_id.slice(6)))}\n<<end ${p.prompt_position}>>`).join("\n\n")}\n\nQuestion: ${question.slice(0, 200)}`,
+        : `System: answer only from the passages.\n\n${packed.map((p) => `<<passage ${p.prompt_position}>>\n${body(numberOf(p.chunk_id))}\n<<end ${p.prompt_position}>>`).join("\n\n")}\n\nQuestion: ${question.slice(0, 200)}`,
     why: why.map(([code, sentence]) => ({ code, sentence })),
     release: { release_id: `rel-${n}`, number: n, live_now: n === 13 },
     asked_by: "Priya Shah",
     passages: Object.fromEntries(
       passages.map((p) => {
-        const i = Number(p.chunk_id.slice(6));
+        const i = numberOf(p.chunk_id);
+        // The earlier version said a different number.
+        const said =
+          p.chunk_id.endsWith("-v1") && i % 2 ? `${body(i)} It allowed one day more until 2025.` : body(i);
         const hidden = p.fate === "access_blocked" || p.fate === "removed";
         return [
           p.chunk_id,
           {
             title: p.fate === "access_blocked" ? null : title(i),
-            text: hidden || purged ? null : body(i),
+            text: hidden || purged ? null : said,
             context: hidden || purged ? "" : `Leave > ${title(i)}`,
           },
         ];

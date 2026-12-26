@@ -36,7 +36,8 @@ test.describe("signed out", () => {
     await page.getByLabel("Email").fill("priya@halden.example");
     await page.getByLabel("Password").fill("right");
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page).toHaveURL(/127\.0\.0\.1:5175\/d\/hr\/ask$/);
+    // The start is now the overview.
+    await expect(page).toHaveURL(/127\.0\.0\.1:5175\/$/);
   });
 });
 
@@ -242,7 +243,7 @@ test("shows why two releases answered differently on one rank axis", async ({ pa
   await open(page, "/d/hr/compare?a=t-previous&b=t-answered");
   await expect(page.getByText("Different releases answered: release 12 and release 13.")).toBeVisible();
   await expect(page.getByRole("img", { name: "Rank 1 in Release 12, 16 in Release 13." })).toBeVisible();
-  await expect(page.locator(".ranks li")).toHaveCount(2);
+  await expect(page.locator(".ranks-rows > li")).toHaveCount(2);
   await open(page, "/d/hr/compare?a=t-answered&b=t-strict");
   await expect(page.getByText("Every passage took the same way into both.")).toBeVisible();
   await expect(page.locator(".ranks")).toHaveCount(0);

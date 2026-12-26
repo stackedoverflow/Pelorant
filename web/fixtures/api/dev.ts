@@ -25,6 +25,10 @@ export function fixtureApi(): Plugin {
             }
             return res.end();
           }
+          if (reply.png) {
+            res.setHeader("content-type", "image/png");
+            return res.end(reply.png);
+          }
           res.setHeader("content-type", "application/json");
           res.end(reply.body === undefined ? "" : JSON.stringify(reply.body));
         });

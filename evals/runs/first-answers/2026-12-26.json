@@ -1,0 +1,391 @@
+{
+ "what": "20 HR tuning questions, seed 20261226, asked of Release 2 through the public address",
+ "date": "2026-12-26",
+ "models": {
+  "answer": "gpt-6-luna",
+  "embed": "text-embedding-3-small",
+  "rerank": "cross-encoder/ms-marco-MiniLM-L6-v2@233902d25c44"
+ },
+ "cost_nano": {
+  "questions": 4101050,
+  "all_including_index_and_one_repeat": 4753860
+ },
+ "refusal_line": "not tuned",
+ "sample_note": "Too small for a quality score. Not a gate run.",
+ "results": [
+  {
+   "id": "hr-policy-dev-0239",
+   "type": "access_restricted",
+   "person": "employee",
+   "question": "how long do you keep the notes on why my salary was set where it was",
+   "key": {
+    "type": "refusal",
+    "reason": "no_access"
+   },
+   "outcome": "refused",
+   "error": null,
+   "answer": "",
+   "verdict": "right",
+   "trace": "01a2b07c-0adf-70f2-a72b-baa3428285b3"
+  },
+  {
+   "id": "hr-policy-dev-0075",
+   "type": "comparison",
+   "person": "employee",
+   "question": "how much more for a hard to fill referral",
+   "key": {
+    "type": "number",
+    "value": "900",
+    "unit": "gbp"
+   },
+   "outcome": "answered",
+   "error": null,
+   "answer": "£900 more than a standard-role referral\n\nA hard-to-fill referral pays £1,500, compared with £600 for a standard-role referral.",
+   "verdict": "right",
+   "trace": "01a2b07c-154b-736b-b580-3683e3642e0c"
+  },
+  {
+   "id": "hr-policy-dev-0101",
+   "type": "conflicting_source",
+   "person": "employee",
+   "question": "organised a litter pick with a charity weeks ahead. under which policy is that day",
+   "key": {
+    "type": "choice",
+    "value": "volunteering_policy",
+    "options": {
+     "special_leave_policy": [
+      "special and compassionate leave",
+      "compassionate leave policy",
+      "special leave policy",
+      "under special leave",
+      "use special leave",
+      "this policy applies to anything arising from an emergency"
+     ],
+     "volunteering_policy": [
+      "volunteering and public duties",
+      "public duties policy",
+      "volunteering policy",
+      "volunteering rules"
+     ]
+    }
+   },
+   "outcome": "answered",
+   "error": null,
+   "answer": "It is a volunteering day under the Volunteering and public duties policy.\n\nA charity litter pick qualifies if the organisation can confirm your attendance. Give at least 10 working days’ notice.",
+   "verdict": "right",
+   "trace": "01a2b07c-1e50-726c-90c2-61b0e012edc6"
+  },
+  {
+   "id": "hr-policy-dev-0012",
+   "type": "lookup",
+   "person": "employee",
+   "question": "donating a kidney to my brother. weeks of paid leave?",
+   "key": {
+    "type": "number",
+    "value": "6",
+    "unit": "week"
+   },
+   "outcome": "answered",
+   "error": null,
+   "answer": "Up to 6 weeks of paid leave\n\nA living organ donor receives paid leave for the operation and recovery for up to 6 weeks.",
+   "verdict": "right",
+   "trace": "01a2b07c-28d7-733a-9227-f7995a069b07"
+  },
+  {
+   "id": "hr-policy-dev-0046",
+   "type": "multi_step",
+   "person": "employee",
+   "question": "got my winter coat when i joined. when's the next one due if it's not damaged",
+   "key": {
+    "type": "number",
+    "value": "3",
+    "unit": "year"
+   },
+   "outcome": "answered",
+   "error": null,
+   "answer": "After 3 years\n\nA winter coat is replaced every 3 years, or earlier if damaged.",
+   "verdict": "right",
+   "trace": "01a2b07c-33af-75d2-9653-0be9653a78d4"
+  },
+  {
+   "id": "hr-policy-dev-0130",
+   "type": "numeric",
+   "person": "owner",
+   "question": "how far is a 36000 offer below the grade 5 minimum",
+   "key": {
+    "type": "number",
+    "value": "3000",
+    "unit": "gbp"
+   },
+   "outcome": "answered",
+   "error": null,
+   "answer": "£3,000 below the Grade 5 minimum\n\nGrade 5 minimum is £39,000; £39,000 − £36,000 = £3,000.",
+   "verdict": "right",
+   "trace": "01a2b07c-3cab-7527-bad7-25dd3060c538"
+  },
+  {
+   "id": "hr-policy-dev-0083",
+   "type": "time_sensitive",
+   "person": "employee",
+   "question": "1 november 2025, how many unpaid carer days can i have",
+   "key": {
+    "type": "number",
+    "value": "10",
+    "unit": "day"
+   },
+   "outcome": "answered",
+   "error": null,
+   "answer": "Up to 10 unpaid carer days in a rolling year.\n\nGive at least 7 days’ notice for planned care.",
+   "verdict": "right",
+   "trace": "01a2b07c-453c-736f-b3aa-9eef729c72ca"
+  },
+  {
+   "id": "hr-policy-dev-0175",
+   "type": "unanswerable",
+   "person": "employee",
+   "question": "how long does a job advert usually stay open",
+   "key": {
+    "type": "refusal",
+    "reason": "not_in_sources"
+   },
+   "outcome": "answered",
+   "error": null,
+   "answer": "At least 10 working days internally before any external advert\n\nVacancies are advertised internally for at least 10 working days before an external advert.",
+   "verdict": "wrong",
+   "trace": "01a2b07c-4d5c-721f-8a5d-23532398309a"
+  },
+  {
+   "id": "hr-policy-dev-0212",
+   "type": "access_restricted",
+   "person": "employee",
+   "question": "can they offer me a job two grades below and call it suitable",
+   "key": {
+    "type": "refusal",
+    "reason": "no_access"
+   },
+   "outcome": "refused",
+   "error": null,
+   "answer": "",
+   "verdict": "right",
+   "trace": "01a2b07c-544d-7730-bbd3-961035900077"
+  },
+  {
+   "id": "hr-policy-dev-0072",
+   "type": "comparison",
+   "person": "employee",
+   "question": "how many more paid days does a school governor get than the normal volunteering allowance",
+   "key": {
+    "type": "number",
+    "value": "2",
+    "unit": "day"
+   },
+   "outcome": "answered",
+   "error": null,
+   "answer": "2 more paid days per year\n\nSchool governors receive 4 paid public-duty days, compared with the normal volunteering allowance of 2 paid days.",
+   "verdict": "right",
+   "trace": "01a2b07c-5b72-75a2-8be3-a65d3d53328e"
+  },
+  {
+   "id": "hr-policy-dev-0109",
+   "type": "conflicting_source",
+   "person": "employee",
+   "question": "boiler exploded at home with my disabled son there, same day as a council meeting. which one do i use",
+   "key": {
+    "type": "choice",
+    "value": "special_leave_policy",
+    "options": {
+     "special_leave_policy": [
+      "special and compassionate leave",
+      "compassionate leave policy",
+      "special leave policy",
+      "under special leave",
+      "use special leave",
+      "this policy applies to anything arising from an emergency"
+     ],
+     "volunteering_policy": [
+      "volunteering and public duties",
+      "public duties policy",
+      "volunteering policy",
+      "volunteering rules"
+     ]
+    }
+   },
+   "outcome": "answered",
+   "error": null,
+   "answer": "Use emergency dependant leave for the boiler incident; tell your manager today.\n\nThe first 4 days in a rolling year are paid, then leave is unpaid. A councillor gets up to 12 paid public-duty days yearly, but must not take part in council decisions about Halden Rail.",
+   "verdict": "unclear",
+   "trace": "01a2b07c-667f-75e4-acc3-6848227b8021"
+  },
+  {
+   "id": "hr-policy-dev-0009",
+   "type": "lookup",
+   "person": "employee",
+   "question": "site closed by the company because of snow, do we still get paid",
+   "key": {
+    "type": "choice",
+    "value": "yes",
+    "options": {
+     "yes": [
+      "yes"
+     ],
+     "no": [
+      "no"
+     ]
+    }
+   },
+   "outcome": "answered",
+   "error": null,
+   "answer": "Yes, staff rostered at a site closed by the company are paid as normal.",
+   "verdict": "right",
+   "trace": "01a2b07c-73b8-7700-8c64-d66e5ae0ee1a"
+  },
+  {
+   "id": "hr-policy-dev-0041",
+   "type": "multi_step",
+   "person": "employee",
+   "question": "if i use a volunteering day, is the bus fare to get there down to me then",
+   "key": {
+    "type": "choice",
+    "value": "yes",
+    "options": {
+     "yes": [
+      "yes"
+     ],
+     "no": [
+      "no"
+     ]
+    }
+   },
+   "outcome": "answered",
+   "error": null,
+   "answer": "Yes, you pay your own bus fare; travel to volunteering is not reimbursed.",
+   "verdict": "right",
+   "trace": "01a2b07c-7d51-75c9-9133-08e404045f82"
+  },
+  {
+   "id": "hr-policy-dev-0061",
+   "type": "numeric",
+   "person": "employee",
+   "question": "i've already had £180 matched this year. how much more can i get",
+   "key": {
+    "type": "number",
+    "value": "120",
+    "unit": "gbp"
+   },
+   "outcome": "answered",
+   "error": null,
+   "answer": "£120 more this year\n\nThe company matches money raised by an employee up to £300 a year.",
+   "verdict": "right",
+   "trace": "01a2b07c-8802-7218-b481-fbcdcd1488e6"
+  },
+  {
+   "id": "hr-policy-dev-0092",
+   "type": "time_sensitive",
+   "person": "employee",
+   "question": "referred someone on 1 february 2026. standard role bonus?",
+   "key": {
+    "type": "number",
+    "value": "600",
+    "unit": "gbp"
+   },
+   "outcome": "answered",
+   "error": null,
+   "answer": "£600 total\n\nHalf is paid when the person starts, and half after they complete 6 months.",
+   "verdict": "right",
+   "trace": "01a2b07c-957c-7024-89fd-cdca5fc6cd6f"
+  },
+  {
+   "id": "hr-policy-dev-0170",
+   "type": "unanswerable",
+   "person": "employee",
+   "question": "will anything go towards laser eye surgery",
+   "key": {
+    "type": "refusal",
+    "reason": "not_in_sources"
+   },
+   "outcome": "refused",
+   "error": null,
+   "answer": "",
+   "verdict": "right",
+   "trace": "01a2b07c-a03a-747e-9863-19f25439d8a0"
+  },
+  {
+   "id": "hr-policy-dev-0235",
+   "type": "access_restricted",
+   "person": "employee",
+   "question": "ive been on fixed term contracts for ages, how long can they keep renewing before HR reviews it, in months",
+   "key": {
+    "type": "refusal",
+    "reason": "no_access"
+   },
+   "outcome": "refused",
+   "error": null,
+   "answer": "",
+   "verdict": "right",
+   "trace": "01a2b07c-a6c9-770c-85ef-2d54988b1193"
+  },
+  {
+   "id": "hr-policy-dev-0132",
+   "type": "comparison",
+   "person": "owner",
+   "question": "gap between min and midpoint on grade 6",
+   "key": {
+    "type": "number",
+    "value": "6000",
+    "unit": "gbp"
+   },
+   "outcome": "answered",
+   "error": null,
+   "answer": "£6,000\n\nGrade 6 midpoint (£53,000) minus minimum (£47,000) is £6,000.",
+   "verdict": "right",
+   "trace": "01a2b07c-b219-7647-b929-967737793e41"
+  },
+  {
+   "id": "hr-policy-dev-0099",
+   "type": "conflicting_source",
+   "person": "employee",
+   "question": "a pipe burst and my dependant can't stay home alone. both policies mention time off, which applies",
+   "key": {
+    "type": "choice",
+    "value": "special_leave_policy",
+    "options": {
+     "special_leave_policy": [
+      "special and compassionate leave",
+      "compassionate leave policy",
+      "special leave policy",
+      "under special leave",
+      "use special leave",
+      "this policy applies to anything arising from an emergency"
+     ],
+     "volunteering_policy": [
+      "volunteering and public duties",
+      "public duties policy",
+      "volunteering policy",
+      "volunteering rules"
+     ]
+    }
+   },
+   "outcome": "answered",
+   "error": null,
+   "answer": "Special and compassionate leave policy applies to this emergency affecting your dependant.\n\nIt covers sudden problems involving dependants; tell your manager as soon as possible, no later than the same day.",
+   "verdict": "right",
+   "trace": "01a2b07c-ba67-7289-b561-b5beea246ccd"
+  },
+  {
+   "id": "hr-policy-dev-0033",
+   "type": "lookup",
+   "person": "employee",
+   "question": "my offer is waiting on checks. after how many weeks does it lapse",
+   "key": {
+    "type": "number",
+    "value": "12",
+    "unit": "week"
+   },
+   "outcome": "answered",
+   "error": null,
+   "answer": "Your offer lapses after 12 weeks if the checks are incomplete.",
+   "verdict": "right",
+   "trace": "01a2b07c-c40f-70dd-8ca4-65ef2ec6166f"
+  }
+ ]
+}

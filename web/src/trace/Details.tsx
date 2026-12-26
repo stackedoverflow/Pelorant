@@ -8,7 +8,7 @@ import { useScope } from "../app/scope";
 import { get } from "../lib/api";
 import { count, moment } from "../lib/format";
 import type { TraceRecord } from "../lib/record";
-import { cost, score, stageName } from "../lib/say";
+import { cost, NEVER_REFUSES, NOT_TUNED, score, stageName } from "../lib/say";
 import { words } from "../lib/words";
 
 type Decision = TraceRecord["decisions"][number];
@@ -31,15 +31,24 @@ export function decided(d: Decision, release: string): string {
     case "answer_or_refuse": {
       const verb = d.result === "refuse" ? "It refused" : "It answered";
       if (!scored) return `${verb}: ${d.reason}.`;
+      if (d.line === NEVER_REFUSES)
+        return `${verb}: the best score was ${score(d.value as number)}. No refusal line has been set, so it always answers.`;
       const against = (d.value as number) >= (d.line as number) ? "reaches" : "is under";
       return `${verb}: the best score, ${score(d.value as number)}, ${against} the line of ${score(d.line as number)}.`;
     }
-    case "access_recheck":
+    case "access_recheck": {
+      // The gateway's reason opens with when it looked: before the first word, or at the end.
+      const when = d.reason.startsWith("before the first token")
+        ? " before the first word"
+        : d.reason.startsWith("at the end")
+          ? " at the end"
+          : "";
       if (d.result === "unchanged")
-        return "Access was checked again before finishing, and every passage used could still be read.";
+        return `Access was checked again${when}, and every passage used could still be read.`;
       if (d.result === "removed")
-        return "Access was checked again and a passage used was out of reach, so the answer was withdrawn.";
-      return "Access could not be confirmed in time.";
+        return `Access was checked again${when} and a passage used was out of reach, so the answer was withdrawn.`;
+      return `Access could not be confirmed in time${when}.`;
+    }
     case "stopped_early":
       return `Writing stopped early: ${words(d.reason).toLowerCase()}.`;
     case "citation_dropped":
@@ -53,13 +62,12 @@ function inputs(d: Decision): string[] {
   const out = d.stage ? [stageName(d.stage)] : [];
   if (d.code === "answer_or_refuse") {
     if (d.value !== undefined) out.push(`Best score ${score(d.value)}`);
-    if (d.line !== undefined) out.push(`Line ${score(d.line)}`);
+    if (d.line !== undefined && d.line !== NEVER_REFUSES) out.push(`Line ${score(d.line)}`);
     return out;
   }
-  if (d.code === "access_recheck") {
-    const lost = d.reason.match(/(\d+) used passages out of reach/)?.[1];
-    return [...out, lost === undefined ? d.reason : `Used passages out of reach: ${lost}`];
-  }
+  // The count is the decision's value. A record without one keeps the gateway's own words.
+  if (d.code === "access_recheck")
+    return [...out, d.value === undefined ? d.reason : `Used passages out of reach: ${count(d.value)}`];
   if (d.code === "cache_hit") return [...out, `From trace ${d.result}`, words(d.reason)];
   if (d.value !== undefined) out.push(`Value ${count(d.value)}`);
   if (d.line !== undefined) out.push(`Line ${count(d.line)}`);
@@ -70,8 +78,9 @@ export function Decisions({ view, record }: { view: TraceView; record: TraceReco
   const release = view.release ? `Release ${view.release.number}` : record.used.release_display;
   return (
     <ol className="decisions">
-      {record.decisions.map((d) => (
-        <li key={`${d.code}-${d.stage}-${d.result}`}>
+      {record.decisions.map((d, i) => (
+        // The same check runs before the first word and again at the end, with the same result.
+        <li key={i}>
           <p>{decided(d, release)}</p>
           <p className="sub">{inputs(d).join(" · ")}</p>
         </li>
@@ -102,7 +111,7 @@ export function Used({ view, record }: { view: TraceView; record: TraceRecord })
     ["Model reported", u.model_reported ?? "Not reported"],
     ["Prompt", <code key="p">{u.prompt_id}</code>],
     ["Reasoning", u.reasoning],
-    ["Refusal line", score(u.threshold)],
+    ["Refusal line", u.threshold === NEVER_REFUSES ? NOT_TUNED : score(u.threshold)],
     ["Prompt token budget", count(u.token_budget)],
     ["Date the question was asked as of", record.as_of],
     ["Asked", `${moment(record.started_at)}${view.asked_by ? ` by ${view.asked_by}` : ""}`],

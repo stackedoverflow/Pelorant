@@ -27,6 +27,10 @@ export const OUTCOME = {
   error: "Failed",
 } as const;
 
+/** The line a release has before anyone tunes it (releases.md). Nothing is under it. */
+export const NEVER_REFUSES = -100_000_000;
+export const NOT_TUNED = "Refusal threshold not tuned";
+
 /** Scores are millionths. */
 export const score = (millionths: number | null) =>
   millionths === null ? "No score" : (millionths / 1e6).toFixed(3).replace("-", "−");

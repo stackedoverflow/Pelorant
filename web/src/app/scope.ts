@@ -1,4 +1,4 @@
-import { getRouteApi } from "@tanstack/react-router";
+import { useRouteContext } from "@tanstack/react-router";
 import type { Me } from "../lib/record";
 
 export interface Scope {
@@ -8,5 +8,9 @@ export interface Scope {
   base: string;
 }
 
-const layout = getRouteApi("/d/$domain");
-export const useScope = (): Scope => layout.useRouteContext().scope;
+// Read from whichever route is showing: the overview has a scope too, outside any domain's address.
+export const useScope = (): Scope =>
+  useRouteContext({ strict: false, select: (c) => (c as { scope: Scope }).scope });
+
+/** Whether this person may do something here. The server checks again. */
+export const can = (scope: Scope, action: string) => (scope.domain.actions[action] ?? "no") !== "no";

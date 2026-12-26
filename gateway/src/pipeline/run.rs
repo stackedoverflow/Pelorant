@@ -474,8 +474,11 @@ impl Run {
                 "input_tokens": sum(|c| c.input_tokens),
                 "output_tokens": sum(|c| c.output_tokens),
                 "cost_nano": t.cost_nano,
-                // True when a provider never gave its own count for some call.
-                "estimated": self.usage_unknown || t.calls.iter().any(|c| c.usage_source != "provider"),
+                // True when a provider never gave its own count for some call. An estimate of
+                // nothing, as a local model gives, changes no total.
+                "estimated": self.usage_unknown || t.calls.iter().any(|c| {
+                    c.usage_source != "provider" && c.cost_nano + c.input_tokens + c.output_tokens > 0
+                }),
             },
             "timing": {
                 "total_ms": t.total_us / 1000,

@@ -13,7 +13,7 @@ import { Section } from "../ui/Section";
 import { SectionIndex } from "../ui/SectionIndex";
 import { Calls, Decisions, Exact, Used } from "./Details";
 import { Journey } from "./Journey";
-import { checkSummary, cutSummary, failedChecks, type Model, read, reasons } from "./model";
+import { checkSummary, cutSummary, failedChecks, type Model, read } from "./model";
 import { Passages } from "./Passages";
 import { Scores } from "./Scores";
 import { Timeline } from "./Timeline";
@@ -58,7 +58,7 @@ export default function Trace() {
   const [all, setAll] = useState(false);
   const question = view.question ?? `The question was ${model.gone}`;
   const long = question.length > 160;
-  const [first, ...rest] = reasons(view, model);
+  const [first, ...rest] = view.why.map((w) => w.sentence);
   const mark = view.question_marking;
   const root = `/d/${domain.slug}`;
   const crumbs = [

@@ -99,6 +99,13 @@ class Call(_Record):
     cached_tokens: int
     output_tokens: int
     usage_source: Literal["provider", "estimate"]
+    cost_nano: int = 0
+
+    @property
+    def guessed(self) -> bool:
+        """An estimate of nothing changes no total: a local model has no tokens or cost to report."""
+        spent = self.cost_nano or self.input_tokens or self.output_tokens
+        return self.usage_source == "estimate" and bool(spent)
 
 
 class Trace(_Record):

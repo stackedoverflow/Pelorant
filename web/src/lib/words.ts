@@ -72,6 +72,17 @@ export const settingName = named({
   "reranker.keep": "Passages kept after reranking",
   token_budget: "Prompt token budget",
   "prompt.sha256": "Prompt text",
+  refusal_threshold: "Refusal threshold",
+  "chunker.max_tokens": "Longest passage, in tokens",
+  "index_settings.dense_limit": "Passages searched by meaning",
+  "index_settings.keyword_limit": "Passages searched by words",
+  "index_settings.hnsw_ef": "Meaning search effort",
+  "fusion.k": "Fusion constant",
+  "fusion.dense_weight_bp": "Weight of search by meaning",
+  "fusion.keyword_weight_bp": "Weight of search by words",
+  "reranker.degraded_policy": "When reranking fails",
+  "generation.max_output_tokens": "Longest answer, in tokens",
+  "generation.reasoning": "Reasoning effort",
 });
 
 /** Releases are called by their numbers everywhere, with plain words where a number is missing. */
@@ -84,3 +95,12 @@ export const releases = ({ names }: Report) => ({
 
 /** A code from the record that has no sentence of its own, at least readable. */
 export const words = (code: string) => code.replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase());
+
+const STAGES_OF_WORK: Record<string, string> = {
+  parse: "Reading",
+  chunk: "Cutting into passages",
+  embed: "Embedding passages",
+  verify: "Checking the count",
+};
+/** What a job is doing, from its short code. */
+export const workName = (code: string) => STAGES_OF_WORK[code] ?? words(code);
