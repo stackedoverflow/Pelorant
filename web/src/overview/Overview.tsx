@@ -1,92 +1,142 @@
-// The first screen after signing in: what needs doing, most urgent first, then how each domain's
-// week went. A domain with nothing to do takes two lines.
+// The front page of the instrument. For each domain, in this order: does it need me, is it
+// right, is it fast, what does it cost, and is that better or worse than the week before. Every
+// figure opens the level below it. A few domains are set out in full; many are one row each.
 import { getRouteApi, Link } from "@tanstack/react-router";
+import { useState } from "react";
 import type { DomainOverview } from "../../../contracts/api";
 import { Page } from "../app/Page";
 import { useScope } from "../app/scope";
 import { count } from "../lib/format";
 import { State } from "../ui/parts";
+import { type Figures, useFigures, type Weeks, weeks } from "./figures";
 import { need, PROGRESS, waiting } from "./model";
-import "../styles/work.css";
+import { Cost, Fast, Fortnight, Ledger, Right, Share, Slow } from "./parts";
+import "../styles/overview.css";
 
 const route = getRouteApi("/");
 
-const ENDINGS = [
-  ["answered", "answered"],
-  ["refused", "refused"],
-  ["incomplete", "stopped early"],
-  ["failed", "failed"],
-] as const;
+/** More domains than this and each takes one row, so the page still reads at a glance. */
+const IN_FULL = 3;
 
-/** One bar per domain on one scale, so a busy week and a quiet one look it. */
-function Week({ week, most }: { week: DomainOverview["last_7_days"]; most: number }) {
-  if (week.questions === 0) return <p className="sub">No questions in the last 7 days.</p>;
-  const parts = ENDINGS.filter(([key]) => week[key] > 0);
-  return (
-    <div className="week">
-      <p>
-        <b>{count(week.questions)}</b> {week.questions === 1 ? "question" : "questions"} in 7 days:{" "}
-        {parts.map(([key, word]) => `${count(week[key])} ${word}`).join(", ")}.
-      </p>
-      <div className="week-bar" aria-hidden="true" style={{ width: `${(week.questions / most) * 100}%` }}>
-        {parts.map(([key]) => (
-          <span key={key} data-end={key} style={{ flexGrow: week[key] }} />
-        ))}
-      </div>
-    </div>
-  );
+export interface Looked {
+  d: DomainOverview;
+  figures: Figures;
+  weeks: Weeks;
+  may: (action: string) => boolean;
 }
 
-function Domain({ d, most }: { d: DomainOverview; most: number }) {
+function useDomain(d: DomainOverview, weeks_: Weeks, now: number): Looked {
   const { me } = useScope();
   const actions = me.domains.find((x) => x.slug === d.slug)?.actions;
   const may = (action: string) => (actions?.[action] ?? "no") !== "no";
-  const quiet = d.needs.every((n) => PROGRESS.has(n.code));
+  const base = `/organisations/${me.organisation?.org_id}/domains/${d.domain_id}`;
+  return { d, may, weeks: weeks_, figures: useFigures(base, d, may("eval.read"), weeks_, now) };
+}
+
+function Needs({ d, may, only }: { d: DomainOverview; may: Looked["may"]; only?: number }) {
+  if (d.needs.length === 0) return <State tone="pass">Nothing needs doing</State>;
+  const shown = d.needs.slice(0, only);
   return (
-    <li className="domain" data-quiet={quiet || undefined}>
-      <div>
-        <h2>
-          <Link to="/d/$domain/ask" params={{ domain: d.slug }}>
-            {d.name}
-          </Link>
-        </h2>
-        <p className="sub">
-          {d.live ? <span className="live-mark">Release {d.live.number} is live</span> : "Nothing is live"},{" "}
-          {count(d.documents)} {d.documents === 1 ? "document" : "documents"}
-          {d.documents_with_problems > 0 && `, ${count(d.documents_with_problems)} with reading problems`}
-        </p>
+    <ul className="needs">
+      {shown.map((n) => {
+        const { text, action, to } = need(n, may);
+        const [path = "", query] = to.split("?");
+        const search = Object.fromEntries(new URLSearchParams(query));
+        return (
+          <li key={n.code} data-quiet={PROGRESS.has(n.code) || undefined}>
+            <span>{text}</span>
+            <Link to={`/d/${d.slug}/${path}` as string} search={search as never}>
+              {action}
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function Head({ d }: { d: DomainOverview }) {
+  return (
+    <>
+      <h2>
+        <Link to="/d/$domain/answers" params={{ domain: d.slug }}>
+          {d.name}
+        </Link>
+      </h2>
+      <p className="sub">
+        {d.live ? <span className="live-mark">Release {d.live.number} is live</span> : "Nothing is live"},{" "}
+        {count(d.documents)} {d.documents === 1 ? "document" : "documents"}
+        {d.documents_with_problems > 0 && `, ${count(d.documents_with_problems)} with reading problems`}
+      </p>
+    </>
+  );
+}
+
+const quiet = (d: DomainOverview) => d.needs.every((n) => PROGRESS.has(n.code));
+
+function Full({ d, weeks: w, now }: { d: DomainOverview; weeks: Weeks; now: number }) {
+  const looked = useDomain(d, w, now);
+  return (
+    <li className="domain" data-quiet={quiet(d) || undefined}>
+      <div className="domain-head">
+        <Head d={d} />
       </div>
-      <div>
-        {d.needs.length === 0 ? (
-          <State tone="pass">Nothing needs doing</State>
-        ) : (
-          <ul className="needs">
-            {d.needs.map((n) => {
-              const { text, action, to } = need(n, may);
-              const [path = "", query] = to.split("?");
-              const search = Object.fromEntries(new URLSearchParams(query));
-              return (
-                <li key={n.code} data-quiet={PROGRESS.has(n.code) || undefined}>
-                  <span>{text}</span>
-                  <Link to={`/d/${d.slug}/${path}` as string} search={search as never}>
-                    {action}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        <Week week={d.last_7_days} most={most} />
+      <Needs d={d} may={looked.may} />
+      <div className="front">
+        <Ledger looked={looked} />
+        <Fortnight looked={looked} />
       </div>
     </li>
   );
 }
 
+function Row({ d, weeks: w, now }: { d: DomainOverview; weeks: Weeks; now: number }) {
+  const looked = useDomain(d, w, now);
+  const more = d.needs.length - 1;
+  return (
+    <tr className="domain" data-quiet={quiet(d) || undefined}>
+      <th scope="row">
+        <Head d={d} />
+      </th>
+      <td data-label="Needs you">
+        <Needs d={d} may={looked.may} only={1} />
+        {more > 0 && (
+          <Link to="/" search={{ domain: d.slug }} className="sub">
+            {count(more)} more
+          </Link>
+        )}
+      </td>
+      <td data-label="Right">
+        <Right looked={looked} short />
+      </td>
+      <td data-label="Typical answer">
+        <Fast looked={looked} />
+      </td>
+      <td data-label="1 in 20 slower than">
+        <Slow looked={looked} />
+      </td>
+      <td data-label="Cost, 7 days">
+        <Cost looked={looked} />
+      </td>
+      <td data-label="Answered">
+        <Share looked={looked} of="answered" />
+      </td>
+      <td data-label="Refused">
+        <Share looked={looked} of="refused" />
+      </td>
+    </tr>
+  );
+}
+
 export default function Overview() {
   const domains = route.useLoaderData();
+  const { domain: one } = route.useSearch();
+  const [now] = useState(() => Date.now());
+  const [w] = useState(() => weeks(now));
   const open = waiting(domains);
-  const where = domains.filter((d) => d.needs.some((n) => !PROGRESS.has(n.code)));
-  const most = Math.max(1, ...domains.map((d) => d.last_7_days.questions));
+  const where = domains.filter((d) => !quiet(d));
+  const chosen = domains.filter((d) => d.slug === one);
+  const shown = chosen.length > 0 ? chosen : domains;
   return (
     <Page crumbs={[]}>
       <h1 className="screen-title">
@@ -96,19 +146,53 @@ export default function Overview() {
             ? "One thing needs you."
             : `${count(open)} things need you.`}
       </h1>
-      {where.length > 0 && domains.length > 1 && (
+      {where.length > 0 && domains.length > 1 && chosen.length === 0 && (
         <p className="lede">Start with {where[0]?.name}: its first item is the most urgent.</p>
+      )}
+      {chosen.length > 0 && (
+        <p className="lede">
+          <Link to="/">All {count(domains.length)} domains</Link>
+        </p>
       )}
       {domains.length === 0 ? (
         <p className="empty">
           There is no overview for your role. It covers domains whose answers you review.
         </p>
-      ) : (
+      ) : shown.length <= IN_FULL ? (
         <ul className="domains">
-          {domains.map((d) => (
-            <Domain key={d.domain_id} d={d} most={most} />
+          {shown.map((d) => (
+            <Full key={d.domain_id} d={d} weeks={w} now={now} />
           ))}
         </ul>
+      ) : (
+        <table className="register">
+          <caption className="sr-only">
+            Each domain over the last 7 days, the most urgent first. Below each figure, the week before.
+          </caption>
+          <thead>
+            <tr>
+              {[
+                "Domain",
+                "Needs you",
+                "Right",
+                "Typical answer",
+                "1 in 20 slower than",
+                "Cost, 7 days",
+                "Answered",
+                "Refused",
+              ].map((h) => (
+                <th key={h} scope="col">
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((d) => (
+              <Row key={d.domain_id} d={d} weeks={w} now={now} />
+            ))}
+          </tbody>
+        </table>
       )}
     </Page>
   );

@@ -89,3 +89,17 @@ export function need(n: Need, may: (action: string) => boolean, now = Date.now()
 /** How many things wait for a person, across every domain. */
 export const waiting = (domains: DomainOverview[]) =>
   domains.reduce((sum, d) => sum + d.needs.filter((n) => !PROGRESS.has(n.code)).length, 0);
+
+/** How this week compares, in words. It says which way, and leaves judging it to the reader. */
+export function against(
+  now: number,
+  then: number,
+  more: string,
+  less: string,
+  write: (difference: number) => string,
+): string {
+  const difference = now - then;
+  // Below what would be written, there is nothing to tell.
+  if (Math.abs(difference) < 1e-9 || /^[^1-9]*$/.test(write(Math.abs(difference)))) return "no change";
+  return `${write(Math.abs(difference))} ${difference > 0 ? more : less}`;
+}

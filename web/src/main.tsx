@@ -147,6 +147,8 @@ const home = createRoute({
     const base = `/organisations/${me.organisation.org_id}/domains/${first.domain_id}`;
     return { scope: { me, domain: first, base } };
   },
+  validateSearch: (raw: Record<string, unknown>): { domain?: string } =>
+    typeof raw.domain === "string" ? { domain: raw.domain } : {},
   loader: ({ context }) =>
     get<DomainOverview[]>(`/organisations/${context.scope.me.organisation?.org_id}/overview`),
   component: lazyRouteComponent(() => import("./overview/Overview")),
