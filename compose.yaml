@@ -154,6 +154,9 @@ services:
       ASSAY_S3_ENDPOINT: http://seaweedfs:8333
       ASSAY_QDRANT_URL: http://qdrant:6333
       ASSAY_MODELS_URL: http://models:8090
+      # The gateway charges eval runs to this budget, and the estimate reads what is left of it.
+      ASSAY_EVAL_BUDGET: demo-comparisons
+      ASSAY_GATEWAY_URL: http://gateway:8080
     ports: ["127.0.0.1:58000:8000"]
     # It signs tokens, so it needs more secrets than the services that only check them.
     volumes: ["./.data/secrets:/secrets:ro"]
@@ -169,7 +172,7 @@ services:
 
   worker:
     <<: *platform
-    command: ["assay-platform", "work"]
+    command: ["assay-platform", "work", "--without", "eval.run"]
     # So that stopping it is immediate: Python as the first process ignores the request.
     init: true
     ports: []
@@ -177,6 +180,17 @@ services:
     healthcheck: { disable: true }
     # One document is parsed at a time, in a child process that is stopped at 3 GiB.
     mem_limit: 4g
+
+  # Eval runs take an hour or more, so they must not hold up reading documents. This worker holds
+  # the signing key and reads no uploaded file.
+  evaluator:
+    <<: *platform
+    command: ["assay-platform", "work", "--only", "eval.run"]
+    init: true
+    ports: []
+    volumes: ["./.data/secrets/evaluator:/secrets:ro"]
+    healthcheck: { disable: true }
+    mem_limit: 768m
 
   web:
     <<: *limits

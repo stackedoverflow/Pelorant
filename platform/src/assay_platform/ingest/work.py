@@ -1,9 +1,9 @@
-"""The worker: claims parse, index and purge jobs, one at a time, and keeps each lease alive."""
+"""The worker: claims jobs, one at a time, and keeps each lease alive."""
 
 import asyncio
 import contextlib
 import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass, field
 from typing import Protocol
@@ -21,6 +21,7 @@ from .db import one
 from .models import ModelFailed, ModelLayer
 
 log = logging.getLogger("assay.worker")
+KINDS = ("document.parse", "index.build", "document.purge", "eval.run")
 BEAT_SECONDS = 10
 POLL_SECONDS = 1.0
 
@@ -49,6 +50,8 @@ class Services:
     store: ObjectStore
     vectors: Vectors
     models: ModelLayer
+    kinds: Sequence[str] = KINDS
+    """The jobs this worker takes. Others wait for a worker that does."""
 
 
 @dataclass
@@ -111,7 +114,7 @@ async def _keep_alive(run: Run, work: asyncio.Task[None]) -> None:
 async def run_one(services: Services) -> bool:
     """Claim and do one job. False when none is waiting."""
     handlers = _handlers()
-    job = await services.queue.claim(list(handlers))
+    job = await services.queue.claim(list(services.kinds))
     if job is None:
         return False
     try:
@@ -169,7 +172,7 @@ async def work(services: Services, *, once: bool = False) -> None:
             await asyncio.sleep(POLL_SECONDS)
 
 
-def main(queue: Callable[[Database], Queue] | None = None) -> int:
+def main(queue: Callable[[Database], Queue] | None = None, kinds: Sequence[str] = KINDS) -> int:
     """`assay-platform work`."""
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -182,7 +185,7 @@ def main(queue: Callable[[Database], Queue] | None = None) -> int:
         made: Queue = (queue or JobWorker)(db)
         try:
             await store.ensure_bucket()
-            await work(Services(made, store, vectors, ModelLayer.from_env(settings)))
+            await work(Services(made, store, vectors, ModelLayer.from_env(settings), kinds))
         finally:
             await vectors.close()
             await db.close()

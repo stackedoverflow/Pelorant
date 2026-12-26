@@ -503,7 +503,9 @@ async def shipped_worker(
         "ASSAY_GATEWAY_URL": programs.gateway,
     }
     worker = await asyncio.create_subprocess_exec(
-        sys.executable, "-m", "assay_platform.core.cli", "work", env=env, stderr=asyncio.subprocess.DEVNULL
+        *(sys.executable, "-m", "assay_platform.core.cli", "work", "--only", "eval.run"),
+        env=env,
+        stderr=asyncio.subprocess.DEVNULL,
     )
     try:
         async with asyncio.timeout(60):
@@ -527,7 +529,7 @@ async def test_the_worker_as_shipped_runs_an_eval_stubbed(
 ) -> None:
     made = await small(reader, [question(n) for n in range(2)])
     run_id = await start(reader, settings, db, made)
-    row, job = await shipped_worker(reader, programs, settings, run_id, settings.secrets_dir)
+    row, job = await shipped_worker(reader, programs, settings, run_id, settings.secrets_dir / "evaluator")
     assert row.state == "complete", row.record
     assert (job.state, job.progress) == ("done", {"done": 4, "total": 4, "stage": "asking"})
     assert sum((await asked(reader, run_id)).values()) == 4
@@ -536,7 +538,7 @@ async def test_the_worker_as_shipped_runs_an_eval_stubbed(
 async def test_a_worker_without_the_signing_key_says_so_stubbed(
     reader: Publisher, programs: Stack, settings: Settings, db: Database
 ) -> None:
-    """The secrets compose.yaml gives its worker today."""
+    """The secrets compose.yaml gives the worker that reads uploaded files."""
     made = await small(reader, [question(n) for n in range(2)])
     run_id = await start(reader, settings, db, made)
     row, job = await shipped_worker(reader, programs, settings, run_id, settings.secrets_dir / "gateway")
