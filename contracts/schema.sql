@@ -155,12 +155,11 @@ CREATE INDEX traces_by_document ON traces USING gin (documents);
 CREATE TABLE test_questions (                    -- body follows fixtures.md
   org_id uuid NOT NULL, domain_id uuid NOT NULL, question_id text NOT NULL, set_name text NOT NULL CHECK (set_name IN ('dev','sealed','regression','adversarial')),
   unit_id text NOT NULL, body jsonb NOT NULL, origin text NOT NULL, accepted_by uuid, accepted_at timestamptz, retired_at timestamptz,
-  retired_by uuid, retired_reason text,
-  documents uuid[] NOT NULL DEFAULT '{}', PRIMARY KEY (org_id, domain_id, question_id), FOREIGN KEY (org_id, domain_id) REFERENCES domains,
+  documents uuid[] NOT NULL DEFAULT '{}', retired_by uuid, retired_reason text, PRIMARY KEY (org_id, domain_id, question_id), FOREIGN KEY (org_id, domain_id) REFERENCES domains,
   CHECK ((accepted_by IS NULL) = (accepted_at IS NULL)));
 CREATE TABLE safety_checks (                     -- about the installation, not a customer: see eval-runs.md. Append only, written by the owner
   check_id uuid PRIMARY KEY, check_name text NOT NULL CHECK (check_name IN ('isolation','deleted_content')), code_version text NOT NULL,
-  state text NOT NULL CHECK (state IN ('pass','fail')), attempts integer NOT NULL CHECK (attempts > 0), failures integer NOT NULL CHECK (failures >= 0),
+  state text NOT NULL CHECK (state IN ('pass','fail')), attempts integer NOT NULL CHECK (attempts > 0), failures integer NOT NULL CHECK (failures >= 0), not_tried integer NOT NULL CHECK (not_tried >= 0),
   record jsonb NOT NULL, ran_at timestamptz NOT NULL, stored_at timestamptz NOT NULL DEFAULT now(), CHECK ((state = 'pass') = (failures = 0)));
 CREATE TABLE eval_runs (                         -- record, config and report follow records.schema.json
   org_id uuid NOT NULL, run_id uuid NOT NULL, domain_id uuid NOT NULL, kind text NOT NULL, state text NOT NULL, live_release text, candidate_release text,
@@ -270,9 +269,9 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
     max(x.started_at) AS latest FROM traces x WHERE x.org_id = o.org_id AND x.kind = 'live' AND x.started_at > now() - interval '30 days') t
   WHERE assay_platform_admin() $$;
 -- The newest stored safety results for one version of the code. The service role can't read or write the table itself.
-CREATE FUNCTION assay_safety_checks(version text) RETURNS TABLE (check_name text, state text, attempts integer, failures integer, ran_at timestamptz)
+CREATE FUNCTION assay_safety_checks(version text) RETURNS TABLE (check_name text, state text, attempts integer, failures integer, not_tried integer, ran_at timestamptz)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS
-$$ SELECT DISTINCT ON (s.check_name) s.check_name, s.state, s.attempts, s.failures, s.ran_at FROM safety_checks s WHERE s.code_version = version
+$$ SELECT DISTINCT ON (s.check_name) s.check_name, s.state, s.attempts, s.failures, s.not_tried, s.ran_at FROM safety_checks s WHERE s.code_version = version
    ORDER BY s.check_name, s.ran_at DESC, s.stored_at DESC $$;
 -- An organisation admin may see who holds access to their organisation.
 CREATE FUNCTION assay_grant_holders() RETURNS TABLE (admin_id uuid, name text) LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS

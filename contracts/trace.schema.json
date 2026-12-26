@@ -742,6 +742,7 @@
       "canary_bucket",
       "cache_hit",
       "cache_miss",
+      "link_removed",
       "stage_timeout",
       "fallback_used",
       "retry",
@@ -1000,6 +1001,10 @@
     },
     "total_ms": {
      "type": "integer"
+    },
+    "queued_ms": {
+     "type": "integer",
+     "description": "The part of total_ms spent waiting for a turn. Missing in older records"
     }
    }
   },
