@@ -1,4 +1,4 @@
-import { basisPoints, count, measure, moment, percent, points } from "../lib/format";
+import { count, marginPoints, measure, moment, percent, points } from "../lib/format";
 import { changed } from "../lib/gate";
 import type { Report } from "../lib/types";
 import { checkName, releases, settingName } from "../lib/words";
@@ -150,7 +150,7 @@ export function Measured({ report }: { report: Report }) {
           config?.critical_groups
             .map(
               (g) =>
-                `${report.rows.find((r) => r.group === g.group)?.label ?? g.group}, margin ${basisPoints(g.margin_bp)}`,
+                `${report.rows.find((r) => r.group === g.group)?.label ?? g.group}, margin ${marginPoints(g.margin_bp)}`,
             )
             .join("; ") ?? "Not recorded",
         ],

@@ -15,10 +15,16 @@ export const LOST = {
 };
 export type LostKey = keyof typeof LOST;
 
-/** The record's `refusal` covers two opposite mistakes; the expected answer says which happened. */
-export function lostKey({ lost_at, expected }: Pick<Question, "lost_at" | "expected">): LostKey | null {
+/**
+ * The record's `refusal` covers two opposite mistakes; `should_refuse` says which happened. The expected
+ * answer's words are for people and are never compared.
+ */
+export function lostKey({
+  lost_at,
+  should_refuse,
+}: Pick<Question, "lost_at" | "should_refuse">): LostKey | null {
   if (lost_at !== "refusal") return lost_at;
-  return expected === "Decline to answer" ? "answered" : "declined";
+  return should_refuse ? "answered" : "declined";
 }
 
 export const CHANGE: Record<Change, string> = {
@@ -54,14 +60,21 @@ const named = (names: Record<string, string>) => (code: string) => names[code] ?
 export const groupName = named(shared.groups);
 
 export const checkName = named({
-  isolation: "Tenant isolation",
+  isolation: "Kept apart from other organisations",
   deleted_content: "Deleted content stays gone",
   invented_sources: "No invented sources",
   cost_budget: "Cost limit",
 });
 
+/** A check named inside a sentence, where its heading wouldn't read. */
+export const checkPhrase = (code: string) =>
+  code === "isolation" ? "check that keeps organisations apart" : `${checkName(code).toLowerCase()} check`;
+
 /** contracts/metrics.json is the one list of measures: what each is called and which way is better. */
-const METRICS = measures.metrics as Record<string, { label: string; better: "higher" | "lower" }>;
+const METRICS = measures.metrics as unknown as Record<
+  string,
+  { label: string; better: "higher" | "lower"; range: [number, number] }
+>;
 
 /** A measure's name, with the cut-off the run actually used. */
 export function metricName(code: string, k: number | null = null): string {
@@ -69,6 +82,8 @@ export function metricName(code: string, k: number | null = null): string {
   return k === null ? name : name.replace("top k", `top ${k}`);
 }
 export const lowerIsBetter = (code: string) => METRICS[code]?.better === "lower";
+/** A measure that can go below zero is a difference, not a share of anything. */
+export const isDifference = (code: string) => (METRICS[code]?.range[0] ?? 0) < 0;
 
 export const settingName = named({
   "reranker.keep": "Passages kept after reranking",

@@ -32,6 +32,10 @@
   top: var(--space-4);
 }
 
+.review-question > .sub {
+  margin-bottom: var(--space-3);
+}
+
 .review-question h1,
 .review-done h1 {
   font-size: 28px;

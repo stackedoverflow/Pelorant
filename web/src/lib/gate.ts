@@ -1,6 +1,6 @@
 // The gate's settings: what each is when nobody changes it, and what a run changes.
 import type { GateSettings } from "../../../contracts/api";
-import { count, measure } from "./format";
+import { count, marginPoints, measure } from "./format";
 import { groupName } from "./words";
 
 /** contracts/eval-runs.md "Settings of the gate" and gate.md. */
@@ -16,25 +16,23 @@ export const CRITICAL = ["unanswerable", "access_restricted"];
 export const CRITICAL_MARGIN = 500;
 export type Setting = keyof typeof BUILT_IN;
 
-const points = (bp: number) => `${bp / 100} ${bp === 100 ? "point" : "points"}`;
-
 /** What a setting's value means for the run, in a sentence. */
 export function meaning(key: Setting, g: Omit<GateSettings, "critical_groups">): string {
   switch (key) {
     case "mode":
       return g.mode === "improve"
         ? "Promote only if the whole 95% interval for the change in right answers is above zero."
-        : `Promote if right answers can't have fallen by more than ${points(g.margin_bp)}.`;
+        : `Promote if right answers can't have fallen by more than ${marginPoints(g.margin_bp)}.`;
     case "margin_bp":
       return g.mode === "improve"
         ? "Not used while the release has to be better."
-        : `The most that right answers may fall: ${points(g.margin_bp)}.`;
+        : `The most that right answers may fall: ${marginPoints(g.margin_bp)}.`;
     case "min_units":
       return `No promotion before ${count(g.min_units)} units are in. Questions that share a source are one unit.`;
     case "latency_budget_ms":
       return `An answer that takes longer than ${measure(g.latency_budget_ms, "ms")} is late.`;
     case "latency_margin_bp":
-      return `The new release may have at most ${points(g.latency_margin_bp)} more late answers than the live one.`;
+      return `The new release may have at most ${marginPoints(g.latency_margin_bp)} more late answers than the live one.`;
     case "cost_budget_nano_per_answer":
       return g.cost_budget_nano_per_answer === 0
         ? "No cost limit, so the cost check will not run."
@@ -53,7 +51,7 @@ export const written = (key: Setting, value: string | number) =>
         ? measure(Number(value), "ms")
         : key === "cost_budget_nano_per_answer"
           ? measure(Number(value), "nano_usd")
-          : points(Number(value));
+          : marginPoints(Number(value));
 
 /** Only what differs is sent, so a run records as built in what nobody chose. */
 export function overrides(
@@ -79,7 +77,9 @@ export function changed(config: GateSettings & { hard_checks?: string[] }, recor
   const out = keys.map((k) => `${NAMES[k]}: ${written(k, config[k])}, not ${written(k, BUILT_IN[k])}`);
   for (const g of config.critical_groups)
     if (recorded ? recorded.includes("critical_groups") : g.margin_bp !== CRITICAL_MARGIN)
-      out.push(`${groupName(g.group)} margin: ${points(g.margin_bp)}, not ${points(CRITICAL_MARGIN)}`);
+      out.push(
+        `${groupName(g.group)} margin: ${marginPoints(g.margin_bp)}, not ${marginPoints(CRITICAL_MARGIN)}`,
+      );
   return out.join("; ") || "None";
 }
 

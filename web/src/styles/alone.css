@@ -30,7 +30,10 @@
 
 .alone-answer .share {
   height: 24px;
-  border-bottom-color: var(--ink);
+}
+
+.alone-answer .share::before {
+  border-top-color: var(--ink);
 }
 
 .weak .weak-plot {

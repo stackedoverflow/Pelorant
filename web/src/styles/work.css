@@ -878,9 +878,17 @@ fieldset legend {
   border-bottom: 1px solid var(--sunken);
 }
 
+/* The marker hangs outside the row, so a changed setting's columns stay in line with the others. */
 .gate-row[data-changed] {
-  padding-left: var(--space-3);
-  box-shadow: inset 2px 0 var(--ink);
+  position: relative;
+}
+
+.gate-row[data-changed]::before {
+  position: absolute;
+  inset-block: 0;
+  left: calc(-1 * var(--space-3));
+  border-left: 2px solid var(--ink);
+  content: "";
 }
 
 .gate-row[data-changed] > label {

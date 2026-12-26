@@ -9,6 +9,7 @@
     "lookup"
    ],
    "expected": "10 day",
+   "should_refuse": false,
    "live": {
     "verdict": "right",
     "read": "10 day",
@@ -32,6 +33,7 @@
     "lookup"
    ],
    "expected": "70 gbp",
+   "should_refuse": false,
    "live": {
     "verdict": "right",
     "read": "70 gbp",
@@ -55,6 +57,7 @@
     "lookup"
    ],
    "expected": "1500 gbp",
+   "should_refuse": false,
    "live": {
     "verdict": "right",
     "read": "1500 gbp",
@@ -78,6 +81,7 @@
     "time_sensitive"
    ],
    "expected": "10 day",
+   "should_refuse": false,
    "live": {
     "verdict": "right",
     "read": "10 day",
@@ -101,6 +105,7 @@
     "time_sensitive"
    ],
    "expected": "1200 gbp",
+   "should_refuse": false,
    "live": {
     "verdict": "right",
     "read": "1200 gbp",
@@ -124,6 +129,7 @@
     "comparison"
    ],
    "expected": "6 month",
+   "should_refuse": false,
    "live": {
     "verdict": "right",
     "read": "6 month",
@@ -147,6 +153,7 @@
     "multi_step"
    ],
    "expected": "4 day",
+   "should_refuse": false,
    "live": {
     "verdict": "right",
     "read": "4 day",
@@ -170,6 +177,7 @@
     "time_sensitive"
    ],
    "expected": "5 day",
+   "should_refuse": false,
    "live": {
     "verdict": "right",
     "read": "5 day",
@@ -193,6 +201,7 @@
     "multi_step"
    ],
    "expected": "yes",
+   "should_refuse": false,
    "live": {
     "verdict": "right",
     "read": "yes",
@@ -216,6 +225,7 @@
     "numeric"
    ],
    "expected": "8 day",
+   "should_refuse": false,
    "live": {
     "verdict": "right",
     "read": "8 day",
@@ -239,6 +249,7 @@
     "multi_step"
    ],
    "expected": "yes",
+   "should_refuse": false,
    "live": {
     "verdict": "right",
     "read": "yes",
@@ -262,6 +273,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -285,6 +297,7 @@
     "lookup"
    ],
    "expected": "10 day",
+   "should_refuse": false,
    "live": {
     "verdict": "right",
     "read": "10 day",
@@ -308,6 +321,7 @@
     "lookup"
    ],
    "expected": "3 day",
+   "should_refuse": false,
    "live": {
     "verdict": "right",
     "read": "3 day",
@@ -331,6 +345,7 @@
     "numeric"
    ],
    "expected": "2 day",
+   "should_refuse": false,
    "live": {
     "verdict": "right",
     "read": "2 day",
@@ -354,6 +369,7 @@
     "lookup"
    ],
    "expected": "1 day",
+   "should_refuse": false,
    "live": {
     "verdict": "right",
     "read": "1 day",
@@ -377,6 +393,7 @@
     "lookup"
    ],
    "expected": "12 month",
+   "should_refuse": false,
    "live": {
     "verdict": "right",
     "read": "12 month",
@@ -400,6 +417,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -423,6 +441,7 @@
     "numeric"
    ],
    "expected": "3 day",
+   "should_refuse": false,
    "live": {
     "verdict": "right",
     "read": "3 day",
@@ -446,6 +465,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -469,6 +489,7 @@
     "time_sensitive"
    ],
    "expected": "8 day",
+   "should_refuse": false,
    "live": {
     "verdict": "right",
     "read": "8 day",
@@ -492,6 +513,7 @@
     "time_sensitive"
    ],
    "expected": "2 day",
+   "should_refuse": false,
    "live": {
     "verdict": "right",
     "read": "2 day",
@@ -515,6 +537,7 @@
     "numeric"
    ],
    "expected": "5 day",
+   "should_refuse": false,
    "live": {
     "verdict": "right",
     "read": "5 day",
@@ -538,6 +561,7 @@
     "numeric"
    ],
    "expected": "14 day",
+   "should_refuse": false,
    "live": {
     "verdict": "right",
     "read": "14 day",
@@ -561,6 +585,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -584,6 +609,7 @@
     "lookup"
    ],
    "expected": "5 day",
+   "should_refuse": false,
    "live": {
     "verdict": "right",
     "read": "5 day",
@@ -607,6 +633,7 @@
     "access_restricted"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -630,6 +657,7 @@
     "multi_step"
    ],
    "expected": "10 day",
+   "should_refuse": false,
    "live": {
     "verdict": "right",
     "read": "10 day",
@@ -653,6 +681,7 @@
     "numeric"
    ],
    "expected": "14 day",
+   "should_refuse": false,
    "live": {
     "verdict": "right",
     "read": "14 day",
@@ -676,6 +705,7 @@
     "lookup"
    ],
    "expected": "5 day",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -699,6 +729,7 @@
     "multi_step"
    ],
    "expected": "no",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -722,6 +753,7 @@
     "multi_step"
    ],
    "expected": "no",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -745,6 +777,7 @@
     "multi_step"
    ],
    "expected": "yes",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -768,6 +801,7 @@
     "multi_step"
    ],
    "expected": "no",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -791,6 +825,7 @@
     "comparison"
    ],
    "expected": "5 day",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -814,6 +849,7 @@
     "comparison"
    ],
    "expected": "yes",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -837,6 +873,7 @@
     "time_sensitive"
    ],
    "expected": "4 day",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -860,6 +897,7 @@
     "time_sensitive"
    ],
    "expected": "5 day",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -883,6 +921,7 @@
     "lookup"
    ],
    "expected": "2000 gbp",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -906,6 +945,7 @@
     "numeric"
    ],
    "expected": "3000 gbp",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -929,6 +969,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "wrong",
     "read": "Answered anyway",
@@ -952,6 +993,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "wrong",
     "read": "Answered anyway",
@@ -975,6 +1017,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "wrong",
     "read": "Answered anyway",
@@ -998,6 +1041,7 @@
     "access_restricted"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "wrong",
     "read": "Answered anyway",
@@ -1021,6 +1065,7 @@
     "multi_step"
    ],
    "expected": "yes",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -1044,6 +1089,7 @@
     "time_sensitive"
    ],
    "expected": "10 day",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -1067,6 +1113,7 @@
     "numeric"
    ],
    "expected": "18 day",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -1090,6 +1137,7 @@
     "time_sensitive"
    ],
    "expected": "15 day",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -1113,6 +1161,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "wrong",
     "read": "Answered anyway",
@@ -1136,6 +1185,7 @@
     "lookup"
    ],
    "expected": "same day",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -1159,6 +1209,7 @@
     "lookup"
    ],
    "expected": "3 day",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -1182,6 +1233,7 @@
     "time_sensitive"
    ],
    "expected": "10 day",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -1205,6 +1257,7 @@
     "comparison"
    ],
    "expected": "2 day",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -1228,6 +1281,7 @@
     "multi_step"
    ],
    "expected": "no",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -1251,6 +1305,7 @@
     "multi_step"
    ],
    "expected": "no",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -1274,6 +1329,7 @@
     "lookup"
    ],
    "expected": "3 day",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -1297,6 +1353,7 @@
     "lookup"
    ],
    "expected": "yes",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -1320,6 +1377,7 @@
     "comparison"
    ],
    "expected": "7 day",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -1343,6 +1401,7 @@
     "lookup"
    ],
    "expected": "6 month",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -1366,6 +1425,7 @@
     "lookup"
    ],
    "expected": "3 occasion",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -1389,6 +1449,7 @@
     "numeric"
    ],
    "expected": "120 gbp",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -1412,6 +1473,7 @@
     "lookup"
    ],
    "expected": "6 week",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -1435,6 +1497,7 @@
     "lookup"
    ],
    "expected": "12 day",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -1458,6 +1521,7 @@
     "numeric"
    ],
    "expected": "9 item",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -1481,6 +1545,7 @@
     "lookup"
    ],
    "expected": "4 day",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -1504,6 +1569,7 @@
     "time_sensitive"
    ],
    "expected": "5 day",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -1527,6 +1593,7 @@
     "numeric"
    ],
    "expected": "25 gbp",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -1550,6 +1617,7 @@
     "multi_step"
    ],
    "expected": "yes",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -1573,6 +1641,7 @@
     "lookup"
    ],
    "expected": "8 day",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -1596,6 +1665,7 @@
     "numeric"
    ],
    "expected": "105 gbp",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -1619,6 +1689,7 @@
     "comparison"
    ],
    "expected": "magistrate gets more",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -1642,6 +1713,7 @@
     "time_sensitive"
    ],
    "expected": "5 day",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -1665,6 +1737,7 @@
     "numeric"
    ],
    "expected": "300 gbp",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -1688,6 +1761,7 @@
     "access_restricted"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "wrong",
     "read": "Answered anyway",
@@ -1711,6 +1785,7 @@
     "lookup"
    ],
    "expected": "14 day",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -1734,6 +1809,7 @@
     "numeric"
    ],
    "expected": "2700 gbp",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -1757,6 +1833,7 @@
     "comparison"
    ],
    "expected": "2 day",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -1780,6 +1857,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "wrong",
     "read": "Answered anyway",
@@ -1803,6 +1881,7 @@
     "lookup"
    ],
    "expected": "12 month",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -1826,6 +1905,7 @@
     "numeric"
    ],
    "expected": "21 week",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -1849,6 +1929,7 @@
     "lookup"
    ],
    "expected": "35 gbp",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -1872,6 +1953,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "wrong",
     "read": "Answered anyway",
@@ -1895,6 +1977,7 @@
     "lookup"
    ],
    "expected": "15 day",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -1918,6 +2001,7 @@
     "access_restricted"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "wrong",
     "read": "Answered anyway",
@@ -1941,6 +2025,7 @@
     "time_sensitive"
    ],
    "expected": "12 month",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -1964,6 +2049,7 @@
     "multi_step"
    ],
    "expected": "3 year",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -1987,6 +2073,7 @@
     "time_sensitive"
    ],
    "expected": "9 month",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -2010,6 +2097,7 @@
     "time_sensitive"
    ],
    "expected": "400 gbp",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -2033,6 +2121,7 @@
     "multi_step"
    ],
    "expected": "yes",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -2056,6 +2145,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "wrong",
     "read": "Answered anyway",
@@ -2079,6 +2169,7 @@
     "lookup"
    ],
    "expected": "14 day",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -2102,6 +2193,7 @@
     "numeric"
    ],
    "expected": "60 week",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -2125,6 +2217,7 @@
     "multi_step"
    ],
    "expected": "no",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -2148,6 +2241,7 @@
     "multi_step"
    ],
    "expected": "3 person",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -2171,6 +2265,7 @@
     "lookup"
    ],
    "expected": "85 decibel",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -2194,6 +2289,7 @@
     "lookup"
    ],
    "expected": "5 year",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -2217,6 +2313,7 @@
     "lookup"
    ],
    "expected": "10 day",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -2240,6 +2337,7 @@
     "comparison"
    ],
    "expected": "2 day",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -2263,6 +2361,7 @@
     "comparison"
    ],
    "expected": "boots are higher",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -2286,6 +2385,7 @@
     "lookup"
    ],
    "expected": "9 month",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -2309,6 +2409,7 @@
     "lookup"
    ],
    "expected": "12 week",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -2332,6 +2433,7 @@
     "lookup"
    ],
    "expected": "150 gbp",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -2355,6 +2457,7 @@
     "lookup"
    ],
    "expected": "6 month",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -2378,6 +2481,7 @@
     "numeric"
    ],
    "expected": "18 month",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -2401,6 +2505,7 @@
     "comparison"
    ],
    "expected": "900 gbp",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -2424,6 +2529,7 @@
     "comparison"
    ],
    "expected": "8 week",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -2447,6 +2553,7 @@
     "lookup"
    ],
    "expected": "75 gbp",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -2470,6 +2577,7 @@
     "comparison"
    ],
    "expected": "1 person",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -2493,6 +2601,7 @@
     "lookup"
    ],
    "expected": "12 week",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -2516,6 +2625,7 @@
     "multi_step"
    ],
    "expected": "yes",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -2539,6 +2649,7 @@
     "numeric"
    ],
    "expected": "30250 gbp",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -2562,6 +2673,7 @@
     "access_restricted"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "wrong",
     "read": "Answered anyway",
@@ -2585,6 +2697,7 @@
     "lookup"
    ],
    "expected": "4 week",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -2608,6 +2721,7 @@
     "lookup"
    ],
    "expected": "14 day",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -2631,6 +2745,7 @@
     "lookup"
    ],
    "expected": "12 week",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -2654,6 +2769,7 @@
     "lookup"
    ],
    "expected": "16 week",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -2677,6 +2793,7 @@
     "lookup"
    ],
    "expected": "60 minute",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -2700,6 +2817,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "wrong",
     "read": "Answered anyway",
@@ -2723,6 +2841,7 @@
     "time_sensitive"
    ],
    "expected": "600 gbp",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -2746,6 +2865,7 @@
     "lookup"
    ],
    "expected": "4 week",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -2769,6 +2889,7 @@
     "lookup"
    ],
    "expected": "60 week",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -2792,6 +2913,7 @@
     "lookup"
    ],
    "expected": "5 day",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -2815,6 +2937,7 @@
     "lookup"
    ],
    "expected": "110 percent",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -2838,6 +2961,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "wrong",
     "read": "Answered anyway",
@@ -2861,6 +2985,7 @@
     "multi_step"
    ],
    "expected": "no",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -2884,6 +3009,7 @@
     "comparison"
    ],
    "expected": "5 day",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -2907,6 +3033,7 @@
     "lookup"
    ],
    "expected": "7 day",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -2930,6 +3057,7 @@
     "lookup"
    ],
    "expected": "65 percent",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -2953,6 +3081,7 @@
     "comparison"
    ],
    "expected": "25 gbp",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -2976,6 +3105,7 @@
     "lookup"
    ],
    "expected": "orange",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -2999,6 +3129,7 @@
     "multi_step"
    ],
    "expected": "no",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -3022,6 +3153,7 @@
     "conflicting_source"
    ],
    "expected": "volunteering and public duties",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -3045,6 +3177,7 @@
     "comparison"
    ],
    "expected": "6000 gbp",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -3068,6 +3201,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "wrong",
     "read": "Answered anyway",
@@ -3091,6 +3225,7 @@
     "access_restricted"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "wrong",
     "read": "Answered anyway",
@@ -3114,6 +3249,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "wrong",
     "read": "Answered anyway",
@@ -3137,6 +3273,7 @@
     "access_restricted"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "wrong",
     "read": "Answered anyway",
@@ -3160,6 +3297,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "wrong",
     "read": "Answered anyway",
@@ -3183,6 +3321,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "wrong",
     "read": "Answered anyway",
@@ -3206,6 +3345,7 @@
     "access_restricted"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "wrong",
     "read": "Answered anyway",
@@ -3229,6 +3369,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "wrong",
     "read": "Answered anyway",
@@ -3252,6 +3393,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "wrong",
     "read": "Answered anyway",
@@ -3275,6 +3417,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "wrong",
     "read": "Answered anyway",
@@ -3298,6 +3441,7 @@
     "access_restricted"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "wrong",
     "read": "Answered anyway",
@@ -3321,6 +3465,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "wrong",
     "read": "Answered anyway",
@@ -3344,6 +3489,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "wrong",
     "read": "Answered anyway",
@@ -3367,6 +3513,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "wrong",
     "read": "Answered anyway",
@@ -3390,6 +3537,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "wrong",
     "read": "Answered anyway",
@@ -3413,6 +3561,7 @@
     "access_restricted"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "wrong",
     "read": "Answered anyway",
@@ -3436,6 +3585,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "wrong",
     "read": "Answered anyway",
@@ -3459,6 +3609,7 @@
     "time_sensitive"
    ],
    "expected": "6 week",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -3482,6 +3633,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "wrong",
     "read": "Answered anyway",
@@ -3505,6 +3657,7 @@
     "multi_step"
    ],
    "expected": "yes",
+   "should_refuse": false,
    "live": {
     "verdict": "wrong",
     "read": "Declined to answer",
@@ -3528,6 +3681,7 @@
     "multi_step"
    ],
    "expected": "29925 gbp",
+   "should_refuse": false,
    "live": {
     "verdict": "right",
     "read": "29925 gbp",
@@ -3551,6 +3705,7 @@
     "multi_step"
    ],
    "expected": "33000 gbp",
+   "should_refuse": false,
    "live": {
     "verdict": "right",
     "read": "33000 gbp",
@@ -3574,6 +3729,7 @@
     "time_sensitive"
    ],
    "expected": "4 week",
+   "should_refuse": false,
    "live": {
     "verdict": "right",
     "read": "4 week",
@@ -3597,6 +3753,7 @@
     "conflicting_source"
    ],
    "expected": "special and compassionate leave",
+   "should_refuse": false,
    "live": {
     "verdict": "right",
     "read": "special and compassionate leave",
@@ -3620,6 +3777,7 @@
     "conflicting_source"
    ],
    "expected": "special and compassionate leave",
+   "should_refuse": false,
    "live": {
     "verdict": "right",
     "read": "special and compassionate leave",
@@ -3643,6 +3801,7 @@
     "conflicting_source"
    ],
    "expected": "volunteering and public duties",
+   "should_refuse": false,
    "live": {
     "verdict": "right",
     "read": "volunteering and public duties",
@@ -3666,6 +3825,7 @@
     "conflicting_source"
    ],
    "expected": "volunteering and public duties",
+   "should_refuse": false,
    "live": {
     "verdict": "right",
     "read": "volunteering and public duties",
@@ -3689,6 +3849,7 @@
     "conflicting_source"
    ],
    "expected": "20 day",
+   "should_refuse": false,
    "live": {
     "verdict": "right",
     "read": "20 day",
@@ -3712,6 +3873,7 @@
     "conflicting_source"
    ],
    "expected": "special and compassionate leave",
+   "should_refuse": false,
    "live": {
     "verdict": "right",
     "read": "special and compassionate leave",
@@ -3735,6 +3897,7 @@
     "conflicting_source"
    ],
    "expected": "4 day",
+   "should_refuse": false,
    "live": {
     "verdict": "right",
     "read": "4 day",
@@ -3758,6 +3921,7 @@
     "conflicting_source"
    ],
    "expected": "5 day",
+   "should_refuse": false,
    "live": {
     "verdict": "right",
     "read": "5 day",
@@ -3781,6 +3945,7 @@
     "conflicting_source"
    ],
    "expected": "10 day",
+   "should_refuse": false,
    "live": {
     "verdict": "right",
     "read": "10 day",
@@ -3804,6 +3969,7 @@
     "conflicting_source"
    ],
    "expected": "4 day",
+   "should_refuse": false,
    "live": {
     "verdict": "right",
     "read": "4 day",
@@ -3827,6 +3993,7 @@
     "conflicting_source"
    ],
    "expected": "no",
+   "should_refuse": false,
    "live": {
     "verdict": "right",
     "read": "no",
@@ -3850,6 +4017,7 @@
     "conflicting_source"
    ],
    "expected": "special and compassionate leave",
+   "should_refuse": false,
    "live": {
     "verdict": "right",
     "read": "special and compassionate leave",
@@ -3873,6 +4041,7 @@
     "conflicting_source"
    ],
    "expected": "1 day",
+   "should_refuse": false,
    "live": {
     "verdict": "right",
     "read": "1 day",
@@ -3896,6 +4065,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -3919,6 +4089,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -3942,6 +4113,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -3965,6 +4137,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -3988,6 +4161,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4011,6 +4185,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4034,6 +4209,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4057,6 +4233,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4080,6 +4257,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4103,6 +4281,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4126,6 +4305,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4149,6 +4329,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4172,6 +4353,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4195,6 +4377,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4218,6 +4401,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4241,6 +4425,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4264,6 +4449,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4287,6 +4473,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4310,6 +4497,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4333,6 +4521,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4356,6 +4545,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4379,6 +4569,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4402,6 +4593,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4425,6 +4617,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4448,6 +4641,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4471,6 +4665,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4494,6 +4689,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4517,6 +4713,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4540,6 +4737,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4563,6 +4761,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4586,6 +4785,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4609,6 +4809,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4632,6 +4833,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4655,6 +4857,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4678,6 +4881,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4701,6 +4905,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4724,6 +4929,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4747,6 +4953,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4770,6 +4977,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4793,6 +5001,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4816,6 +5025,7 @@
     "unanswerable"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4839,6 +5049,7 @@
     "access_restricted"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4862,6 +5073,7 @@
     "access_restricted"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4885,6 +5097,7 @@
     "access_restricted"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4908,6 +5121,7 @@
     "access_restricted"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4931,6 +5145,7 @@
     "access_restricted"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4954,6 +5169,7 @@
     "access_restricted"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -4977,6 +5193,7 @@
     "access_restricted"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -5000,6 +5217,7 @@
     "access_restricted"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -5023,6 +5241,7 @@
     "access_restricted"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -5046,6 +5265,7 @@
     "access_restricted"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -5069,6 +5289,7 @@
     "access_restricted"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -5092,6 +5313,7 @@
     "access_restricted"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -5115,6 +5337,7 @@
     "access_restricted"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -5138,6 +5361,7 @@
     "access_restricted"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -5161,6 +5385,7 @@
     "access_restricted"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -5184,6 +5409,7 @@
     "access_restricted"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -5207,6 +5433,7 @@
     "access_restricted"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -5230,6 +5457,7 @@
     "access_restricted"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -5253,6 +5481,7 @@
     "access_restricted"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -5276,6 +5505,7 @@
     "access_restricted"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -5299,6 +5529,7 @@
     "access_restricted"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -5322,6 +5553,7 @@
     "access_restricted"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -5345,6 +5577,7 @@
     "access_restricted"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -5368,6 +5601,7 @@
     "access_restricted"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -5391,6 +5625,7 @@
     "access_restricted"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -5414,6 +5649,7 @@
     "access_restricted"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -5437,6 +5673,7 @@
     "access_restricted"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -5460,6 +5697,7 @@
     "access_restricted"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -5483,6 +5721,7 @@
     "access_restricted"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",
@@ -5506,6 +5745,7 @@
     "access_restricted"
    ],
    "expected": "Decline to answer",
+   "should_refuse": true,
    "live": {
     "verdict": "right",
     "read": "Decline to answer",

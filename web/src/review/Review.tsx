@@ -321,8 +321,8 @@ export default function Review() {
               >
                 <label className="field">
                   Why retire it?
-                  {/* biome-ignore lint/a11y/noAutofocus: the reader asked to type a reason by pressing R */}
                   <input
+                    // biome-ignore lint/a11y/noAutofocus: the reader asked to type a reason by pressing R
                     autoFocus
                     required
                     maxLength={500}

@@ -225,6 +225,7 @@ test("answers one question with its sample size, and each point leads to the ans
 
 test("lists an import's problems and shows a run's cost before it starts", async ({ page }) => {
   await open(page, "/d/hr/tests");
+  await expect(page.getByRole("heading", { name: "Sets of questions" })).toBeVisible();
   await page.getByRole("textbox", { name: "Name" }).fill("New set");
   await page.locator('input[type="file"]').setInputFiles({
     name: "q.jsonl",

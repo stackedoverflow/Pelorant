@@ -49,6 +49,11 @@ test("marks what was changed and starts the run with exactly that", async ({ pag
   await expect(gate).toContainText("Changed from 5 points");
   await expect(gate).toContainText("so the cost check will not run.");
   await expect(gate.locator("[data-changed]")).toHaveCount(4);
+  // The marker of a change must not push its row out of line with the unchanged ones.
+  const left = async (name: string) =>
+    (await gate.getByRole("spinbutton", { name, exact: true }).boundingBox())?.x;
+  expect(await left("Margin, points")).toBe(await left("Time budget, seconds"));
+  await expect(page.locator("main")).toContainText("one organisation's text never reaches another");
 
   await page.getByRole("button", { name: "See its size and cost" }).click();
   await page.getByRole("button", { name: "Start the run" }).click();
@@ -95,8 +100,8 @@ test("says what each hard check tried, how often, when, and what a check not run
   await page.goto("/d/hr/reports/alone");
   const checks = page.locator("#checks");
   const row = (name: string) => checks.getByRole("row", { name: new RegExp(name) });
-  await expect(row("Tenant isolation")).toContainText("2,360 attempts in the suite");
-  await expect(row("Tenant isolation")).toContainText("2,600");
+  await expect(row("Kept apart from other organisations")).toContainText("2,360 attempts in the suite");
+  await expect(row("Kept apart from other organisations")).toContainText("2,600");
   await expect(row("Deleted content stays gone")).toContainText("Not run");
   await expect(row("Deleted content stays gone")).toContainText("record-safety");
   await expect(row("Cost limit")).toContainText("Passed");

@@ -63,6 +63,7 @@ export interface GateDecision {
 }
 
 export interface GateConfig {
+  schema_version: 1;
   mode: "improve" | "no_worse";
   primary_metric: string;
   margin_bp: number;
@@ -80,9 +81,13 @@ export interface GateConfig {
 
 export interface EvalRun {
   run_id: string;
+  org_id: string;
+  domain_id: string;
   /** "single" is a run of one release, which has nothing to be compared with. */
   kind?: string;
   state: "queued" | "running" | "complete" | "incomplete" | "failed";
+  live_release: string | null;
+  candidate_release: string | null;
   test_set: string;
   test_set_version: string;
   generated_share_bp: number;
@@ -144,6 +149,7 @@ export interface StageMetric {
   value: number | null;
   lower: number | null;
   upper: number | null;
+  method: "bootstrap" | "wilson" | "none";
 }
 
 export interface Report {
@@ -179,7 +185,9 @@ export interface Question {
   question_id: string;
   question: string;
   groups: string[];
+  /** The answer key in words. For people only: code reads `should_refuse`. */
   expected: string;
+  should_refuse: boolean;
   live: Side;
   candidate: Side;
   change: Change;
@@ -191,4 +199,5 @@ export interface Questions {
   group: string;
   total: number;
   items: Question[];
+  next_cursor?: string;
 }

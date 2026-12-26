@@ -7,8 +7,8 @@ import { ToggleButton } from "react-aria-components/ToggleButton";
 import { ToggleButtonGroup } from "react-aria-components/ToggleButtonGroup";
 import { Page } from "../app/Page";
 import { useScope } from "../app/scope";
-import { range, Whisker } from "../evidence/Stages";
-import { basisPoints, count, measure, moment, NOT_MEASURED, percent } from "../lib/format";
+import { figure, range, Whisker } from "../evidence/Stages";
+import { count, marginPoints, measure, moment, NOT_MEASURED, percent } from "../lib/format";
 import { changed } from "../lib/gate";
 import type { Question, Report } from "../lib/types";
 import { lowerIsBetter, metricName, SETS, STAND_IN, STAND_IN_MEANS } from "../lib/words";
@@ -145,7 +145,7 @@ function Measures({ report }: { report: Report }) {
             <span className="sr-only">Value and interval, on a line from none to all</span>
             <Ticks />
           </th>
-          <th>Value</th>
+          <th className="with-range">Value</th>
           <th>Units</th>
         </tr>
       </thead>
@@ -160,7 +160,7 @@ function Measures({ report }: { report: Report }) {
               <Whisker of="live" m={m} />
             </td>
             <td className="figures">
-              <strong>{percent(m.value)}</strong>
+              <strong>{figure(m)}</strong>
               <span className="range">{range(m)}</span>
             </td>
             <td className="figures">{m.value === null ? "" : count(m.units)}</td>
@@ -355,7 +355,7 @@ function Measured({ report }: { report: Report }) {
       config?.critical_groups
         .map(
           (g) =>
-            `${report.rows.find((r) => r.group === g.group)?.label ?? g.group}, margin ${basisPoints(g.margin_bp)}`,
+            `${report.rows.find((r) => r.group === g.group)?.label ?? g.group}, margin ${marginPoints(g.margin_bp)}`,
         )
         .join("; ") || "None",
     ],

@@ -1,7 +1,6 @@
 // The two ways into a report, loaded only when one is opened.
 import { getRouteApi } from "@tanstack/react-router";
 import { useRail } from "../app/Page";
-import type { Report } from "../lib/types";
 import { Alone } from "./Alone";
 import { ReportScreen } from "./ReportScreen";
 import "../styles/evidence.css";
@@ -62,8 +61,8 @@ export function Real() {
       />
     );
   const releases = (["live", "candidate"] as const).flatMap((side) => {
-    const release = data.report.run[`${side}_release_id` as keyof Report["run"]];
-    return typeof release === "string" ? [{ side, release }] : [];
+    const release = data.report.run[`${side}_release`];
+    return release ? [{ side, release }] : [];
   });
   return (
     <ReportScreen

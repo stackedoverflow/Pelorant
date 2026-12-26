@@ -214,7 +214,7 @@ const NoReport = lazyRouteComponent(() => import("./reports/NoReport"));
 
 /** A run's questions, every page of them. */
 async function everyQuestion(at: string): Promise<Questions> {
-  const first = await get<Questions & { next_cursor?: string | null }>(`${at}/questions`);
+  const first = await get<Questions>(`${at}/questions`);
   let cursor = first.next_cursor;
   while (cursor) {
     const more = await get<typeof first>(`${at}/questions?cursor=${encodeURIComponent(cursor)}`);

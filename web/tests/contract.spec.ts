@@ -1,5 +1,6 @@
 // Words for what the contract added: hidden documents, a check that failed after the gate run, a model
 // that is no longer running, and who had read a sealed set.
+import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { alone } from "../fixtures/api/alone";
 import { server } from "../fixtures/api/serve";
@@ -76,3 +77,36 @@ for (const [readers, said] of [
     await expect(measured).toContainText("Settings not built inFewest units: 200, not 100");
   });
 }
+
+for (const [should_refuse, said] of [
+  [true, "answered what it should have declined"],
+  [false, "declined with the evidence in hand"],
+] as const) {
+  test(`names a refusal mistake on the answer as the report does: ${said}`, async ({ page }) => {
+    const trace = await read(`${domain}/traces/t-answered`);
+    // Words no screen compares: only should_refuse says which mistake it was.
+    const question_marking = {
+      question_id: "q-1",
+      expected: "refusal (the documents don't say)",
+      should_refuse,
+      verdict: "wrong",
+      lost_at: "refusal",
+    };
+    await page.route(/domain-hr\/traces\/t-answered$/, (route) =>
+      route.fulfill({ json: { ...trace, question_marking } }),
+    );
+    await page.goto("/d/hr/traces/t-answered");
+    await expect(page.locator(".verdict-line")).toContainText(`Where it went wrong: ${said}.`);
+  });
+}
+
+test("links a comparison to the two releases the run names", async ({ page }) => {
+  const report = JSON.parse(
+    readFileSync(new URL("../fixtures/report/rejected.json", import.meta.url), "utf8"),
+  );
+  await page.goto("/d/hr/reports/rejected");
+  const links = page.locator(".release-links a");
+  await expect(links).toHaveCount(2);
+  await expect(links.first()).toHaveAttribute("href", `/d/hr/releases/${report.run.live_release}`);
+  await expect(links.last()).toHaveAttribute("href", `/d/hr/releases/${report.run.candidate_release}`);
+});

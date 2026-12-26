@@ -82,3 +82,31 @@ test("says a stopped run stopped, and why", async ({ page }) => {
   await expect(page.locator(".alone-answer")).toContainText("The run stopped early. Priya Shah stopped it.");
   await expect(page.locator(".alone-answer")).toContainText("has been asked 30 tuning questions");
 });
+
+test("tells the two refusal mistakes apart without reading the expected words", async ({ page }) => {
+  await page.goto("/d/hr/reports/alone");
+  const step = (name: RegExp) => page.locator("#where").getByRole("radio", { name });
+  await expect(step(/^Answered what it should have declined/)).toContainText("15");
+  await expect(step(/^Declined with the evidence in hand/)).toContainText("3");
+  await step(/^Answered what it should have declined/).click();
+  await expect(page.locator("#failed tbody")).toContainText("refusal (the documents don't say)");
+});
+
+test("shows a difference in signed points, off the line from none to all", async ({ page }) => {
+  await page.goto("/d/hr/reports/alone");
+  const row = page.locator("#stages tbody tr").filter({ hasText: "What reranking added (nDCG)" });
+  await expect(row).toContainText("+16.1 points");
+  await expect(row).toContainText("+11.3 to +21.0");
+  await expect(row).not.toContainText("%");
+  await expect(row.locator(".whisker")).toHaveCount(0);
+});
+
+test("ends every value at the same place, measured or not", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/d/hr/reports/alone");
+  const values = page.locator("#stages tbody td.figures strong");
+  await expect(values.filter({ hasText: "Not measured" }).first()).toBeVisible();
+  const ends = await values.evaluateAll((all) => all.map((v) => Math.round(v.getBoundingClientRect().right)));
+  expect(new Set(ends).size).toBe(1);
+  await expect(page.locator("#measured")).toContainText("Unanswerable, margin 5 points");
+});

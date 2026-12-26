@@ -85,8 +85,8 @@ export function Gate({ kind, values, margins, onValue, onMargin }: Props) {
           </div>
         ))}
       <p className="sub">
-        Hard checks can't be changed: one tenant's text never reaches another, deleted content stays gone, and
-        every source shown was in the prompt.
+        Hard checks can't be changed: one organisation's text never reaches another, deleted content stays
+        gone, and every source shown was in the prompt.
       </p>
     </fieldset>
   );

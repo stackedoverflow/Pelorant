@@ -370,49 +370,52 @@ export default function TestSets() {
           </ul>
         </section>
       )}
-      {sets.length === 0 ? (
-        <p className="empty">No test set yet.</p>
-      ) : (
-        <ul className="rows">
-          {sets.map((s) => (
-            <li key={s.name}>
-              <span>
-                <b>{s.name}</b>
-                <span className="sub">
-                  {SETS[s.set]}. {count(s.questions)} questions in {count(s.units)} units, {count(s.accepted)}{" "}
-                  accepted by a person.
-                  {s.set === "sealed" && ` Looked at by ${count(s.sealed_looks)} runs.`}
-                </span>
-                {s.accepted < s.questions && can(scope, "testset.accept_question") && (
+      <section>
+        <h2>Sets of questions</h2>
+        {sets.length === 0 ? (
+          <p className="empty">No test set yet.</p>
+        ) : (
+          <ul className="rows">
+            {sets.map((s) => (
+              <li key={s.name}>
+                <span>
+                  <b>{s.name}</b>
                   <span className="sub">
-                    <Link
-                      to="/d/$domain/tests/$set/review"
-                      params={{ domain: scope.domain.slug, set: s.set }}
-                    >
-                      Read and accept the {count(s.questions - s.accepted)} waiting
-                    </Link>
+                    {SETS[s.set]}. {count(s.questions)} questions in {count(s.units)} units,{" "}
+                    {count(s.accepted)} accepted by a person.
+                    {s.set === "sealed" && ` Looked at by ${count(s.sealed_looks)} runs.`}
                   </span>
-                )}
-                {s.evidence_not_found > 0 && (
-                  <span className="sub wrong">
-                    {s.evidence_not_found === 1
-                      ? "1 question has evidence that isn't in the documents. It counts as a failure."
-                      : `${count(s.evidence_not_found)} questions have evidence that isn't in the documents. They count as failures.`}
-                  </span>
-                )}
-              </span>
-              <span className="sub">
-                {s.groups
-                  .map(
-                    (g) =>
-                      `${g.key in shared.groups ? groupName(g.key) : words(g.key)} ${count(g.questions)}`,
-                  )
-                  .join(", ")}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
+                  {s.accepted < s.questions && can(scope, "testset.accept_question") && (
+                    <span className="sub">
+                      <Link
+                        to="/d/$domain/tests/$set/review"
+                        params={{ domain: scope.domain.slug, set: s.set }}
+                      >
+                        Read and accept the {count(s.questions - s.accepted)} waiting
+                      </Link>
+                    </span>
+                  )}
+                  {s.evidence_not_found > 0 && (
+                    <span className="sub wrong">
+                      {s.evidence_not_found === 1
+                        ? "1 question has evidence that isn't in the documents. It counts as a failure."
+                        : `${count(s.evidence_not_found)} questions have evidence that isn't in the documents. They count as failures.`}
+                    </span>
+                  )}
+                </span>
+                <span className="sub">
+                  {s.groups
+                    .map(
+                      (g) =>
+                        `${g.key in shared.groups ? groupName(g.key) : words(g.key)} ${count(g.questions)}`,
+                    )
+                    .join(", ")}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       {can(scope, "eval.run") && (
         <>
           <section>

@@ -3,7 +3,14 @@
   position: relative;
   display: block;
   height: 16px;
-  border-bottom: 1px solid var(--sunken);
+}
+
+.share::before {
+  position: absolute;
+  top: calc(50% - 0.5px);
+  inset-inline: 0;
+  border-top: 1px solid var(--sunken);
+  content: "";
 }
 
 .share-iv,

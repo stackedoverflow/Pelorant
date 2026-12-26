@@ -30,7 +30,10 @@ const ASKED: Record<string, [string, string][]> = {
   comparison: [["Do contractors get the same study leave as employees?", "No"]],
   time_sensitive: [["What was the mileage rate in June 2025?", "45 pence"]],
   conflicting_source: [["Is volunteering leave two days or three?", "3 day"]],
-  unanswerable: [["Can I bring my dog to the depot on a Saturday shift?", "Decline to answer"]],
+  // Worded as runs stored before the wording was settled have it, so nothing can lean on the words.
+  unanswerable: [
+    ["Can I bring my dog to the depot on a Saturday shift?", "refusal (the documents don't say)"],
+  ],
   access_restricted: [["What did the pay panel decide about Grade 9 last month?", "Decline to answer"]],
 };
 /** Of each group in turn, how many failed and where. 72 wrong of 240 in all. */
@@ -79,6 +82,7 @@ function questions(): Question[] {
   for (const [group, , size] of GROUPS) {
     const lost = (FAULTS[group] ?? []).flatMap(([at, n]) => Array<Question["lost_at"]>(n).fill(at));
     const asked = ASKED[group] as [string, string][];
+    const refuse = group === "unanswerable" || group === "access_restricted";
     for (let i = 0; i < size; i++) {
       const [question, expected] = asked[i % asked.length] as [string, string];
       const wrong = i < lost.length;
@@ -90,11 +94,12 @@ function questions(): Question[] {
         question,
         groups: [group],
         expected,
+        should_refuse: refuse,
         live: {
           verdict,
           read: !wrong
             ? expected
-            : timedOut || at === "failed" || (at === "refusal" && expected !== "Decline to answer")
+            : timedOut || at === "failed" || (at === "refusal" && !refuse)
               ? "Declined to answer"
               : at === null
                 ? ""
@@ -128,6 +133,7 @@ const metric = (
   group: "all",
   units,
   value,
+  method: value === null ? "none" : "wilson",
   lower: value === null ? null : Math.max(0, value - 1.96 * Math.sqrt((value * (1 - value)) / units)),
   upper: value === null ? null : Math.min(1, value + 1.96 * Math.sqrt((value * (1 - value)) / units)),
 });
@@ -165,8 +171,12 @@ export function alone(
     names: { organisation: "Halden Rail", domain: "HR policy", live: "13", candidate: null },
     run: {
       run_id: run,
+      org_id: "org-halden",
+      domain_id: "domain-hr",
       kind: "single",
       state: stopped ? "incomplete" : "complete",
+      live_release: "rel-13",
+      candidate_release: null,
       test_set: "dev",
       test_set_version: HASH,
       generated_share_bp: 10_000,
@@ -188,6 +198,7 @@ export function alone(
       ...(stopped && { incomplete_reason: "Priya Shah stopped it." }),
     },
     config: {
+      schema_version: 1,
       mode: "improve",
       primary_metric: "answer.correct",
       margin_bp: 500,
@@ -212,7 +223,15 @@ export function alone(
       candidate: [],
       live: [
         metric("retrieval", "retrieval.recall_at_k", 133, 0.8534, 10),
+        metric("retrieval", "retrieval.ndcg_at_10", 133, 0.7062),
         metric("retrieval", "retrieval.mrr", 133, 0.6671),
+        // A difference, from -1 to 1, so its interval isn't a share's.
+        {
+          ...metric("reranking", "rerank.ndcg_change", 128, 0.1612),
+          lower: 0.1128,
+          upper: 0.2104,
+          method: "bootstrap",
+        },
         metric("reranking", "rerank.demoted", 128, 0.0195),
         metric("context", "context.evidence_recall", 133, 0.9286),
         metric("context", "context.wasted_tokens", 133, 0.8629),
@@ -315,7 +334,7 @@ const spread = (n: number) => Math.abs(Math.sin(n * 12.9898) * 43758.5453) % 1;
 export function refusalLine(run: AloneRun, data: "measured" | "fixture"): RefusalLine {
   const { report, questions } = alone(run, data);
   const asked = questions.map((q, i) => {
-    const should_refuse = q.expected === "Decline to answer";
+    const { should_refuse } = q;
     // Unanswerable questions mostly find weak passages, the others strong ones, with some overlap.
     const score = Math.round(
       (should_refuse ? 0.04 + spread(i) ** 2 * 0.6 : 0.95 - spread(i) ** 2 * 0.65) * 1e6,
