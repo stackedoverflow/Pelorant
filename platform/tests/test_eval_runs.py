@@ -567,7 +567,7 @@ async def test_assay_eval_and_compare_work_against_the_running_platform_stubbed(
         "ASSAY_SECRETS_DIR": str(settings.secrets_dir),
         "ASSAY_DB_NAME": settings.db_name,
         "ASSAY_S3_BUCKET": settings.s3_bucket,
-        "ASSAY_MODELS_URL": settings.models_url,
+        "ASSAY_MODELS_URL": programs.models,
         "ASSAY_GATEWAY_URL": programs.gateway,
         "ASSAY_URL": f"http://127.0.0.1:{port}",
         "ASSAY_EMAIL": made.org.user("domain_owner").email,
