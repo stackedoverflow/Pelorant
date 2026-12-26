@@ -127,9 +127,11 @@ pub async fn answer(app: &App, run: &mut Run, plan: &Plan, selection: Selection)
     if let Some(t) = m.temperature_milli {
         body["temperature_milli"] = t.into();
     }
-    run.answer = Some(Answer::new(
-        u32::try_from(sources.len()).unwrap_or(u32::MAX),
-    ));
+    let in_prompt = sources
+        .iter()
+        .flat_map(|c| [c.context.as_str(), c.text.as_str()]);
+    let count = u32::try_from(sources.len()).unwrap_or(u32::MAX);
+    run.answer = Some(Answer::new(count).allowing(in_prompt));
     // Outstanding from here until the reply ends, however long it streams.
     let generating = run.call_starts();
     run.model_sent();
@@ -199,6 +201,16 @@ pub async fn answer(app: &App, run: &mut Run, plan: &Plan, selection: Selection)
         },
     };
     run.call_over(generating);
+    // A reply that broke off may have a last word still held: it is shown, as it is recorded.
+    let mut ended = ended;
+    if matches!(ended, Ended::Failed(..)) {
+        let rest = run.answer.as_mut().map(Answer::finish).unwrap_or_default();
+        if !rest.is_empty() && !checked && !may_start(app, run, plan).await {
+            ended = Ended::Withheld;
+        } else {
+            show(run, rest).await;
+        }
+    }
     let mut end = End::ok(sources.len(), usize::from(run.shown)).with(json!({
         "model": m.model, "reasoning": m.reasoning, "max_output_tokens": m.max_output_tokens,
     }));

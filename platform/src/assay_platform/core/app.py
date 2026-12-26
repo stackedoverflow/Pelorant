@@ -16,7 +16,7 @@ from starlette.exceptions import HTTPException
 
 from assay_platform.files.store import ObjectStore, new_wrapped_key
 
-from . import admin, auth, config, schemas
+from . import access_log, admin, auth, config, schemas
 from .context import RequestContext, request_context
 from .db import Database
 from .errors import AppError, Conflict, Invalid, NotFound, TooManyAttempts, Unauthorised
@@ -459,6 +459,8 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
     app = build_app()
+    access_log.install()
+    app.add_middleware(access_log.AccessLog)
     app.state.services = Services(
         Database(settings.app_url()), TokenKeys(settings.key("token_signing")), settings, SignInLimiter()
     )

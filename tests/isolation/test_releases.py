@@ -5,7 +5,9 @@ document the reader can't open. A reviewer is the person who meets this: they ma
 and runs, and only the documents their groups may read.
 """
 
+import json
 import os
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -17,7 +19,6 @@ from world import Builder, Document, Org, World, markdown, pairs, publish, settl
 # Dates nothing else in these organisations has, so that showing one is showing the document.
 HIDDEN_FROM = "1987-03-17"
 LATER_FROM = "1991-11-23"
-FAULT = "FAULT: releases and jobs tell a reviewer the ID or version of documents they cannot open"
 
 
 @dataclass
@@ -71,17 +72,9 @@ PLACES = {
     "jobs": "jobs",
     "documents": "documents",
 }
-# Where the fault is. A test for each, so that a fix to some of them shows.
-TELLS = {"one release", "what changed", "what changed between two", "what changed, backwards", "jobs"}
 
 
-@pytest.mark.parametrize(
-    "place",
-    [
-        pytest.param(p, marks=[pytest.mark.xfail(strict=True, reason=FAULT)] if p in TELLS else [])
-        for p in PLACES
-    ],
-)
+@pytest.mark.parametrize("place", list(PLACES))
 def test_releases_do_not_tell_of_a_document_the_reader_cannot_open(
     site: Site, releases: Releases, place: str
 ) -> None:
@@ -180,9 +173,6 @@ def test_group_names_of_another_organisation(site: Site, world: World, attacker:
             site.count("access_groups", 2)
 
 
-@pytest.mark.xfail(
-    strict=True, reason="FAULT: the platform's access log records search words and version names"
-)
 def test_the_platforms_log_holds_no_document_or_question_text(site: Site, world: World) -> None:
     org = world.orgs["amber"]
     owner, word = org.people["owner"], org.words["owner"]
@@ -191,3 +181,94 @@ def test_the_platforms_log_holds_no_document_or_question_text(site: Site, world:
     log = (Path(os.environ["ISO_LOGS"]) / "platform.log").read_text()
     assert word not in log, "the words of a question search are in the log"
     assert org.document().title not in log, "a document search is in the log"
+
+
+@dataclass
+class Run:
+    id: str
+    hidden: str  # the question whose evidence the reviewer can't open
+    open: str
+
+
+@pytest.fixture(scope="module")
+def evaluated(site: Site, releases: Releases) -> Run:
+    """A finished eval run with one question the reviewer may read and one they may not."""
+    org = releases.org
+    owner = org.people["owner"]
+    base = org.url("policy")
+    visible = org.document()
+    named = {g["group_id"]: g["name"] for g in site.ok(org.people["admin"], "GET", f"{org.url()}/groups")}
+    asked = [(visible, named[org.groups["staff"]]), (releases.hidden, named[org.groups["hr"]])]
+    # Whoever starts a run must be in the groups its questions are asked as.
+    admin = org.people["admin"]
+    for group in ("staff", "hr"):
+        site.ok(admin, "PUT", f"{org.url()}/groups/{org.groups[group]}/members/{org.users['owner']}")
+    lines = [
+        {
+            "question_id": f"policy-dev-{n}",
+            "text": document.question,
+            "type": "lookup",
+            "asker_groups": [group],
+            "key": {"type": "number", "value": "10", "unit": "day"},
+            "evidence": [
+                {"doc_id": document.external_id, "version": document.version, "quote": document.sentence}
+            ],
+        }
+        for n, (document, group) in enumerate(asked, 1)
+    ]
+    # The fixture's own words go to the owner, who may see them; what others see is checked below.
+    markers, site.markers = site.markers, set()
+    try:
+        imported = site.ok(
+            owner,
+            "POST",
+            f"{base}/test-sets",
+            json={"set": "dev", "name": "Planted questions", "lines": "\n".join(map(json.dumps, lines))},
+        )
+        assert imported["added"] == 2, imported
+        assert not imported["problems"], imported
+        run_id = site.ok(owner, "POST", f"{base}/runs", json={"kind": "single", "test_set": "dev"})["run_id"]
+        deadline = time.monotonic() + 300
+        while True:
+            state = next(r for r in site.ok(owner, "GET", f"{base}/runs") if r["run_id"] == run_id)["state"]
+            if state not in ("queued", "running"):
+                break
+            assert time.monotonic() < deadline, f"the run is still {state}"
+            time.sleep(1)
+        assert state == "complete", state
+    finally:
+        site.markers = markers
+    return Run(run_id, releases.hidden.question, visible.question)
+
+
+@pytest.mark.parametrize("place", ["runs", "test-sets", "runs/{id}", "runs/{id}/questions", "jobs"])
+def test_an_eval_run_does_not_show_a_reviewer_what_they_cannot_open(
+    site: Site, releases: Releases, evaluated: Run, place: str
+) -> None:
+    org = releases.org
+    path = f"{org.url('policy')}/{place.format(id=evaluated.id)}"
+    markers, site.markers = site.markers, set()
+    try:
+        reply = site.call(org.people["reviewer"], "GET", path)
+    finally:
+        site.markers = markers
+    site.count("runs_as_reviewer")
+    assert reply.status_code == 200, reply.text
+    assert not told(releases, reply.text), told(releases, reply.text)
+    assert evaluated.hidden not in reply.text
+    assert releases.hidden.secret not in reply.text
+    if place.endswith("questions"):
+        assert evaluated.open in reply.text, "the reviewer may read the other question"
+
+
+def test_the_owner_sees_both_questions_of_the_run(site: Site, releases: Releases, evaluated: Run) -> None:
+    """Without this, the reviewer could be shown nothing for want of anything to show."""
+    org = releases.org
+    markers, site.markers = site.markers, set()
+    try:
+        reply = site.call(org.people["owner"], "GET", f"{org.url('policy')}/runs/{evaluated.id}/questions")
+    finally:
+        site.markers = markers
+    assert reply.status_code == 200, reply.text
+    assert evaluated.hidden in reply.text
+    assert evaluated.open in reply.text

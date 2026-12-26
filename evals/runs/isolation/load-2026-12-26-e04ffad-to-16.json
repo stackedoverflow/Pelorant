@@ -1,0 +1,494 @@
+{
+  "commit": "e04ffad",
+  "uncommitted_changes": false,
+  "date_utc": "2026-12-26T09:59:20+00:00",
+  "machine": {
+    "os": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "chip": "Apple M4",
+    "cpus": "10",
+    "memory_bytes": "17179869184",
+    "load_average": "1.82 1.82 2.22"
+  },
+  "stubbed": [
+    "embedding: stub, no delay",
+    "answering: stub, no delay"
+  ],
+  "reranker": "real, cross-encoder/ms-marco-MiniLM-L6-v2-int8@233902d25c44, in its own container on 4 cores",
+  "path": "askers -> Caddy (container) -> gateway, platform and worker (processes) -> shared Postgres, Qdrant, SeaweedFS",
+  "documents_at_start": 20,
+  "release": {
+    "candidates": 30,
+    "keep": 8,
+    "degraded_policy": "answer"
+  },
+  "asking_alone": [
+    {
+      "askers": 1,
+      "seconds": 25.4,
+      "sent": 54,
+      "answers_per_second": 2.13,
+      "outcomes": {
+        "answered": 54
+      },
+      "share_answered_whole": 1.0,
+      "share_degraded": 0.0,
+      "share_incomplete": 0.0,
+      "share_refused": 0.0,
+      "share_error": 0.0,
+      "first_words": {
+        "n": 54,
+        "p50_ms": 457.7,
+        "p95_ms": 548.6,
+        "max_ms": 566.1,
+        "mean_ms": 466.0
+      },
+      "whole_answer": {
+        "n": 54,
+        "p50_ms": 461.3,
+        "p95_ms": 552.3,
+        "max_ms": 569.9,
+        "mean_ms": 469.5
+      },
+      "sampled": {
+        "traces": 54,
+        "stages_that_fell_back": {},
+        "rerank_stage": {
+          "n": 54,
+          "p50_ms": 406.6,
+          "p95_ms": 482.2,
+          "max_ms": 507.9,
+          "mean_ms": 413.6
+        },
+        "waiting_for_a_turn": {
+          "n": 54,
+          "p50_ms": 0,
+          "p95_ms": 0,
+          "max_ms": 0,
+          "mean_ms": 0.0
+        },
+        "ranking_itself": {
+          "n": 54,
+          "p50_ms": 406.6,
+          "p95_ms": 482.2,
+          "max_ms": 507.9,
+          "mean_ms": 413.6
+        },
+        "passages_ranked": 30.0
+      }
+    },
+    {
+      "askers": 8,
+      "seconds": 28.4,
+      "sent": 62,
+      "answers_per_second": 2.19,
+      "outcomes": {
+        "answered": 62
+      },
+      "share_answered_whole": 1.0,
+      "share_degraded": 0.0,
+      "share_incomplete": 0.0,
+      "share_refused": 0.0,
+      "share_error": 0.0,
+      "first_words": {
+        "n": 62,
+        "p50_ms": 3602.7,
+        "p95_ms": 3862.5,
+        "max_ms": 3900.4,
+        "mean_ms": 3441.2
+      },
+      "whole_answer": {
+        "n": 62,
+        "p50_ms": 3609.6,
+        "p95_ms": 3869.1,
+        "max_ms": 3907.4,
+        "mean_ms": 3448.9
+      },
+      "sampled": {
+        "traces": 62,
+        "stages_that_fell_back": {},
+        "rerank_stage": {
+          "n": 62,
+          "p50_ms": 3511.4,
+          "p95_ms": 3788.5,
+          "max_ms": 3822.2,
+          "mean_ms": 3353.3
+        },
+        "waiting_for_a_turn": {
+          "n": 62,
+          "p50_ms": 3067,
+          "p95_ms": 3307,
+          "max_ms": 3361,
+          "mean_ms": 2894.5
+        },
+        "ranking_itself": {
+          "n": 62,
+          "p50_ms": 453.1,
+          "p95_ms": 510.6,
+          "max_ms": 631.1,
+          "mean_ms": 458.8
+        },
+        "passages_ranked": 30.0
+      }
+    },
+    {
+      "askers": 12,
+      "seconds": 30.4,
+      "sent": 66,
+      "answers_per_second": 2.17,
+      "outcomes": {
+        "answered": 66
+      },
+      "share_answered_whole": 1.0,
+      "share_degraded": 0.0,
+      "share_incomplete": 0.0,
+      "share_refused": 0.0,
+      "share_error": 0.0,
+      "first_words": {
+        "n": 66,
+        "p50_ms": 5533.5,
+        "p95_ms": 5871.6,
+        "max_ms": 5889.7,
+        "mean_ms": 5073.6
+      },
+      "whole_answer": {
+        "n": 66,
+        "p50_ms": 5541.3,
+        "p95_ms": 5881.2,
+        "max_ms": 5895.0,
+        "mean_ms": 5081.5
+      },
+      "sampled": {
+        "traces": 66,
+        "stages_that_fell_back": {},
+        "rerank_stage": {
+          "n": 66,
+          "p50_ms": 5451.9,
+          "p95_ms": 5791.1,
+          "max_ms": 5814.4,
+          "mean_ms": 4988.0
+        },
+        "waiting_for_a_turn": {
+          "n": 66,
+          "p50_ms": 4991,
+          "p95_ms": 5312,
+          "max_ms": 5354,
+          "mean_ms": 4525.7
+        },
+        "ranking_itself": {
+          "n": 66,
+          "p50_ms": 451.5,
+          "p95_ms": 569.7,
+          "max_ms": 614.9,
+          "mean_ms": 462.3
+        },
+        "passages_ranked": 30.0
+      }
+    },
+    {
+      "askers": 16,
+      "seconds": 32.8,
+      "sent": 69,
+      "answers_per_second": 2.1,
+      "outcomes": {
+        "answered": 60,
+        "answered degraded": 9
+      },
+      "share_answered_whole": 0.8696,
+      "share_degraded": 0.1304,
+      "share_incomplete": 0.0,
+      "share_refused": 0.0,
+      "share_error": 0.0,
+      "first_words": {
+        "n": 69,
+        "p50_ms": 7641.8,
+        "p95_ms": 7987.2,
+        "max_ms": 7997.2,
+        "mean_ms": 6751.0
+      },
+      "whole_answer": {
+        "n": 69,
+        "p50_ms": 7648.5,
+        "p95_ms": 7991.5,
+        "max_ms": 8001.1,
+        "mean_ms": 6758.2
+      },
+      "sampled": {
+        "traces": 69,
+        "stages_that_fell_back": {
+          "rerank": 9
+        },
+        "rerank_stage": {
+          "n": 69,
+          "p50_ms": 7542.5,
+          "p95_ms": 7902.7,
+          "max_ms": 7903.6,
+          "mean_ms": 6666.2
+        },
+        "waiting_for_a_turn": {
+          "n": 69,
+          "p50_ms": 7075,
+          "p95_ms": 7533,
+          "max_ms": 7662,
+          "mean_ms": 6205.4
+        },
+        "ranking_itself": {
+          "n": 60,
+          "p50_ms": 454.1,
+          "p95_ms": 607.6,
+          "max_ms": 616.3,
+          "mean_ms": 472.4
+        },
+        "passages_ranked": 30.0
+      }
+    }
+  ],
+  "asking_while_publishing": [
+    {
+      "askers": 1,
+      "seconds": 26.3,
+      "sent": 30,
+      "answers_per_second": 1.14,
+      "outcomes": {
+        "answered": 30
+      },
+      "share_answered_whole": 1.0,
+      "share_degraded": 0.0,
+      "share_incomplete": 0.0,
+      "share_refused": 0.0,
+      "share_error": 0.0,
+      "first_words": {
+        "n": 30,
+        "p50_ms": 720.4,
+        "p95_ms": 1593.8,
+        "max_ms": 2418.0,
+        "mean_ms": 872.4
+      },
+      "whole_answer": {
+        "n": 30,
+        "p50_ms": 724.1,
+        "p95_ms": 1605.1,
+        "max_ms": 2429.5,
+        "mean_ms": 877.8
+      },
+      "sampled": {
+        "traces": 30,
+        "stages_that_fell_back": {},
+        "rerank_stage": {
+          "n": 30,
+          "p50_ms": 663.7,
+          "p95_ms": 1470.7,
+          "max_ms": 2266.0,
+          "mean_ms": 794.6
+        },
+        "waiting_for_a_turn": {
+          "n": 30,
+          "p50_ms": 0,
+          "p95_ms": 0,
+          "max_ms": 0,
+          "mean_ms": 0.0
+        },
+        "ranking_itself": {
+          "n": 30,
+          "p50_ms": 663.7,
+          "p95_ms": 1470.7,
+          "max_ms": 2266.0,
+          "mean_ms": 794.6
+        },
+        "passages_ranked": 30.0
+      },
+      "worker_did_meanwhile": {
+        "pdfs_uploaded": 2,
+        "markdown_uploaded": 6,
+        "releases_promoted": 1
+      }
+    },
+    {
+      "askers": 8,
+      "seconds": 29.4,
+      "sent": 39,
+      "answers_per_second": 1.33,
+      "outcomes": {
+        "answered": 37,
+        "answered degraded": 2
+      },
+      "share_answered_whole": 0.9487,
+      "share_degraded": 0.0513,
+      "share_incomplete": 0.0,
+      "share_refused": 0.0,
+      "share_error": 0.0,
+      "first_words": {
+        "n": 39,
+        "p50_ms": 5370.5,
+        "p95_ms": 8374.2,
+        "max_ms": 8425.2,
+        "mean_ms": 5551.6
+      },
+      "whole_answer": {
+        "n": 39,
+        "p50_ms": 5379.1,
+        "p95_ms": 8380.3,
+        "max_ms": 8430.1,
+        "mean_ms": 5562.0
+      },
+      "sampled": {
+        "traces": 39,
+        "stages_that_fell_back": {
+          "rerank": 2
+        },
+        "rerank_stage": {
+          "n": 39,
+          "p50_ms": 5220.9,
+          "p95_ms": 7909.5,
+          "max_ms": 7940.7,
+          "mean_ms": 5369.2
+        },
+        "waiting_for_a_turn": {
+          "n": 39,
+          "p50_ms": 4671,
+          "p95_ms": 7661,
+          "max_ms": 7934,
+          "mean_ms": 4641.4
+        },
+        "ranking_itself": {
+          "n": 37,
+          "p50_ms": 674.3,
+          "p95_ms": 1323.2,
+          "max_ms": 2555.7,
+          "mean_ms": 760.3
+        },
+        "passages_ranked": 30.0
+      },
+      "worker_did_meanwhile": {
+        "pdfs_uploaded": 2,
+        "markdown_uploaded": 6,
+        "releases_promoted": 2
+      }
+    },
+    {
+      "askers": 12,
+      "seconds": 32.8,
+      "sent": 54,
+      "answers_per_second": 1.65,
+      "outcomes": {
+        "answered": 49,
+        "answered degraded": 5
+      },
+      "share_answered_whole": 0.9074,
+      "share_degraded": 0.0926,
+      "share_incomplete": 0.0,
+      "share_refused": 0.0,
+      "share_error": 0.0,
+      "first_words": {
+        "n": 54,
+        "p50_ms": 7203.8,
+        "p95_ms": 7998.7,
+        "max_ms": 7999.5,
+        "mean_ms": 6500.7
+      },
+      "whole_answer": {
+        "n": 54,
+        "p50_ms": 7212.3,
+        "p95_ms": 8002.9,
+        "max_ms": 8004.3,
+        "mean_ms": 6509.8
+      },
+      "sampled": {
+        "traces": 54,
+        "stages_that_fell_back": {
+          "rerank": 5
+        },
+        "rerank_stage": {
+          "n": 54,
+          "p50_ms": 7112.1,
+          "p95_ms": 7903.0,
+          "max_ms": 7903.2,
+          "mean_ms": 6405.9
+        },
+        "waiting_for_a_turn": {
+          "n": 54,
+          "p50_ms": 6476,
+          "p95_ms": 7379,
+          "max_ms": 7473,
+          "mean_ms": 5807.4
+        },
+        "ranking_itself": {
+          "n": 49,
+          "p50_ms": 638.3,
+          "p95_ms": 747.8,
+          "max_ms": 806.6,
+          "mean_ms": 609.0
+        },
+        "passages_ranked": 30.0
+      },
+      "worker_did_meanwhile": {
+        "pdfs_uploaded": 4,
+        "markdown_uploaded": 12,
+        "releases_promoted": 4
+      }
+    },
+    {
+      "askers": 16,
+      "seconds": 32.9,
+      "sent": 65,
+      "answers_per_second": 1.97,
+      "outcomes": {
+        "answered": 18,
+        "answered degraded": 47
+      },
+      "share_answered_whole": 0.2769,
+      "share_degraded": 0.7231,
+      "share_incomplete": 0.0,
+      "share_refused": 0.0,
+      "share_error": 0.0,
+      "first_words": {
+        "n": 65,
+        "p50_ms": 8011.5,
+        "p95_ms": 8102.2,
+        "max_ms": 8150.3,
+        "mean_ms": 7365.6
+      },
+      "whole_answer": {
+        "n": 65,
+        "p50_ms": 8016.4,
+        "p95_ms": 8108.6,
+        "max_ms": 8157.7,
+        "mean_ms": 7372.8
+      },
+      "sampled": {
+        "traces": 65,
+        "stages_that_fell_back": {
+          "rerank": 47
+        },
+        "rerank_stage": {
+          "n": 65,
+          "p50_ms": 7902.9,
+          "p95_ms": 7938.8,
+          "max_ms": 7944.7,
+          "mean_ms": 7247.6
+        },
+        "waiting_for_a_turn": {
+          "n": 65,
+          "p50_ms": 7603,
+          "p95_ms": 7936,
+          "max_ms": 7941,
+          "mean_ms": 6921.9
+        },
+        "ranking_itself": {
+          "n": 18,
+          "p50_ms": 680.3,
+          "p95_ms": 791.4,
+          "max_ms": 791.4,
+          "mean_ms": 659.1
+        },
+        "passages_ranked": 30.0
+      },
+      "worker_did_meanwhile": {
+        "pdfs_uploaded": 3,
+        "markdown_uploaded": 9,
+        "releases_promoted": 3
+      }
+    }
+  ],
+  "publisher_errors": [],
+  "load_average_after": "7.73 5.33 3.66"
+}

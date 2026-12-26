@@ -387,6 +387,18 @@ impl Run {
             let _ = a.finish();
             let text = a.text();
             let invented = a.invented.clone();
+            let links = a.links_removed();
+            if links > 0 {
+                self.decide(
+                    "link_removed",
+                    "removed",
+                    "no passage in the prompt has these",
+                    Some(StageName::Generate),
+                );
+                if let Some(d) = self.trace.decisions.last_mut() {
+                    d.value = i64::try_from(links).ok();
+                }
+            }
             for n in invented {
                 self.decide(
                     "citation_dropped",

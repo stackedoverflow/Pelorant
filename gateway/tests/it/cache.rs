@@ -66,6 +66,47 @@ fn decision<'a>(trace: &'a Value, code: &str) -> Option<&'a Value> {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn no_link_the_model_writes_reaches_the_screen_the_record_or_the_cache_stubbed() {
+    let g = start().await;
+    let page = "http://intra.example/leave";
+    let a = g
+        .organisation(&[doc(
+            "Leave",
+            "Parental leave is 18 weeks. See http://intra.example/leave today.",
+        )])
+        .await;
+    g.stub.set(Script {
+        steps: answer(&[
+            "18 weeks [1]. ![x](http://attac",
+            "ker.invalid/p?d=18) Read [the po",
+            "licy](http://attacker.invalid) at http://intra.example/leave or http://attacker.inva",
+            "lid/q.",
+        ]),
+        ..Script::default()
+    });
+    let want = format!("18 weeks.  Read the policy at {page} or [link removed].");
+    let first = prime(&g, &a).await;
+    assert_eq!(first.text(), want);
+    assert!(
+        first
+            .all("delta")
+            .all(|d| !d.to_string().contains("attacker"))
+    );
+    let second = g.ask(&a, a.member, QUESTION).await;
+    assert!(cached(&second));
+    assert_eq!(second.text(), want);
+    for reply in [&first, &second] {
+        let trace = g.trace(reply.trace_id()).await;
+        assert_eq!(decision(&trace, "link_removed").unwrap()["value"], 3);
+        let said = trace["why"].as_array().unwrap();
+        let why = said.iter().find(|w| w["code"] == "link_removed").unwrap();
+        assert_eq!(why["values"]["count"], 3);
+        // The addresses may carry data out, so no part of the record holds one.
+        assert!(!trace.to_string().contains("attacker"), "{trace}");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_stored_answer_says_what_it_reused_and_costs_nothing_stubbed() {
     let g = start().await;
     let a = org(&g).await;

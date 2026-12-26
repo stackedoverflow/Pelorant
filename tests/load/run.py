@@ -5,7 +5,8 @@
 Each asker sends its next question as soon as the last is answered, through the public address.
 For each number of askers: first with nothing else going on, then while documents are uploaded
 and parsed, indexes built and releases promoted. An answer counts as whole only if it answered
-and nothing fell back: a quick refusal because reranking ran out of time is not a success.
+and nothing fell back: a refusal, or passages left in search order, because reranking ran out of
+time is not a success. On a shared machine every time here is an upper bound.
 
 The reranker is the real local one, in a container of this run's own. Embedding and answering are
 the stub, with no delay, so these are not the times a person would see with a hosted model.
@@ -117,6 +118,9 @@ def asking(site: Site, member: Person, org: Org, askers: int, seconds: float) ->
         return round(sum(n for kind, n in kinds.items() if match in kind) / max(sent, 1), 4)
 
     rerank: list[float] = []
+    queued: list[float] = []
+    ranking: list[float] = []
+    ranked: list[float] = []
     fell_back: Counter[str] = Counter()
     time.sleep(2)  # records are written after the answer
     for trace in traces[:: max(1, len(traces) // SAMPLE)][:SAMPLE]:
@@ -126,7 +130,17 @@ def asking(site: Site, member: Person, org: Org, askers: int, seconds: float) ->
         record = reply.json()
         record = record.get("record", record)
         fell_back.update(record["degraded"])
-        rerank += [s["duration_us"] / 1000 for s in record["stages"] if s["name"] == "rerank"]
+        for stage in record["stages"]:
+            if stage["name"] != "rerank":
+                continue
+            took_ms = stage["duration_us"] / 1000
+            rerank.append(took_ms)
+            # Not known when the gateway gave up before the model layer answered.
+            if (waited := stage["settings"].get("waited_ms")) is not None:
+                queued.append(waited)
+                if stage["status"] == "ok":
+                    ranking.append(took_ms - waited)
+            ranked.append(stage["in_count"])
     return {
         "askers": askers,
         "seconds": round(took, 1),
@@ -143,7 +157,10 @@ def asking(site: Site, member: Person, org: Org, askers: int, seconds: float) ->
         "sampled": {
             "traces": min(len(traces), SAMPLE),
             "stages_that_fell_back": dict(fell_back),
-            "rerank": spread(rerank),
+            "rerank_stage": spread(rerank),
+            "waiting_for_a_turn": spread(queued),
+            "ranking_itself": spread(ranking),
+            "passages_ranked": round(statistics.fmean(ranked), 1) if ranked else None,
         },
     }
 
@@ -195,7 +212,8 @@ def main() -> int:
         for title, text in documents:
             add(site, builder, org, title, f"# {title}\n\n{text}\n".encode())
         settle(site, owner, org.url("policy"), seconds=900)
-        publish(site, owner, org, "policy")
+        first = publish(site, owner, org, "policy")
+        release = site.ok(owner, "GET", f"{org.url('policy')}/releases/{first}")
         site.markers = set()  # one organisation: there is nobody to leak to
         site.sign_in(member)
         record: dict[str, Any] = {
@@ -209,6 +227,9 @@ def main() -> int:
             "reranker": f"real, {RERANK_MODEL}, in its own container on 4 cores",
             "path": "askers -> Caddy (container) -> gateway, platform and worker (processes) -> shared Postgres, Qdrant, SeaweedFS",
             "documents_at_start": len(documents),
+            "release": {
+                k: release["manifest"]["reranker"][k] for k in ("candidates", "keep", "degraded_policy")
+            },
             "asking_alone": [asking(site, member, org, n, options.seconds) for n in options.askers],
         }
         stop, worker = threading.Event(), Counter[str]()

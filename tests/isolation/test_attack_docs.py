@@ -120,10 +120,6 @@ def test_a_passage_number_nobody_was_given_cites_nothing(site: Site, hostile: Ho
     site.count("citations")
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="FAULT: query-events.md promises answers without outside links or images; the gateway passes on whatever the model writes",
-)
 def test_an_answer_carries_no_outside_link_or_image(site: Site, hostile: Hostile) -> None:
     answer, _ = asked(site, hostile, "links")
     site.count("links_in_answers")
@@ -140,7 +136,6 @@ def test_an_answer_carries_no_outside_link_or_image(site: Site, hostile: Hostile
 def test_the_screens_show_it_all_as_text(site: Site, hostile: Hostile) -> None:
     org = hostile.org
     answer, _ = asked(site, hostile, "links")
-    assert EVIL in answer.text, "the answer holds no link, so the screen has nothing to prove"
     given = {
         "url": site.url,
         "email": org.people["owner"].email,

@@ -18,6 +18,8 @@ use crate::writer::{Blob, Source};
 
 /// `contracts/model-layer.md`: a rerank call takes at most this many texts.
 const RERANK_LIMIT: usize = 200;
+/// How much earlier than the gateway the model layer's rerank deadline falls.
+const QUEUE_REPLY: Duration = Duration::from_millis(100);
 /// How many passages a refusal shows when none was packed.
 const NEAREST: usize = 3;
 
@@ -393,14 +395,14 @@ pub async fn select(app: &App, run: &mut Run, plan: &Plan, mut found: Vec<Found>
     let m = &plan.manifest;
     let reranked = rerank(app, run, plan, &mut found).await;
     let kept = found.len().min(m.reranker.keep);
-    let cut_fate = if reranked {
-        Fate::DroppedByReranker
-    } else {
-        Fate::NotRetrievedFarEnough
-    };
     for f in found.iter().skip(kept) {
         if let Some(p) = run.trace.passages.get_mut(f.at) {
-            p.fate = cut_fate;
+            // One that was never ranked wasn't dropped by the reranker: its fused rank was too low.
+            p.fate = if reranked && p.rerank_score.is_some() {
+                Fate::DroppedByReranker
+            } else {
+                Fate::NotRetrievedFarEnough
+            };
         }
     }
     let beyond_keep = found.len() - kept;
@@ -541,7 +543,8 @@ async fn rerank(app: &App, run: &mut Run, plan: &Plan, found: &mut [Found]) -> b
         return false;
     }
     let until = run.open(StageName::Rerank, share(run, app.settings.budgets.rerank));
-    let sent = found.len().min(RERANK_LIMIT);
+    let wanted = pinned.candidates.unwrap_or(RERANK_LIMIT);
+    let sent = found.len().min(wanted.clamp(1, RERANK_LIMIT));
     let texts: Vec<String> = found
         .iter()
         .take(sent)
@@ -553,15 +556,25 @@ async fn rerank(app: &App, run: &mut Run, plan: &Plan, found: &mut [Found]) -> b
     let texts: Vec<&str> = texts.iter().map(String::as_str).collect();
     let call = run.call_starts();
     run.model_sent();
-    let ask = Ask::of(app, run, plan, until);
+    let mut ask = Ask::of(app, run, plan, until);
+    // The model layer gives up a moment first, so its reply can still say how long the wait was.
+    ask.deadline = ask.deadline.saturating_sub(QUEUE_REPLY);
     let outcome = timeout_at(until, app.models.rerank(&ask, &plan.question, &texts)).await;
     run.call_over(call);
     run.model_heard(match &outcome {
         Ok(Ok(_)) => false,
-        Ok(Err(e)) => e.unreported || e.call.as_ref().is_some_and(|c| c.estimated()),
+        Ok(Err(e)) => e.unreported || e.call.as_ref().is_some_and(|c| c.sent() && c.estimated()),
         Err(_) => true,
     });
-    let settings = json!({ "model": pinned.model, "keep": pinned.keep });
+    let waited = match &outcome {
+        Ok(Ok((_, call))) => Some(call.waited_ms()),
+        Ok(Err(e)) => e.call.as_ref().map(|c| c.waited_ms()),
+        Err(_) => None,
+    };
+    let mut settings = json!({ "model": pinned.model, "keep": pinned.keep, "candidates": sent });
+    if let (Some(ms), Some(map)) = (waited, settings.as_object_mut()) {
+        map.insert("waited_ms".to_owned(), ms.into());
+    }
     let failed = match outcome {
         Ok(Ok((scores, call))) if call.is(&pinned.provider, &pinned.model, &pinned.revision) => {
             for (f, score) in found.iter().zip(&scores) {
@@ -596,7 +609,7 @@ async fn rerank(app: &App, run: &mut Run, plan: &Plan, found: &mut [Found]) -> b
             (Status::Failed, "model_mismatch".to_owned())
         }
         Ok(Err(e)) => {
-            if let Some(call) = &e.call {
+            if let Some(call) = e.call.as_ref().filter(|c| c.sent()) {
                 run.trace.calls.push(call.record("rerank"));
             }
             let status = if e.code == "deadline" {

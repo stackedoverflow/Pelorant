@@ -141,7 +141,7 @@ def _reranker(name: str, model: Path) -> str:
     _wait(f"http://{bound}/health", None, None)
     return (
         f'[connections.local]\nprovider = "local"\nadapter = "tei_rerank"\nbase_url = "http://{bound}"\n'
-        f'model = "{RERANK_MODEL}"\nfamily = "minilm"\nmax_input_tokens = 512\nhosted = false\npinned = true\n'
+        f'model = "{RERANK_MODEL}"\nfamily = "minilm"\nmax_input_tokens = 512\nhosted = false\npinned = true\nat_once = 1\n'
     )
 
 
@@ -230,6 +230,8 @@ def running(
         _wait(f"{models_url}/healthz", p, logs / "models.log")
 
         platform_env = {
+            # Without it an eval run asks whatever gateway is on the usual port.
+            "ASSAY_GATEWAY_URL": f"http://127.0.0.1:{ports['gateway']}",
             "ASSAY_SECRETS_DIR": str(secrets_dir),
             "ASSAY_DB_NAME": database,
             "ASSAY_S3_BUCKET": bucket,
