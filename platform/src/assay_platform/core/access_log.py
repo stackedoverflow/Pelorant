@@ -8,15 +8,18 @@ typed: every other value is shown as its parameter's name, and the query is left
 import logging
 import re
 import time
+from collections.abc import MutableMapping
+from typing import Any
 
-from starlette.types import ASGIApp, Message, Receive, Scope, Send
+from starlette.types import ASGIApp, Message, Receive, Send
 
 log = logging.getLogger("assay.access")
 # A UUID, or a content hash with an optional prefix such as "rel_".
 _ID = re.compile(r"[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}|([a-z]+_)?[0-9a-f]{32,64}")
 
 
-def shown_path(scope: Scope) -> str:
+# The request's description, by its ASGI shape: "Scope" means something else in this code.
+def shown_path(scope: MutableMapping[str, Any]) -> str:
     # A path no route answers may hold anything at all, so none of it is kept.
     if "endpoint" not in scope:
         return "(no such route)"
@@ -31,7 +34,7 @@ class AccessLog:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
 
-    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+    async def __call__(self, scope: MutableMapping[str, Any], receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return

@@ -52,7 +52,35 @@ def machine() -> dict[str, str]:
     }
 
 
+def code_version() -> str:
+    """What `scripts/code-version` prints. Without it, a value that matches no running code."""
+    script = REPO_ROOT / "scripts" / "code-version"
+    if not script.exists():
+        return "changed"
+    out = subprocess.run([sys.executable, str(script)], capture_output=True, text=True, check=True)  # noqa: S603
+    return out.stdout.strip()
+
+
+def by_check(
+    attempts: Counter[str], failed: list[str], skipped: list[dict[str, str]], leaked: list[str]
+) -> dict[str, dict[str, int]]:
+    """The two hard checks of `contracts/eval-runs.md`. A known fault is a failure like any other."""
+    deleting = attempts["deleted_mid_answer"] + attempts["read_after_purge"]
+    wrong = failed + [s["test"] for s in skipped if s["kind"] == "fault"]
+    of_deletion = sum("delet" in name or "purge" in name for name in wrong)
+    return {
+        "isolation": {
+            "attempts": sum(attempts.values()) - deleting,
+            "failures": len(wrong) - of_deletion + len(leaked),
+        },
+        "deleted_content": {"attempts": deleting, "failures": of_deletion},
+    }
+
+
 def main(argv: list[str]) -> int:
+    # A recorded run is the whole suite, the screens included.
+    if not argv:
+        os.environ.setdefault("ISO_SCREENS", "1")
     started = time.monotonic()
     with running() as stack, tempfile.TemporaryDirectory() as folder:
         state = Path(folder)
@@ -81,8 +109,15 @@ def main(argv: list[str]) -> int:
                 kind = next((c.tag for c in case if c.tag in ("failure", "error", "skipped")), "passed")
                 why = next((c.get("message", "") for c in case if c.tag == kind), "")
                 cases.append((f"{case.get('classname')}.{case.get('name')}", kind, why))
+        failed = [name for name, kind, _ in cases if kind in ("failure", "error")]
+        skipped = [
+            {"test": n, "why": w, "kind": "needs_real_model" if "needs a real model" in w else "fault"}
+            for n, kind, w in cases
+            if kind == "skipped"
+        ]
         record = {
             "note": SAID,
+            "code_version": code_version(),
             "commit": git("rev-parse", "--short", "HEAD"),
             "uncommitted_changes": bool(
                 git("status", "--porcelain", "--", "gateway", "platform", "models", "web", "tests")
@@ -96,9 +131,9 @@ def main(argv: list[str]) -> int:
             "attempts_total": sum(attempts.values()),
             "leaks_in_storage": leaked,
             "tests": dict(Counter(kind for _, kind, _ in cases)),
-            "failed": [name for name, kind, _ in cases if kind in ("failure", "error")],
-            # Known product faults: a test that must fail until the fault is fixed, and needs a real model.
-            "not_passing_by_design": [{"test": n, "why": w} for n, kind, w in cases if kind == "skipped"],
+            "failed": failed,
+            "not_passing_by_design": skipped,
+            "checks": by_check(attempts, failed, skipped, leaked),
             "seconds": {"building": round(built), "all": round(time.monotonic() - started)},
         }
     print(SAID)
