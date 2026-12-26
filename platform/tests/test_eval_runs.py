@@ -627,13 +627,22 @@ async def test_evidence_that_is_not_in_the_text_is_reported_and_counts_as_a_fail
         )
         == 0
     ), "a file accepted a question"
+    marks = await reader.world.sql(
+        "SELECT question_id, body->>'evidence_not_found' AS mark FROM test_questions WHERE org_id = :o "
+        "ORDER BY question_id",
+        o=made.org.tenant.org_id,
+    )
+    assert [(m.question_id, m.mark) for m in marks] == [("q-001", "true"), ("q-005", "false")]
+    # The mark itself counts, even where a release's own text does hold the quote.
+    await reader.world.sql(
+        "UPDATE test_questions SET body = jsonb_set(body, '{evidence_not_found}', 'true') "
+        "WHERE org_id = :o AND question_id = 'q-005'",
+        o=made.org.tenant.org_id,
+    )
     run_id = await start(reader, settings, db, made)
     await work_one(db, settings, programs.gateway)
-    failed = await reader.world.sql(
-        "SELECT question_id, failed FROM question_results WHERE run_id = :r AND question_id = 'q-001'",
-        r=run_id,
-    )
-    assert [f.failed for f in failed] == ["evidence_not_found"] * 2
+    failed = await reader.world.sql("SELECT failed FROM question_results WHERE run_id = :r", r=run_id)
+    assert [f.failed for f in failed] == ["evidence_not_found"] * 4
     assert (await run_row(reader, run_id)).report["rows"][0]["questions"] == 2
 
 
