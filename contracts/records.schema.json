@@ -1750,6 +1750,7 @@
     "question",
     "groups",
     "expected",
+    "should_refuse",
     "live",
     "candidate",
     "change",
@@ -1770,7 +1771,12 @@
      }
     },
     "expected": {
-     "type": "string"
+     "type": "string",
+     "description": "The answer key in words, given even when the answer failed. For people only: code reads should_refuse."
+    },
+    "should_refuse": {
+     "type": "boolean",
+     "description": "Whether the right thing was to refuse. With lost_at 'refusal' it says which mistake was made: true, it answered and should have refused; false, it refused and should have answered."
     },
     "live": {
      "type": "object",

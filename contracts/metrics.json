@@ -69,7 +69,7 @@
   },
   "retrieval.ndcg_at_10": {
    "stage": "retrieval",
-   "label": "nDCG at 10",
+   "label": "Best evidence ranked first (nDCG at 10)",
    "better": "higher",
    "scored_by": "code",
    "denominator": "questions with evidence",
@@ -80,7 +80,7 @@
   },
   "retrieval.mrr": {
    "stage": "retrieval",
-   "label": "Rank of first evidence (MRR)",
+   "label": "How near the top the first evidence is (MRR)",
    "better": "higher",
    "scored_by": "code",
    "denominator": "questions with evidence",
@@ -91,7 +91,7 @@
   },
   "rerank.ndcg_change": {
    "stage": "reranking",
-   "label": "nDCG change from reranking",
+   "label": "What reranking added (nDCG)",
    "better": "higher",
    "scored_by": "code",
    "denominator": "questions with evidence",

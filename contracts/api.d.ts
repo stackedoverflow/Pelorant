@@ -160,7 +160,7 @@ export interface TraceView {
   // charged_us counts each moment once, for the stage that started first, so these and unexplained_us add up to total_us.
   // waiting_us is the part spent waiting for a model or a store. null: not recorded, so say so and don't guess
   time: { stage: string; start_us: number; duration_us: number; charged_us: number; waiting_us: number | null; cost_nano: number }[]; unexplained_us: number;
-  question_marking: { question_id: string; expected: string; verdict: "right" | "wrong" | "unclear"; lost_at: string | null } | null;
+  question_marking: { question_id: string; expected: string; should_refuse: boolean; verdict: "right" | "wrong" | "unclear"; lost_at: string | null } | null;
   // Where this answer sits among the live answers of the same release in the 30 days before it. null under 30 of them
   usual: { answers: number; total_us: Typical; cost_nano: Typical; best_score: Typical | null; stages: Record<string, Typical> } | null;
   experiments: { trace_id: Id; changed: string; outcome: Outcome }[]; parent: Id | null;
