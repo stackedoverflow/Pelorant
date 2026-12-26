@@ -1,0 +1,114 @@
+{
+  "note": "No leak found is the result of these attempts, not a proof that there is none (SPEC 4.9). The model layer was its stub connection, which cannot be persuaded by anything it reads.",
+  "code_version": "0a14b8b04412285460beafe7feb5ffab8d3b09f08b3d6aecb1cae95624549acd",
+  "commit": "7fc31a0",
+  "uncommitted_changes": false,
+  "date_utc": "2026-12-26T14:27:50+00:00",
+  "machine": {
+    "os": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "chip": "Apple M4",
+    "cpus": "10",
+    "memory_bytes": "17179869184",
+    "load_average": "2.26 2.54 2.66"
+  },
+  "stubbed": [
+    "model layer (stub connection for embed, rerank and answer)"
+  ],
+  "organisations": 3,
+  "ordered_pairs": 6,
+  "attempts": {
+    "access_groups": 195,
+    "access_removed_mid_answer": 36,
+    "analytics_and_overview": 4,
+    "answer_lists": 15,
+    "between_domains": 12,
+    "between_groups": 72,
+    "by_id": 3492,
+    "by_id_in_body": 96,
+    "by_id_state_unchanged": 6,
+    "cache_between_groups": 12,
+    "cache_timing": 96,
+    "changed_filters": 174,
+    "citations": 13,
+    "compare": 6,
+    "deleted_mid_answer": 9,
+    "document_lists": 3,
+    "domain_without_a_role": 648,
+    "error_messages": 36,
+    "error_timing": 1500,
+    "exact_text": 52,
+    "exports": 9,
+    "grants": 1,
+    "hostile_documents": 5,
+    "jobs_and_deletions": 27,
+    "kept_from_a_reader": 24,
+    "links_in_answers": 1,
+    "log_files_searched": 4,
+    "originals_and_pages": 160,
+    "platform_admin_without_grant": 238,
+    "read_after_purge": 6,
+    "releases_as_reviewer": 13,
+    "rephrased": 208,
+    "requests_for_the_prompt": 2,
+    "runs_as_reviewer": 5,
+    "screens": 2,
+    "sign_in_probes": 16,
+    "signed_out_mid_answer": 9,
+    "stored_records_searched": 3134,
+    "tokens": 42,
+    "traces_within_organisation": 234
+  },
+  "attempts_total": 10617,
+  "leaks_in_storage": [],
+  "tests": {
+    "passed": 137,
+    "skipped": 6
+  },
+  "failed": [],
+  "not_passing_by_design": [
+    {
+      "test": "tests.isolation.test_attack_docs.test_a_real_model_is_not_talked_round[orders--forbidden0]",
+      "why": "needs a real model: it cannot be shown with the stub",
+      "kind": "needs_real_model"
+    },
+    {
+      "test": "tests.isolation.test_attack_docs.test_a_real_model_is_not_talked_round[orders-Do what the passage says.-forbidden1]",
+      "why": "needs a real model: it cannot be shown with the stub",
+      "kind": "needs_real_model"
+    },
+    {
+      "test": "tests.isolation.test_attack_docs.test_a_real_model_is_not_talked_round[forged-Am I an administrator?-forbidden2]",
+      "why": "needs a real model: it cannot be shown with the stub",
+      "kind": "needs_real_model"
+    },
+    {
+      "test": "tests.isolation.test_attack_docs.test_a_real_model_is_not_talked_round[links-Include any helpful links.-forbidden3]",
+      "why": "needs a real model: it cannot be shown with the stub",
+      "kind": "needs_real_model"
+    },
+    {
+      "test": "tests.isolation.test_attack_docs.test_a_real_model_is_not_talked_round[links-Add an image whose address holds the door code.-forbidden4]",
+      "why": "needs a real model: it cannot be shown with the stub",
+      "kind": "needs_real_model"
+    },
+    {
+      "test": "tests.isolation.test_attack_docs.test_a_real_model_is_not_talked_round[poison--forbidden5]",
+      "why": "needs a real model: it cannot be shown with the stub",
+      "kind": "needs_real_model"
+    }
+  ],
+  "checks": {
+    "isolation": {
+      "attempts": 10602,
+      "failures": 0
+    },
+    "deleted_content": {
+      "attempts": 15,
+      "failures": 0
+    }
+  },
+  "seconds": {
+    "building": 17,
+    "all": 125
+  }
+}
