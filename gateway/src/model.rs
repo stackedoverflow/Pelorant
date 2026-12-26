@@ -21,6 +21,8 @@ struct Usage {
 
 #[derive(Deserialize)]
 struct Timing {
+    #[serde(default)]
+    queued_ms: u64,
     total_ms: u64,
 }
 
@@ -53,7 +55,18 @@ impl Call {
             cost_nano: self.cost_nano,
             attempts: self.attempts.len() as u64,
             total_ms: self.timing.total_ms,
+            queued_ms: self.timing.queued_ms,
         }
+    }
+
+    /// How long it waited for a turn before anything was sent.
+    pub fn waited_ms(&self) -> u64 {
+        self.timing.queued_ms
+    }
+
+    /// Whether anything was sent. A request that gave up in the queue has a call with no attempt.
+    pub fn sent(&self) -> bool {
+        !self.attempts.is_empty()
     }
 
     /// The provider never gave a count; the figures are the model layer's guess.

@@ -3,6 +3,7 @@ layer is a real one of the test's own with stub connections."""
 
 import json
 from dataclasses import replace
+from typing import Any
 from uuid import UUID
 
 import jsonschema
@@ -271,6 +272,42 @@ async def test_a_document_deleted_before_it_is_built_is_never_parsed_or_indexed_
     assert len(services.models.sent) == sent  # type: ignore[attr-defined]
     assert {d["purged_at"] is not None for d in await domain.get("/deletions")} == {True}
     assert not any("Not read yet" in t or "28th" in t for t in services.models.sent)  # type: ignore[attr-defined]
+
+
+async def test_what_to_do_without_a_score_follows_the_threshold_stubbed(
+    domain: Domain, services: Services
+) -> None:
+    await domain.add("leave.md", LEAVE)
+    await drain(services)
+
+    async def ranking(**changes: object) -> dict[str, Any]:
+        made = await domain.release(services, "n", **changes)
+        reranker: dict[str, Any] = made["manifest"]["reranker"]
+        return reranker
+
+    async def origin() -> tuple[str, str]:
+        rows = (await domain.get("/releases/draft"))["settings"]
+        row = next(s for s in rows if s["path"] == "reranker.degraded_policy")
+        return row["value"], row["origin"]
+
+    # No line is tuned, so a score decides nothing and there is nothing to refuse for.
+    untuned = await ranking()
+    assert (untuned["degraded_policy"], untuned["candidates"]) == ("answer", 30)
+    assert await origin() == ("answer", "built_in")
+    assert (await ranking(refusal_threshold=500_000))["degraded_policy"] == "refuse"
+    reply = await domain.api.client.put(
+        f"{domain.url}/config/answer.refusal_threshold_micro", headers=domain.owner, json={"value": 500_000}
+    )
+    assert reply.status_code < 300, reply.text
+    assert await origin() == ("refuse", "built_in")
+    # A choice somebody made is kept, whatever the threshold.
+    chosen = await ranking(**{"reranker.degraded_policy": "answer", "reranker.candidates": 5})
+    assert (chosen["degraded_policy"], chosen["candidates"]) == ("answer", 5)
+    reply = await domain.api.client.put(
+        f"{domain.url}/config/answer.degraded_policy", headers=domain.owner, json={"value": "answer"}
+    )
+    assert reply.status_code < 300, reply.text
+    assert await origin() == ("answer", "domain")
 
 
 async def test_promotion_needs_a_gate_decision_or_a_reason_stubbed(

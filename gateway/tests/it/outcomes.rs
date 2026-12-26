@@ -204,6 +204,68 @@ async fn the_reranker_decides_the_order_and_what_is_cut_stubbed() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn only_the_candidates_are_ranked_and_the_rest_stay_behind_them_stubbed() {
+    let g = Gateway::start().await;
+    let mut manifest = world::manifest(500_000, 1_000, 8, "answer");
+    manifest["reranker"]["candidates"] = json!(2);
+    let a = g.organisation_with(&three(), &manifest).await;
+    g.stub.set(Script {
+        rerank_queued_ms: 1_234,
+        ..Script::default()
+    });
+    let reply = g.ask(&a, a.member, QUESTION).await;
+    let trace = g.trace(reply.trace_id()).await;
+    let ranked = stage(&trace, "rerank");
+    assert_eq!(ranked["in_count"], 2);
+    assert_eq!(ranked["settings"]["candidates"], 2);
+    assert_eq!(ranked["settings"]["waited_ms"], 1_234);
+    let calls = trace["calls"].as_array().unwrap();
+    let call = calls.iter().find(|c| c["job"] == "rerank").unwrap();
+    assert_eq!(call["queued_ms"], 1_234);
+    for p in trace["passages"].as_array().unwrap() {
+        let third = p["fused_rank"] == 3;
+        assert_eq!(p["rerank_score"].is_null(), third, "{p}");
+        assert_eq!(p["rerank_rank"].is_null(), third, "{p}");
+        // It is kept, because there is room for eight, but behind every ranked passage.
+        assert_eq!(p["prompt_position"] == 3, third, "{p}");
+    }
+
+    // With room for two, the one never ranked was cut by the fused order, not by the reranker.
+    let mut narrow = world::manifest(500_000, 1_000, 2, "answer");
+    narrow["reranker"]["candidates"] = json!(2);
+    let b = g.organisation_with(&three(), &narrow).await;
+    let reply = g.ask(&b, b.member, QUESTION).await;
+    let trace = g.trace(reply.trace_id()).await;
+    let passages = trace["passages"].as_array().unwrap();
+    let cut = passages.iter().find(|p| p["fused_rank"] == 3).unwrap();
+    assert_eq!(cut["fate"], "not_retrieved_far_enough");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_turn_that_never_comes_is_recorded_as_waiting_not_as_a_call_stubbed() {
+    let g = Gateway::start().await;
+    let a = g.organisation(&[leave()]).await;
+    g.stub.set(Script {
+        rerank_queued_ms: 7_900,
+        rerank_never_gets_a_turn: true,
+        ..Script::default()
+    });
+    let reply = g.ask(&a, a.member, QUESTION).await;
+    assert_eq!(reply.outcome(), "answered");
+    let trace = g.trace(reply.trace_id()).await;
+    let ranked = stage(&trace, "rerank");
+    assert_eq!(ranked["status"], "timed_out");
+    assert_eq!(ranked["settings"]["waited_ms"], 7_900);
+    let calls = trace["calls"].as_array().unwrap();
+    assert!(calls.iter().all(|c| c["job"] != "rerank"), "{calls:?}");
+    assert_eq!(
+        trace["missing"],
+        json!([]),
+        "nothing was sent, so no count is missing"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_full_prompt_leaves_passages_out_and_says_so_stubbed() {
     let g = Gateway::start().await;
     let manifest = world::manifest(500_000, 10, 8, "answer");

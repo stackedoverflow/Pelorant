@@ -104,6 +104,17 @@ family = "gte"
 hosted = false
 pinned = true
 
+# The same reranker, taking one call at a time.
+[connections.one-at-a-time]
+provider = "local"
+adapter = "tei_rerank"
+base_url = "{url}"
+model = "reranker"
+family = "gte"
+hosted = false
+pinned = true
+at_once = 1
+
 [connections.local]
 provider = "local"
 adapter = "openai"

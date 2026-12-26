@@ -74,6 +74,9 @@ pub struct Reranker {
     pub model: String,
     pub revision: String,
     pub keep: usize,
+    /// How many passages are sent to be ranked. Releases made before the field send them all.
+    #[serde(default)]
+    pub candidates: Option<usize>,
     pub degraded_policy: String,
 }
 

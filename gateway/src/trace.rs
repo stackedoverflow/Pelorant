@@ -232,6 +232,8 @@ pub struct CallRecord {
     pub cost_nano: u64,
     pub attempts: u64,
     pub total_ms: u64,
+    /// The part of `total_ms` spent waiting for a turn.
+    pub queued_ms: u64,
 }
 
 #[derive(Serialize, Clone)]

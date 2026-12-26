@@ -5,8 +5,10 @@ use std::future::Future;
 use std::path::PathBuf;
 use std::pin::Pin;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
+use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use tokio::time::Instant;
 use uuid::Uuid;
 
@@ -25,6 +27,9 @@ use crate::tokens;
 
 /// OpenAI's limit on the total input of one embeddings request.
 const EMBED_REQUEST_TOKENS: u64 = 300_000;
+/// How long a reranker that no longer has anyone waiting may still hold its turn. It can't be
+/// told to stop, so its turn is free only when it answers; this is for one that never does.
+const LONGEST_RERANK: Duration = Duration::from_secs(60);
 
 pub struct Tunables {
     pub max_attempts: u32,
@@ -43,6 +48,8 @@ pub struct App {
     pub ledger: Arc<Ledger>,
     pub batches: Arc<Batches>,
     pub tunables: Tunables,
+    /// One queue for each connection that has `at_once`. Tokio's is first come, first served.
+    turns: HashMap<String, Arc<Semaphore>>,
     openai: OpenAi,
     tei: Tei,
     stub: Stub,
@@ -120,7 +127,16 @@ impl App {
             .filter(|_| ledger.available())
             .map(|d| d.join("batches"));
         let batches = Batches::open(batch_dir, &ledger);
+        let turns = settings
+            .connections
+            .iter()
+            .filter_map(|(name, c)| {
+                let room = Semaphore::new(c.at_once? as usize);
+                Some((name.clone(), Arc::new(room)))
+            })
+            .collect();
         Ok(Arc::new(Self {
+            turns,
             token,
             paid_calls_on: get("ASSAY_PAID_CALLS") == Some("on"),
             keys,
@@ -226,6 +242,29 @@ impl App {
             deadline: received.checked_add(left).unwrap_or(received),
             call: new_call(call_id, conn),
             outcome: "cancelled",
+            hold_until: None,
+            gone: Arc::default(),
+        }
+    }
+
+    /// Waits for a turn on a connection that limits them. A caller that disconnects drops this
+    /// future and so leaves the queue; one whose deadline passes is refused. Either way nothing
+    /// is sent for it and nothing is charged.
+    async fn turn(&self, meter: &mut Meter) -> Result<Option<OwnedSemaphorePermit>, ApiError> {
+        let Some(room) = self.turns.get(&meter.name) else {
+            return Ok(None);
+        };
+        let waited = tokio::time::timeout_at(meter.deadline, room.clone().acquire_owned()).await;
+        match waited {
+            // The turn and the deadline can fall due together.
+            Ok(Ok(permit)) if Instant::now() < meter.deadline => Ok(Some(permit)),
+            _ => {
+                // The reply says how long it waited. No attempt is listed: nothing was sent.
+                meter.call.timing.queued_ms = meter.elapsed();
+                let mut error = meter.fail(deadline_error());
+                error.call = Some(Box::new(meter.snapshot()));
+                Err(error)
+            }
         }
     }
 
@@ -238,7 +277,7 @@ impl App {
     ) -> Result<(T, Option<Reservation>), ApiError> {
         let mut attempt = 1;
         loop {
-            if Instant::now() >= meter.deadline {
+            if Instant::now() >= meter.deadline || meter.gone.load(Ordering::Relaxed) {
                 return Err(meter.fail(deadline_error()));
             }
             let reservation = match self.ledger.reserve(meter.entry.clone(), worst, meter.paid) {
@@ -255,7 +294,8 @@ impl App {
                 ms: 0,
                 outcome: "cancelled".to_owned(),
             });
-            let result = tokio::time::timeout_at(meter.deadline, send(attempt)).await;
+            let until = meter.hold_until.unwrap_or(meter.deadline);
+            let result = tokio::time::timeout_at(until, send(attempt)).await;
             let outcome = match &result {
                 Ok(Ok(_)) => "ok",
                 Ok(Err(e)) if !e.reached => "connect_failed",
@@ -333,6 +373,7 @@ impl App {
         received: Instant,
     ) -> Result<Generated, ApiError> {
         let (conn, mut meter, input, worst) = self.prepare_generate(&shared, &r, received)?;
+        let _turn = self.turn(&mut meter).await?;
         let adapter = self.adapter(conn.adapter);
         let name = meter.name.clone();
         let (out, reservation) = self
@@ -358,6 +399,7 @@ impl App {
         received: Instant,
     ) -> Result<OpenStream, ApiError> {
         let (conn, mut meter, input, worst) = self.prepare_generate(&shared, &r, received)?;
+        let turn = self.turn(&mut meter).await?;
         let adapter = self.adapter(conn.adapter);
         let name = meter.name.clone();
         let (stream, reservation) = self
@@ -372,6 +414,7 @@ impl App {
             reservation,
             meter,
             estimate,
+            _turn: turn,
         })
     }
 
@@ -410,6 +453,7 @@ impl App {
         }
         self.check_access(name, conn, &shared)?;
         let mut meter = self.meter(name, conn, &shared, received);
+        let _turn = self.turn(&mut meter).await?;
         let adapter = self.adapter(conn.adapter);
         let dimensions = conn.dimensions.unwrap_or(0);
         let mut vectors = Vec::with_capacity(r.texts.len());
@@ -447,8 +491,11 @@ impl App {
         })
     }
 
+    /// The call runs apart from whoever asked for it. A reranker goes on working when its
+    /// caller hangs up, so the turn is held until it really answers, or the next call would be
+    /// ranked alongside it and both would be slow.
     pub async fn rerank(
-        &self,
+        self: Arc<Self>,
         shared: Shared,
         r: Rerank,
         received: Instant,
@@ -465,6 +512,10 @@ impl App {
         }
         self.check_access(name, conn, &shared)?;
         let mut meter = self.meter(name, conn, &shared, received);
+        let turn = self.turn(&mut meter).await?;
+        if turn.is_some() {
+            meter.hold_until = Instant::now().checked_add(LONGEST_RERANK);
+        }
         let input: u64 = if meter.paid {
             let query = tokens::worst_case(&r.query);
             r.texts
@@ -474,23 +525,64 @@ impl App {
         } else {
             0
         };
-        let adapter = self.adapter(conn.adapter);
         let worst = worst_cost(&conn.price, input, 0);
-        let (scores, reservation) = self
-            .attempts(&mut meter, worst, |n| {
-                let r = &r;
-                Box::pin(async move {
-                    adapter
-                        .rerank(&self.target(name, conn, n), &r.query, &r.texts)
-                        .await
+        let (deadline, gone) = (meter.deadline, Gone(meter.gone.clone()));
+        // What the reply says if the deadline passes while the reranker is still at work.
+        let mut unfinished = meter.call.clone();
+        unfinished.timing.queued_ms = meter.elapsed();
+        unfinished.attempts.push(Attempt {
+            started_at: rfc3339_now(),
+            ms: 0,
+            outcome: "deadline".to_owned(),
+        });
+        let (name, app) = (name.to_owned(), self.clone());
+        let call = tokio::spawn(async move {
+            let _turn = turn;
+            let (_, conn) = app
+                .settings
+                .connections
+                .get_key_value(&name)
+                .ok_or_else(|| ApiError::new(Code::NotConfigured, "there is no such connection"))?;
+            let adapter = app.adapter(conn.adapter);
+            let (scores, reservation) = app
+                .attempts(&mut meter, worst, |n| {
+                    let (app, name, r) = (&app, &name, &r);
+                    Box::pin(async move {
+                        adapter
+                            .rerank(&app.target(name, conn, n), &r.query, &r.texts)
+                            .await
+                    })
                 })
+                .await?;
+            meter.settle(reservation, None, estimate(input, 0));
+            Ok::<_, ApiError>(Reranked {
+                scores,
+                call: meter.finish(),
             })
-            .await?;
-        meter.settle(reservation, None, estimate(input, 0));
-        Ok(Reranked {
-            scores,
-            call: meter.finish(),
-        })
+        });
+        let reply = tokio::time::timeout_at(deadline, call).await;
+        drop(gone);
+        match reply {
+            Ok(Ok(reply)) => reply,
+            Ok(Err(_)) => Err(ApiError::new(
+                Code::ProviderError,
+                "the reranker call failed",
+            )),
+            Err(_) => {
+                unfinished.timing.total_ms = received.elapsed().as_millis() as u64;
+                let mut error = deadline_error();
+                error.call = Some(Box::new(unfinished));
+                Err(error)
+            }
+        }
+    }
+
+    /// How many calls hold a turn or wait for one. For tests.
+    pub fn turns_taken(&self, connection: &str) -> usize {
+        let Some(room) = self.turns.get(connection) else {
+            return 0;
+        };
+        Arc::strong_count(room).saturating_sub(1)
     }
 
     pub fn connections(&self) -> serde_json::Value {
@@ -647,6 +739,19 @@ pub struct Meter {
     deadline: Instant,
     call: Call,
     outcome: &'static str,
+    /// When a call that can't be stopped is given up, if later than the caller's deadline.
+    hold_until: Option<Instant>,
+    /// Set when nobody is waiting any more, so nothing further is sent.
+    gone: Arc<AtomicBool>,
+}
+
+/// Marks the caller as gone when dropped, however the request ended.
+struct Gone(Arc<AtomicBool>);
+
+impl Drop for Gone {
+    fn drop(&mut self) {
+        self.0.store(true, Ordering::Relaxed);
+    }
 }
 
 impl Meter {
@@ -735,6 +840,7 @@ pub struct OpenStream {
     reservation: Option<Reservation>,
     meter: Meter,
     estimate: Tokens,
+    _turn: Option<OwnedSemaphorePermit>,
 }
 
 pub enum StreamEvent {
