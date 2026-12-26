@@ -34,6 +34,10 @@ UNAVAILABLE = frozenset(
         "model_mismatch",
     }
 )
+# The unavailability that may pass by itself. A run waits these out and asks the question again.
+PASSING = frozenset({"unreachable", "rate_limited", "provider_error"})
+PAUSES: tuple[float, ...] = (15, 60, 240)
+_TICK = 2.0
 
 
 class Stop(Exception):
@@ -66,6 +70,8 @@ class Reply:
 
     trace: Mapping[str, Any]
     answer: str
+    tries: int = 1
+    """How many stored tries of this question led here, since the run last started or continued."""
 
 
 @dataclass(frozen=True)
@@ -83,18 +89,26 @@ class Result:
 
 class Asker(Protocol):
     async def ask(self, item: Item, role: Role) -> Reply:
-        """The stored record of this question's answer. It must ask at most once, ever."""
+        """The stored record of this question's answer, asked for if there is none. A stored try
+        that only says the models were unavailable is returned as it is, never asked past."""
+        ...
+
+    async def again(self, item: Item, role: Role) -> Reply:
+        """One more try, after a pause. Only ever called for a try that got no answer."""
         ...
 
 
 class Store(Protocol):
     async def results(self) -> list[Result]: ...
     async def save(self, result: Result) -> None: ...
-    async def look(self, decision: dict[str, Any] | None, results: Sequence[Result]) -> None:
-        """A batch is done: keep the gate's decision (none for a single release) and report."""
+    async def look(
+        self, decision: dict[str, Any] | None, results: Sequence[Result], *, interrupted: bool = False
+    ) -> None:
+        """A batch is done, or the run was interrupted: keep the gate's decision (none for a
+        single release) and report. An interruption's decision must not stand in for a later look."""
         ...
 
-    async def progress(self, done: int, total: int) -> None: ...
+    async def progress(self, done: int, total: int, stage: str) -> None: ...
     async def stopped(self) -> str | None:
         """Why the run must not go on, if it must not."""
         ...
@@ -124,15 +138,28 @@ class Ended:
     decision: dict[str, Any] | None
 
 
+def unavailable(trace: Mapping[str, Any]) -> list[str]:
+    """The codes that say this try got no answer because a model could not be used."""
+    return [
+        code
+        for stage in trace["stages"]
+        # A stage that did not fail has no code at all. And an answer that began and then broke
+        # off is a broken answer, whatever broke it.
+        if (code := stage.get("error_code")) in UNAVAILABLE
+        and not (stage["name"] == "generate" and trace["outcome"] == "incomplete")
+    ]
+
+
+def _passing(reply: Reply) -> bool:
+    """Whether the try failed only in ways that may pass by themselves."""
+    codes = set(unavailable(reply.trace))
+    return bool(codes) and codes <= PASSING
+
+
 def classify(trace: Mapping[str, Any]) -> str | None:
     """Why the answer counts as a failure, or None. Raises `Stop` when it says nothing."""
-    for stage in trace["stages"]:
-        # An answer that began and then broke off is a broken answer, whatever broke it.
-        if stage["name"] == "generate" and trace["outcome"] == "incomplete":
-            continue
-        # A stage that did not fail has no code at all.
-        if (code := stage.get("error_code")) in UNAVAILABLE:
-            raise Stop("over_budget" if code == "over_budget" else "models_unavailable")
+    if codes := unavailable(trace):
+        raise Stop("over_budget" if "over_budget" in codes else "models_unavailable")
     if trace["outcome"] == "access_removed":
         raise Stop("access_removed")
     if trace["outcome"] in ("answered", "refused"):
@@ -211,7 +238,9 @@ def gate_input(
     }
 
 
-async def execute(plan: Plan, asker: Asker, store: Store, *, at_once: int = 4) -> Ended:
+async def execute(
+    plan: Plan, asker: Asker, store: Store, *, at_once: int = 4, pauses: Sequence[float] = PAUSES
+) -> Ended:
     """Carry a run to its end. Safe to call again after a kill: saved results are not asked again."""
     units = plan.units()
     order = {i.question_id: n for n, unit in enumerate(units) for i in unit}
@@ -221,16 +250,55 @@ async def execute(plan: Plan, asker: Asker, store: Store, *, at_once: int = 4) -
     stopped: list[str] = []
     slots = asyncio.Semaphore(at_once)
 
+    clock = asyncio.get_running_loop().time
+    resume_at = 0.0
+    troubled = 0  # questions being tried again: until they are answered, nothing else is sent
+    calm = asyncio.Event()
+    calm.set()
+
+    async def pause() -> None:
+        """Sit out a pause, keeping the job's lease and the stop button working."""
+        while not stopped and (left := resume_at - clock()) > 0:
+            await store.progress(len(results), total, "waiting")
+            await asyncio.sleep(min(left, _TICK))
+            if why := await store.stopped():
+                stopped.append(why)
+
+    async def try_again(item: Item, role: Role, reply: Reply) -> Reply:
+        """Pause and ask again while the failure may pass and there is a pause left."""
+        nonlocal resume_at, troubled
+        troubled += 1
+        calm.clear()
+        try:
+            while not stopped and _passing(reply) and reply.tries <= len(pauses):
+                resume_at = max(resume_at, clock() + pauses[reply.tries - 1])
+                await pause()
+                if not stopped:
+                    reply = await asker.again(item, role)
+            return reply
+        finally:
+            troubled -= 1
+            if not troubled:
+                calm.set()
+
     async def one(item: Item, role: Role) -> None:
         try:
+            if not calm.is_set():
+                await calm.wait()
+                if stopped:
+                    return
             reply = await asker.ask(item, role)
+            if _passing(reply) and reply.tries <= len(pauses):
+                reply = await try_again(item, role, reply)
+                if stopped:
+                    return
             result = mark(item, role, order[item.question_id], reply, plan.config["latency_budget_ms"])
         except Stop as stop:
             stopped.append(stop.reason)
             return
         await store.save(result)
         results[item.question_id, role] = result
-        await store.progress(len(results), total)
+        await store.progress(len(results), total, "asking")
 
     async def question(item: Item) -> None:
         async with slots:
@@ -265,6 +333,6 @@ async def execute(plan: Plan, asker: Asker, store: Store, *, at_once: int = 4) -
     if not stopped:
         return Ended("complete", None, look("complete"))
     decision = look("incomplete")
-    await store.look(decision, list(results.values()))
+    await store.look(decision, list(results.values()), interrupted=True)
     # A person's stop explains the refusals that follow it, so ask the store first.
     return Ended("incomplete", await store.stopped() or stopped[0], decision)

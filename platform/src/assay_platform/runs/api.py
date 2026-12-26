@@ -46,3 +46,21 @@ async def start_run(org_id: str, domain_id: str, body: service.NewRun, caller: A
 async def stop_run(org_id: str, domain_id: str, run_id: str, caller: Auth) -> None:
     async with caller.context(org_id) as ctx:
         await service.stop(ctx, _uuid(domain_id), _uuid(run_id))
+
+
+@router.get(f"{_DOMAIN}/runs/{{run_id}}/continue")
+async def estimate_rest(org_id: str, domain_id: str, run_id: str, caller: Auth) -> dict[str, Any]:
+    settings = caller.services.settings
+    async with caller.context(org_id) as ctx:
+        return await service.estimate_rest(
+            ctx, ObjectStore(settings), settings, _uuid(domain_id), _uuid(run_id)
+        )
+
+
+@router.post(f"{_DOMAIN}/runs/{{run_id}}/continue", status_code=202)
+async def continue_run(org_id: str, domain_id: str, run_id: str, caller: Auth) -> dict[str, str]:
+    settings = caller.services.settings
+    async with caller.context(org_id) as ctx:
+        return await service.continue_run(
+            ctx, ObjectStore(settings), settings, _uuid(domain_id), _uuid(run_id)
+        )

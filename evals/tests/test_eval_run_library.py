@@ -79,10 +79,12 @@ class _Store:
     async def save(self, result: Result) -> None:
         self.saved.append(result)
 
-    async def look(self, decision: dict[str, Any] | None, results: Sequence[Result]) -> None:
+    async def look(
+        self, decision: dict[str, Any] | None, results: Sequence[Result], *, interrupted: bool = False
+    ) -> None:
         pass
 
-    async def progress(self, done: int, total: int) -> None:
+    async def progress(self, done: int, total: int, stage: str) -> None:
         pass
 
     async def stopped(self) -> str | None:
@@ -96,6 +98,9 @@ class _Asker:
     async def ask(self, item: Item, role: Role) -> Reply:
         self.asked.append((item.question_id, role))
         raise Stop("gateway_unavailable")
+
+    async def again(self, item: Item, role: Role) -> Reply:
+        raise AssertionError("nothing to try again")
 
 
 async def test_saved_results_are_not_asked_again_and_a_stop_asks_nothing() -> None:

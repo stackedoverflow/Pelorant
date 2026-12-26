@@ -617,6 +617,205 @@ async def test_assay_eval_and_compare_work_against_the_running_platform_stubbed(
             await process.wait()
 
 
+# A passing failure is waited out, and an incomplete run can be continued
+
+DOWN = "Leave, case 1? [[stub:server_error]]"
+
+
+def one_down() -> list[dict[str, Any]]:
+    """Six questions, one of which the model provider always fails on."""
+    return [question(n, **({"text": DOWN} if n == 1 else {})) for n in range(6)]
+
+
+async def continue_it(reader: Publisher, made: EvalWorld, run_id: UUID, role: str = "domain_owner") -> Any:
+    headers = await reader.api.headers(made.org.user(role))
+    return await reader.api.call("POST", f"{made.base}/runs/{run_id}/continue", headers)
+
+
+async def what_is_left(reader: Publisher, made: EvalWorld, run_id: UUID) -> dict[str, Any]:
+    headers = await reader.api.headers(made.org.user("domain_owner"))
+    reply = await reader.api.call("GET", f"{made.base}/runs/{run_id}/continue", headers)
+    assert reply.status_code == 200, reply.text
+    valid_estimate: dict[str, Any] = reply.json()
+    return valid_estimate
+
+
+async def saved_looks(reader: Publisher, run_id: UUID) -> list[tuple[int, str, str]]:
+    rows = await reader.world.sql(
+        "SELECT look, decision, record->>'decision_id' AS id FROM gate_decisions WHERE run_id = :r "
+        "ORDER BY look",
+        r=run_id,
+    )
+    return [(r.look, r.decision, r.id) for r in rows]
+
+
+async def test_a_passing_failure_is_tried_four_times_and_again_after_continuing_stubbed(
+    reader: Publisher, programs: Stack, settings: Settings, db: Database
+) -> None:
+    made = await small(reader, one_down())
+    run_id = await start(reader, settings, db, made, look_every=1)
+    await work_one(db, settings, programs.gateway)
+    row = await run_row(reader, run_id)
+    assert row.state == "incomplete", row.record
+    assert "Continue the run" in row.record["incomplete_reason"]
+    first = await asked(reader, run_id)
+    bad = {side: n for side, n in first.items() if side[0] == "q-001"}
+    assert bad
+    assert set(bad.values()) == {4}, "one try and three more"
+    assert {n for side, n in first.items() if side[0] != "q-001"} <= {1}
+    kept = await saved_looks(reader, run_id)
+    assert [look for look, _, _ in kept if look < 0] == [-1], "the interruption is kept, out of the way"
+
+    left = await what_is_left(reader, made, run_id)
+    saved = int(
+        await reader.world.scalar("SELECT count(*) FROM question_results WHERE run_id = :r", r=run_id)
+    )
+    assert (left["allowed"], left["answers"]) == (True, 12 - saved), left
+
+    # Two people press at once: one job.
+    replies = await asyncio.gather(
+        continue_it(reader, made, run_id), continue_it(reader, made, run_id, "org_admin")
+    )
+    assert sorted(r.status_code for r in replies) == [202, 409], [r.text for r in replies]
+    waiting = await reader.world.scalar(
+        "SELECT count(*) FROM jobs WHERE payload->>'run_id' = :r AND state = 'queued'", r=str(run_id)
+    )
+    assert waiting == 1
+    row = await run_row(reader, run_id)
+    assert (row.state, row.record["finished_at"]) == ("queued", None)
+    assert "incomplete_reason" not in row.record
+    assert row.report["run"]["state"] == "queued"
+    await work_one(db, settings, programs.gateway)
+    after = await asked(reader, run_id)
+    # The failing question had all its tries again. Nothing answered was asked a second time.
+    assert {after[side] for side in bad} == {8}
+    assert {n for side, n in after.items() if side[0] != "q-001"} == {1}
+    assert (await run_row(reader, run_id)).state == "incomplete"
+    now = await saved_looks(reader, run_id)
+    assert set(kept) <= set(now), "a saved look was changed"
+    assert [look for look, _, _ in now if look < 0] == [-2, -1]
+
+
+async def test_a_kill_in_a_pause_does_not_start_the_count_again_stubbed(
+    reader: Publisher, programs: Stack, settings: Settings, db: Database
+) -> None:
+    made = await small(reader, [question(1, text=DOWN)])
+    run_id = await start(reader, settings, db, made, kind="single", candidate=None)
+    env = os.environ | {
+        "ASSAY_SECRETS_DIR": str(settings.secrets_dir),
+        "ASSAY_DB_NAME": settings.db_name,
+        "ASSAY_S3_BUCKET": settings.s3_bucket,
+        "ASSAY_MODELS_URL": programs.models,
+    }
+    worker = await asyncio.create_subprocess_exec(
+        sys.executable, "-m", "tests.eval_worker", programs.gateway, "0", "3", "0.5", "600",
+        cwd=REPO_ROOT / "platform", env=env,
+    )  # fmt: skip
+    try:
+        async with asyncio.timeout(60):
+            while True:
+                stage = await reader.world.scalar(
+                    "SELECT progress->>'stage' FROM jobs WHERE payload->>'run_id' = :r", r=str(run_id)
+                )
+                if stage == "waiting":
+                    break
+                assert worker.returncode is None, "the worker stopped"
+                await asyncio.sleep(0.1)
+    finally:
+        worker.kill()
+        await worker.wait()
+    assert sum((await asked(reader, run_id)).values()) == 1
+    async with asyncio.timeout(60):
+        while await work_one(db, settings, programs.gateway, lease=3) is None:  # noqa: ASYNC110
+            await asyncio.sleep(0.2)
+    assert sum((await asked(reader, run_id)).values()) == 4
+    assert (await run_row(reader, run_id)).state == "incomplete"
+
+
+async def test_a_continued_run_keeps_its_answers_and_decides_as_the_reference_gate_does_stubbed(
+    reader: Publisher,
+    programs: Stack,
+    settings: Settings,
+    db: Database,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    made = await small(reader, [question(n) for n in range(30)])
+    imported = await reader.api.call(
+        "POST",
+        f"{made.base}/test-sets",
+        await reader.api.headers(made.org.user("org_admin")),
+        {"set": "sealed", "name": "s", "lines": lines([question(n) for n in range(40, 60)])},
+    )
+    assert imported.status_code == 200, imported.text
+    run_id = await start(reader, settings, db, made, test_set="sealed", look_every=5)
+
+    async def sign_out() -> None:
+        headers = await reader.api.headers(made.org.user("domain_owner"))
+        assert (await reader.api.call("POST", "/auth/sign-out-everywhere", headers)).status_code == 204
+
+    with monkeypatch.context() as patch:
+        after_saving(patch, 15, sign_out)
+        await work_one(db, settings, programs.gateway)
+    assert (await run_row(reader, run_id)).state == "incomplete"
+    kept = await saved_looks(reader, run_id)
+    assert [look for look, _, _ in kept if look > 0], "no look was saved before the interruption"
+    before = await asked(reader, run_id)
+
+    reply = await continue_it(reader, made, run_id)
+    assert reply.status_code == 202, reply.text
+    await work_one(db, settings, programs.gateway)
+    row = await run_row(reader, run_id)
+    assert row.state == "complete", row.record
+    assert set((await asked(reader, run_id)).values()) == {1}
+    assert sum((await asked(reader, run_id)).values()) == 40 > sum(before.values())
+    assert set(kept) <= set(await saved_looks(reader, run_id))
+    # Stub answers are wrong either way and nobody accepted a question, so the gate holds at the end.
+    assert (row.report["decision"]["decision"], row.report["decision"]["units"]) == ("hold", 20)
+    assert [look["units"] for look in row.report["decision"]["looks"]] == [5, 10, 15, 20]
+    looks = await reader.world.scalar("SELECT count(*) FROM sealed_looks WHERE run_id = :r", r=run_id)
+    assert looks == 1, "continuing is not another look at a sealed set"
+    assert await sessions_left(reader, made) == 0
+    assert (await continue_it(reader, made, run_id)).status_code == 409
+
+
+@pytest.mark.parametrize("gone", ["release", "test_set", "group", "stopped_by_a_person"])
+async def test_continuing_is_refused_when_the_run_cannot_go_on_stubbed(
+    reader: Publisher, programs: Stack, settings: Settings, db: Database, gone: str
+) -> None:
+    made = await small(reader, one_down())
+    run_id = await start(reader, settings, db, made)
+    if gone == "stopped_by_a_person":
+        headers = await reader.api.headers(made.org.user("org_admin"))
+        assert (await reader.api.call("POST", f"{made.base}/runs/{run_id}/stop", headers)).status_code == 204
+    await work_one(db, settings, programs.gateway)
+    org = made.org.tenant.org_id
+    if gone == "release":
+        # The database won't let a release go while a run names it, so name one that isn't there.
+        await reader.world.sql(
+            "UPDATE eval_runs SET record = jsonb_set(record, '{candidate_release}', to_jsonb(CAST(:r AS text))) "
+            "WHERE org_id = :o",
+            o=org,
+            r="f" * 64,
+        )
+    elif gone == "test_set":
+        await reader.world.sql("UPDATE test_questions SET retired_at = now() WHERE org_id = :o", o=org)
+    elif gone == "group":
+        await reader.world.sql(
+            "UPDATE groups SET name = 'renamed' WHERE org_id = :o AND name = 'all-staff'", o=org
+        )
+    reply = await continue_it(reader, made, run_id)
+    assert reply.status_code == 409, reply.text
+    left = await what_is_left(reader, made, run_id)
+    assert (left["allowed"], left["reason"]) == (False, reply.json()["error"]["message"])
+    words = {
+        "release": "release",
+        "test_set": "set has gone",
+        "group": "group",
+        "stopped_by_a_person": "stopped",
+    }
+    assert words[gone] in left["reason"]
+
+
 # What counts against a release, and what says nothing about it
 
 

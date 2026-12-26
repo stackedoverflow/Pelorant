@@ -7,6 +7,8 @@ something that stores (`Store`).
 from assay_evals.run.questions import Line, default_config, parse_line, set_version
 from assay_evals.run.report import build
 from assay_evals.run.runner import (
+    PASSING,
+    PAUSES,
     Asker,
     Ended,
     Item,
@@ -19,9 +21,12 @@ from assay_evals.run.runner import (
     classify,
     execute,
     gate_input,
+    unavailable,
 )
 
 __all__ = [
+    "PASSING",
+    "PAUSES",
     "Asker",
     "Ended",
     "Item",
@@ -39,4 +44,5 @@ __all__ = [
     "gate_input",
     "parse_line",
     "set_version",
+    "unavailable",
 ]

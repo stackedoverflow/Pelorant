@@ -19,6 +19,9 @@ SetName = Literal["dev", "sealed", "regression", "adversarial"]
 # Kept with each question because the schema has no table of test sets. Not part of the version.
 _NAME = "test_set_name"
 
+# Why a run is incomplete when a person ended it. Such a run is not continued.
+STOPPED = "Someone stopped the run."
+
 
 class NewTestSet(BaseModel):
     model_config = ConfigDict(extra="forbid")

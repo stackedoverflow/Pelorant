@@ -10,14 +10,14 @@ import logging
 import os
 from collections.abc import Sequence
 from contextlib import AbstractAsyncContextManager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from typing import Any, Protocol
 from uuid import UUID
 
 import httpx
 from assay_evals.metrics import EvidenceSpan, Gold, parse_key, resolve_quote
-from assay_evals.run import Ended, Item, Plan, Reply, Result, Role, Stop, build, execute
+from assay_evals.run import PAUSES, Ended, Item, Plan, Reply, Result, Role, Stop, build, execute, unavailable
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
@@ -29,7 +29,7 @@ from assay_platform.core.settings import Settings
 from assay_platform.core.tokens import Identity, TokenKeys
 from assay_platform.files.store import ObjectStore, OrgFiles
 
-from .testsets import nfc
+from .testsets import STOPPED, nfc
 
 log = logging.getLogger("assay.worker")
 
@@ -40,19 +40,22 @@ _RECORD_WAIT = 20.0
 _TRIES = 3
 
 _REASONS = {
-    "stopped": "Someone stopped the run.",
+    "stopped": STOPPED,
     "no_signing_key": (
         "This worker can't ask the gateway: it was not given the token_signing secret. "
         "Give it to the worker, then start a new run."
     ),
-    "signed_out": "The person who started the run signed out everywhere or was removed. Start a new run.",
-    "access_lost": "The person who started the run may no longer ask as a release. Start a new run.",
-    "groups_changed": "The person who started the run is no longer in every group the questions are asked as.",
+    "signed_out": "The person the run asks as signed out everywhere or was removed. You can continue the run.",
+    "access_lost": "The person the run asks as may no longer ask as a release. Someone who may can continue it.",
+    "groups_changed": "The person the run asks as is no longer in every group the questions are asked as.",
     "access_removed": "A source was removed while an answer was being written. Start a new run.",
-    "models_unavailable": "A model service did not respond, so nothing is said about either release.",
-    "over_budget": "The spending limit for evaluations was reached.",
-    "gateway_unavailable": "The gateway did not respond. Start a new run when it does.",
-    "record_missing": "An answer was given but its record wasn't stored. It was not asked again.",
+    "models_unavailable": (
+        "A model service did not respond, so nothing is said about either release. "
+        "Continue the run when it does."
+    ),
+    "over_budget": "The spending limit for evaluations was reached. Continue the run once it is raised.",
+    "gateway_unavailable": "The gateway did not respond. Continue the run when it does.",
+    "record_missing": "An answer was given but its record wasn't stored. Continuing the run asks it again.",
     "failed": "The run failed on our side after several tries.",
 }
 
@@ -78,6 +81,8 @@ class _Run:
     record: dict[str, Any]
     config: dict[str, Any]
     report: dict[str, Any] | None
+    after: UUID | None
+    """The last trace stored before the run was continued; tries are counted from there."""
     groups: dict[str, UUID] = field(default_factory=dict)
     replies: dict[str, Reply] = field(default_factory=dict)
 
@@ -117,7 +122,9 @@ class _Run:
         )
         if not rows:
             return None
-        record: dict[str, Any] = rows[0].record
+        return await self.reply(rows[0].record)
+
+    async def reply(self, record: dict[str, Any]) -> Reply:
         if record["trace_id"] not in self.replies:
             answer = record["answer"]
             body = ""
@@ -128,7 +135,7 @@ class _Run:
 
 
 class _Gateway:
-    """Asks one question of one release, at most once."""
+    """Asks one question of one release, never past an answer that is already stored."""
 
     def __init__(self, run: _Run, client: httpx.AsyncClient, settle: float) -> None:
         self.run, self.client, self.settle = run, client, settle
@@ -144,33 +151,51 @@ class _Gateway:
         return self.keys
 
     async def ask(self, item: Item, role: Role) -> Reply:
-        run = self.run
-        # Whatever was stored for this question stands: asking again would pay twice.
-        find: dict[str, Any] = {
-            "where": "run_id = :r AND question_id = :q AND role = :role",
-            "q": item.question_id,
-            "role": role,
-        }
-        reply = await run.trace(**find)
-        if reply is None:
-            trace_id = await self._post(item, role)
-            if trace_id is not None:
-                find = {"where": "trace_id = :t", "t": UUID(trace_id)}
-            reply = await self._wait(find, _RECORD_WAIT if trace_id else self.settle)
-            if reply is None:
+        found, _ = await self._stored(item, role)
+        return self._checked(item, found) if found else await self.again(item, role)
+
+    async def again(self, item: Item, role: Role) -> Reply:
+        _, before = await self._stored(item, role)
+        trace_id = await self._post(item, role)
+        deadline = asyncio.get_running_loop().time() + (_RECORD_WAIT if trace_id else self.settle)
+        while True:
+            found, stored = await self._stored(item, role)
+            # The new try's record: by its ID, or any new one if the reply was lost on the way.
+            if found and (found.trace["trace_id"] == trace_id if trace_id else len(stored) > len(before)):
+                return self._checked(item, found)
+            if asyncio.get_running_loop().time() >= deadline:
                 raise Stop("record_missing" if trace_id else "gateway_unavailable")
+            await asyncio.sleep(0.05)
+
+    async def _stored(self, item: Item, role: Role) -> tuple[Reply | None, list[str]]:
+        """What the records say about this question, and the IDs of every stored try.
+
+        The first try that got an answer of any kind is the result, for good. Failing that, the
+        latest try made since the run was last continued, with how many there have been: counted
+        from the records, so a worker killed during a pause doesn't start the count again.
+        """
+        rows = await self.run.rows(
+            "SELECT record, (started_at, trace_id) > (SELECT a.started_at, a.trace_id FROM traces a "
+            "WHERE a.org_id = :o AND a.trace_id = :after) AS recent FROM traces WHERE org_id = :o "
+            "AND domain_id = :d AND run_id = :r AND question_id = :q AND role = :role "
+            "ORDER BY started_at, trace_id",
+            q=item.question_id,
+            role=role,
+            after=self.run.after,
+        )
+        stored = [r.record["trace_id"] for r in rows]
+        for row in rows:
+            if not unavailable(row.record):
+                return await self.run.reply(row.record), stored
+        recent = [r.record for r in rows if self.run.after is None or r.recent]
+        if not recent:
+            return None, stored
+        return replace(await self.run.reply(recent[-1]), tries=len(recent)), stored
+
+    def _checked(self, item: Item, reply: Reply) -> Reply:
         if sorted(reply.trace["access"]["groups"]) != sorted(item.askers):
             raise Stop("groups_changed")
         return reply
-
-    async def _wait(self, find: dict[str, Any], seconds: float) -> Reply | None:
-        deadline = asyncio.get_running_loop().time() + seconds
-        while True:
-            if (reply := await self.run.trace(**find)) is not None:
-                return reply
-            if asyncio.get_running_loop().time() >= deadline:
-                return None
-            await asyncio.sleep(0.05)
 
     async def _post(self, item: Item, role: Role) -> str | None:
         """The trace ID the gateway gave, or None if the reply was lost after the question was sent."""
@@ -269,8 +294,8 @@ class _Store:
             "UPDATE eval_runs SET locked_at = now() WHERE org_id = :o AND run_id = :r AND locked_at IS NULL"
         )
 
-    async def progress(self, done: int, total: int) -> None:
-        await self.claimed.progress(done, total, "asking")
+    async def progress(self, done: int, total: int, stage: str) -> None:
+        await self.claimed.progress(done, total, stage)
 
     async def stopped(self) -> str | None:
         state = (await self.run.rows("SELECT state FROM eval_runs WHERE org_id = :o AND run_id = :r"))[
@@ -278,13 +303,24 @@ class _Store:
         ].state
         return "stopped" if state == "incomplete" else await self.run.lost_access()
 
-    async def look(self, decision: dict[str, Any] | None, results: Sequence[Result]) -> None:
+    async def look(
+        self, decision: dict[str, Any] | None, results: Sequence[Result], *, interrupted: bool = False
+    ) -> None:
         if decision is not None:
+            number = decision["look"]
+            if interrupted:
+                # An interrupted run may be continued and reach this look for real, and saved
+                # looks are never changed. So an interruption is numbered below zero.
+                rows = await self.run.rows(
+                    "SELECT least(min(look), 0) - 1 AS number FROM gate_decisions "
+                    "WHERE org_id = :o AND run_id = :r"
+                )
+                number = rows[0].number
             await self.run.rows(
                 "INSERT INTO gate_decisions (org_id, decision_id, run_id, look, decision, record) VALUES "
                 "(:o, :id, :r, :look, :decision, CAST(:record AS jsonb)) ON CONFLICT (org_id, run_id, look) DO NOTHING",
                 id=UUID(decision["decision_id"]),
-                look=decision["look"],
+                look=number,
                 decision=decision["decision"],
                 record=json.dumps(decision),
             )
@@ -486,13 +522,25 @@ async def _open(db: Database, settings: Settings, job: Job) -> _Run | None:
                 {"o": org_id, "d": domain_id, "r": run_id},
             )
         ).first()
-        if row is None or row.record["finished_at"] is not None:
+        newest = await conn.execute(
+            text(
+                "SELECT job_id FROM jobs WHERE org_id = :o AND kind = :kind AND payload->>'run_id' = :r "
+                "ORDER BY job_id DESC LIMIT 1"
+            ),
+            {"o": org_id, "kind": job.kind, "r": str(run_id)},
+        )
+        # A run that was continued belongs to its new job, even if the old one is retried.
+        if row is None or row.record["finished_at"] is not None or newest.scalar() != job.job_id:
             return None
         files = await ObjectStore(settings).for_org(conn, org_id)
-    identity = Identity(row.created_by, org_id, UUID(str(job.payload["session_id"])))
+    # Whoever continued a run lends it their access from then on.
+    user_id = UUID(str(job.payload["user_id"])) if "user_id" in job.payload else row.created_by
+    identity = Identity(user_id, org_id, UUID(str(job.payload["session_id"])))
+    after = job.payload.get("after")
     return _Run(
-        db, job, settings, files, org_id, domain_id, run_id, identity, row.record, row.config, row.report
-    )
+        db, job, settings, files, org_id, domain_id, run_id, identity, row.record, row.config, row.report,
+        None if after is None else UUID(str(after)),
+    )  # fmt: skip
 
 
 async def _close_session(run: _Run) -> None:
@@ -513,6 +561,7 @@ async def carry_out(
     gateway_url: str,
     settle: float = SETTLE,
     at_once: int = 4,
+    pauses: Sequence[float] = PAUSES,
 ) -> None:
     job = claimed.job
     run = await _open(db, settings, job)
@@ -530,7 +579,8 @@ async def carry_out(
             await claimed.progress(0, len(plan.items), "settling")
             await asyncio.sleep(settle)
         async with httpx.AsyncClient(base_url=gateway_url, timeout=60) as client:
-            ended = await execute(plan, _Gateway(run, client, settle), store, at_once=at_once)
+            gateway = _Gateway(run, client, settle)
+            ended = await execute(plan, gateway, store, at_once=at_once, pauses=pauses)
     except Exception:
         if job.attempts < job.max_attempts:
             raise  # the queue tries again, and saved results are kept

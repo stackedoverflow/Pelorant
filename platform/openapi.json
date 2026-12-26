@@ -5495,6 +5495,64 @@
         "summary": "Get Domain"
       }
     },
+    "/organisations/{org_id}/domains/{domain_id}/access-groups": {
+      "get": {
+        "description": "The groups an uploader can choose from. Who is in them stays with the organisation's admins.",
+        "operationId": "list_access_groups_organisations__org_id__domains__domain_id__access_groups_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "domain_id",
+            "required": true,
+            "schema": {
+              "title": "Domain Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/GroupRef"
+                  },
+                  "title": "Response List Access Groups Organisations  Org Id  Domains  Domain Id  Access Groups Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Access Groups"
+      }
+    },
     "/organisations/{org_id}/domains/{domain_id}/analytics": {
       "get": {
         "operationId": "read_analytics_organisations__org_id__domains__domain_id__analytics_get",
@@ -5703,6 +5761,10 @@
                     "access_removed",
                     "error"
                   ],
+                  "type": "string"
+                },
+                {
+                  "const": "broken",
                   "type": "string"
                 },
                 {
@@ -7691,6 +7753,134 @@
           }
         ],
         "summary": "Read Report"
+      }
+    },
+    "/organisations/{org_id}/domains/{domain_id}/runs/{run_id}/continue": {
+      "get": {
+        "operationId": "estimate_rest_organisations__org_id__domains__domain_id__runs__run_id__continue_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "domain_id",
+            "required": true,
+            "schema": {
+              "title": "Domain Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Estimate Rest Organisations  Org Id  Domains  Domain Id  Runs  Run Id  Continue Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Estimate Rest"
+      },
+      "post": {
+        "operationId": "continue_run_organisations__org_id__domains__domain_id__runs__run_id__continue_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "domain_id",
+            "required": true,
+            "schema": {
+              "title": "Domain Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Continue Run Organisations  Org Id  Domains  Domain Id  Runs  Run Id  Continue Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Continue Run"
       }
     },
     "/organisations/{org_id}/domains/{domain_id}/runs/{run_id}/questions": {

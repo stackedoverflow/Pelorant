@@ -12,6 +12,7 @@ from typing import Any, Literal
 from uuid import UUID, uuid7
 
 import httpx
+from assay_evals.gate.order import unit_order
 from assay_evals.run import default_config, set_version
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
@@ -23,7 +24,7 @@ from assay_platform.core.settings import Settings
 from assay_platform.core.tokens import new_refresh_token, refresh_hash
 from assay_platform.files.store import ObjectStore
 
-from .testsets import SetName, live_bodies
+from .testsets import STOPPED, SetName, live_bodies
 
 KIND = "eval.run"
 # Far longer than any run. The worker deletes the row when the run ends.
@@ -133,6 +134,23 @@ async def _highest_cost(
     return total, max(0, min(left, spend["remaining"]))
 
 
+async def _not_in(ctx: RequestContext, bodies: Sequence[dict[str, Any]]) -> str | None:
+    """Why this person can't lend the run their access, if they can't."""
+    rows = await ctx.conn.execute(
+        text(
+            "SELECT g.name FROM group_members m JOIN groups g ON g.org_id = m.org_id AND g.group_id = m.group_id "
+            "WHERE m.org_id = :o AND m.user_id = :u"
+        ),
+        {"o": ctx.org, "u": ctx.user_id},
+    )
+    if missing := sorted({g for b in bodies for g in b["asker_groups"]} - {r.name for r in rows}):
+        return (
+            f"You aren't in {', '.join(missing)}, so questions asked as them would see less than their "
+            "asker does. Ask an organisation admin to add you."
+        )
+    return None
+
+
 async def _draft(ctx: RequestContext, settings: Settings, domain_id: UUID, new: NewRun) -> _Draft:
     await ctx.require_domain("eval.run", domain_id)
     await ctx.require_domain("question.ask_as_release", domain_id)
@@ -148,22 +166,7 @@ async def _draft(ctx: RequestContext, settings: Settings, domain_id: UUID, new: 
         by_unit.values(), key=lambda u: (len(u), sum(len(b["text"].encode()) for b in u)), reverse=True
     )[: new.max_units]
     asked_units, asked = len(dearest), [b for unit in dearest for b in unit]
-    reason = None
-    mine = {
-        r.name
-        for r in await ctx.conn.execute(
-            text(
-                "SELECT g.name FROM group_members m JOIN groups g ON g.org_id = m.org_id AND g.group_id = m.group_id "
-                "WHERE m.org_id = :o AND m.user_id = :u"
-            ),
-            {"o": ctx.org, "u": ctx.user_id},
-        )
-    }
-    if missing := sorted({g for b in bodies for g in b["asker_groups"]} - mine):
-        reason = (
-            f"You aren't in {', '.join(missing)}, so questions asked as them would see less than their "
-            "asker does. Ask an organisation admin to add you."
-        )
+    reason = await _not_in(ctx, bodies)
     highest = left = None
     try:
         highest, left = await _highest_cost(ctx, settings, manifests, asked)
@@ -209,7 +212,7 @@ async def start(
     draft = await _draft(ctx, settings, domain_id, new)
     if not draft.estimate["allowed"]:
         raise CannotStart(draft.estimate["reason"])
-    run_id, session_id = uuid7(), uuid7()
+    run_id = uuid7()
     test_set_version, snapshot = set_version(draft.bodies)
     # The questions as they are now. The run reads this copy, so editing the set can't change it.
     await (await store.for_org(ctx.conn, ctx.org)).put("artifact", snapshot)
@@ -289,8 +292,26 @@ async def start(
             ),
             {"o": ctx.org, "l": uuid7(), "d": domain_id, "r": run_id, "v": test_set_version},
         )
-    # The session the run asks in. Only the person's own transaction may create it, and nobody
-    # is ever given its refresh token. Signing out everywhere or being removed deletes it.
+    job_id = await _queue(ctx, domain_id, run_id, {})
+    await audit.record(
+        ctx.conn,
+        org_id=ctx.org,
+        actor_id=ctx.user_id,
+        action="eval_run.start",
+        object_kind="eval_run",
+        object_id=str(run_id),
+        detail={"kind": new.kind, "test_set": new.test_set, "questions": len(draft.bodies)},
+    )
+    return {"run_id": str(run_id), "job_id": str(job_id)}
+
+
+async def _queue(ctx: RequestContext, domain_id: UUID, run_id: UUID, extra: dict[str, UUID]) -> UUID:
+    """Open the session the run asks in, as the person asking now, and queue the job.
+
+    Only the person's own transaction may create the session, and nobody is ever given its
+    refresh token. Signing out everywhere or being removed deletes it.
+    """
+    session_id = uuid7()
     await ctx.conn.execute(
         text(
             "INSERT INTO auth_sessions (org_id, auth_session_id, user_id, family_id, family_started_at, "
@@ -304,23 +325,170 @@ async def start(
             "expires": datetime.now(UTC) + _SESSION_LASTS,
         },
     )
-    job_id = await jobs.enqueue(
+    return await jobs.enqueue(
         ctx.conn,
         org_id=ctx.org,
         kind=KIND,
-        payload={"domain_id": domain_id, "run_id": run_id, "session_id": session_id},
-        dedupe_key=f"{KIND}:{run_id}",
+        payload={
+            "domain_id": domain_id,
+            "run_id": run_id,
+            "session_id": session_id,
+            "user_id": ctx.user_id,
+            **extra,
+        },
+        # One job for each time the run is started or continued.
+        dedupe_key=f"{KIND}:{run_id}:{session_id}",
         # Saved results are kept, so trying again is cheap and a few restarts shouldn't end a run.
         max_attempts=10,
     )
+
+
+async def estimate_rest(
+    ctx: RequestContext, store: ObjectStore, settings: Settings, domain_id: UUID, run_id: UUID
+) -> dict[str, Any]:
+    """What continuing would ask and the most it can cost: only what has no saved result.
+
+    One try of each question is priced, not the three extra tries a passing failure allows. The
+    budget check doesn't need them: the model service refuses any call over the budget, so tries
+    can't overspend it, and a run that runs out stops incomplete and can be continued. A try
+    that fails after a model was paid can still take the real cost above this figure.
+    """
+    await ctx.require_domain("eval.run", domain_id)
+    await ctx.require_domain("question.ask_as_release", domain_id)
+    row = (
+        await ctx.conn.execute(
+            text(
+                "SELECT state, record, config, test_set, test_set_version FROM eval_runs "
+                "WHERE org_id = :o AND domain_id = :d AND run_id = :r"
+            ),
+            {"o": ctx.org, "d": domain_id, "r": run_id},
+        )
+    ).first()
+    if row is None:
+        raise NotFound
+    nothing = {
+        "questions": 0,
+        "answers": 0,
+        "units": 0,
+        "highest_cost_nano": None,
+        "budget_left_nano": None,
+        "allowed": False,
+    }
+    if row.state != "incomplete":
+        return {**nothing, "reason": "Only an incomplete run can be continued."}
+    if row.record.get("incomplete_reason") == STOPPED:
+        return {**nothing, "reason": "Someone stopped this run, so it isn't continued. Start a new run."}
+
+    record = row.record
+    releases = {"live": record["live_release"]}
+    if record["kind"] == "comparison":
+        releases["candidate"] = record["candidate_release"]
+    found = await ctx.conn.execute(
+        text("SELECT release_id, manifest FROM releases WHERE org_id = :o AND domain_id = :d"),
+        {"o": ctx.org, "d": domain_id},
+    )
+    manifests = {r.release_id: r.manifest for r in found}
+    if not set(releases.values()) <= set(manifests):
+        return {**nothing, "reason": "A release this run asks has gone. Start a new run."}
+    if not await live_bodies(ctx, domain_id, row.test_set):
+        return {**nothing, "reason": f"The {row.test_set} set has gone. Start a new run."}
+    files = await store.for_org(ctx.conn, ctx.org)
+    bodies = json.loads(await files.get(f"org/{ctx.org}/artifact/{row.test_set_version}"))
+    groups = await ctx.conn.execute(text("SELECT name FROM groups WHERE org_id = :o"), {"o": ctx.org})
+    if gone := sorted({g for b in bodies for g in b["asker_groups"]} - {g.name for g in groups}):
+        said = f"The access group {', '.join(gone)} no longer exists. Start a new run."
+        return {**nothing, "reason": said}
+
+    saved = await ctx.conn.execute(
+        text("SELECT question_id, release_role FROM question_results WHERE org_id = :o AND run_id = :r"),
+        {"o": ctx.org, "r": run_id},
+    )
+    done = {(r.question_id, r.release_role) for r in saved}
+    by_unit: dict[str, list[dict[str, Any]]] = {}
+    for body in bodies:
+        by_unit.setdefault(body["cluster_id"] or body["question_id"], []).append(body)
+    # The order was locked at the start, so which units are left is known exactly.
+    units = unit_order(row.config["seed"], by_unit)[: row.config["max_units"]]
+    left_to_ask = {
+        role: [b for u in units for b in by_unit[u] if (b["question_id"], role) not in done]
+        for role in releases
+    }
+    open_units = sum(
+        any((b["question_id"], role) not in done for b in by_unit[u] for role in releases) for u in units
+    )
+    reason = await _not_in(ctx, bodies)
+    highest: int | None = 0
+    budget_left = None
+    try:
+        for role, release in releases.items():
+            cost, budget_left = await _highest_cost(ctx, settings, [manifests[release]], left_to_ask[role])
+            highest = (highest or 0) + cost
+    except httpx.HTTPError, ValueError, KeyError:
+        highest = None
+        reason = reason or "The model service did not answer, so the cost can't be worked out. Try again."
+    if reason is None and highest and highest > (budget_left or 0):
+        reason = (
+            "Finishing the run could cost more than is left of the eval budget. Raise the budget "
+            "that ASSAY_EVAL_BUDGET names."
+        )
+    return {
+        "questions": len({b["question_id"] for asked in left_to_ask.values() for b in asked}),
+        "answers": sum(map(len, left_to_ask.values())),
+        "units": open_units,
+        "highest_cost_nano": highest,
+        "budget_left_nano": budget_left,
+        "allowed": reason is None,
+        "reason": reason,
+    }
+
+
+async def continue_run(
+    ctx: RequestContext, store: ObjectStore, settings: Settings, domain_id: UUID, run_id: UUID
+) -> dict[str, str]:
+    """Carry an incomplete run on: same config, order, releases, results and decisions."""
+    await ctx.require_domain("eval.run", domain_id)
+    # Held until the job is queued, so a second press waits and then finds the run queued.
+    await ctx.conn.execute(
+        text("SELECT 1 FROM eval_runs WHERE org_id = :o AND domain_id = :d AND run_id = :r FOR UPDATE"),
+        {"o": ctx.org, "d": domain_id, "r": run_id},
+    )
+    rest = await estimate_rest(ctx, store, settings, domain_id, run_id)
+    if not rest["allowed"]:
+        raise CannotStart(rest["reason"])
+    last = (
+        await ctx.conn.execute(
+            text(
+                "SELECT trace_id FROM traces WHERE org_id = :o AND domain_id = :d AND run_id = :r "
+                "ORDER BY started_at DESC, trace_id DESC LIMIT 1"
+            ),
+            {"o": ctx.org, "d": domain_id, "r": run_id},
+        )
+    ).scalar()
+    record = (
+        await ctx.conn.execute(
+            text(
+                "UPDATE eval_runs SET state = 'queued', record = (record - 'incomplete_reason') || "
+                '\'{"state": "queued", "finished_at": null}\' WHERE org_id = :o AND run_id = :r RETURNING record'
+            ),
+            {"o": ctx.org, "r": run_id},
+        )
+    ).scalar_one()
+    await ctx.conn.execute(
+        text(
+            "UPDATE eval_runs SET report = jsonb_set(report, '{run}', CAST(:record AS jsonb)) "
+            "WHERE org_id = :o AND run_id = :r AND report IS NOT NULL"
+        ),
+        {"o": ctx.org, "r": run_id, "record": json.dumps(record)},
+    )
+    job_id = await _queue(ctx, domain_id, run_id, {} if last is None else {"after": last})
     await audit.record(
         ctx.conn,
         org_id=ctx.org,
         actor_id=ctx.user_id,
-        action="eval_run.start",
+        action="eval_run.continue",
         object_kind="eval_run",
         object_id=str(run_id),
-        detail={"kind": new.kind, "test_set": new.test_set, "questions": len(draft.bodies)},
+        detail={"answers_left": rest["answers"]},
     )
     return {"run_id": str(run_id), "job_id": str(job_id)}
 
@@ -346,7 +514,7 @@ async def stop(ctx: RequestContext, domain_id: UUID, run_id: UUID) -> None:
             "jsonb_build_object('state', 'incomplete', 'incomplete_reason', CAST(:why AS text)) "
             "WHERE org_id = :o AND run_id = :r"
         ),
-        {"o": ctx.org, "r": run_id, "why": "Someone stopped the run."},
+        {"o": ctx.org, "r": run_id, "why": STOPPED},
     )
     await audit.record(
         ctx.conn,

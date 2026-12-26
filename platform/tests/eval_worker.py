@@ -34,7 +34,13 @@ class Claimed:
 
 
 async def work_one(
-    db: Database, settings: Settings, gateway_url: str, *, lease: float = 30, settle: float = 0.5
+    db: Database,
+    settings: Settings,
+    gateway_url: str,
+    *,
+    lease: float = 30,
+    settle: float = 0.5,
+    pauses: tuple[float, float, float] = (0.05, 0.05, 0.05),
 ) -> Job | None:
     """Claim one eval job and carry it out. None when there is nothing to claim."""
     queue = JobWorker(db, lease=timedelta(seconds=lease), backoff=timedelta(0))
@@ -50,7 +56,7 @@ async def work_one(
 
     beating = asyncio.create_task(keep_alive())
     try:
-        await eval_job.carry_out(db, settings, claimed, gateway_url=gateway_url, settle=settle)
+        await eval_job.carry_out(db, settings, claimed, gateway_url=gateway_url, settle=settle, pauses=pauses)
     except Exception:
         await queue.fail(job, "internal")
         raise
@@ -63,7 +69,7 @@ async def work_one(
     return job
 
 
-async def main(gateway_url: str, die_at: int, lease: float, settle: float) -> None:
+async def main(gateway_url: str, die_at: int, lease: float, settle: float, pause: float = 0.05) -> None:
     if die_at:
         save = eval_job._Store.save
         saved = 0
@@ -80,11 +86,12 @@ async def main(gateway_url: str, die_at: int, lease: float, settle: float) -> No
     db = Database(settings.app_url())
     try:
         # The queue is the database, so there is no event to wait for.
-        while await work_one(db, settings, gateway_url, lease=lease, settle=settle) is None:  # noqa: ASYNC110
+        pauses = (pause, pause, pause)
+        while await work_one(db, settings, gateway_url, lease=lease, settle=settle, pauses=pauses) is None:  # noqa: ASYNC110
             await asyncio.sleep(0.2)
     finally:
         await db.close()
 
 
 if __name__ == "__main__":
-    asyncio.run(main(sys.argv[1], int(sys.argv[2]), float(sys.argv[3]), float(sys.argv[4])))
+    asyncio.run(main(sys.argv[1], int(sys.argv[2]), *map(float, sys.argv[3:])))

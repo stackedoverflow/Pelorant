@@ -1,11 +1,13 @@
 """Whole runs against an asker and a store held in memory: no services. The records are made by
 hand, so which answers are right is chosen by each test and nothing here measures any model."""
 
+import asyncio
 import json
 import math
 import random
 from collections import Counter
 from collections.abc import Callable, Sequence
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 from uuid import uuid7
@@ -67,6 +69,8 @@ class Memory:
         self.asked: Counter[tuple[str, Role]] = Counter()
         self.saved: dict[tuple[str, Role], Result] = {}
         self.why: str | None = None
+        self.looks: dict[int, tuple[str, int]] = {}
+        self.stages: list[str] = []
         self.die_after: int | None = None
 
     async def ask(self, item: Item, role: Role) -> Reply:
@@ -75,6 +79,9 @@ class Memory:
             self.asked[side] += 1
             self.records[side] = self._answer(item, role)
         return self.records[side]
+
+    async def again(self, item: Item, role: Role) -> Reply:
+        raise AssertionError("these records say nothing that may pass")
 
     def _answer(self, item: Item, role: Role) -> Reply:
         how = self.how(item.question_id, role)
@@ -91,7 +98,7 @@ class Memory:
         if how == DOWN:
             trace |= {"outcome": "error", "error_code": "models_unavailable", "answer": None}
         if how == DOWN:  # a stored stage carries a code only when it failed
-            trace["stages"] = [{**trace["stages"][0], "error_code": "provider_error"}]
+            trace["stages"] = [{**trace["stages"][0], "error_code": "provider_auth"}]
         return Reply(trace, answer)
 
     async def results(self) -> list[Result]:
@@ -102,11 +109,14 @@ class Memory:
             raise _Died  # the process is gone: the record is stored, the result is not
         self.saved[result.question_id, result.role] = result
 
-    async def look(self, decision: dict[str, Any] | None, results: Sequence[Result]) -> None:
-        pass
+    async def look(
+        self, decision: dict[str, Any] | None, results: Sequence[Result], *, interrupted: bool = False
+    ) -> None:
+        if decision is not None and not interrupted:
+            self.looks.setdefault(decision["look"], (decision["decision"], decision["units"]))
 
-    async def progress(self, done: int, total: int) -> None:
-        pass
+    async def progress(self, done: int, total: int, stage: str) -> None:
+        self.stages.append(stage)
 
     async def stopped(self) -> str | None:
         return self.why
@@ -254,6 +264,136 @@ async def test_a_stop_is_the_reason_even_when_it_first_shows_as_a_refusal() -> N
     memory.ask = refused_once_stopped  # type: ignore[method-assign,assignment]
     ended = await execute(p, memory, memory)
     assert (ended.state, ended.reason) == ("incomplete", "stopped")
+
+
+# A passing failure: waited out, asked again, and never a verdict
+
+
+class Flaky(Memory):
+    """Answers only after some tries of a question that only say the provider failed."""
+
+    def __init__(self, how: How, failing: dict[tuple[str, Role], int], code: str = "provider_error") -> None:
+        super().__init__(how)
+        self.failing, self.code = failing, code
+        self.tries: Counter[tuple[str, Role]] = Counter()
+        self.log: list[tuple[str, Role, float]] = []
+        self.hold = 0.0
+
+    def _try(self, item: Item, role: Role) -> Reply:
+        side = (item.question_id, role)
+        self.tries[side] += 1
+        self.log.append((*side, asyncio.get_running_loop().time()))
+        if self.tries[side] <= self.failing.get(side, 0):
+            trace = self._answer(item, role).trace
+            stages = [{**trace["stages"][0], "error_code": self.code}]
+            trace = {**trace, "outcome": "error", "stages": stages, "answer": None}
+            return Reply(trace, "", self.tries[side])
+        self.records[side] = replace(self._answer(item, role), tries=self.tries[side])
+        self.asked[side] += 1
+        return self.records[side]
+
+    async def ask(self, item: Item, role: Role) -> Reply:
+        return self.records.get((item.question_id, role)) or self._try(item, role)
+
+    async def again(self, item: Item, role: Role) -> Reply:
+        assert (item.question_id, role) not in self.records, "asked again after an answer"
+        return self._try(item, role)
+
+
+PAUSES = (0.05, 0.1, 0.2)
+
+
+async def test_a_passing_failure_pauses_the_whole_run_and_asks_only_that_side_again() -> None:
+    p = plan([item(n) for n in range(12)], look_every=12)
+    order = gate_check.unit_order(1, {i.unit_id for i in p.items})
+    memory = Flaky(by_chance(1, 1, 1), {(order[2], "candidate"): 3})
+    ended = await execute(p, memory, memory, at_once=2, pauses=PAUSES)
+    assert (ended.state, len(memory.saved)) == ("complete", 24)
+    assert all(r.failed is None for r in memory.saved.values())
+    tries = [t for q, r, t in memory.log if (q, r) == (order[2], "candidate")]
+    assert [round(b - a, 2) >= want for a, b, want in zip(tries[:-1], tries[1:], PAUSES, strict=True)] == [
+        True
+    ] * 3
+    assert memory.tries[order[2], "live"] == 1
+    # Nothing new was started while it paused.
+    assert not [
+        (q, r) for q, r, t in memory.log if tries[0] < t < tries[-1] and q not in (order[2], order[3])
+    ]
+    assert "waiting" in memory.stages
+
+
+async def test_a_failure_that_outlasts_the_pauses_stops_the_run() -> None:
+    p = plan([item(n) for n in range(6)])
+    memory = Flaky(by_chance(1, 1, 1), {("q000", "live"): 99}, "unreachable")
+    ended = await execute(p, memory, memory, pauses=PAUSES)
+    assert (ended.state, ended.reason) == ("incomplete", "models_unavailable")
+    assert memory.tries["q000", "live"] == 4
+    assert ("q000", "live") not in memory.saved
+
+
+@pytest.mark.parametrize("code", ["over_budget", "paid_calls_off", "provider_auth", "model_mismatch"])
+async def test_a_failure_that_cannot_pass_by_itself_is_not_tried_again(code: str) -> None:
+    p = plan([item(n) for n in range(6)])
+    memory = Flaky(by_chance(1, 1, 1), {("q000", "live"): 99}, code)
+    ended = await execute(p, memory, memory, pauses=PAUSES)
+    assert ended.state == "incomplete"
+    assert memory.tries["q000", "live"] == 1
+    assert "waiting" not in memory.stages
+
+
+async def test_tries_already_stored_count_after_a_kill_in_a_pause() -> None:
+    p = plan([item(n) for n in range(4)])
+    memory = Flaky(by_chance(1, 1, 1), {("q000", "live"): 99})
+    stored = [memory._try(p.items[0], "live") for _ in range(3)][-1]
+    ask = memory.ask
+
+    async def resumed(asked: Item, role: Role) -> Reply:
+        return stored if (asked.question_id, role) == ("q000", "live") else await ask(asked, role)
+
+    memory.ask = resumed  # type: ignore[method-assign,assignment]
+    ended = await execute(p, memory, memory, pauses=PAUSES)
+    assert ended.state == "incomplete"
+    # One pause was left, so one more try: not three.
+    assert memory.tries["q000", "live"] == 4
+
+
+async def test_a_person_can_stop_a_run_during_a_pause() -> None:
+    p = plan([item(n) for n in range(6)])
+    memory = Flaky(by_chance(1, 1, 1), {("q000", "live"): 99})
+
+    async def press() -> None:
+        while "waiting" not in memory.stages:  # noqa: ASYNC110
+            await asyncio.sleep(0.01)
+        memory.why = "stopped"
+
+    async with asyncio.timeout(10):
+        pressing = asyncio.create_task(press())
+        ended = await execute(p, memory, memory, pauses=(3600, 3600, 3600))
+        await pressing
+    assert (ended.state, ended.reason) == ("incomplete", "stopped")
+
+
+@pytest.mark.parametrize(("seed", "broke_at"), [(1, 0), (2, 37), (3, 40), (4, 95)])
+async def test_a_run_interrupted_and_continued_ends_as_one_never_interrupted(
+    seed: int, broke_at: int
+) -> None:
+    p = plan([item(n) for n in range(200)], seed=seed, look_every=20)
+    how = by_chance(seed, 0.7, 0.75)
+    order = gate_check.unit_order(seed, {i.unit_id for i in p.items})
+    whole, straight = await run(p, how)
+    memory = Flaky(how, {(order[broke_at], "candidate"): 1}, "over_budget")
+    first = await execute(p, memory, memory)
+    assert first.state == "incomplete"
+    before = dict(memory.looks)
+    ended = await execute(p, memory, memory)
+    assert ended.state == "complete"
+    assert ended.decision is not None
+    assert whole.decision is not None
+    for part in ("decision", "units", "look", "looks"):
+        assert ended.decision[part] == whole.decision[part], part
+    assert memory.looks == straight.looks
+    assert before.items() <= memory.looks.items()
+    assert set(memory.asked.values()) == {1}
 
 
 def close(found: float | None, expected: float | None) -> None:
