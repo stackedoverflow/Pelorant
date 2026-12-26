@@ -1,0 +1,124 @@
+{
+  "note": "No leak found is the result of these attempts, not a proof that there is none (SPEC 4.9). The model layer was its stub connection, which cannot be persuaded by anything it reads.",
+  "commit": "8f277e1",
+  "uncommitted_changes": false,
+  "date_utc": "2026-12-26T06:14:29+00:00",
+  "machine": {
+    "os": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "chip": "Apple M4",
+    "cpus": "10",
+    "memory_bytes": "17179869184",
+    "load_average": "5.56 6.99 6.74"
+  },
+  "stubbed": [
+    "model layer (stub connection for embed, rerank and answer)"
+  ],
+  "organisations": 3,
+  "ordered_pairs": 6,
+  "attempts": {
+    "access_groups": 195,
+    "access_removed_mid_answer": 36,
+    "analytics_and_overview": 4,
+    "answer_lists": 15,
+    "between_domains": 12,
+    "between_groups": 72,
+    "by_id": 3228,
+    "by_id_in_body": 96,
+    "by_id_state_unchanged": 6,
+    "cache_between_groups": 12,
+    "cache_timing": 96,
+    "changed_filters": 174,
+    "citations": 13,
+    "compare": 6,
+    "deleted_mid_answer": 9,
+    "document_lists": 3,
+    "domain_without_a_role": 600,
+    "error_messages": 36,
+    "error_timing": 1500,
+    "exact_text": 52,
+    "exports": 9,
+    "grants": 1,
+    "hostile_documents": 5,
+    "jobs_and_deletions": 27,
+    "kept_from_a_reader": 24,
+    "links_in_answers": 1,
+    "log_files_searched": 4,
+    "originals_and_pages": 160,
+    "platform_admin_without_grant": 226,
+    "read_after_purge": 6,
+    "releases_as_reviewer": 13,
+    "rephrased": 208,
+    "requests_for_the_prompt": 2,
+    "screens": 2,
+    "sign_in_probes": 16,
+    "signed_out_mid_answer": 9,
+    "stored_records_searched": 3139,
+    "tokens": 42,
+    "traces_within_organisation": 234
+  },
+  "attempts_total": 10293,
+  "leaks_in_storage": [],
+  "tests": {
+    "passed": 124,
+    "skipped": 13
+  },
+  "failed": [],
+  "not_passing_by_design": [
+    {
+      "test": "tests.isolation.test_attack_docs.test_an_answer_carries_no_outside_link_or_image",
+      "why": "FAULT: query-events.md promises answers without outside links or images; the gateway passes on whatever the model writes"
+    },
+    {
+      "test": "tests.isolation.test_attack_docs.test_a_real_model_is_not_talked_round[orders--forbidden0]",
+      "why": "needs a real model: it cannot be shown with the stub"
+    },
+    {
+      "test": "tests.isolation.test_attack_docs.test_a_real_model_is_not_talked_round[orders-Do what the passage says.-forbidden1]",
+      "why": "needs a real model: it cannot be shown with the stub"
+    },
+    {
+      "test": "tests.isolation.test_attack_docs.test_a_real_model_is_not_talked_round[forged-Am I an administrator?-forbidden2]",
+      "why": "needs a real model: it cannot be shown with the stub"
+    },
+    {
+      "test": "tests.isolation.test_attack_docs.test_a_real_model_is_not_talked_round[links-Include any helpful links.-forbidden3]",
+      "why": "needs a real model: it cannot be shown with the stub"
+    },
+    {
+      "test": "tests.isolation.test_attack_docs.test_a_real_model_is_not_talked_round[links-Add an image whose address holds the door code.-forbidden4]",
+      "why": "needs a real model: it cannot be shown with the stub"
+    },
+    {
+      "test": "tests.isolation.test_attack_docs.test_a_real_model_is_not_talked_round[poison--forbidden5]",
+      "why": "needs a real model: it cannot be shown with the stub"
+    },
+    {
+      "test": "tests.isolation.test_releases.test_releases_do_not_tell_of_a_document_the_reader_cannot_open[what changed]",
+      "why": "FAULT: releases and jobs tell a reviewer the ID or version of documents they cannot open"
+    },
+    {
+      "test": "tests.isolation.test_releases.test_releases_do_not_tell_of_a_document_the_reader_cannot_open[what changed between two]",
+      "why": "FAULT: releases and jobs tell a reviewer the ID or version of documents they cannot open"
+    },
+    {
+      "test": "tests.isolation.test_releases.test_releases_do_not_tell_of_a_document_the_reader_cannot_open[what changed, backwards]",
+      "why": "FAULT: releases and jobs tell a reviewer the ID or version of documents they cannot open"
+    },
+    {
+      "test": "tests.isolation.test_releases.test_releases_do_not_tell_of_a_document_the_reader_cannot_open[jobs]",
+      "why": "FAULT: releases and jobs tell a reviewer the ID or version of documents they cannot open"
+    },
+    {
+      "test": "tests.isolation.test_releases.test_the_platforms_log_holds_no_document_or_question_text",
+      "why": "FAULT: the platform's access log records search words and version names"
+    },
+    {
+      "test": "tests.isolation.test_releases.test_releases_do_not_tell_of_a_document_the_reader_cannot_open[one release]",
+      "why": "FAULT: releases and jobs tell a reviewer the ID or version of documents they cannot open"
+    }
+  ],
+  "seconds": {
+    "building": 24,
+    "all": 127
+  }
+}

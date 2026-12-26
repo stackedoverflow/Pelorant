@@ -204,6 +204,12 @@
       "keep": {
        "type": "integer"
       },
+      "candidates": {
+       "type": "integer",
+       "minimum": 5,
+       "maximum": 200,
+       "description": "How many passages, best fused rank first, are reranked. Missing in older releases: all, up to 200"
+      },
       "degraded_policy": {
        "enum": [
         "answer",
@@ -702,6 +708,15 @@
     },
     "cost_nano": {
      "type": "integer"
+    },
+    "sealed_readers": {
+     "type": "integer",
+     "description": "People who had read questions of this sealed set, to accept them, before the run. Missing in older runs"
+    },
+    "gate_changed": {
+     "type": "array",
+     "items": { "type": "string" },
+     "description": "Gate settings that weren't the built-in ones. Missing in older runs"
     },
     "sealed_looks": {
      "type": "integer"

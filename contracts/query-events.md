@@ -31,4 +31,9 @@ Citations in model output are `[n]`, with n a passage number from the prompt. Th
 
 The answer's shape, and the `NOT_IN_SOURCES` signal, are in `answer-format.md`. Hold back output until it is clear that the reply isn't that signal.
 
-Answers are plain text with light Markdown: paragraphs, lists, tables, bold. No raw HTML, images or outside links.
+Answers are plain text with light Markdown: paragraphs, lists, tables, bold. No raw HTML, images or outside links. The gateway makes this true before anything leaves, for the stream, the record and the cache alike:
+
+- An image is removed. A Markdown link becomes its text. A tag is removed, and its text stays.
+- A web or mail address stays, as plain text, only when a passage in the prompt has exactly that address. Otherwise it becomes "[link removed]".
+- Text is held back while it could still be the start of one of these, so half a link never shows.
+- The record gets the decision `link_removed` with the count, and `why` says so. The addresses themselves aren't recorded: they may carry data out.

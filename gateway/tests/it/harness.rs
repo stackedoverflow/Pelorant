@@ -237,6 +237,8 @@ pub struct Options {
     pub telemetry_url: Option<String>,
     /// Where the gateway sends files, when not straight to the file store.
     pub files_url: Option<String>,
+    /// Where the gateway searches, when not straight to the vector store.
+    pub vectors_url: Option<String>,
     /// Let the platform make the database and hold the keys, in place of the fixtures.
     pub platform: Option<Platform>,
 }
@@ -254,6 +256,7 @@ impl Default for Options {
             org_requests_per_minute: 100_000,
             telemetry_url: None,
             files_url: None,
+            vectors_url: None,
             platform: None,
         }
     }
@@ -379,7 +382,7 @@ impl Gateway {
             database_url: format!("postgres://assay_app@{PG}/{database}"),
             database_password: secret("postgres_app"),
             database_connections: options.database_connections,
-            qdrant_url: QDRANT.to_owned(),
+            qdrant_url: options.vectors_url.unwrap_or_else(|| QDRANT.to_owned()),
             qdrant_key: secret("qdrant_key"),
             files_url: options.files_url.unwrap_or_else(|| S3.to_owned()),
             files_bucket: bucket.clone(),

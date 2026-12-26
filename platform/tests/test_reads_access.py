@@ -7,7 +7,10 @@ from uuid import UUID, uuid7
 
 import httpx
 import pytest
+from assay_platform.files.store import ObjectStore
 from assay_platform.reads import api as reads
+from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy.pool import NullPool
 
 from tests.reads_copies import copy
 from tests.reads_stack import Organisation, Publisher
@@ -26,6 +29,7 @@ ROUTES = {
     f"{_D}/runs": "",
     f"{_D}/runs/{{run_id}}": "",
     f"{_D}/runs/{{run_id}}/questions": "",
+    f"{_D}/runs/{{run_id}}/refusal-line": "",
 }
 # What a path names, so someone else's ID can be put in its place.
 NAMED = ("{domain_id}", "{trace_id}", "{run_id}")
@@ -59,9 +63,17 @@ async def site(reader: Publisher) -> Site:
     run_id = uuid7()
     report = {"rows": [], "names": {"organisation": "o"}}
     record = {"data": "measured", "started_at": "2026-12-25T00:00:00Z", "cost_nano": 0}
+    engine = create_async_engine(reader.world.settings.owner_url(), poolclass=NullPool)
+    async with engine.connect() as conn:
+        files = await ObjectStore(reader.world.settings).for_org(conn, org.tenant.org_id)
+    await engine.dispose()
+    snapshot = json.dumps([{"question_id": "secret", "key": {"type": "number"}}]).encode()
     await reader.world.sql(
-        "INSERT INTO eval_runs (org_id, run_id, domain_id, kind, state, test_set, test_set_version, record, report) "
-        "VALUES (:o, :r, :d, 'single', 'complete', 'dev', '1', CAST(:record AS jsonb), CAST(:report AS jsonb))",
+        "INSERT INTO eval_runs (org_id, run_id, domain_id, kind, state, live_release, test_set, test_set_version, "
+        "record, config, report) VALUES (:o, :r, :d, 'single', 'complete', :live, 'dev', :version, "
+        "CAST(:record AS jsonb), '{\"seed\": 1}', CAST(:report AS jsonb))",
+        live=org.release_id,
+        version=(await files.put("artifact", snapshot)).rsplit("/", 1)[1],
         o=org.tenant.org_id,
         r=run_id,
         d=org.tenant.domain,
@@ -125,16 +137,16 @@ async def test_another_organisation_finds_nothing_stubbed_models(reader: Publish
 
 # Status per route for each caller, in the order of ROUTES. The trace named is the manager's.
 EXPECTED: dict[str, tuple[int, ...]] = {
-    #                     over mod answers trace compare export analytics runs run questions
-    "org_admin": (200, 200, 200, 200, 200, 200, 200, 200, 200, 200),
-    "domain_owner": (200, 403, 200, 200, 200, 200, 200, 200, 200, 200),
+    #                     over mod answers trace compare export analytics runs run questions line
+    "org_admin": (200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200),
+    "domain_owner": (200, 403, 200, 200, 200, 200, 200, 200, 200, 200, 200),
     # Not a manager, so the trace that used the managers' document is not there.
-    "reviewer": (200, 403, 200, 404, 404, 403, 200, 200, 200, 200),
-    "member": (200, 403, 200, 404, 404, 403, 403, 403, 403, 403),
-    "manager": (200, 403, 200, 200, 200, 403, 403, 403, 403, 403),
+    "reviewer": (200, 403, 200, 404, 404, 403, 200, 200, 200, 200, 200),
+    "member": (200, 403, 200, 404, 404, 403, 403, 403, 403, 403, 403),
+    "manager": (200, 403, 200, 200, 200, 403, 403, 403, 403, 403, 403),
     # Without a grant the database shows no domain at all, so there is nothing to refuse.
-    "platform_admin": (403, 200, 404, 404, 404, 404, 404, 404, 404, 404),
-    "granted_admin": (200, 200, 200, 200, 200, 200, 200, 200, 200, 200),
+    "platform_admin": (403, 200, 404, 404, 404, 404, 404, 404, 404, 404, 404),
+    "granted_admin": (200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200),
 }
 
 

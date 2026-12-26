@@ -16,6 +16,7 @@ Updated by whoever changes it. "Tested" means a command showed it.
 - Model trial: results in `docs/models.md`. $0.0094 spent on it, and $0.0142 in all by 26 December 2026
 
 - Metrics: every code-scored metric, the answer-key marker and single-release intervals. Ranking metrics match `ir_measures` on 1,000 random rankings. The marker agrees with a hand marking on 30 real answers, though one of its rules was added after seeing them. Dashboard measurements, a time and cost breakdown per answer, and release comparison are built. Not yet run on real traces
+- Isolation: 10,293 attempts through the public address, between three organisations and between groups, found no leak between them. That is a result, not a proof. Inside one organisation it found a release naming hidden documents, a log with search words, and links passed on (order K). What a real model does with hostile documents is not tested (`docs/evidence/isolation.md`)
 - Release gate: `assay gate` decides from a results file, and `assay validate-gate` measures the gate on simulated releases. Results are in `evals/runs/gate-validation/`
 - Second gate: an independent version that can recheck any stored decision. The two gave the same record on 3,000 random runs (`ASSAY_GATE_CASES=3000 ASSAY_GATE_SEED=100`)
 
@@ -49,8 +50,9 @@ Updated by whoever changes it. "Tested" means a command showed it.
 - Gate: planted pipeline faults, which need the real pipeline
 - Data layer: a sign-in limit shared between server processes
 - Gateway: trying a release on live traffic. Its request limits and answer cache are per process, and it has not met a real OpenTelemetry collector
+- **Several people at once:** with two or more asking on a busy M4, over 85% of answers were refused because reranking ran out of time. Being fixed (order K)
 - **No comparison can end in promote yet.** The hard checks never run, and nobody can accept test questions on a screen. Both are being built (orders H and I)
 - A report for a run of one release: it is shown as a comparison with half missing (order I)
 - Eval runs: a job that fails for good leaves its run as "running" (order H)
-- The full isolation and load tests of phase 2, and `docs/build-plan.md` from phase 3 onwards
+- `docs/build-plan.md` from phase 3 onwards
 - The public filings domain

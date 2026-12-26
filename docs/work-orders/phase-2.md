@@ -158,3 +158,18 @@ The sums live in `evals/` and know nothing of the platform. The endpoint only ga
 **Done when** the counts match a slow recount done separately for every line on random runs; replaying with a line gives the same counts as a real stub run of a release that has that line; and on simulated runs where no line helps, `clear` is true in at most 5% of them, measured and written down.
 
 The screen is part of order I: the scores of questions that should be answered and of those that should be refused, on one axis, with a line to drag. The four counts change as it moves, and any point opens its trace.
+
+### K. Several people at once, and the faults the attacks found (`work/crowd`)
+
+**Owns** `gateway/`, `models/`, `config/`, the `rerank` service in `compose.yaml`, `platform/src/assay_platform/releases/` and the jobs list, the access log's settings, `tests/isolation/`, `tests/load/`, their tests, `docs/evidence/crowd.md`, `scripts/evidence.d/crowd`.
+
+Order G showed that two people asking at once is enough to turn nearly every answer into a refusal: reranking runs past its 3 seconds, and the server keeps ranking for requests that have given up. Reranking itself is not up for discussion.
+
+1. `retrieval.md` "How many go in" and "Waiting beats refusing"; `model-layer.md` `at_once`; the built-in `degraded_policy`.
+2. No outside links or images (`query-events.md`). Test every split of a link across streamed pieces.
+3. Hidden documents never named in releases, changes and jobs (`releases.md`).
+4. The access log keeps method, path without IDs' names or any query, status and time. No search words, titles or version names.
+5. The expected failures in `tests/isolation/` become ordinary tests. Add: what a reviewer who can't open a document sees of an eval run's questions and results.
+6. Its result file says `code_version` as `eval-runs.md` describes, once order H has `scripts/code-version`.
+
+**Done when** 1, 2, 4 and 8 people asking at once with the real reranker get no refusal caused by waiting, or the report says plainly at how many it begins and what limits it; and the full isolation suite passes with no expected failure except those that need a real model.
