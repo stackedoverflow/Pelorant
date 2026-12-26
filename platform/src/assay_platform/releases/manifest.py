@@ -94,6 +94,7 @@ SETTINGS: dict[str, Setting] = {
     "fusion.k": Setting(60, 1, 1_000, config_key="retrieval.fusion_k"),
     "fusion.dense_weight_bp": Setting(10_000, 0, 10_000, config_key="retrieval.dense_weight_bp"),
     "fusion.keyword_weight_bp": Setting(10_000, 0, 10_000, config_key="retrieval.keyword_weight_bp"),
+    "reranker.candidates": Setting(30, 5, 200),
     "reranker.keep": Setting(8, 1, 100, config_key="retrieval.rerank_passages_out"),
     "reranker.degraded_policy": Setting(
         "refuse", choices=("answer", "refuse"), config_key="answer.degraded_policy"
@@ -136,6 +137,11 @@ async def settings(
             assert isinstance(wanted, int | str)  # noqa: S101 (checked just above)
             value, origin = wanted, "domain"
         out[path] = (value, origin)
+    # Built in, what to do without a score follows whether the score decides anything: answer
+    # while no line is tuned, refuse once one is. A value somebody set stands.
+    if out["reranker.degraded_policy"][1] == "built_in":
+        untuned = out["refusal_threshold"][0] == NO_THRESHOLD
+        out["reranker.degraded_policy"] = ("answer" if untuned else "refuse", "built_in")
     return out
 
 

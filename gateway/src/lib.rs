@@ -9,6 +9,7 @@ pub mod canonical;
 pub mod files;
 pub mod http;
 pub mod limit;
+pub mod links;
 pub mod model;
 pub mod pipeline;
 pub mod positions;

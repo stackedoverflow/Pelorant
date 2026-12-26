@@ -37,6 +37,10 @@ pub struct Script {
     pub embed_short: bool,
     pub rerank_delay_ms: u64,
     pub rerank_error: Option<&'static str>,
+    /// How long the model layer says the call waited for its turn.
+    pub rerank_queued_ms: u64,
+    /// The deadline passes while the call still waits, so nothing is ever sent.
+    pub rerank_never_gets_a_turn: bool,
     /// Score by a word found in the passage; others get `rerank_default`.
     pub rerank_scores: Vec<(&'static str, u32)>,
     pub rerank_default: u32,
@@ -57,6 +61,8 @@ impl Default for Script {
             embed_short: false,
             rerank_delay_ms: 0,
             rerank_error: None,
+            rerank_queued_ms: 0,
+            rerank_never_gets_a_turn: false,
             rerank_scores: Vec::new(),
             rerank_default: 900_000,
             generate_error: None,
@@ -177,6 +183,14 @@ async fn rerank(State(stub): State<Arc<Stub>>, Json(body): Json<Value>) -> Respo
     stub.bill("rerank", &body);
     let script = stub.now();
     tokio::time::sleep(Duration::from_millis(script.rerank_delay_ms)).await;
+    if script.rerank_never_gets_a_turn {
+        let mut unsent = call("rerank", &script, None);
+        unsent["attempts"] = json!([]);
+        unsent["usage"]["source"] = "estimate".into();
+        unsent["timing"]["queued_ms"] = script.rerank_queued_ms.into();
+        let error = json!({ "code": "deadline", "message": "scripted", "retryable": false, "call": unsent });
+        return (StatusCode::GATEWAY_TIMEOUT, Json(json!({ "error": error }))).into_response();
+    }
     if let Some(code) = script.rerank_error {
         return error(code);
     }
@@ -190,8 +204,9 @@ async fn rerank(State(stub): State<Arc<Stub>>, Json(body): Json<Value>) -> Respo
             found.map_or(script.rerank_default, |f| f.1)
         })
         .collect();
-    Json(json!({ "scores": scores, "call": call("rerank", &script, script.rerank_reports) }))
-        .into_response()
+    let mut made = call("rerank", &script, script.rerank_reports);
+    made["timing"]["queued_ms"] = script.rerank_queued_ms.into();
+    Json(json!({ "scores": scores, "call": made })).into_response()
 }
 
 fn event(name: &str, data: Value) -> Bytes {

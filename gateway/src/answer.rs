@@ -2,6 +2,8 @@
 //! `query-events.md`): holds back the refusal signal, strips `[n]` markers that can arrive split
 //! across chunks, and records which text each citation covers, in code points.
 
+use crate::links::Links;
+
 const SIGNAL: &str = "NOT_IN_SOURCES";
 /// A bracket longer than this is ordinary text, not a citation.
 const LONGEST_MARKER: usize = 24;
@@ -30,6 +32,8 @@ enum Head {
 
 #[derive(Default)]
 pub struct Answer {
+    /// Reads the reply first, so everything after it sees only what may be shown.
+    links: Links,
     passages: u32,
     head: Head,
     held: String,
@@ -52,6 +56,17 @@ impl Answer {
         }
     }
 
+    /// Addresses these passages have may appear in the answer.
+    pub fn allowing<'a>(mut self, passages: impl IntoIterator<Item = &'a str>) -> Self {
+        self.links = Links::new(passages);
+        self
+    }
+
+    /// Links, images and addresses taken out of the reply.
+    pub fn links_removed(&self) -> u64 {
+        self.links.removed
+    }
+
     pub fn not_in_sources(&self) -> bool {
         matches!(self.head, Head::NotInSources)
     }
@@ -62,6 +77,11 @@ impl Answer {
     }
 
     pub fn push(&mut self, chunk: &str) -> Vec<Out> {
+        let chunk = self.links.push(chunk);
+        self.read(&chunk)
+    }
+
+    fn read(&mut self, chunk: &str) -> Vec<Out> {
         let mut out = Vec::new();
         match self.head {
             Head::NotInSources => {}
@@ -83,7 +103,8 @@ impl Answer {
 
     /// The stream ended: nothing more can complete a marker or the signal.
     pub fn finish(&mut self) -> Vec<Out> {
-        let mut out = Vec::new();
+        let rest = self.links.finish();
+        let mut out = self.read(&rest);
         if matches!(self.head, Head::Undecided) {
             self.release(&mut out);
         }

@@ -21,8 +21,9 @@ use crate::writer::Job;
 
 pub use run::{End, Event, Run, message};
 
-/// Time kept back from generation for the last access check.
-const RECHECK: Duration = Duration::from_millis(500);
+/// The longest an access check may take, and the time kept back from generation for the last
+/// one. An answer whose check doesn't finish is not shown, so a busy database needs some room.
+const RECHECK: Duration = Duration::from_secs(2);
 /// The backstop fires just after the deadline, so a stage's own timeout reports first.
 const GRACE: Duration = Duration::from_millis(50);
 
@@ -74,6 +75,9 @@ pub struct Reranker {
     pub model: String,
     pub revision: String,
     pub keep: usize,
+    /// How many passages are sent to be ranked. Releases made before the field send them all.
+    #[serde(default)]
+    pub candidates: Option<usize>,
     pub degraded_policy: String,
 }
 

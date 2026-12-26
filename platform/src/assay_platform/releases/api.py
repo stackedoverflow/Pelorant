@@ -158,8 +158,23 @@ async def _manifest_of(ctx: RequestContext, tenant: Tenant, release_id: str) -> 
     return made
 
 
+async def _readable(ctx: RequestContext, tenant: Tenant) -> dict[str, str]:
+    """The titles of the documents this reader can open. The database decides which those are."""
+    rows = await run(
+        ctx.conn, "SELECT document_id, title FROM documents WHERE domain_id = :dm", dm=tenant.domain_id
+    )
+    return {str(r.document_id): r.title for r in rows}
+
+
+def _shown(manifest: dict[str, Any], titles: dict[str, str]) -> dict[str, Any]:
+    """The manifest without the documents the reader can't open, which are only counted."""
+    documents = [d for d in manifest["documents"] if d["document_id"] in titles]
+    hidden = len({d["document_id"] for d in manifest["documents"]} - titles.keys())
+    return manifest if not hidden else {**manifest, "documents": documents, "documents_hidden": hidden}
+
+
 async def _changes(
-    ctx: RequestContext, before: dict[str, Any] | None, after: dict[str, Any]
+    ctx: RequestContext, tenant: Tenant, before: dict[str, Any] | None, after: dict[str, Any]
 ) -> list[schemas.Change]:
     old_settings = manifests.flatten(before) if before else {}
     new_settings = manifests.flatten(after)
@@ -170,10 +185,12 @@ async def _changes(
     ]
     old = {(d["document_id"], d["version"]) for d in before["documents"]} if before else set()
     new = {(d["document_id"], d["version"]) for d in after["documents"]}
-    titles = {
-        str(r.document_id): r.title for r in await run(ctx.conn, "SELECT document_id, title FROM documents")
-    }
+    titles = await _readable(ctx, tenant)
+    hidden: set[str] = set()
     for document_id, version in sorted(old ^ new):
+        if document_id not in titles:
+            hidden.add(document_id)
+            continue
         added = (document_id, version) in new
         changes.append(
             schemas.Change(
@@ -181,10 +198,12 @@ async def _changes(
                 before=None if added else version,
                 after=version if added else None,
                 document=schemas.DocumentChange(
-                    document_id=UUID(document_id), title=titles.get(document_id, ""), version=version
+                    document_id=UUID(document_id), title=titles[document_id], version=version
                 ),
             )
         )
+    if hidden:
+        changes.append(schemas.Change(path="documents_hidden", before=None, after=str(len(hidden))))
     return changes
 
 
@@ -223,7 +242,7 @@ async def read_draft(org_id: str, domain_id: str, caller: Auth, deps: Needs) -> 
         )
         return schemas.Draft(
             live=_ref(rows, live.live_release if live else None),
-            changes=await _changes(ctx, before, made),
+            changes=await _changes(ctx, tenant, before, made),
             documents=len({d["document_id"] for d in made["documents"]}),
             not_ready=[schemas.NotReady(**n) for n in draft.not_ready],
             settings=[
@@ -420,7 +439,7 @@ async def _detail(
         **row.model_dump(),
         config_id=stored.config_id,
         index_id=stored.index_id,
-        manifest=made,
+        manifest=_shown(made, await _readable(ctx, tenant)),
         prompt=schemas.Prompt(prompt_id=made["prompt"]["prompt_id"], body=stored.body),
         warnings=warnings,
         providers=providers,
@@ -453,7 +472,7 @@ async def release_changes(
             live = history[-1].after.get("live_release") if history else None
             base = before_it[-1] if before_it else live if live != release_id else None
         before = await _manifest_of(ctx, tenant, base) if base else None
-        return await _changes(ctx, before, after)
+        return await _changes(ctx, tenant, before, after)
 
 
 # Traffic ---------------------------------------------------------------------

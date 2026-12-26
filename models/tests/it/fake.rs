@@ -17,6 +17,8 @@ use futures_util::{StreamExt, stream};
 use serde_json::{Value, json};
 
 pub const RAW_BODY: &str = "RAW-PROVIDER-BODY-MARKER";
+/// How long a rerank whose query says `FAKE_SLOW` takes.
+pub const SLOW_MS: u64 = 400;
 
 #[derive(Default)]
 pub struct Recorded {
@@ -41,6 +43,9 @@ pub struct Fake {
     pub state: Mutex<Recorded>,
     pub cancelled: AtomicUsize,
     limited: AtomicUsize,
+    ranking: AtomicUsize,
+    /// The most reranks that were ever being worked on at once.
+    pub most_ranking: AtomicUsize,
 }
 
 impl Fake {
@@ -241,6 +246,17 @@ async fn rerank(
     axum::Json(body): axum::Json<Value>,
 ) -> Response {
     fake.log("rerank", body.clone(), &headers);
+    // Like the real server, this goes on working after whoever asked has hung up.
+    if body["query"].as_str().unwrap().contains("FAKE_SLOW") {
+        let busy = fake.clone();
+        let work = tokio::spawn(async move {
+            let now = busy.ranking.fetch_add(1, Ordering::SeqCst) + 1;
+            busy.most_ranking.fetch_max(now, Ordering::SeqCst);
+            tokio::time::sleep(Duration::from_millis(SLOW_MS)).await;
+            busy.ranking.fetch_sub(1, Ordering::SeqCst);
+        });
+        work.await.unwrap();
+    }
     let texts: Vec<&str> = body["texts"]
         .as_array()
         .unwrap()

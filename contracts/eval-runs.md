@@ -7,6 +7,7 @@
 - A domain's test questions come in as the JSON lines of `fixtures.md`. `doc_id` is the document's `external_id`, and group names are matched to the domain's access groups. A name that matches nothing is reported, and that question isn't added.
 - Every evidence quote must be found in the parsed text of the named version. If not, the question is added, but it is reported and marked `evidence_not_found`. It still counts in a run, as a failure, because leaving it out would flatter the release.
 - A quote that is one table row, `| a | b |`, and isn't found as it is, is looked for as the PDF parser writes a row: `a | b`.
+- The expected answer has one wording everywhere, made in one place from the key: `3 days`, `1 day`, `£35`, `5%`, `Decline to answer`.
 - `unit_id` is the `cluster_id`. `accepted_by` is never taken from a file: only a signed-in person can accept a question.
 - The version of a test set is the SHA-256 of the canonical JSON of its live questions, sorted by ID. Changing a question makes a new version.
 - Questions from a `sealed` set are never shown before a run has used them, except to someone accepting them (below). Each run on one adds a row to `sealed_looks`, in the transaction that starts it.
@@ -33,6 +34,7 @@ A question counts towards a promotion only after a person has read it and said i
    - If it still fails, or the cause can't pass by itself (`over_budget`, `paid_calls_off` and the rest), the run stops as `incomplete`: that says nothing about the release.
    - An incomplete run that wasn't stopped by a person can be **continued**: `POST .../runs/{run}/continue`. It keeps its config, order, releases, saved results and decisions, checks the cost of what is left first, and asks nothing already answered. It asks as the person who continues it. It isn't another look at a sealed set. It is refused with 409 when a release, the test set or a group it needs has gone.
 6. `lost_at` is worked out at once, while the evidence and the trace are both at hand.
+   `refusal` covers two opposite mistakes, so every place that shows it also carries `should_refuse`. No code reads the expected answer's words to tell them apart.
 7. Before starting, the person sees how many questions will be asked and the most it can cost. A run whose highest cost is over what is left of its budget is refused.
 
 8. A run whose job fails for good ends as `incomplete`, and its reason says in words that the run failed on our side. It never stays `running`.
