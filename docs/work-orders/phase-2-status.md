@@ -5,17 +5,17 @@ Updated 26 December 2026. Nothing is pushed. What works is in `STATUS.md`; this 
 | Order | Branch | State |
 |---|---|---|
 | A to G | | Reviewed and merged into `build` |
-| H, a gate that can say yes | `work/gate-ready` | Being built |
-| I, reports and questions people can use | `work/report-screens` | Being built |
-| J, where to refuse | | Merged. Its screen is part of order I |
+| H, a gate that can say yes | | Merged |
+| I, reports and questions people can use | | Merged |
+| J, where to refuse | | Merged |
 | K, several people at once, and the faults the attacks found | | Merged |
 
 ## Next, in order
 
-1. Review and merge H and I.
-2. Rerun every test suite on `build`.
-3. Ask the user before the next paid run, with its highest cost: tune the refusal threshold, then the first full comparison of two releases.
-4. A person accepts the test questions (`docs/questions-to-review.md`). No release can be promoted by the gate before that.
+1. Update the running app and store the isolation suite's result for this code.
+2. Ask the user before the next paid run, with its highest cost: the 240 tuning questions with the real model, which also tunes the refusal line.
+3. A person accepts the test questions (`docs/questions-to-review.md`, or on the Test sets screen). No release can be promoted by the gate before that.
+4. Ask again before the first full comparison of two releases.
 
 ## Several people at once
 
