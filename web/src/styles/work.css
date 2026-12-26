@@ -850,3 +850,7 @@ fieldset legend {
 .page .rows .continue {
   flex-basis: 100%;
 }
+
+.page .continue .confirm-actions {
+  justify-content: flex-start;
+}
