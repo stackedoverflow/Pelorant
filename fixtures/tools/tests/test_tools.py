@@ -92,6 +92,11 @@ def test_check_1_bad_key(toy: Toy) -> None:
     assert_caught(toy, 1, "questions.dev.jsonl:1", "key")
 
 
+def test_check_1_empty_question_file(toy: Toy) -> None:
+    toy.questions = []
+    assert_caught(toy, 1, "questions.dev.jsonl", "has no questions")
+
+
 def test_check_2_value_not_in_quote(toy: Toy) -> None:
     toy.ledger["facts"][0]["key"]["value"] = "7"
     assert_caught(toy, 2, "facts.yaml", "F1", "value")

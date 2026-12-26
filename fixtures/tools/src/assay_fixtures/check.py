@@ -186,7 +186,11 @@ class Domain:
         for set_name, path in dom.question_files(self.path):
             if set_name not in dom.SETS:
                 self.report.fail(1, self.where(path.name), f"unknown question set {set_name!r}")
-            out += [(set_name, line) for line in dom.read_jsonl(path)]
+            lines = dom.read_jsonl(path)
+            if not lines:
+                # Every later check passes on nothing, so an emptied file would look clean.
+                self.report.fail(1, self.where(path.name), "has no questions")
+            out += [(set_name, line) for line in lines]
         return out
 
     def check_question(self, set_name: str, line: dom.Line, seen: set[str]) -> bool:
