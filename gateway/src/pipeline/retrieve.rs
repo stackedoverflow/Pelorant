@@ -14,7 +14,7 @@ use crate::retrieval::{self, Candidate, Packed, Verdict, Weights};
 use crate::store::db::Chunk;
 use crate::store::{Hit, IndexRef, SearchError, Sparse};
 use crate::trace::{Fate, Outcome, Passage, Span, StageName, Status};
-use crate::writer::Blob;
+use crate::writer::{Blob, Source};
 
 /// `contracts/model-layer.md`: a rerank call takes at most this many texts.
 const RERANK_LIMIT: usize = 200;
@@ -39,12 +39,18 @@ type Search = Option<Result<Vec<Hit>, SearchError>>;
 
 impl<'a> Ask<'a> {
     pub(super) fn of(app: &'a App, run: &'a Run, plan: &Plan, until: Instant) -> Self {
+        let (purpose, budget) = if run.trace.kind == "eval" {
+            ("eval", &app.settings.eval_budget)
+        } else {
+            ("live", &app.settings.budget)
+        };
         Self {
             request_id: &run.trace.trace_id,
+            purpose,
             org_id: &run.trace.org_id,
             release_id: &run.trace.used.release_id,
             local_only: plan.scope.local_models_only(),
-            budget: &app.settings.budget,
+            budget,
             deadline: until.saturating_duration_since(Instant::now()),
         }
     }
@@ -345,7 +351,10 @@ async fn fuse_and_load(
         );
         run.blobs.push(Blob {
             kind: "passage",
-            document: Some(passage.document_id.clone()),
+            document: Some(Source {
+                document_id: passage.document_id.clone(),
+                version: passage.version.clone(),
+            }),
             text: chunk.text.clone(),
         });
         found.push(Found { at, chunk });
@@ -454,6 +463,7 @@ pub async fn select(app: &App, run: &mut Run, plan: &Plan, mut found: Vec<Found>
     run.close(StageName::Pack, end).await;
 
     run.open(StageName::Refusal, Duration::from_secs(1));
+    run.trace.best_score = best;
     let line = m.refusal_threshold;
     let verdict = retrieval::refusal(
         packed.len(),

@@ -94,7 +94,7 @@ services:
     user: "${ASSAY_UID:-65532}"
     # The only service that may see a provider key. Paid calls stay off unless you turn them on.
     environment:
-      ASSAY_MODELS_CONFIG: /config/models.toml
+      ASSAY_MODELS_CONFIG: /config/${ASSAY_MODELS_FILE:-models.toml}
       ASSAY_SPEND_DIR: /spend
       ASSAY_PAID_CALLS: ${ASSAY_PAID_CALLS:-off}
       MODELS_TOKEN_FILE: /secrets/models_token
@@ -126,6 +126,8 @@ services:
       ASSAY_MODELS_URL: http://models:8090
       MODELS_TOKEN_FILE: /secrets/models_token
       ASSAY_TOKEN_PUBLIC_KEY_FILE: /secrets/token_public
+      # Eval runs are paid from their own share, so they can't use up what live answers need.
+      ASSAY_EVAL_BUDGET: demo-comparisons
     ports: ["127.0.0.1:58088:8080"]
     volumes: ["./.data/secrets/gateway:/secrets:ro"]
     healthcheck:
@@ -135,11 +137,52 @@ services:
       retries: 12
     mem_limit: 256m
 
+  # The API. Run `assay-platform migrate` first, as `make dev` does.
+  platform: &platform
+    <<: *limits
+    build: { context: ., dockerfile: platform/Dockerfile }
+    image: assay-platform
+    depends_on:
+      secrets: { condition: service_completed_successfully }
+      postgres: { condition: service_healthy }
+      qdrant: { condition: service_healthy }
+      seaweedfs: { condition: service_healthy }
+      models: { condition: service_started }
+    environment:
+      ASSAY_DB_HOST: postgres
+      ASSAY_DB_PORT: "5432"
+      ASSAY_S3_ENDPOINT: http://seaweedfs:8333
+      ASSAY_QDRANT_URL: http://qdrant:6333
+      ASSAY_MODELS_URL: http://models:8090
+    ports: ["127.0.0.1:58000:8000"]
+    # It signs tokens, so it needs more secrets than the services that only check them.
+    volumes: ["./.data/secrets:/secrets:ro"]
+    # Uploaded files are written here while they are parsed or drawn. In memory, so that a
+    # stopped or killed container keeps none of their text.
+    tmpfs: ["/tmp:size=256m"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    mem_limit: 1536m
+
+  worker:
+    <<: *platform
+    command: ["assay-platform", "work"]
+    ports: []
+    volumes: ["./.data/secrets/gateway:/secrets:ro"]
+    healthcheck: { disable: true }
+    # One document is parsed at a time, in a child process that is stopped at 3 GiB.
+    mem_limit: 4g
+
   web:
     <<: *limits
     build: { context: ., dockerfile: web/Dockerfile }
     image: assay-web
-    depends_on: { gateway: { condition: service_started } }
+    depends_on:
+      gateway: { condition: service_started }
+      platform: { condition: service_healthy }
     ports: ["127.0.0.1:58030:8080"]
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]

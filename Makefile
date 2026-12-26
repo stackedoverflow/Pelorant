@@ -8,7 +8,7 @@ endif
 PKG ?= all
 export ASSAY_UID := $(shell id -u)
 
-.PHONY: fixtures fixtures-check help dev down test test-python test-rust test-web lint lint-python lint-rust lint-web lint-boundaries reset stack-check evidence golden
+.PHONY: python-packages fixtures fixtures-check help dev down test test-python test-rust test-web lint lint-python lint-rust lint-web lint-boundaries reset stack-check evidence golden
 
 help: ## Show this list
 	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-16s %s\n", $$1, $$2}'
@@ -23,7 +23,14 @@ down: ## Stop everything and keep all data
 
 test: test-python test-rust test-web ## Run every test
 
-test-python:
+# The document parser is an extra, because only the platform's image needs it.
+python-packages:
+	@uv sync -q --all-packages --all-extras
+
+.data/parser-models: platform/src/assay_platform/parse/fetch.py
+	uv run python -m assay_platform.parse.fetch $@ && touch $@
+
+test-python: python-packages .data/parser-models
 	uv run pytest
 
 test-rust:
@@ -37,7 +44,7 @@ lint: lint-boundaries lint-python lint-rust lint-web ## Run every lint and type 
 lint-boundaries:
 	uv run python scripts/check_boundaries.py
 
-lint-python:
+lint-python: python-packages
 	uv run ruff check . && uv run ruff format --check . && uv run mypy evals platform
 
 lint-rust:

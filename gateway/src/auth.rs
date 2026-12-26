@@ -104,6 +104,11 @@ impl VerifiedScope {
     pub fn may_name_release(&self) -> bool {
         self.may_name_release
     }
+    /// Keeps only the groups that are also in `groups`. There is no way to add one.
+    pub fn narrowed_to(mut self, groups: &[Uuid]) -> Self {
+        self.groups.retain(|g| groups.contains(g));
+        self
+    }
     pub fn local_models_only(&self) -> bool {
         self.local_models_only
     }
@@ -239,4 +244,30 @@ async fn load(db: &Db, who: &Identity, domain_id: Uuid) -> Result<VerifiedScope,
         may_name_release,
         local_models_only,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn narrowing_keeps_only_groups_already_held() {
+        let id = Uuid::from_u128;
+        let scope = |groups: Vec<Uuid>| VerifiedScope {
+            org_id: id(1),
+            user_id: id(2),
+            domain_id: id(3),
+            groups,
+            tombstones: Vec::new(),
+            tombstone_version: 0,
+            may_name_release: true,
+            local_models_only: false,
+        };
+        let held = vec![id(10), id(11)];
+        let narrowed = |asked: &[Uuid]| scope(held.clone()).narrowed_to(asked).groups;
+        assert_eq!(narrowed(&[id(11), id(99)]), [id(11)]);
+        assert!(narrowed(&[id(99)]).is_empty());
+        assert!(narrowed(&[]).is_empty());
+        assert_eq!(narrowed(&[id(11), id(10), id(10)]), held);
+    }
 }

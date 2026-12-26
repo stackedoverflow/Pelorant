@@ -111,6 +111,8 @@ static BUCKET: LazyLock<String> =
     LazyLock::new(|| format!("test-gateway-{}", Uuid::now_v7().simple()));
 static USERS: LazyLock<tokio::sync::Mutex<usize>> = LazyLock::new(Default::default);
 
+pub const FILES: &str = S3;
+
 fn files(bucket: &str) -> Files {
     Files::new(
         S3,
@@ -199,6 +201,8 @@ pub fn qdrant() -> Qdrant {
     Qdrant::from_url(QDRANT)
         .api_key(secret("qdrant_key"))
         .skip_compatibility_check()
+        // The stack is shared; making a collection on a busy machine can take a while.
+        .timeout(Duration::from_secs(60))
         .build()
         .unwrap()
 }
@@ -225,6 +229,14 @@ pub struct Options {
     pub budgets: Budgets,
     /// Use this model layer in place of the scripted stub.
     pub models: Option<(String, String)>,
+    /// Stored answers are off unless a test is about them, so each question runs every stage.
+    pub cache_bytes: u64,
+    pub cache_keep: Duration,
+    pub user_requests_per_minute: u32,
+    pub org_requests_per_minute: u32,
+    pub telemetry_url: Option<String>,
+    /// Where the gateway sends files, when not straight to the file store.
+    pub files_url: Option<String>,
     /// Let the platform make the database and hold the keys, in place of the fixtures.
     pub platform: Option<Platform>,
 }
@@ -236,6 +248,12 @@ impl Default for Options {
             deadline_ms: 180_000,
             budgets: patient(),
             models: None,
+            cache_bytes: 0,
+            cache_keep: Duration::from_secs(300),
+            user_requests_per_minute: 100_000,
+            org_requests_per_minute: 100_000,
+            telemetry_url: None,
+            files_url: None,
             platform: None,
         }
     }
@@ -322,6 +340,8 @@ impl Gateway {
             .execute(&mut admin)
             .await
             .unwrap();
+        // Counted before the guard exists: it uncounts, also when set-up fails half way.
+        *USERS.lock().await += 1;
         let cleanup = Cleanup {
             database: database.clone(),
             collection: collection.clone(),
@@ -340,9 +360,9 @@ impl Gateway {
         let qdrant = qdrant();
         world::collection(&qdrant, &collection).await;
         {
-            let mut users = USERS.lock().await;
+            // Held so no other test can be removing the bucket meanwhile.
+            let _users = USERS.lock().await;
             files.create_bucket().await.unwrap();
-            *users += 1;
         }
 
         let stub = Arc::new(Stub::default());
@@ -361,7 +381,7 @@ impl Gateway {
             database_connections: options.database_connections,
             qdrant_url: QDRANT.to_owned(),
             qdrant_key: secret("qdrant_key"),
-            files_url: S3.to_owned(),
+            files_url: options.files_url.unwrap_or_else(|| S3.to_owned()),
             files_bucket: bucket.clone(),
             files_access: secret("s3_access"),
             files_secret: secret("s3_secret"),
@@ -372,6 +392,12 @@ impl Gateway {
             deadline: Duration::from_millis(options.deadline_ms),
             budgets: options.budgets,
             budget: "other".to_owned(),
+            eval_budget: "eval-runs".to_owned(),
+            cache_bytes: options.cache_bytes,
+            cache_keep: options.cache_keep,
+            user_requests_per_minute: options.user_requests_per_minute,
+            org_requests_per_minute: options.org_requests_per_minute,
+            telemetry_url: options.telemetry_url,
         })
         .await
         .unwrap();

@@ -39,4 +39,6 @@ Take passages in order. Skip one that would pass the token budget and try the ne
 
 SHA-256 of the canonical JSON of `{org_id, domain_id, release_id, access_hash, tombstone_version, as_of, question}`. `question` is NFC, trimmed, with each run of whitespace (Unicode `White_Space`) as one space; case is kept. `access_hash` is the SHA-256 of the canonical JSON of the sorted, unique group IDs in force.
 
-Never cache degraded, incomplete or errored answers. Follow-up questions in a session aren't cached.
+Never cache degraded, incomplete or errored answers. Follow-up questions in a session aren't cached, nor are refusals or requests that name a release.
+
+The key alone isn't enough: changing a document's groups raises no version number. So a hit is used only if the asker can read exactly the same documents, through the same groups, as when the answer was stored, and every passage it read is loaded again under row security for the asker.

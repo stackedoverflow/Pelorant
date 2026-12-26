@@ -1,0 +1,12 @@
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -j 6 -- -D warnings
+# Four tests at a time: each makes its own database and collection on the shared stack.
+cargo test --workspace -j 6 -- --test-threads=4
+cargo deny check
+python3 scripts/check_boundaries.py
+# The platform and the gateway together. Needs uv and Docker.
+cargo test -p assay-gateway -j 6 --test it cross_service -- --ignored
+# Under its own tag, so the image the running stack uses is left alone.
+scripts/heavy docker build -q -f gateway/Dockerfile -t assay-gateway-check .
+# Load at a fixed rate against the stub model layer, in a release build. Writes a run file.
+scripts/heavy cargo test --release -p assay-gateway -j 6 --test it load_at -- --ignored --nocapture
