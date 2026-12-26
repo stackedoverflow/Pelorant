@@ -21,10 +21,10 @@ It can't:
 
 | Part | Setting |
 |---|---|
-| Release | Release 4: the same as Release 3, but with real models |
+| Release | Release 4, with every setting at its default. It differs from Release 3 in three ways: real models, only the best 30 passages go to the reranker (before: all), and a late reranker means answering without it (before: refusing) |
 | Answers | `gpt-6-luna`, reasoning off, prompt `answer.v1`. OpenAI doesn't offer a fixed version, so the name it reports is recorded with each answer |
 | Embeddings | `text-embedding-3-small`, 1,536 numbers |
-| Reranker | MiniLM, 8-bit, on this Mac |
+| Reranker | MiniLM, 8-bit, on this Mac. 8 passages kept, 4,000 tokens at most. Any answer given without it is counted and reported |
 | Refusal line | Not set. The model alone decides when to decline |
 | Questions | All 240, once: 133 with an answer, 107 to decline (67 not in the documents, 40 the asker may not see) |
 | Limit | $0.24, checked against the app's own highest estimate before starting. Expected: about $0.05 |
@@ -73,7 +73,7 @@ Written down so the results can prove me wrong. They come from the trial of 30 q
 | The key's own answer, for all 240 | all right | all right |
 | Each wrong option, and a wrong number | all wrong | all wrong |
 | Declining an answerable question, answering one to decline | wrong | wrong |
-| The stub model, which only repeats its prompt (run `01a2b37e…`) | near 0 | A 4 of 133, B 0 of 107 |
+| The stub model, which only repeats its prompt (run `01a2b37e…`, on Release 3) | near 0 | A 4 of 133, B 0 of 107 |
 | Planted access and date violations | all caught | all caught |
 | 73 answers written the way people write | agrees with a person | 67 of 73 |
 
