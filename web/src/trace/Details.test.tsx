@@ -37,6 +37,6 @@ it("says an untuned line was never a line, not that a score reached minus a hund
     "Release 1",
   );
   expect(said).toBe(
-    "It answered: the best score was 0.889. Refusal threshold not tuned, so no score is too low.",
+    "It answered: the best score was 0.889. No refusal line has been set, so it always answers.",
   );
 });

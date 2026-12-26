@@ -221,12 +221,16 @@ const compare = createRoute({
   loaderDeps: ({ search }) => search as { a?: string; b?: string },
   loader: async ({ context, deps }) => {
     const { base } = context.scope;
-    const [comparison, traffic] = await Promise.all([
+    // The traces say which version each passage is and what it says. Without them the ids still compare.
+    const view = (id?: string) => get<TraceView>(`${base}/traces/${id}`).catch(() => null);
+    const [comparison, traffic, one, two] = await Promise.all([
       get<TraceComparison>(`${base}/traces/${deps.a}/compare?with=${deps.b}`),
       // Only says which release is live now, so a role that may not read it still gets the comparison.
       get<Traffic>(`${base}/traffic`).catch(() => null),
+      view(deps.a),
+      view(deps.b),
     ]);
-    return { comparison, traffic };
+    return { comparison, traffic, views: [one, two] as const };
   },
   component: lazyRouteComponent(() => import("./trace/Compare")),
 });

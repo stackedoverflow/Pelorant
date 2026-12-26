@@ -136,6 +136,22 @@ test("draws the cut and names the live release's colour when comparing", async (
   await expect(page.getByText("packed, not sent").first()).toBeVisible();
 });
 
+test("shows what two answers read, and how two versions of a document differ", async ({ page }) => {
+  await open(page, "/d/hr/compare?a=t-answered&b=t-earlier");
+  await expect(page.getByRole("heading", { name: "As of 2025-06-01" })).toBeVisible();
+  const pair = page.locator(".readings > li").filter({ hasText: /version \d against version \d/ });
+  await expect(pair.first()).toContainText(/As of 2025-06-01 prompt \d/);
+  await expect(page.locator(".readings .changes mark").filter({ hasText: "2025" })).not.toHaveCount(0);
+  // What neither prompt held is folded away, not drawn as fifty lines.
+  await expect(page.getByText(/passages reached neither prompt/)).toBeVisible();
+  await expect(page.locator(".ranks-rows > li")).toHaveCount(0);
+  await open(page, "/d/hr/traces/t-earlier");
+  await expect(page.getByText("No refusal line set: it always answers")).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("100.000");
+  await expect(page.getByText(/checked again before the first word/)).toBeVisible();
+  await expect(page.getByText(/checked again at the end/)).toBeVisible();
+});
+
 test("answers one question with its sample size, and each point leads to the answers", async ({ page }) => {
   await open(page, "/d/hr/analytics");
   await expect(page.locator(".answer")).toContainText("From 318 answers.");

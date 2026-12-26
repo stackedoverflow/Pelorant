@@ -810,3 +810,74 @@ fieldset legend {
 .confirm .confirm-actions {
   margin-top: var(--space-6);
 }
+
+/* What two answers read, one passage or one pair to a row. */
+.readings {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.readings li {
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--sunken);
+}
+
+.page .readings h3 {
+  margin: 0;
+}
+
+.readings-places {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--space-6);
+  margin: var(--space-1) 0 0;
+}
+
+.readings li[data-one] .readings-places span:last-child {
+  color: var(--ink-2);
+}
+
+.changes {
+  margin: var(--space-2) 0 0;
+}
+
+.changes > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-6);
+  padding-block: var(--space-1);
+}
+
+.changes dt {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+.changes dd {
+  margin: 0;
+}
+
+.changes mark {
+  background: var(--sunken);
+  color: var(--ink);
+  font-weight: 650;
+}
+
+@media (max-width: 640px) {
+  .readings-places,
+  .changes > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Side by side, the names above the columns already say which is which. */
+@media (min-width: 641px) {
+  .changes dt {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

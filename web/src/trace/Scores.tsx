@@ -1,5 +1,5 @@
 // The refusal check: each passage's score on one axis, measured against the line it needed.
-import { NEVER_REFUSES, NOT_TUNED, score } from "../lib/say";
+import { NEVER_REFUSES, score } from "../lib/say";
 import { byOutcome, type Model } from "./model";
 
 export function Scores({ model, selected }: { model: Model; selected: string | undefined }) {
@@ -40,7 +40,7 @@ export function Scores({ model, selected }: { model: Model; selected: string | u
         <span>Passage</span>
         <span className="score-track">
           {line === null ? (
-            <span>{NOT_TUNED}: no score is too low</span>
+            <span>No refusal line set: it always answers</span>
           ) : (
             <span className="score-need" style={{ left: x(line) }}>
               Needs {score(line)}

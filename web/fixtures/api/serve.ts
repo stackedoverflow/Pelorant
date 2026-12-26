@@ -33,6 +33,8 @@ const SCENARIOS: Scenario[] = [
   "one",
   "many",
 ];
+// Traces that open by address and aren't in the list of answers.
+const TRACED: Scenario[] = [...SCENARIOS, "earlier"];
 
 const member = { "question.ask": "full", "trace.read_own": "full", "document.read": "readable" };
 const actions = Object.fromEntries(
@@ -202,6 +204,7 @@ const comparison = (a: Scenario, b: Scenario): TraceComparison => {
   };
   const chunks = [...new Set([...x.passages, ...y.passages].map((p) => p.chunk_id))];
   const steps: [string, string | false][] = [
+    ["date", x.as_of !== y.as_of && `They were asked as of different dates: ${x.as_of} and ${y.as_of}.`],
     [
       "release",
       x.used.release_id !== y.used.release_id &&
@@ -465,14 +468,14 @@ export function server(options: { signedIn?: boolean } = {}) {
       if (empty) return missing;
       if (sub === "compare") {
         const other = (url.searchParams.get("with") ?? "").replace(/^t-/, "") as Scenario;
-        return SCENARIOS.includes(s) && SCENARIOS.includes(other)
+        return TRACED.includes(s) && TRACED.includes(other)
           ? { status: 200, body: comparison(s, other) }
           : missing;
       }
       // An example report's questions lead to an example trace that carries the same words.
       const asked = id.startsWith("fixture-") ? wording(id) : undefined;
       if (asked) return { status: 200, body: { ...trace(id, "answered"), question: asked } };
-      if (!SCENARIOS.includes(s)) return missing;
+      if (!TRACED.includes(s)) return missing;
       return { status: 200, body: sub === "export" ? trace(id, s).record : trace(id, s) };
     }
     if (what === "documents") return documents(method, rest[2] ?? "", url, payload, empty);

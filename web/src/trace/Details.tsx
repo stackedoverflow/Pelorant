@@ -32,16 +32,23 @@ export function decided(d: Decision, release: string): string {
       const verb = d.result === "refuse" ? "It refused" : "It answered";
       if (!scored) return `${verb}: ${d.reason}.`;
       if (d.line === NEVER_REFUSES)
-        return `${verb}: the best score was ${score(d.value as number)}. ${NOT_TUNED}, so no score is too low.`;
+        return `${verb}: the best score was ${score(d.value as number)}. No refusal line has been set, so it always answers.`;
       const against = (d.value as number) >= (d.line as number) ? "reaches" : "is under";
       return `${verb}: the best score, ${score(d.value as number)}, ${against} the line of ${score(d.line as number)}.`;
     }
-    case "access_recheck":
+    case "access_recheck": {
+      // The gateway's reason opens with when it looked: before the first word, or at the end.
+      const when = d.reason.startsWith("before the first token")
+        ? " before the first word"
+        : d.reason.startsWith("at the end")
+          ? " at the end"
+          : "";
       if (d.result === "unchanged")
-        return "Access was checked again before finishing, and every passage used could still be read.";
+        return `Access was checked again${when}, and every passage used could still be read.`;
       if (d.result === "removed")
-        return "Access was checked again and a passage used was out of reach, so the answer was withdrawn.";
-      return "Access could not be confirmed in time.";
+        return `Access was checked again${when} and a passage used was out of reach, so the answer was withdrawn.`;
+      return `Access could not be confirmed in time${when}.`;
+    }
     case "stopped_early":
       return `Writing stopped early: ${words(d.reason).toLowerCase()}.`;
     case "citation_dropped":

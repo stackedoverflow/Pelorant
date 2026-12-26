@@ -8,6 +8,8 @@ import { count } from "../lib/format";
 import { FATE, ms, OUTCOME, stageName } from "../lib/say";
 import { settingName, words } from "../lib/words";
 import { settingValue } from "../releases/model";
+import { Readings } from "./Readings";
+import { readings } from "./reading";
 
 const route = getRouteApi("/d/$domain/compare");
 
@@ -25,7 +27,9 @@ const ended = (j: Journey | null, sent: boolean) =>
       : (FATE[j.fate as keyof typeof FATE] ?? j.fate).toLowerCase();
 // Whether the answer cited it follows from what was written, so only the path itself counts.
 const differs = (p: Pair) => (p.a?.prompt ?? p.a?.fate) !== (p.b?.prompt ?? p.b?.fate);
-const order = (p: Pair) => (p.b?.prompt ?? 100) * 100 + (p.a?.prompt ?? 100);
+/** Where it sat in a prompt, the first answer's before the second's. */
+const order = (p: Pair) => (p.a?.prompt ?? 100) * 100 + (p.b?.prompt ?? 100);
+const read = (p: Pair) => (p.a?.prompt ?? null) !== null || (p.b?.prompt ?? null) !== null;
 const titled = (p: Pair) => p.title ?? "A removed passage";
 /** One side of the comparison: what it is called, and whose colour it wears. */
 interface Side {
@@ -126,11 +130,16 @@ function Ranks({ rows, sides }: { rows: Pair[]; sides: [Side, Side] }) {
 }
 
 export default function Compare() {
-  const { comparison: c, traffic } = route.useLoaderData();
+  const { comparison: c, traffic, views } = route.useLoaderData();
   const { domain } = useScope();
   const numbers = [c.a.release?.number, c.b.release?.number];
+  const dates = views.map((v) => (v?.record as { as_of?: string } | undefined)?.as_of);
   const names: [string, string] =
-    numbers[0] !== numbers[1] ? [`Release ${numbers[0]}`, `Release ${numbers[1]}`] : ["First", "Second"];
+    numbers[0] !== numbers[1]
+      ? [`Release ${numbers[0]}`, `Release ${numbers[1]}`]
+      : dates[0] && dates[1] && dates[0] !== dates[1]
+        ? [`As of ${dates[0]}`, `As of ${dates[1]}`]
+        : ["First", "Second"];
   const side_ = (row: AnswerRow, name: string, keep: number | null): Side => ({
     name,
     role:
@@ -143,8 +152,12 @@ export default function Compare() {
     keep,
   });
   const sides: [Side, Side] = [side_(c.a, names[0], c.keep.a), side_(c.b, names[1], c.keep.b)];
-  const changed = c.passages.filter(differs).sort((p, q) => order(p) - order(q));
-  const same = c.passages.filter((p) => !differs(p));
+  const rows = readings(c.passages, views[0], views[1]);
+  // A line from one rank to another only says something for a passage both answers found.
+  const moved = c.passages
+    .filter((p) => read(p) && p.a && p.b && differs(p))
+    .sort((p, q) => order(p) - order(q));
+  const unread = c.passages.filter((p) => !read(p));
   const stages = c.stages.filter((s) => !s.same);
   const unchanged = c.stages.filter((s) => s.same);
   const side = (name: string, row: AnswerRow) => (
@@ -207,25 +220,33 @@ export default function Compare() {
         {side(names[1], c.b)}
       </div>
       <section>
-        <h2>Where the passages ended up</h2>
-        {changed.length === 0 ? (
+        <h2>What each answer read</h2>
+        {!c.passages.some(differs) && (
           <p>Every passage took the same way into both. The difference comes after them.</p>
-        ) : (
-          <Ranks rows={changed} sides={sides} />
         )}
-        {same.length > 0 && (
-          <details>
-            <summary>{count(same.length)} passages ended the same way</summary>
-            <ul>
-              {same.map((p) => (
-                <li key={p.chunk_id}>
-                  {titled(p)} <span className="sub">{ended(p.a, c.a.outcome !== "refused")}</span>
-                </li>
-              ))}
-            </ul>
-          </details>
-        )}
+        {rows.length === 0 ? <p>Neither prompt held a passage.</p> : <Readings rows={rows} sides={sides} />}
       </section>
+      {moved.length > 0 && (
+        <section>
+          <h2>Where they moved</h2>
+          <Ranks rows={moved} sides={sides} />
+        </section>
+      )}
+      {unread.length > 0 && (
+        <details>
+          <summary>{count(unread.length)} passages reached neither prompt</summary>
+          <ul>
+            {unread.map((p) => (
+              <li key={p.chunk_id}>
+                {titled(p)}{" "}
+                <span className="sub">
+                  {ended(p.a, true)} → {ended(p.b, true)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       <section>
         <h2>What else differed</h2>
         {c.settings.length > 0 && (

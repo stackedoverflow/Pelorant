@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
-import type { ReleaseRow, RunRow, Traffic } from "../../../contracts/api";
+import type { ReleaseRow, RunRow, TraceView, Traffic } from "../../../contracts/api";
 import { analytics, CHANGES, overview, releaseRows, traffic, view } from "../../fixtures/api/work";
 import { answer, ceiling } from "../analytics/model";
 import { query } from "../answers/filters";
 import { lost, table } from "../documents/model";
 import { need, waiting } from "../overview/model";
 import { differences, gateRun, spans } from "../releases/model";
+import { changed, readings } from "../trace/reading";
 
 describe("a parsed document", () => {
   it("finds text in no passage, counting code points", () => {
@@ -92,5 +93,42 @@ describe("answers and analytics", () => {
     expect(answer(analytics("check.unclear", false))).toBe("Not measured: no check has run.");
     expect(ceiling([0, 1536], "ms")).toBe(2000);
     expect(ceiling([], "ms")).toBe(1);
+  });
+});
+
+describe("what two answers read", () => {
+  const journey = (prompt: number | null) => ({
+    dense: 1,
+    keyword: 1,
+    fused: 1,
+    reranked: 1,
+    prompt,
+    fate: prompt === null ? "dropped_by_reranker" : "in_prompt",
+  });
+  const view = (version: string, chunk: string, text: string) =>
+    ({
+      record: { passages: [{ chunk_id: chunk, document_id: "leave", version }] },
+      passages: { [chunk]: { text } },
+    }) as unknown as TraceView;
+
+  it("pairs two versions of one passage, whose ids differ", () => {
+    const rows = readings(
+      [
+        { chunk_id: "new", title: "Leave", a: journey(1), b: null },
+        { chunk_id: "old", title: "Leave", a: null, b: journey(1) },
+        { chunk_id: "other", title: "Pay", a: journey(null), b: journey(null) },
+      ],
+      view("2", "new", "You may buy up to 10 extra days a year."),
+      view("1", "old", "You may buy up to 5 extra days a year."),
+    );
+    expect(rows).toHaveLength(1);
+    expect([rows[0]?.a?.version, rows[0]?.b?.version]).toEqual(["2", "1"]);
+  });
+
+  it("finds the words that changed, with a few the passages share around them", () => {
+    expect(changed("You may buy up to 10 extra days.", "You may buy up to 5 extra days.")).toEqual([
+      { before: "may buy up to", a: "10", b: "5", after: "extra days." },
+    ]);
+    expect(changed("Same words here.", "Same  words\nhere.")).toEqual([]);
   });
 });
