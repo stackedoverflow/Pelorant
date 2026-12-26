@@ -145,6 +145,16 @@ def _reranker(name: str, model: Path) -> str:
     )
 
 
+def _spending(logs: Path) -> dict[str, str]:
+    """Where the model layer counts money. A paid run must be told the project's own record:
+    a new one here would start the lifetime limit again from nothing."""
+    if "ISO_MODELS_CONFIG" in os.environ and os.environ.get("ASSAY_PAID_CALLS"):
+        if not (kept := os.environ.get("ASSAY_SPEND_DIR")):
+            raise RuntimeError("Set ASSAY_SPEND_DIR to the project's .spend folder before a paid run.")
+        return {"ASSAY_SPEND_DIR": kept}
+    return {"ASSAY_SPEND_DIR": str(logs), "ASSAY_SPEND_INIT": "yes"}
+
+
 @contextmanager
 def running(
     gateway_env: dict[str, str] | None = None, model_marks: str = "", rerank: bool = False
@@ -213,9 +223,8 @@ def running(
                 "MODELS_TOKEN": settings.secret("models_token"),
                 "ASSAY_MODELS_CONFIG": config,
                 "ASSAY_MODELS_ADDR": f"127.0.0.1:{ports['models']}",
-                "ASSAY_SPEND_DIR": str(logs),
-                "ASSAY_SPEND_INIT": "yes",
             }
+            | _spending(logs)
             | real,
         )
         _wait(f"{models_url}/healthz", p, logs / "models.log")
