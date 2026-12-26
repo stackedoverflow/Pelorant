@@ -747,6 +747,8 @@ async def test_runs_show_their_report_and_questions_stubbed_models(reader: Publi
     )
     assert broke["candidate"]["trace_id"] == answered["candidate"]
     assert found["items"][3]["candidate"]["verdict"] == "not_run"
+    assert "declined" not in found["items"][3]["candidate"]
+    assert broke["live"]["declined"] is False
     assert [q["should_refuse"] for q in found["items"]] == [False, False, False, True]
     assert found["items"][3]["expected"] == "Decline to answer"
     # A question whose every answer failed still says what was expected of it.

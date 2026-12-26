@@ -17,7 +17,7 @@ import { Section } from "../ui/Section";
 import { Share } from "../ui/Share";
 import "../styles/share.css";
 import { Checks } from "./Sections";
-import { FAULT, type Fault, failed, faultOf, faults, groups, overall } from "./single";
+import { FAULT, type Fault, failed, faultOf, faults, groups, overall, sides } from "./single";
 
 export interface AloneProps {
   report: Report;
@@ -40,6 +40,7 @@ const Ticks = () => (
 function Answer({ report }: { report: Report }) {
   const { run, names } = report;
   const all = overall(report);
+  const both = sides(report);
   const stand = run.data === "fixture";
   const set = SETS[run.test_set] ?? run.test_set;
   const unfinished = run.state !== "complete";
@@ -47,13 +48,19 @@ function Answer({ report }: { report: Report }) {
     ? "Not tested with a real model yet."
     : all.share === null
       ? "No score yet."
-      : `${percent(all.share)} of answers are right.`;
+      : both
+        ? `${percent(both.answer.share)} answered right. ${percent(both.decline.share)} rightly declined.`
+        : `${percent(all.share)} of answers are right.`;
   return (
     <header className="alone-answer">
       <h1>{title}</h1>
       <p className="alone-said">
         Release {names.live} {unfinished ? "has been" : "was"} asked {count(all.questions)} {set}
-        {all.right === null || stand ? "." : ` and got ${count(all.right)} right.`}
+        {all.right === null || stand
+          ? "."
+          : both
+            ? `. It answered ${count(both.answer.right)} of ${count(both.answer.questions)} right, and declined ${count(both.decline.right)} of the ${count(both.decline.questions)} it should decline. Together, ${percent(all.share)} are right.`
+            : ` and got ${count(all.right)} right.`}
         {!stand && all.lower !== null && all.upper !== null && (
           <>
             {" "}
@@ -62,6 +69,12 @@ function Answer({ report }: { report: Report }) {
         )}
       </p>
       {stand && <p className="alone-caveat">{STAND_IN_MEANS}</p>}
+      {!stand && both && all.share !== null && (
+        <p className="alone-caveat">
+          For comparison, declining every question would get {percent(both.decline.questions / all.questions)}{" "}
+          right.
+        </p>
+      )}
       {unfinished && (
         <p className="alone-caveat">
           {run.state === "running" || run.state === "queued"
@@ -175,6 +188,8 @@ function Said({ q }: { q: Question }) {
   if (q.live.verdict === "failed") return <>The request failed</>;
   if (q.live.verdict === "unclear")
     return <>{q.live.read ? `“${q.live.read}”, unclear` : "Couldn't be read. A person should check it."}</>;
+  if (q.live.declined) return <>Declined to answer</>;
+  if (q.should_refuse) return <>Gave an answer</>;
   return <>{q.live.read || "No answer that could be read"}</>;
 }
 

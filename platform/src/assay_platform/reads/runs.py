@@ -166,9 +166,11 @@ async def _side(
         return {"verdict": "not_run", "read": "", "trace_id": None, "score": None}
     score = row["scores"].get(_PRIMARY)
     trace_id = None if row["trace_id"] is None else str(row["trace_id"])
-    out = {"verdict": "failed", "read": "", "trace_id": trace_id, "score": score}
+    out: dict[str, Any] = {"verdict": "failed", "read": "", "trace_id": trace_id, "score": score}
     if row["failed"] is not None:
         return out
+    if row["outcome"] is not None:
+        out["declined"] = row["outcome"] == "refused"
     answer = await texts.read("artifact", row["answer_ref"])
     marked = None
     if key is not None and answer is not None and row["outcome"] is not None:

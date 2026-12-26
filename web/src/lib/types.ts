@@ -179,6 +179,8 @@ export interface Side {
   read: string;
   trace_id: string | null;
   score: number | null;
+  /** Whether the app declined. Missing when nothing recorded it. */
+  declined?: boolean;
 }
 
 export interface Question {

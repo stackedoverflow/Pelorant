@@ -21,9 +21,15 @@ test("gives each run of one release a row of its own kind, with its share and in
 
 test("answers first: how many are right, and how sure that is", async ({ page }) => {
   await page.goto("/d/hr/reports/alone");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("70.0% of answers are right.");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "60.9% answered right. 81.3% rightly declined.",
+  );
   const answer = page.locator(".alone-answer");
-  await expect(answer).toContainText("Release 13 was asked 240 tuning questions and got 168 right.");
+  await expect(answer).toContainText(
+    "Release 13 was asked 240 tuning questions. It answered 81 of 133 right, and declined 87 of the 107 it should decline.",
+  );
+  await expect(answer).toContainText("Together, 70.0% are right.");
+  await expect(answer).toContainText("declining every question would get 44.6% right.");
   await expect(answer).toContainText("64.2% to 75.8%");
   await expect(answer).toContainText("People have accepted 25.0% of these questions");
   await expect(page.locator("main")).not.toContainText(/against (release )?\d\d/);
@@ -109,4 +115,20 @@ test("ends every value at the same place, measured or not", async ({ page }) => 
   const ends = await values.evaluateAll((all) => all.map((v) => Math.round(v.getBoundingClientRect().right)));
   expect(new Set(ends).size).toBe(1);
   await expect(page.locator("#measured")).toContainText("Unanswerable, margin 5 points");
+});
+
+test("says whether a failed question was answered or declined", async ({ page }) => {
+  await page.goto("/d/hr/reports/alone");
+  const step = (name: RegExp) => page.locator("#where").getByRole("radio", { name });
+  await step(/^Answered what it should have declined/).click();
+  await expect(page.locator("#failed tbody tr")).toHaveCount(15);
+  await expect(page.locator("#failed tbody tr").filter({ hasText: "Gave an answer" })).toHaveCount(15);
+  await step(/^Dropped by reranking/).click();
+  await expect(page.locator("#failed tbody tr").filter({ hasText: "Declined to answer" })).toHaveCount(11);
+});
+
+test("opens the overview from a domain's own address, not an empty page", async ({ page }) => {
+  await page.goto("/d/hr");
+  await expect(page).toHaveURL(/\/\?domain=hr$/);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });

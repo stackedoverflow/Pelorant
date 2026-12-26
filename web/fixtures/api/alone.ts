@@ -97,13 +97,14 @@ function questions(): Question[] {
         should_refuse: refuse,
         live: {
           verdict,
-          read: !wrong
-            ? expected
-            : timedOut || at === "failed" || (at === "refusal" && !refuse)
-              ? "Declined to answer"
-              : at === null
-                ? ""
-                : "55, 1, 866634, 2",
+          // As from the real API: nothing is read from a refusal, or where there should be one.
+          read:
+            refuse || timedOut || at === "failed" || at === "refusal" || (wrong && at === null)
+              ? ""
+              : wrong
+                ? "55, 1, 866634, 2"
+                : expected,
+          ...(at !== "failed" && { declined: refuse ? !wrong : timedOut || at === "refusal" }),
           trace_id: timedOut ? "t-degraded" : "t-answered",
           score: wrong ? 0 : 1,
         },

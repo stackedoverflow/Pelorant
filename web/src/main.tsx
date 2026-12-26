@@ -174,6 +174,14 @@ const domain = createRoute({
   },
   component: Outlet,
 });
+// The overview covers every domain, so a domain's own address opens it there, not an empty page.
+const domainHome = createRoute({
+  getParentRoute: () => domain,
+  path: "/",
+  beforeLoad: ({ params }) => {
+    throw redirect({ to: "/", search: { domain: params.domain } });
+  },
+});
 const screen = { getParentRoute: () => domain, pendingComponent: Reading, errorComponent: Failed };
 
 const ask = createRoute({
@@ -449,6 +457,7 @@ const router = createRouter({
     signin,
     example,
     domain.addChildren([
+      domainHome,
       ask,
       answers,
       documents,

@@ -1788,6 +1788,10 @@
       "score"
      ],
      "properties": {
+      "declined": {
+       "type": "boolean",
+       "description": "Whether the app declined to answer. Missing when the question was not run or failed, or its trace is gone."
+      },
       "verdict": {
        "enum": [
         "right",
@@ -1833,6 +1837,10 @@
       "score"
      ],
      "properties": {
+      "declined": {
+       "type": "boolean",
+       "description": "Whether the app declined to answer. Missing when the question was not run or failed, or its trace is gone."
+      },
       "verdict": {
        "enum": [
         "right",
