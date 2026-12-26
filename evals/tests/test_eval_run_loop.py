@@ -234,7 +234,9 @@ async def test_an_outage_midway_keeps_what_was_answered_and_counts_nothing_again
     # Answers saved beyond the gap were never looked at, so the report leaves them out as the gate does.
     replies = {reply.trace["trace_id"]: reply for reply in memory.records.values()}
     report = build(p, list(memory.saved.values()), replies, ended.decision)
-    assert len(memory.saved) > 2 * ended.decision["units"], "nothing was saved past the gap, so this proves nothing"
+    assert len(memory.saved) > 2 * ended.decision["units"], (
+        "nothing was saved past the gap, so this proves nothing"
+    )
     assert report["rows"][0]["units"] == ended.decision["units"] == 30
 
 

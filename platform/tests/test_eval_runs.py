@@ -2,9 +2,11 @@
 the answers are nonsense: these tests prove the machinery and say nothing about quality."""
 
 import asyncio
+import contextlib
 import json
 import math
 import os
+import socket
 import subprocess
 import sys
 from collections import Counter
@@ -33,6 +35,7 @@ from sqlalchemy.pool import NullPool
 from tests.eval_worker import work_one
 from tests.eval_world import HR, EvalWorld, hr_documents, import_questions, publish
 from tests.reads_stack import Publisher, Stack
+from tests.support import PASSWORD
 
 SCHEMA = json.loads((REPO_ROOT / "contracts" / "records.schema.json").read_text(encoding="utf-8"))
 # A release that refuses everything, and one that answers whatever it finds. With stub models the
@@ -530,6 +533,78 @@ async def test_a_worker_without_the_signing_key_says_so_stubbed(
     assert (row.state, job.state) == ("incomplete", "done")
     assert "token_signing" in row.record["incomplete_reason"]
     assert not await asked(reader, run_id)
+
+
+async def test_assay_eval_and_compare_work_against_the_running_platform_stubbed(
+    reader: Publisher, programs: Stack, settings: Settings
+) -> None:
+    """The commands as typed, the platform and its worker as processes, a stub model layer."""
+    made = await small(reader, [question(n) for n in range(3)])
+    imported = await reader.api.call(
+        "POST",
+        f"{made.base}/test-sets",
+        await reader.api.headers(made.org.user("org_admin")),
+        {"set": "sealed", "name": "s", "lines": lines([question(10), question(11)])},
+    )
+    assert imported.status_code == 200, imported.text
+    slug = await reader.world.scalar(
+        "SELECT slug FROM domains WHERE domain_id = :d", d=made.org.tenant.domain
+    )
+    with socket.socket() as free:
+        free.bind(("127.0.0.1", 0))
+        port = free.getsockname()[1]
+    env = os.environ | {
+        "ASSAY_SECRETS_DIR": str(settings.secrets_dir),
+        "ASSAY_DB_NAME": settings.db_name,
+        "ASSAY_S3_BUCKET": settings.s3_bucket,
+        "ASSAY_MODELS_URL": settings.models_url,
+        "ASSAY_GATEWAY_URL": programs.gateway,
+        "ASSAY_URL": f"http://127.0.0.1:{port}",
+        "ASSAY_EMAIL": made.org.user("domain_owner").email,
+        "ASSAY_PASSWORD": PASSWORD,
+    }
+    quiet = asyncio.subprocess.DEVNULL
+    processes = [
+        await asyncio.create_subprocess_exec(
+            sys.executable, "-m", *command, env=env, stdout=quiet, stderr=quiet
+        )
+        for command in (
+            ("uvicorn", "--factory", "assay_platform.core.app:create_app", "--port", str(port)),
+            ("assay_platform.core.cli", "work"),
+        )
+    ]
+    try:
+        async with asyncio.timeout(90):
+            async with httpx.AsyncClient(base_url=env["ASSAY_URL"]) as client:
+                while True:
+                    with contextlib.suppress(httpx.HTTPError):
+                        if (await client.get("/health")).is_success:
+                            break
+                    await asyncio.sleep(0.2)
+            for arguments, code, said in (
+                (["eval"], 0, "3 questions, 3 answers."),
+                # Stub answers, two questions and unrun hard checks: the gate holds.
+                (["compare", made.candidate], 3, "Decision: hold at 2 units"),
+            ):
+                command = await asyncio.create_subprocess_exec(
+                    str(Path(sys.executable).parent / "assay"),
+                    *arguments,
+                    "--domain",
+                    slug,
+                    "--yes",
+                    env=env,
+                    stdout=asyncio.subprocess.PIPE,
+                    stderr=asyncio.subprocess.PIPE,
+                )
+                out, err = await command.communicate()
+                assert command.returncode == code, (out.decode(), err.decode())
+                assert said in out.decode(), out.decode()
+                assert "complete. STUB MODELS: not a quality result" in out.decode()
+    finally:
+        for process in processes:
+            if process.returncode is None:
+                process.terminate()
+            await process.wait()
 
 
 # What counts against a release, and what says nothing about it

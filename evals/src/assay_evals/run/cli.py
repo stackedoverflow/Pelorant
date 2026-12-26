@@ -85,6 +85,18 @@ def _summary(report: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _report(platform: _Platform, path: str) -> dict[str, Any]:
+    # A run a person stops reads as ended a moment before its report is written.
+    for _ in range(30):
+        try:
+            return platform.call("GET", path)  # type: ignore[no-any-return]
+        except _Refused as error:
+            if error.status != 409:
+                raise
+            time.sleep(_POLL_SECONDS)
+    return platform.call("GET", path)  # type: ignore[no-any-return]
+
+
 def _run(url: str, email: str, password: str, domain: str, new: dict[str, Any], yes: bool) -> None:
     try:
         with httpx.Client(base_url=url, timeout=60) as client:
@@ -112,8 +124,7 @@ def _run(url: str, email: str, password: str, domain: str, new: dict[str, Any], 
                 if state in _DONE:
                     break
                 time.sleep(_POLL_SECONDS)
-            # The report lands a moment after the state does when a person stops a run.
-            report = platform.call("GET", f"{base}/runs/{run_id}")
+            report = _report(platform, f"{base}/runs/{run_id}")
     except (_Refused, httpx.HTTPError) as error:
         typer.echo(f"The run could not be done. {error}", err=True)
         raise typer.Exit(EXIT_ERROR) from error
