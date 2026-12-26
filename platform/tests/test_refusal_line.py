@@ -93,9 +93,9 @@ async def test_a_replayed_line_is_what_a_release_with_that_line_really_does_stub
     every = (HR / "questions.dev.jsonl").read_text(encoding="utf-8").strip().splitlines()
     source = "\n".join(every[::step])
     extra = [
-        # Too slow for the reranker's budget: answered without a score.
-        question(901, text="How many days of bereavement leave do staff get? [[stub:delay_ms=3500]]"),
-        unanswerable(902, text="Who won the works raffle? [[stub:delay_ms=3500]]"),
+        # The reranker runs out of time for these: answered without a score.
+        question(901, text="How many days of bereavement leave do staff get? [[stub:rerank_late]]"),
+        unanswerable(902, text="Who won the works raffle? [[stub:rerank_late]]"),
         # Before any document took effect: nothing to pack.
         unanswerable(903, as_of="2001-01-01"),
     ]

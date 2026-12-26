@@ -3,6 +3,7 @@
 //! Markers in the model name or in any message, text or query change its behaviour:
 //! `[[stub:delay_ms=N]]`, `[[stub:rate_limit]]` (always), `[[stub:rate_limit=N]]` (first N tries),
 //! `[[stub:server_error]]`, `[[stub:broken_stream]]`, `[[stub:no_usage]]`, `[[stub:refuse]]`.
+//! `[[stub:rerank_late]]` makes the rerank call alone run out of time, without the wait.
 
 use std::collections::HashSet;
 use std::time::Duration;
@@ -244,6 +245,16 @@ impl Adapter for Stub {
         texts: &[String],
     ) -> Result<Vec<u32>, AdapterError> {
         script(target, texts.iter().map(String::as_str).chain([query])).await?;
+        if marker("rerank_late", [query].into_iter()).is_some() {
+            return Err(AdapterError {
+                code: Code::Deadline,
+                message: "the reranker ran out of time",
+                reached: true,
+                rejected: false,
+                retryable: false,
+                retry_after: None,
+            });
+        }
         let wanted: HashSet<String> = words(query).collect();
         let score = |text: &String| {
             let found: HashSet<String> = words(text).filter(|w| wanted.contains(w)).collect();
