@@ -65,6 +65,10 @@ async def search(stack: Stack, world: World) -> tuple[list[str], Counter[str]]:
                         leaked.append(f"{key}: {item['Key']} does not open with the organisation's key")
                         continue
                     written.append((f"file {item['Key'].split('/')[2]}", said))
+            # Nothing changed anyone's access in these organisations, so search and database agree.
+            # A record where the database refused what search found means one of the two is wrong.
+            if any(where == "table traces" and '"access_blocked"' in said for where, said in written):
+                leaked.append(f"{key}: search returned a passage that the database then refused")
             for where, said in written:
                 looked["stored_records_searched"] += 1
                 if found := {m for m in others if m in said.lower()}:
