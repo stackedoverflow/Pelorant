@@ -43,6 +43,7 @@
   - `decision_id` names the newest decision of a run comparing exactly the release live now with this one, and it says `promote`
   - a `reason` is given. It is stored, and shown as "Promoted without the gate" wherever the release appears
 - A release can't be promoted or rolled back to when the embedding, reranker or answer model it names isn't the one the model layer runs now: it would refuse every question. The error is `models_changed` and names the model. If the model layer can't be reached within 3 seconds the change goes ahead, because rolling back must work in an outage, and the audit record says `models_checked: false`.
+- **Documents the reader can't open** are never named in a release. Its detail, its changes and the jobs list leave out their IDs, titles, versions and dates. The manifest shown has them removed, with `documents_hidden` for how many. Changes to them become one change with the path `documents_hidden`, whose `after` is how many changed. A job about one has a null `subject_id`. So the manifest shown may not hash to the `release_id`, and the screen says so when `documents_hidden` is above 0.
 - A request being answered keeps the release it started with. The next question uses the new one.
 
 ## Deletion

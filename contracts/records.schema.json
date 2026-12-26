@@ -204,6 +204,12 @@
       "keep": {
        "type": "integer"
       },
+      "candidates": {
+       "type": "integer",
+       "minimum": 5,
+       "maximum": 200,
+       "description": "How many passages, best fused rank first, are reranked. Missing in older releases: all, up to 200"
+      },
       "degraded_policy": {
        "enum": [
         "answer",

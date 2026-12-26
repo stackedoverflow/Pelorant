@@ -17,6 +17,10 @@ Every release reranks. It is a permanent stage, on by default, and each domain's
 
 The rerank stage's `out_count` is the number of passages kept for packing. The trace keeps every passage's fused rank, reranker score and reranked rank, so anyone can see what reranking moved into the prompt and what it pushed out.
 
+**How many go in.** `reranker.candidates` (built in: 30, from 5 to 200) passages, the best by fused rank, are sent to the reranker. The rest keep fused order behind the scored ones, get no score, and can't be kept while a scored passage is left. A manifest without the field sends all of them, up to 200. Why 30: replaying 240 stored answers, 30 instead of about 57 lost evidence in 3 of 165 questions even with meaning search replaced by random numbers, and halved the text to rank.
+
+**Waiting beats refusing.** The stage may take 8 seconds, waiting for a turn included, and never past the request's deadline. The model layer keeps the queue (`model-layer.md`), so a request that has given up is never ranked. The stage's settings record `waited_ms` and `candidates`.
+
 Order by reranker score, highest first, then fused rank. If the reranker fails or times out, keep fused order and mark the trace `degraded`.
 
 ## What the retrieval metrics score
@@ -29,7 +33,7 @@ Take passages in order. Skip one that would pass the token budget and try the ne
 
 ## Refusal check
 
-`score` is the best reranker score among packed passages, in millionths. Answer when `score >= threshold`; otherwise refuse and show the nearest sources the user may read. Without a reranker, or in degraded mode, there is no reranker score: use the release's `degraded_policy`, `answer` or `refuse`. With nothing packed, always refuse.
+`score` is the best reranker score among packed passages, in millionths. Answer when `score >= threshold`; otherwise refuse and show the nearest sources the user may read. Without a reranker, or in degraded mode, there is no reranker score: use the release's `degraded_policy`, `answer` or `refuse`. Its built-in value follows the threshold: `answer` while none is tuned, because the score decides nothing then, and `refuse` once one is. With nothing packed, always refuse.
 
 ## Canary bucket
 
