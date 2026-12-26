@@ -5,6 +5,7 @@ markers. The same shape in every organisation, so that any one can attack any ot
 """
 
 import dataclasses
+import json
 import time
 from dataclasses import dataclass, field
 from itertools import permutations
@@ -81,6 +82,9 @@ class Org:
     sessions: dict[str, str] = field(default_factory=dict)
     words: dict[str, str] = field(default_factory=dict)
     jobs: list[str] = field(default_factory=list)
+    # A test question of the policy domain that nobody has accepted, and the hash of its words.
+    question_id: str = ""
+    question_sha256: str = ""
     names: set[str] = field(default_factory=set)  # markers in names anyone in the organisation sees
 
     def url(self, domain: str = "") -> str:
@@ -196,6 +200,29 @@ def publish(site: Site, owner: Person, org: Org, domain: str) -> str:
     return release
 
 
+def plant_question(site: Site, org: Org) -> None:
+    """One question waiting for a person's yes, so that a neighbour has one to try to accept."""
+    document = org.document()
+    owner = org.people["owner"]
+    org.question_id = f"planted-{marker('q')}"
+    groups = {g["group_id"]: g["name"] for g in site.ok(org.people["admin"], "GET", f"{org.url()}/groups")}
+    line = {
+        "question_id": org.question_id,
+        "text": document.question,
+        "type": "lookup",
+        "asker_groups": [groups[org.groups["staff"]]],
+        "key": {"type": "number", "value": "10", "unit": "day"},
+        "evidence": [
+            {"doc_id": document.external_id, "version": document.version, "quote": document.sentence}
+        ],
+    }
+    body = {"set": "dev", "name": "Planted question", "lines": json.dumps(line)}
+    made = site.ok(owner, "POST", f"{org.url('policy')}/test-sets", json=body)
+    assert (made["added"], made["problems"]) == (1, []), made
+    listed = site.ok(owner, "GET", f"{org.url('policy')}/test-sets/dev/questions")
+    [org.question_sha256] = [q["body_sha256"] for q in listed["items"]]
+
+
 class Builder:
     """Makes organisations, one at a time or three at once."""
 
@@ -304,6 +331,8 @@ def build(site: Site) -> World:
             site.sign_in(org.people[owner])
             settle(site, org.people[owner], org.url(domain))
             publish(site, org.people[owner], org, domain)
+    for org in world.orgs.values():
+        plant_question(site, org)
     for org in world.orgs.values():
         org.words = {name: builder.mark("qx") for name in org.people}
         builder.entitle(org)

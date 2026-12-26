@@ -5,6 +5,7 @@ A made-up word is planted in the document and in what people wrote about it, a r
 questions, the document is deleted and purged, and the word is then looked for everywhere.
 """
 
+import asyncio
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from datetime import date
@@ -242,6 +243,41 @@ async def test_a_quoting_question_is_cleared_from_traces_that_never_had_the_docu
     after = await everywhere(reader, made, settings)
     assert (after.objects, after.rows) == ([], {})
     assert (await removed(reader, target))["traces_scrubbed"] >= 2
+
+
+async def test_a_purge_waits_for_a_record_that_is_being_stored_stubbed(
+    reader: Publisher, settings: Settings, db: Database, programs: Stack, ingest: Services
+) -> None:
+    made = await world_of(reader, [QUOTING, TRAVEL])
+    await ran(reader, settings, db, programs, made)
+    target = await delete(reader, made)
+    engine = create_async_engine(settings.owner_url(), poolclass=NullPool)
+    try:
+        async with engine.connect() as gateway:
+            # As the gateway does it: checked before the deletion, stored after it.
+            await gateway.execute(
+                text("SELECT pg_advisory_xact_lock_shared(hashtextextended(:k, 0))"),
+                {"k": f"traces:{made.org.tenant.org_id}"},
+            )
+            purge = asyncio.create_task(run_one(ingest))
+            await asyncio.sleep(3)
+            assert not purge.done(), "it did not wait"
+            late = uuid7()
+            await gateway.execute(
+                text(
+                    "INSERT INTO traces SELECT (jsonb_populate_record(t, jsonb_build_object('trace_id', CAST(:new AS text)))).* "
+                    "FROM traces t WHERE t.org_id = :o AND t.documents @> ARRAY[CAST(:d AS uuid)] LIMIT 1"
+                ),
+                {"new": str(late), "o": made.org.tenant.org_id, "d": target},
+            )
+            await gateway.commit()
+            assert await purge
+    finally:
+        await engine.dispose()
+    record = await reader.world.scalar("SELECT record FROM traces WHERE trace_id = :t", t=late)
+    assert record["amended"][-1]["reason"] == "document_deleted"
+    after = await everywhere(reader, made, settings)
+    assert (after.objects, after.rows) == ([], {})
 
 
 async def test_a_run_whose_questions_were_deleted_cannot_be_continued_stubbed(

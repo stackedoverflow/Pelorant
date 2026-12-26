@@ -40,6 +40,13 @@ async def lock_files(conn: AsyncConnection, org_id: UUID) -> None:
     await run(conn, "SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))", k=f"files:{org_id}")
 
 
+async def lock_traces(conn: AsyncConnection, org_id: UUID) -> None:
+    """Waits for every record the gateway is storing now. It checks what may be kept, and stores
+    it, holding this lock with others (`begin_record`). So once this is held and let go, a record
+    is either there to be cleaned or was checked after the deletion."""
+    await run(conn, "SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))", k=f"traces:{org_id}")
+
+
 async def store_chunks(
     conn: AsyncConnection,
     org_id: UUID,

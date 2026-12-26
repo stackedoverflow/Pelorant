@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from typing import Any
 from uuid import uuid4
 
 import pytest
@@ -234,6 +235,25 @@ def test_only_a_title_another_document_still_has_stays_in_the_sentences() -> Non
     }
     assert forget(record, gone, None, "now", frozenset({"Travel"}))
     assert [w["values"]["title"] for w in record["why"]] == [DELETED_TITLE, "Travel"]  # type: ignore[index]
+
+
+def test_a_title_goes_even_when_another_purge_has_emptied_the_record() -> None:
+    first, second = uuid4(), uuid4()
+    record: dict[str, Any] = {
+        "question_ref": "q",
+        "passages": [
+            {"document_id": str(first), "version": "1", "text_ref": "a", "prompt_position": 1},
+            {"document_id": str(second), "version": "1", "text_ref": "b", "prompt_position": 2},
+        ],
+        "why": [{"code": "top_source", "values": {"title": "Travel"}}],
+    }
+    assert forget(record, second, None, "now", frozenset({"Travel"}))
+    assert (record["question_ref"], record["why"][0]["values"]["title"]) == ("", "Travel")
+    # The check at the end of a purge asks the same question, so it must find the title too.
+    assert forget(json.loads(json.dumps(record)), first, None, "")
+    assert forget(record, first, None, "now")
+    assert record["why"][0]["values"]["title"] == DELETED_TITLE
+    assert not forget(record, first, None, "now"), "a second pass finds nothing"
 
 
 # The lint rule -------------------------------------------------------------------

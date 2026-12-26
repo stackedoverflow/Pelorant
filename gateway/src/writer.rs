@@ -17,7 +17,8 @@ use crate::store::db::Db;
 use crate::trace::Trace;
 
 const QUEUE: usize = 1024;
-const AT_ONCE: usize = 16;
+/// Each holds a database connection from a pool of this size.
+pub const AT_ONCE: u32 = 16;
 const FILES_AT_ONCE: usize = 8;
 /// Every answer reads much the same passages, so a passage's file is not sent again for a while.
 /// Deleting a document, or one version of it, may remove a text that another still holds, so what
@@ -98,7 +99,7 @@ impl Writer {
             .time_to_live(REMEMBER_FOR)
             .build();
         tokio::spawn(async move {
-            let slots = Arc::new(Semaphore::new(AT_ONCE));
+            let slots = Arc::new(Semaphore::new(AT_ONCE as usize));
             while let Some(job) = jobs.recv().await {
                 let Ok(slot) = slots.clone().acquire_owned().await else {
                     break;
@@ -281,8 +282,13 @@ async fn once(
         .parse()
         .map_err(|_| "the domain ID is not an ID")?;
     let used = job.trace.used_documents();
+    // Held until the record is in, so no purge can look between this check and the insert.
+    let mut tx = db
+        .begin_record(job.org, job.user)
+        .await
+        .map_err(|_| "cannot reach the database")?;
     let readable = db
-        .still_readable(job.org, job.user, domain, &used)
+        .readable_in(&mut tx, domain, &used)
         .await
         .map_err(|_| "cannot check what the asker may still read")?;
     if job.trace.scrub(&readable) {
@@ -312,7 +318,7 @@ async fn once(
         );
         without(&mut record, &missing);
     }
-    db.insert_trace(job.org, job.user, &record, &documents)
+    db.insert_trace(tx, job.org, job.user, &record, &documents)
         .await
         .map_err(|_| "the database refused the record")
 }

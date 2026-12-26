@@ -37,6 +37,8 @@ impl From<sqlx::Error> for DbError {
 #[derive(Debug, Clone)]
 pub struct Db {
     pool: PgPool,
+    /// Only for storing records.
+    records: PgPool,
 }
 
 /// A session as stored at its first question.
@@ -120,7 +122,14 @@ fn spans(value: &serde_json::Value) -> Vec<(u64, u64)> {
 }
 
 impl Db {
-    pub async fn connect(url: &str, password: &str, size: u32) -> Result<Self, DbError> {
+    /// `records` is how many records may be stored at once, each holding a connection of its own
+    /// while its texts are sent, so that slow storage never takes one from somebody asking.
+    pub async fn connect(
+        url: &str,
+        password: &str,
+        size: u32,
+        records: u32,
+    ) -> Result<Self, DbError> {
         let options = PgConnectOptions::from_str(url)
             .map_err(|_| DbError::Settings)?
             .password(password);
@@ -129,8 +138,12 @@ impl Db {
             // Each request stage has its own, shorter limit. This one only stops the trace
             // writer from waiting for ever on a full pool.
             .acquire_timeout(Duration::from_secs(30))
-            .connect_with(options)
+            .connect_with(options.clone())
             .await?;
+        let records = PgPoolOptions::new()
+            .max_connections(records)
+            .acquire_timeout(Duration::from_secs(30))
+            .connect_lazy_with(options);
         // Row security is the second access check; a role that skips it would remove it silently.
         let bypasses: bool = sqlx::query_scalar(
             "SELECT rolsuper OR rolbypassrls FROM pg_roles WHERE rolname = current_user",
@@ -140,19 +153,22 @@ impl Db {
         if bypasses {
             return Err(DbError::Settings);
         }
-        Ok(Self { pool })
+        Ok(Self { pool, records })
     }
 
     pub async fn close(&self) {
         self.pool.close().await;
+        self.records.close().await;
     }
 
     /// The tenant settings left on every idle connection, which must all be empty: they are
     /// set for one transaction only. Kept public so a test can prove that.
     pub async fn leftover_scope(&self) -> Result<Vec<(String, String)>, DbError> {
         let mut held = Vec::new();
-        while let Some(connection) = self.pool.try_acquire() {
-            held.push(connection);
+        for pool in [&self.pool, &self.records] {
+            while let Some(connection) = pool.try_acquire() {
+                held.push(connection);
+            }
         }
         let mut found = Vec::new();
         for connection in &mut held {
@@ -176,10 +192,21 @@ impl Db {
         org: Uuid,
         user: Uuid,
     ) -> Result<Transaction<'static, Postgres>, DbError> {
-        let mut tx = self.pool.begin().await?;
-        sqlx::query("SELECT set_config('assay.org', $1, true), set_config('assay.user', $2, true)")
-            .bind(org.to_string())
-            .bind(user.to_string())
+        scoped(&self.pool, org, user).await
+    }
+
+    /// The transaction one record is stored in, from the check of what may still be kept to the
+    /// last write. A purge takes the same lock alone before it looks for records, so each record
+    /// is either there for it to clean, or was checked after the deletion and never held the text
+    /// (`lock_traces` in the platform's `ingest/db.py`).
+    pub async fn begin_record(
+        &self,
+        org: Uuid,
+        user: Uuid,
+    ) -> Result<Transaction<'static, Postgres>, DbError> {
+        let mut tx = scoped(&self.records, org, user).await?;
+        sqlx::query("SELECT pg_advisory_xact_lock_shared(hashtextextended($1, 0))")
+            .bind(format!("traces:{org}"))
             .execute(&mut *tx)
             .await?;
         Ok(tx)
@@ -462,9 +489,21 @@ impl Db {
         domain: Uuid,
         used: &[(Uuid, String)],
     ) -> Result<HashSet<String>, DbError> {
+        let mut tx = self.begin(org, user).await?;
+        let readable = self.readable_in(&mut tx, domain, used).await?;
+        tx.commit().await?;
+        Ok(readable)
+    }
+
+    /// The same, inside a transaction the caller holds.
+    pub async fn readable_in(
+        &self,
+        tx: &mut Transaction<'static, Postgres>,
+        domain: Uuid,
+        used: &[(Uuid, String)],
+    ) -> Result<HashSet<String>, DbError> {
         let ids: Vec<Uuid> = used.iter().map(|u| u.0).collect();
         let versions: Vec<String> = used.iter().map(|u| u.1.clone()).collect();
-        let mut tx = self.begin(org, user).await?;
         let rows: Vec<Uuid> = sqlx::query_scalar(
             "SELECT u.id FROM unnest($1::uuid[], $2::text[]) AS u(id, version) \
              JOIN documents d ON d.document_id = u.id AND d.domain_id = $3 AND d.deleted_at IS NULL \
@@ -474,9 +513,8 @@ impl Db {
         .bind(&ids)
         .bind(&versions)
         .bind(domain)
-        .fetch_all(&mut *tx)
+        .fetch_all(&mut **tx)
         .await?;
-        tx.commit().await?;
         let mut readable: HashSet<String> = rows.iter().map(Uuid::to_string).collect();
         // One lost version is enough to lose the document.
         for id in &ids {
@@ -499,8 +537,10 @@ impl Db {
         Ok(key)
     }
 
+    /// Stores the record and ends the transaction from `begin_record`.
     pub async fn insert_trace(
         &self,
+        mut tx: Transaction<'static, Postgres>,
         org: Uuid,
         user: Uuid,
         t: &crate::trace::Trace,
@@ -509,7 +549,6 @@ impl Db {
         let id = |s: &str| s.parse::<Uuid>().map_err(|_| DbError::Settings);
         let documents: Vec<Uuid> = documents.iter().filter_map(|d| d.parse().ok()).collect();
         let big = |n: u64| i64::try_from(n).unwrap_or(i64::MAX);
-        let mut tx = self.begin(org, user).await?;
         sqlx::query(
             "INSERT INTO traces (org_id, trace_id, domain_id, session_id, user_id, kind, traffic, \
              role, release_id, started_at, outcome, complete, degraded, total_us, first_token_us, \
@@ -544,6 +583,20 @@ impl Db {
         tx.commit().await?;
         Ok(())
     }
+}
+
+async fn scoped(
+    pool: &PgPool,
+    org: Uuid,
+    user: Uuid,
+) -> Result<Transaction<'static, Postgres>, DbError> {
+    let mut tx = pool.begin().await?;
+    sqlx::query("SELECT set_config('assay.org', $1, true), set_config('assay.user', $2, true)")
+        .bind(org.to_string())
+        .bind(user.to_string())
+        .execute(&mut *tx)
+        .await?;
+    Ok(tx)
 }
 
 async fn load_release(

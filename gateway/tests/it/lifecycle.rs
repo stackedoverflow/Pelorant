@@ -348,6 +348,48 @@ async fn someone_deactivated_mid_answer_still_leaves_a_record_without_the_text_s
     assert!(g.files.get(&key, &stored(passage)).await.is_err());
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_record_waits_for_a_purge_that_is_looking_and_is_checked_after_it_stubbed() {
+    let g = Gateway::start().await;
+    let a = org(&g).await;
+    g.stub.set(paused(&["18 weeks [1]. "], &["More [1]."]));
+    let mut purge = g.owner.begin().await.unwrap();
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
+        .bind(format!("traces:{}", a.org_id))
+        .execute(&mut *purge)
+        .await
+        .unwrap();
+    let reply = during(&g, &a, a.member, "SELECT 1".to_owned()).await;
+    assert_eq!(reply.outcome(), "answered", "{}", reply.body);
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    let early: i64 = sqlx::query_scalar("SELECT count(*) FROM traces WHERE trace_id = $1::uuid")
+        .bind(reply.trace_id())
+        .fetch_one(&mut *purge)
+        .await
+        .unwrap();
+    assert_eq!(early, 0, "a record went in while the purge was looking");
+    // Deleted after the answer, while its record waited: nothing will come back to clean it.
+    g.sql(tombstone(&a)).await;
+    purge.rollback().await.unwrap();
+
+    let trace = g.trace(reply.trace_id()).await;
+    let p = passage(&trace, a.chunk("Leave")).unwrap();
+    assert_eq!(
+        (&p["fate"], &p["text_ref"]),
+        (&json!("removed"), &json!(""))
+    );
+    assert!(why(&trace, "top_source").is_none());
+    let org_id = a.org_id.to_string();
+    let wrapped = g.files.wrap_data_key(&org_id, &[7; 32]).unwrap();
+    let key = g.files.data_key(&org_id, &wrapped).unwrap();
+    let passage = "Parental leave is 18 weeks for all staff.";
+    let stored = object_key(&org_id, "artifact", &sha256_hex(passage.as_bytes()));
+    assert!(
+        g.files.get(&key, &stored).await.is_err(),
+        "its words were stored"
+    );
+}
+
 /// Asks a question and holds the tombstone list, which the end check reads, for this long from
 /// just before the answer ends.
 async fn ask_while_the_end_check_waits(g: &Gateway, a: &Org, held: Duration) -> Reply {

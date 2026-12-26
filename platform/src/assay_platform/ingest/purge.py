@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from assay_platform.core.errors import NotFound
 from assay_platform.files.store import Kind, ObjectStore
 
-from .db import ALIVE, lock_domain, lock_files, one, run
+from .db import ALIVE, lock_domain, lock_files, lock_traces, one, run
 from .work import JobFailed, Run
 
 STEPS = ("index", "passages", "embeddings", "files", "traces", "tests", "check")
@@ -312,7 +312,8 @@ def forget(
 ) -> bool:
     """Take the document's text out of a record, whether or not it reached the prompt.
     `asked` says the question itself quotes the document. True if anything changed."""
-    hit = (asked or in_prompt(record, document_id, version)) and bool(references(record))
+    used = asked or in_prompt(record, document_id, version)
+    hit = used and bool(references(record))
     mine = [
         p
         for p in record.get("passages", [])
@@ -320,22 +321,39 @@ def forget(
     ]
     for passage in mine:
         passage["text_ref"], passage["matched_words"] = "", []
+    # Only a title another document still has is kept: the deleted one may have had other titles
+    # before, which nothing remembers. Looked at even when the texts are gone already, because
+    # the purge of another document the answer used takes those and leaves this one's title.
+    named = [
+        why["values"]
+        for why in record.get("why", [])
+        if used and why.get("values", {}).get("title", DELETED_TITLE) not in kept | {DELETED_TITLE}
+    ]
+    for values in named:
+        values["title"] = DELETED_TITLE
     if hit:
         scrub(record, at)
-        # Only a title another document still has is kept: the deleted one may have had
-        # other titles before, which nothing remembers.
-        for why in record.get("why", []):
-            values = why.get("values", {})
-            if "title" in values and values["title"] not in kept:
-                values["title"] = DELETED_TITLE
-    elif mine:
+    elif mine or named:
         record.setdefault("amended", []).append(
             {"at": at, "reason": "document_deleted", "removed": "text_purged"}
         )
-    return bool(hit or mine)
+    return bool(hit or mine or named)
+
+
+async def _titles(conn: AsyncConnection, document_id: UUID, version: str | None) -> dict[UUID, str]:
+    """The titles that stay. A deleted version leaves its document, and so its title, in place."""
+    rows = await run(conn, "SELECT document_id, title FROM documents WHERE title <> ''")
+    return {r.document_id: r.title for r in rows if version is not None or r.document_id != document_id}
+
+
+def _kept(record: dict[str, Any], titles: dict[UUID, str]) -> frozenset[str]:
+    used = {UUID(p["document_id"]) for p in record.get("passages", []) if p["document_id"]}
+    return frozenset(titles[d] for d in used if d in titles)
 
 
 async def _scrub_traces(job: Run, tombstone_id: UUID, document_id: UUID, version: str | None) -> None:
+    async with job.session() as conn:
+        await lock_traces(conn, job.tenant.org_id)
     async with job.session() as conn:
         traces = await _traces(conn, document_id)
         # A test question that quotes the document puts its words in every trace that asked it,
@@ -394,15 +412,15 @@ async def _scrub_traces(job: Run, tombstone_id: UUID, document_id: UUID, version
     at = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     ids = sorted(t.trace_id for t in hit)
     async with job.session() as conn:
-        # A deleted version leaves its document, and so its title, in place.
-        titles = {
-            r.document_id: r.title
-            for r in await run(conn, "SELECT document_id, title FROM documents WHERE title <> ''")
-            if version is not None or r.document_id != document_id
-        }
-        for trace in traces:
-            used = {UUID(p["document_id"]) for p in trace.record.get("passages", []) if p["document_id"]}
-            kept = frozenset(titles[d] for d in used if d in titles)
+        titles = await _titles(conn, document_id, version)
+        # Read again and held: another purge may have cleaned the same records since.
+        fresh = await run(
+            conn,
+            "SELECT trace_id, record FROM traces WHERE trace_id = ANY(:ids) ORDER BY trace_id FOR UPDATE",
+            ids=[t.trace_id for t in traces],
+        )
+        for trace in fresh:
+            kept = _kept(trace.record, titles)
             if forget(trace.record, document_id, version, at, kept, asked=trace.trace_id in quoting):
                 await run(
                     conn,
@@ -434,8 +452,10 @@ async def _check(
         left["embeddings"] = (await one(conn, f"SELECT count(*) AS n {unused}", dm=job.tenant.domain_id)).n
         await lock_files(conn, job.tenant.org_id)
         left["files"] = len(await _unused_files(job, conn))
+        titles = await _titles(conn, document_id, version)
         left["traces"] = sum(
-            forget(t.record, document_id, version, "") for t in await _traces(conn, document_id)
+            forget(t.record, document_id, version, "", _kept(t.record, titles))
+            for t in await _traces(conn, document_id)
         )
         left["test_questions"] = len(await _questions(conn, job.tenant.domain_id, document_id))
         left["test_set_copies"] = len(await _copies(job, conn, set(), document_id))

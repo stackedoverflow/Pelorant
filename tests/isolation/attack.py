@@ -26,6 +26,10 @@ def ids_of(org: Org) -> dict[str, str]:
         "job_id": org.jobs[0],
         "user_id": org.users["member"],
         "group_id": org.groups["staff"],
+        "set_name": "dev",
+        "question_id": org.question_id,
+        # The best an attacker could have: what accepting the question really takes.
+        "body_sha256": org.question_sha256,
         # Neither organisation has one of these; they stand for an ID that was guessed.
         "grant_id": str(uuid7()),
         "run_id": str(uuid7()),
@@ -37,7 +41,8 @@ def nothing(like: dict[str, str]) -> dict[str, str]:
     made = {k: str(uuid7()) for k in like}
     made["release_id"] = secrets.token_hex(len(like["release_id"]) // 2)
     made["version"] = f"v{secrets.token_hex(6)}"
-    made["page"] = like["page"]
+    for same in ("page", "set_name", "body_sha256"):
+        made[same] = like[same]
     return made
 
 

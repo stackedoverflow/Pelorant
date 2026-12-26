@@ -73,6 +73,12 @@ BODIES: dict[tuple[str, str], Callable[[Ids], dict[str, Any]]] = {
     },
     ("POST", DOMAIN + "/releases/{release_id}/promote"): lambda _: {"json": {"reason": "not yours"}},
     ("POST", DOMAIN + "/test-sets"): lambda _: {"json": {"set": "dev", "name": "Planted", "lines": "{}"}},
+    ("POST", DOMAIN + "/test-sets/{set_name}/questions/{question_id}/accept"): lambda i: {
+        "json": {"body_sha256": i["body_sha256"]}
+    },
+    ("POST", DOMAIN + "/test-sets/{set_name}/questions/{question_id}/retire"): lambda _: {
+        "json": {"reason": "not yours to retire"}
+    },
     ("POST", DOMAIN + "/runs/estimate"): lambda _: {"json": {"kind": "single", "test_set": "dev"}},
     ("POST", DOMAIN + "/runs"): lambda _: {"json": {"kind": "single", "test_set": "dev"}},
     ("POST", DOMAIN + "/runs/{run_id}/stop"): NO_BODY,
@@ -103,10 +109,13 @@ def test_every_route_that_takes_a_body_has_one() -> None:
     assert not missing, f"give these a body in BODIES, so they are attacked: {missing}"
 
 
+OWNED = ("documents", "releases", "traffic", "deletions")
+
+
 def snapshot(site: Site, admin: Person, base: str, domain: str) -> list[Any]:
     paths = [base, f"{base}/members", f"{base}/roles", f"{base}/groups", f"{base}/grants", f"{base}/domains"]
     paths += [f"{base}/config", f"{domain}/config"]
-    paths += [f"{domain}/{what}" for what in ("documents", "releases", "traffic", "deletions")]
+    paths += [f"{domain}/{what}" for what in (*OWNED, "test-sets/dev/questions")]
     return [site.ok(admin, "GET", path) for path in paths]
 
 

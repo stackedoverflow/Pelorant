@@ -96,7 +96,7 @@ pub struct App {
 
 impl App {
     pub async fn start(s: Settings) -> Result<Arc<Self>, String> {
-        let db = Db::connect(&s.database_url, &s.database_password, s.database_connections)
+        let db = Db::connect(&s.database_url, &s.database_password, s.database_connections, crate::writer::AT_ONCE)
             .await
             .map_err(|_| "cannot use the database: it must be reachable and the role must not bypass row security")?;
         let files = Files::new(
