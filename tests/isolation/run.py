@@ -66,7 +66,7 @@ def main(argv: list[str]) -> int:
             command + argv,
             cwd=REPO_ROOT,
             env=os.environ
-            | {"ISO_STATE": str(state), "ISO_DATABASE": stack.database, "ISO_BUCKET": stack.bucket},
+            | {"ISO_STATE": str(state), "ISO_LOGS": str(stack.logs)},
             check=False,
         ).returncode
 

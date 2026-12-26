@@ -154,14 +154,15 @@ def pdf(lines: list[str]) -> bytes:
 
 
 def upload(
-    site: Site, owner: Person, org: Org, domain: str, group: str, document: Document, data: bytes, title: str = ""
+    site: Site, owner: Person, org: Org, domain: str, group: str, document: Document, data: bytes,
+    title: str = "", effective_from: str = "",
 ) -> None:
     fields = {
         "external_id": document.external_id,
         "title": f"Handbook {document.title} {title}".strip(),
         "version": document.version,
         "access_groups": [org.groups[group]],
-    }
+    } | ({"effective_from": effective_from} if effective_from else {})
     name = f"doc.{'pdf' if document.pdf else 'md'}"
     made = site.ok(owner, "POST", f"{org.url(domain)}/documents", data=fields, files={"file": (name, data)})
     document.id = made["document_id"]
@@ -235,6 +236,8 @@ class Builder:
             for group in groups:
                 site.ok(admin, "PUT", f"{org.url()}/groups/{org.groups[group]}/members/{org.users[who]}")
         org.names = world.markers - before
+        # The operator lists every organisation by name, and sees nothing else of one.
+        world.operator.may |= {m for m in org.names if m.startswith("on")}
         return org
 
     def document(self, group: str, domain: str, *, pdf_: bool = False) -> Document:
@@ -279,7 +282,6 @@ def build(site: Site) -> World:
         org = world.orgs[key] = builder.organisation(key)
         builder.fill(org, "policy")
         builder.fill(org, "plant", ("staff",))
-        operator.may |= {m for m in org.names if m.startswith("on")}
     # One PDF, so there are pages to draw: parsing one takes far longer than parsing Markdown.
     first = world.orgs[ORGS[0]]
     document = builder.document("managers", "policy", pdf_=True)

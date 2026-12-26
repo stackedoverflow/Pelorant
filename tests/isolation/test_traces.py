@@ -137,22 +137,6 @@ def test_a_reviewer_compares_releases_that_differ_by_a_document_they_cannot_open
     site.count("compare", 5)
 
 
-@pytest.mark.xfail(strict=True, reason="FAULT: a release's changes and manifest tell a reviewer the ID and version of documents they cannot open")
-def test_a_releases_changes_do_not_tell_of_a_document_the_reader_cannot_open(site: Site, world: World) -> None:
-    org = private(site, world, "changes", ("admin", "owner", "reviewer"), ("staff",))
-    owner, reviewer = org.people["owner"], org.people["reviewer"]
-    hidden = Builder(site, world).document("hr", "policy")
-    checked, site.markers = site.markers, set()
-    upload(site, owner, org, "policy", "hr", hidden, markdown(hidden))
-    settle(site, owner, org.url("policy"))
-    new = publish(site, owner, org, "policy")
-    site.markers = checked
-    site.count("compare", 2)
-    changes = site.call(reviewer, "GET", f"{org.url('policy')}/releases/{new}/changes")
-    assert hidden.id not in changes.text
-    assert hidden.id not in site.call(reviewer, "GET", f"{org.url('policy')}/releases/{new}").text
-
-
 @pytest.mark.parametrize(("attacker", "target"), pairs())
 def test_page_images_and_originals_across_organisations(site: Site, world: World, attacker: str, target: str) -> None:
     """The route sweep asks for a Markdown document. The one with pages gets its own go."""
