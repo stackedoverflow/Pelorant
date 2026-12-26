@@ -33,7 +33,7 @@ import type {
 } from "../../contracts/api";
 import { KEYS, query } from "./answers/filters";
 import { Failed, Reading } from "./app/Fallbacks";
-import { can, type Scope } from "./app/scope";
+import { can, reviews, type Scope } from "./app/scope";
 import { whoAmI } from "./app/session";
 import type { Group } from "./documents/Upload";
 import { get, Problem } from "./lib/api";
@@ -142,6 +142,8 @@ const home = createRoute({
     // The rail's links need a domain to point into, though this screen covers them all.
     const first = me.domains[0];
     if (!first || !me.organisation) throw new Problem(403, "forbidden", NO_DOMAIN);
+    // Somebody who only asks starts at the question, not at an overview with nothing in it.
+    if (!reviews(me)) throw redirect({ to: "/d/$domain/ask", params: { domain: first.slug } });
     const base = `/organisations/${me.organisation.org_id}/domains/${first.domain_id}`;
     return { scope: { me, domain: first, base } };
   },
@@ -248,8 +250,9 @@ const documents = createRoute({
     const query = new URLSearchParams(deps as Record<string, string>).toString();
     const [documents, jobs, deletions] = await Promise.all([
       get<Listed<DocumentRow>>(`${scope.base}/documents?limit=200&${query}`),
-      get<Job[]>(`${scope.base}/jobs?active=true`),
-      get<Deletion[]>(`${scope.base}/deletions`),
+      // Asking for what the role may not read would fail the whole screen.
+      can(scope, "eval.read") ? get<Job[]>(`${scope.base}/jobs?active=true`) : [],
+      can(scope, "document.delete") ? get<Deletion[]>(`${scope.base}/deletions`) : [],
     ]);
     return { documents, jobs, deletions, groups: await groupsFor(scope) };
   },

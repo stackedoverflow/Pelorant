@@ -176,6 +176,8 @@ async def test_the_list_filters_sorts_and_pages_stubbed_models(reader: Publisher
     assert await ids("") == everything
     for query, wanted in (
         ("outcome=error", [failed]),
+        ("outcome=broken", [failed]),
+        ("outcome=broken&kind=eval", []),
         ("kind=eval", [blank]),
         ("role=live", everything),
         ("role=candidate", []),
@@ -400,6 +402,8 @@ def _set(path: str, value: object) -> Any:
         for step in way:
             if step.startswith("stage:"):
                 target = next(s for s in target if s["name"] == step.removeprefix("stage:"))
+            elif step.startswith("code:"):
+                target = next(s for s in target if s["code"] == step.removeprefix("code:"))
             else:
                 target = target[int(step)] if step.isdigit() else target[step]
         target[last] = value
@@ -422,11 +426,10 @@ async def test_each_stage_is_named_when_it_is_the_first_to_differ_stubbed_models
         ("reranking", _set("passages.0.rerank_score", 1)),
         ("reranking", _set("stages.stage:rerank.status", "timed_out")),
         ("packing", _set("passages.0.prompt_position", None)),
-        ("refusal check", _set("decisions.1.line", 999_999)),
+        ("refusal check", _set("decisions.code:answer_or_refuse.line", 999_999)),
         ("answer", _set("outcome", "refused")),
         ("answer", _set("answer.text_ref", "1" * 64)),
     ]
-    assert record["decisions"][1]["code"] == "answer_or_refuse"
     for stage, change in changes:
         other = json.loads(json.dumps(record))
         change(other)
