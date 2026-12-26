@@ -77,15 +77,18 @@ class Stored:
 def judge(suite: _Suite) -> list[Stored]:
     """One result for each check the file has attempts or failures for.
 
-    A fault is a failure, whatever the suite expects. Anything the file says went wrong counts
-    against isolation, even when the file's own tally for it says less.
+    A fault is a failure, whatever the suite expects. Each check counts its own. A failure the
+    file lists but neither tally holds counts against isolation, so nothing that went wrong is lost.
     """
     faults = sum(n.kind == "fault" for n in suite.not_passing_by_design)
     not_tried = len(suite.not_passing_by_design) - faults
     wrong = len(suite.failed) + len(suite.leaks_in_storage) + faults
+    deletion = suite.checks.get("deleted_content")
     found = []
     for check, tally in sorted(suite.checks.items(), reverse=True):
-        failures = max(tally.failures, wrong) if check == "isolation" else tally.failures
+        failures = tally.failures
+        if check == "isolation":
+            failures = max(failures, wrong - (deletion.failures if deletion else 0))
         if attempts := max(tally.attempts, failures):
             found.append(Stored(check, "fail" if failures else "pass", attempts, failures, not_tried))
     return found
@@ -95,14 +98,20 @@ async def record_safety(url: URL, path: Path) -> list[Stored]:
     """Store a suite's result. Runs as the owner: the service role can't write the table."""
     try:
         record = json.loads(await asyncio.to_thread(path.read_text, encoding="utf-8"))
-        suite = _Suite.model_validate(record)
     except OSError as error:
         raise ValueError(f"Can't read {path}: {error.strerror}.") from None
+    except ValueError:
+        raise ValueError(f"{path} isn't JSON.") from None
+    if isinstance(record, dict) and record.get("code_version") == "changed":
+        raise ValueError(
+            "This result was recorded with uncommitted changes, so it names no version of the code. "
+            "Commit them and run the suite again."
+        )
+    try:
+        suite = _Suite.model_validate(record)
     except ValidationError as error:
         fields = sorted({".".join(map(str, e["loc"])) or "the whole file" for e in error.errors()})
         raise ValueError(f"This isn't a safety suite's result. Check: {', '.join(fields)}.") from None
-    except ValueError:
-        raise ValueError(f"{path} isn't JSON.") from None
     found = judge(suite)
     if not found:
         raise ValueError(f"{path} says nothing was tried, so there is nothing to store.")

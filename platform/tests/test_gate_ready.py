@@ -926,14 +926,20 @@ async def test_record_safety_stores_a_result_that_the_service_cannot_write(
     program = str(Path(sys.executable).parent / "assay-platform")
     status, said = await command(environment(settings), program, "record-safety", str(path))
     assert status == 0, said
-    assert "isolation: fail, 1 failures in 48 attempts." in said
+    # The file puts this failure under deleted content, so that is the check that fails.
+    assert "isolation: pass, 0 failures in 48 attempts." in said
     assert "deleted_content: fail, 1 failures in 8 attempts. 1 tests need a real model" in said
 
     unsaid = {"not_passing_by_design": [{"test": "test_x", "why": "FAULT: links get through"}]}
-    for wrong in ({"code_version": "changed"}, {"checks": None}, {"failed": None}, unsaid):
+    for wrong in ({"code_version": "main"}, {"checks": None}, {"failed": None}, unsaid):
         path.write_text(json.dumps(suite_result(code, **wrong)))
         status, said = await command(environment(settings), program, "record-safety", str(path))
         assert (status, said.startswith("This isn't a safety suite's result. Check:")) == (1, True), said
+
+    # The suite's own words for a run over uncommitted code say what to do, not that the file is odd.
+    path.write_text(json.dumps(suite_result("changed")))
+    status, said = await command(environment(settings), program, "record-safety", str(path))
+    assert (status, "uncommitted changes" in said, "run the suite again" in said) == (1, True, True), said
 
     engine = create_async_engine(settings.app_url(), poolclass=NullPool)
     for statement in (
