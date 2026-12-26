@@ -220,7 +220,7 @@ def plant_question(site: Site, org: Org) -> None:
     made = site.ok(owner, "POST", f"{org.url('policy')}/test-sets", json=body)
     assert (made["added"], made["problems"]) == (1, []), made
     listed = site.ok(owner, "GET", f"{org.url('policy')}/test-sets/dev/questions")
-    [org.question_sha256] = [q["body_sha256"] for q in listed["items"]]
+    [org.question_sha256] = [q["body_sha256"] for q in listed["questions"]]
 
 
 class Builder:
