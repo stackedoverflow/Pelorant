@@ -228,7 +228,7 @@ const compare = createRoute({
     const [comparison, traffic, one, two] = await Promise.all([
       get<TraceComparison>(`${base}/traces/${deps.a}/compare?with=${deps.b}`),
       // Only says which release is live now, so a role that may not read it still gets the comparison.
-      get<Traffic>(`${base}/traffic`).catch(() => null),
+      can(context.scope, "eval.read") ? get<Traffic>(`${base}/traffic`).catch(() => null) : null,
       view(deps.a),
       view(deps.b),
     ]);

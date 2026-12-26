@@ -78,17 +78,17 @@ describe("releases", () => {
 describe("the overview", () => {
   it("counts what waits for a person, not work under way", () => {
     expect(waiting(overview())).toBe(4);
-    expect(need({ code: "documents_failed", count: 1, subject: null }).text).toBe(
+    expect(need({ code: "documents_failed", count: 1, subject: null }, () => true).text).toBe(
       "1 document couldn't be read.",
     );
-    expect(need({ code: "threshold_not_tuned", count: null, subject: "4" }).text).toMatch(
+    expect(need({ code: "threshold_not_tuned", count: null, subject: "4" }, () => true).text).toMatch(
       /^Refusal threshold not tuned: release 4/,
     );
   });
 
   it("opens exactly the answers it counted", () => {
     const now = Date.parse("2026-12-26T09:30:00Z");
-    const to = need({ code: "failures_rising", count: 9, subject: null }, now).to;
+    const to = need({ code: "failures_rising", count: 9, subject: null }, () => true, now).to;
     expect(to).toBe("answers?outcome=broken&kind=live&from=2026-12-19T09:30:00.000Z");
   });
 });

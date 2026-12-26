@@ -3,6 +3,7 @@
 import { getRouteApi, Link } from "@tanstack/react-router";
 import type { DomainOverview } from "../../../contracts/api";
 import { Page } from "../app/Page";
+import { useScope } from "../app/scope";
 import { count } from "../lib/format";
 import { State } from "../ui/parts";
 import { need, PROGRESS, waiting } from "./model";
@@ -37,6 +38,9 @@ function Week({ week, most }: { week: DomainOverview["last_7_days"]; most: numbe
 }
 
 function Domain({ d, most }: { d: DomainOverview; most: number }) {
+  const { me } = useScope();
+  const actions = me.domains.find((x) => x.slug === d.slug)?.actions;
+  const may = (action: string) => (actions?.[action] ?? "no") !== "no";
   const quiet = d.needs.every((n) => PROGRESS.has(n.code));
   return (
     <li className="domain" data-quiet={quiet || undefined}>
@@ -58,7 +62,7 @@ function Domain({ d, most }: { d: DomainOverview; most: number }) {
         ) : (
           <ul className="needs">
             {d.needs.map((n) => {
-              const { text, action, to } = need(n);
+              const { text, action, to } = need(n, may);
               const [path = "", query] = to.split("?");
               const search = Object.fromEntries(new URLSearchParams(query));
               return (

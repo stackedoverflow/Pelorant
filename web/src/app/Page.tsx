@@ -29,7 +29,7 @@ const NAV = [
     needs: "document.read",
     group: "Keep it current",
   },
-  { label: "Releases", path: "releases", icon: "releases", needs: "domain.read", group: "Keep it current" },
+  { label: "Releases", path: "releases", icon: "releases", needs: "eval.read", group: "Keep it current" },
   { label: "Reports", path: "reports", icon: "report", needs: "eval.read", group: "Check it" },
   { label: "Test sets", path: "tests", icon: "testsets", needs: "eval.read", group: "Check it" },
   { label: "Analytics", path: "analytics", icon: "analytics", needs: "trace.read_all", group: "Check it" },
@@ -90,7 +90,7 @@ function useObjects(open: boolean, scope: Scope): Command[] {
     // A list the role may not read is simply not offered.
     void Promise.all([
       get<Listed<AnswerRow>>(`${scope.base}/answers?limit=30`).catch(() => null),
-      get<RunRow[]>(`${scope.base}/runs`).catch(() => null),
+      can(scope, "eval.read") ? get<RunRow[]>(`${scope.base}/runs`).catch(() => null) : null,
     ]).then(([answers, runs]) =>
       setFound([
         ...(answers?.items ?? []).map((a) =>
