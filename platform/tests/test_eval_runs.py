@@ -459,6 +459,13 @@ async def test_a_run_stops_at_the_first_look_that_decides_stubbed(
 async def test_max_units_limits_what_is_asked_and_a_single_run_makes_no_claim_stubbed(
     reader: Publisher, programs: Stack, settings: Settings, db: Database
 ) -> None:
+    # Six questions in five units: one unit has two.
+    made = await small(reader, [question(n, cluster_id="pair" if n < 2 else None) for n in range(6)])
+    owner = await reader.api.headers(made.org.user("domain_owner"))
+    wanted = {"kind": "single", "test_set": "dev", "max_units": 3}
+    estimate = (await reader.api.call("POST", f"{made.base}/runs/estimate", owner, wanted)).json()
+    # The ceiling is for the three units that hold the most, not for the whole set.
+    assert (estimate["units"], estimate["questions"], estimate["answers"]) == (3, 4, 4), estimate
     made = await small(reader, [question(n) for n in range(6)])
     run_id = await start(reader, settings, db, made, kind="single", candidate=None, max_units=4)
     await work_one(db, settings, programs.gateway)

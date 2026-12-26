@@ -28,7 +28,6 @@ from .testsets import SetName, live_bodies
 KIND = "eval.run"
 # Far longer than any run. The worker deletes the row when the run ends.
 _SESSION_LASTS = timedelta(days=30)
-_RERANKED = 40
 _PROMPT_FRAMING = 1_000
 STUB_HARDWARE = "STUB MODELS: not a quality result"
 
@@ -117,7 +116,9 @@ async def _highest_cost(
             )
         ).scalar() or ""
         fixed = len(prompt.encode()) + _PROMPT_FRAMING + manifest["token_budget"]
-        passages = _RERANKED * manifest["chunker"]["max_tokens"]
+        # Both search lists are reranked together.
+        lists = manifest["index_settings"]["dense_limit"] + manifest["index_settings"]["keyword_limit"]
+        passages = lists * manifest["chunker"]["max_tokens"]
         for body in bodies:
             question = len(body["text"].encode())
             total += (
@@ -139,10 +140,14 @@ async def _draft(ctx: RequestContext, settings: Settings, domain_id: UUID, new: 
     bodies = await live_bodies(ctx, domain_id, new.test_set)
     if not bodies:
         raise CannotStart(f"The {new.test_set} set has no questions. Import some first.")
-    units = len({b["cluster_id"] or b["question_id"] for b in bodies})
-    asked_units = min(units, new.max_units or units)
-    # An upper figure when units are capped: the order is only drawn when the run starts.
-    asked = len(bodies)
+    by_unit: dict[str, list[dict[str, Any]]] = {}
+    for body in bodies:
+        by_unit.setdefault(body["cluster_id"] or body["question_id"], []).append(body)
+    # Which units a capped run asks is only drawn when it starts, so the ceiling takes the dearest.
+    dearest = sorted(
+        by_unit.values(), key=lambda u: (len(u), sum(len(b["text"].encode()) for b in u)), reverse=True
+    )[: new.max_units]
+    asked_units, asked = len(dearest), [b for unit in dearest for b in unit]
     reason = None
     mine = {
         r.name
@@ -161,16 +166,17 @@ async def _draft(ctx: RequestContext, settings: Settings, domain_id: UUID, new: 
         )
     highest = left = None
     try:
-        highest, left = await _highest_cost(ctx, settings, manifests, bodies)
+        highest, left = await _highest_cost(ctx, settings, manifests, asked)
     except httpx.HTTPError, ValueError, KeyError:
         reason = reason or "The model service did not answer, so the cost can't be worked out. Try again."
     if reason is None and highest and highest > (left or 0):
         reason = (
-            "The run could cost more than is left of the eval budget. Use a smaller set or raise the budget."
+            "The run could cost more than is left of the eval budget. Ask fewer units, or raise the budget "
+            "that ASSAY_EVAL_BUDGET names."
         )
     estimate = {
-        "questions": asked,
-        "answers": asked * len(manifests),
+        "questions": len(asked),
+        "answers": len(asked) * len(manifests),
         "units": asked_units,
         "highest_cost_nano": highest,
         "budget_left_nano": left,
