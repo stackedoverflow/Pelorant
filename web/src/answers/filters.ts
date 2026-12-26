@@ -21,6 +21,7 @@ export const OUTCOMES = [
   ["incomplete", "Stopped early"],
   ["access_removed", "Withdrawn"],
   ["error", "Failed"],
+  ["broken", "Failed or stopped early"],
 ] as const;
 
 export const SORTS = [

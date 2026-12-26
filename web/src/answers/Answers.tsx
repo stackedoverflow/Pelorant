@@ -99,7 +99,7 @@ export default function Answers() {
                   aria-label={f.add}
                   type={f.input}
                   min={f.input === "number" ? 0 : undefined}
-                  defaultValue={search[f.key] ?? ""}
+                  defaultValue={(search[f.key] ?? "").slice(0, f.input === "date" ? 10 : undefined)}
                 />
               )}
               <button

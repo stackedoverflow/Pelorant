@@ -85,6 +85,12 @@ describe("the overview", () => {
       /^Refusal threshold not tuned: release 4/,
     );
   });
+
+  it("opens exactly the answers it counted", () => {
+    const now = Date.parse("2026-12-26T09:30:00Z");
+    const to = need({ code: "failures_rising", count: 9, subject: null }, now).to;
+    expect(to).toBe("answers?outcome=broken&kind=live&from=2026-12-19T09:30:00.000Z");
+  });
 });
 
 describe("answers and analytics", () => {

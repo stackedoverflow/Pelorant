@@ -135,6 +135,7 @@ export interface Traffic {
 // Answers and traces ----------------------------------------------------------
 // GET /organisations/{org}/domains/{domain}/answers
 //     ?outcome=&kind=&role=&release=&degraded=&complete=&lost=&stage=&document=&run=&session=&from=&to=&slower_than_ms=&costlier_than_nano=&why=&q=&sort=&cursor=&limit=
+//     `outcome=broken` means `error` or `incomplete`, as the overview counts them
 //     `stage` is the slowest stage, `lost` the step that lost the evidence (answers from eval runs only).
 //     sort: newest (default), slowest, costliest, lowest_score. `q` searches the text of the newest 500 matches; `searched` says how many
 //     -> Page<AnswerRow> & { searched: number | null; total: number }

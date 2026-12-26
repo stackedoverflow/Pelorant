@@ -54,7 +54,8 @@ class Wanted:
 
 
 _CLAUSES = {
-    "outcome": "t.outcome = :outcome",
+    # "broken" is what the overview counts: no answer, or only part of one.
+    "outcome": "(t.outcome = :outcome OR (:outcome = 'broken' AND t.outcome IN ('error', 'incomplete')))",
     "kind": "t.kind = :kind",
     "role": "t.role = :role",
     "release": "t.release_id = :release",

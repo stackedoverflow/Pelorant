@@ -10,16 +10,20 @@ type Need = DomainOverview["needs"][number];
 /** Work the system is doing on its own. It is shown, and asks nothing of anybody. */
 export const PROGRESS: ReadonlySet<NeedCode> = new Set(["documents_processing", "index_building"]);
 
-const NEEDS: Record<NeedCode, (n: Need) => { text: string; action: string; to: string }> = {
-  access_alerts: (n) => ({
+/** The answers the overview counted: real questions of the last seven days. */
+const thisWeek = (filter: string, now: number) =>
+  `answers?${filter}&kind=live&from=${new Date(now - 7 * 86_400_000).toISOString()}`;
+
+const NEEDS: Record<NeedCode, (n: Need, now: number) => { text: string; action: string; to: string }> = {
+  access_alerts: (n, now) => ({
     text: `${many(n.count, "answer", "answers")} this week had a passage blocked by the second access check. This should not happen.`,
     action: "See those answers",
-    to: "answers?why=hidden_by_access",
+    to: thisWeek("why=hidden_by_access", now),
   }),
-  failures_rising: (n) => ({
+  failures_rising: (n, now) => ({
     text: `${many(n.count, "question", "questions")} failed or stopped early this week, a larger share than the week before.`,
     action: "See the failures",
-    to: "answers?outcome=error",
+    to: thisWeek("outcome=broken", now),
   }),
   index_failed: (n) => ({
     text: `Release ${n.subject} failed to build.`,
@@ -31,10 +35,10 @@ const NEEDS: Record<NeedCode, (n: Need) => { text: string; action: string; to: s
     action: "See which",
     to: "documents?state=failed",
   }),
-  incomplete_traces: (n) => ({
+  incomplete_traces: (n, now) => ({
     text: `${many(n.count, "answer", "answers")} this week can't be fully explained: the trace is incomplete.`,
     action: "See those answers",
-    to: "answers?complete=false",
+    to: thisWeek("complete=false", now),
   }),
   no_documents: () => ({ text: "There are no documents yet.", action: "Upload documents", to: "documents" }),
   no_release: () => ({
@@ -70,7 +74,7 @@ const NEEDS: Record<NeedCode, (n: Need) => { text: string; action: string; to: s
   index_building: (n) => ({ text: `Release ${n.subject} is being built.`, action: "Watch", to: "releases" }),
 };
 
-export const need = (n: Need) => NEEDS[n.code](n);
+export const need = (n: Need, now = Date.now()) => NEEDS[n.code](n, now);
 
 /** How many things wait for a person, across every domain. */
 export const waiting = (domains: DomainOverview[]) =>
