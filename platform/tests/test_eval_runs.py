@@ -14,6 +14,7 @@ from datetime import date
 from typing import Any
 from uuid import UUID, uuid7
 
+import httpx
 import pytest
 from assay_evals import gate_check
 from assay_evals.metrics import check, parse_key
@@ -488,6 +489,28 @@ async def test_timeouts_and_broken_answers_are_wrong_answers_stubbed(
     assert {("q-001", True, 0.0), ("q-002", True, 0.0)} <= by_question, found
     assert ("q-003", False, 0.0) in by_question
     assert row.report["rows"][0]["questions"] == 3
+
+
+async def test_being_told_to_slow_down_is_waited_out_and_counts_against_nobody_stubbed(
+    reader: Publisher, programs: Stack, settings: Settings, db: Database
+) -> None:
+    made = await small(reader, [question(n) for n in range(3)])
+    run_id = await start(reader, settings, db, made)
+    # Use up the runner's minute. The gateway counts a request before it reads it.
+    token = (await reader.api.sign_in(made.org.user("domain_owner").email))["gateway_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    async with httpx.AsyncClient(base_url=programs.gateway, timeout=30) as client:
+        for _ in range(400):
+            refused = await client.post("/v1/ask", json={}, headers=headers)
+            if refused.status_code == 429:
+                break
+    assert refused.status_code == 429
+    assert "retry-after" in refused.headers
+    await work_one(db, settings, programs.gateway)
+    row = await run_row(reader, run_id)
+    assert row.state == "complete", row.record
+    found = await reader.world.sql("SELECT failed FROM question_results WHERE run_id = :r", r=run_id)
+    assert [f.failed for f in found] == [None] * 6
 
 
 @pytest.mark.parametrize("why", ["provider_down", "wrong_model"])
