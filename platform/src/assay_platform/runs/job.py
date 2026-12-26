@@ -561,7 +561,7 @@ async def carry_out(
     *,
     gateway_url: str,
     settle: float = SETTLE,
-    at_once: int = 4,
+    at_once: int = 1,
     pauses: Sequence[float] = PAUSES,
 ) -> None:
     job = claimed.job

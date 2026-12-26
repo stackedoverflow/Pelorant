@@ -239,9 +239,13 @@ def gate_input(
 
 
 async def execute(
-    plan: Plan, asker: Asker, store: Store, *, at_once: int = 4, pauses: Sequence[float] = PAUSES
+    plan: Plan, asker: Asker, store: Store, *, at_once: int = 1, pauses: Sequence[float] = PAUSES
 ) -> Ended:
-    """Carry a run to its end. Safe to call again after a kill: saved results are not asked again."""
+    """Carry a run to its end. Safe to call again after a kill: saved results are not asked again.
+
+    One question at a time unless told otherwise. Answers share one reranker, so a run that asks
+    several at once slows its own answers down, and then measures that.
+    """
     units = plan.units()
     order = {i.question_id: n for n, unit in enumerate(units) for i in unit}
     results = {(r.question_id, r.role): r for r in await store.results()}

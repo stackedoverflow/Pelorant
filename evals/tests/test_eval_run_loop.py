@@ -126,9 +126,9 @@ class _Died(Exception):
     pass
 
 
-async def run(p: Plan, how: How) -> tuple[Ended, Memory]:
+async def run(p: Plan, how: How, at_once: int = 1) -> tuple[Ended, Memory]:
     memory = Memory(how)
-    return await execute(p, memory, memory), memory
+    return await execute(p, memory, memory, at_once=at_once), memory
 
 
 def reference(p: Plan, how: How) -> dict[str, Any]:
@@ -233,7 +233,7 @@ async def test_a_run_that_dies_carries_on_without_asking_again(die_after: int) -
 async def test_an_outage_midway_keeps_what_was_answered_and_counts_nothing_against_anyone() -> None:
     p = plan([item(n) for n in range(100)])
     order = gate_check.unit_order(1, {i.unit_id for i in p.items})
-    ended, memory = await run(p, lambda name, role: DOWN if name == order[30] else RIGHT)
+    ended, memory = await run(p, lambda name, role: DOWN if name == order[30] else RIGHT, at_once=4)
     assert (ended.state, ended.reason) == ("incomplete", "models_unavailable")
     assert not any(q == order[30] for q, _ in memory.saved)
     assert all(r.failed is None for r in memory.saved.values())

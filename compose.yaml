@@ -73,17 +73,20 @@ services:
     # The server cuts long input by default. The model layer turns that off in every request.
     # On Intel and AMD machines set RERANK_IMAGE_TAG=cpu-1.10.1 (make does this).
     image: ghcr.io/huggingface/text-embeddings-inference:${RERANK_IMAGE_TAG:-cpu-arm64-1.10.1}
-    command: ["--model-id", "cross-encoder/ms-marco-MiniLM-L6-v2", "--revision", "233902d25c440f23af6f7d6e94d2946bac0bee0a", "--port", "80", "--max-client-batch-size", "200", "--max-batch-tokens", "2048", "--auto-truncate", "true"]
+    # The files come from scripts/fetch_reranker.py, which `make dev` runs first.
+    command: ["--model-id", "/model", "--port", "80", "--max-client-batch-size", "200", "--max-batch-tokens", "2048", "--auto-truncate", "true"]
     environment: { HF_HUB_DISABLE_TELEMETRY: "1" }
     ports: ["127.0.0.1:58080:80"]
-    volumes: ["model-cache:/data"]
+    volumes: ["./.data/rerank-model:/model:ro"]
+    # Four fast cores beat all ten: with more, every step waits for the slowest.
+    cpuset: ${RERANK_CPUS:-0-3}
     healthcheck:
       test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/80 && printf \"GET /health HTTP/1.0\\r\\n\\r\\n\" >&3 && grep -q \"200 OK\" <&3'"]
       interval: 5s
       timeout: 5s
       retries: 60
-      start_period: 300s # the first start downloads the model
-    mem_limit: 1g
+      start_period: 60s
+    mem_limit: 512m
 
   models:
     <<: *limits
@@ -207,4 +210,4 @@ services:
       retries: 12
     mem_limit: 128m
 
-volumes: { postgres: {}, qdrant: {}, seaweedfs: {}, model-cache: {} }
+volumes: { postgres: {}, qdrant: {}, seaweedfs: {} }

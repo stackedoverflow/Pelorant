@@ -1,0 +1,6 @@
+{"what": "The full-size and the 8-bit ms-marco-MiniLM-L6-v2 on the same candidates", "date": "2026-12-26",
+ "quality": {"questions": 100, "set": "HR tuning questions with evidence, seed 7", "candidates": "40 passages a question: those holding the evidence and the closest others by shared words",
+  "full": {"mrr": 0.882, "right_passage_first": 81, "recall_at_8": 0.927}, "int8": {"mrr": 0.889, "right_passage_first": 82, "recall_at_8": 0.932},
+  "rank_of_first_right_passage": {"int8_better": 3, "int8_worse": 3}},
+ "speed_ms": {"note": "61 passages a call, median, back to back, twice each, on an M4 busy with other work", "full_all_cores": {"alone": [2225, 1997], "four_at_once": [8246, 7389], "eight_at_once": [16945, 13936]},
+  "int8_four_cores": {"alone": [653, 553], "four_at_once": [2534, 2071], "eight_at_once": [5151, 4369]}}}
