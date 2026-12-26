@@ -7,7 +7,8 @@ export default defineConfig({
   reporter: "list",
   use: { baseURL: "http://127.0.0.1:5175", viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" },
   webServer: {
-    command: "npx vite preview --port 5175",
+    // Built each time: a preview of an older build tests screens nobody is shipping.
+    command: "npm run build && npx vite preview --port 5175",
     url: "http://127.0.0.1:5175",
     reuseExistingServer: false,
   },
