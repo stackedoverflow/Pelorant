@@ -9,7 +9,7 @@ Updated by whoever changes it. "Tested" means a command showed it.
 
 - Signal maintenance: 20 fictional documents (27 PDFs) and 400 draft questions pass their checks. No person has accepted any question
 - HR policy: 20 fictional documents (29 PDFs) and 1,180 draft questions (900 sealed) pass their checks. I read 55 random sealed questions against the policies and found no wrong key. No person has accepted any question, and at least 10 "unanswerable" ones are borderline (listed in `docs/questions-to-review.md`)
-- Reranker (ms-marco-MiniLM-L6-v2) answers in Docker. Its quality on our documents is not measured. Reranking 61 passages takes about 0.9 seconds alone on an M4, and 1.3 to 1.7 seconds inside an answer. Four batch sizes made no difference
+- Reranker: the 8-bit ms-marco-MiniLM-L6-v2 on four cores. On the same 100 questions it finds the right passage as often as the full-size one, and 61 passages take 0.55 to 0.65 seconds instead of 2.0 to 2.2 on a busy M4 (`evals/runs/reranker/`). With four questions at once it still takes 2.1 to 2.5 seconds, close to its 3 second limit, so this Mac serves only a few people at a time
 - Release report: the first screen, showing seven example reports marked as made-up data. It covers the verdict, every group, changed answers, stages, history with replay, conditions and the full record, down to one question. Tested in Chromium at four widths, in light, dark and high contrast, by keyboard, by automatic accessibility checks and in print. On this Mac the built page shows its main content in 0.14 s and opens a row in under 0.1 s
 
 - Model layer: answers, streaming and embeddings work with OpenAI, and reranking works locally. 44 tests cover the spending limit, crashes and errors against an imitation provider. Paid calls are off by default
@@ -27,6 +27,8 @@ Updated by whoever changes it. "Tested" means a command showed it.
 - Read API: answers, traces, comparing two answers, analytics, overview, reports and models. Checked at 100,000 traces
 - App: sign-in, Overview, Ask, Answers, Trace, Compare, Documents, Releases, Reports and Analytics. Every screen but Reports was opened on the real services as an owner, and some as a reviewer and an employee. The rest of the testing is on example data in Chromium
 - The whole path with the real services: `scripts/seed_demo.py` uploads the 29 HR files, publishes, asks five questions and prints their traces, all through the app's address. Reading the files took about six minutes. Run with the stub model, so its answers say nothing about quality
+- Eval runs: importing questions, running them through the real gateway, scoring, the gate's looks, stopping and continuing, in a worker of their own. One full free run of the 240 HR tuning questions finished in 4 minutes in the local stack, with the stub model. 11 of its 240 answers lost reranking to the 3 second limit while other jobs used this Mac, and were refused
+- Making a release live is refused when its models aren't the ones running, because it would refuse every question
 - First answers from the real model: 20 tuning questions, chosen at random across the eight types, on 26 December 2026. 18 right, 1 wrong, 1 unclear, for $0.0041. Too few to call a quality score, and the refusal line isn't tuned yet. The wrong one answered a question the documents don't answer
 
 - `make dev` starts everything and creates the database tables
@@ -47,6 +49,8 @@ Updated by whoever changes it. "Tested" means a command showed it.
 - Gate: planted pipeline faults, which need the real pipeline
 - Data layer: a sign-in limit shared between server processes
 - Gateway: trying a release on live traffic. Its request limits and answer cache are per process, and it has not met a real OpenTelemetry collector
-- Eval runs: being built. Until they are merged, the Test sets screen says there is nothing there
+- **No comparison can end in promote yet.** The hard checks never run, and nobody can accept test questions on a screen. Both are being built (orders H and I)
+- A report for a run of one release: it is shown as a comparison with half missing (order I)
+- Eval runs: a job that fails for good leaves its run as "running" (order H)
 - The full isolation and load tests of phase 2, and `docs/build-plan.md` from phase 3 onwards
 - The public filings domain

@@ -2,6 +2,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { ME } from "../fixtures/api/serve.ts";
+import * as work from "../fixtures/api/work.ts";
 import { expect, test } from "./served";
 
 async function open(page: Page, path: string) {
@@ -240,15 +241,17 @@ test("lists an import's problems and shows a run's cost before it starts", async
   await expect(page.getByRole("button", { name: "Start the run" })).toBeEnabled();
 });
 
-test("offers no action the role doesn't allow", async ({ page }) => {
-  await open(page, "/d/safety/documents");
-  await expect(page.getByRole("button", { name: "Choose files" })).toHaveCount(0);
-  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText([
-    "Overview",
-    "Ask",
-    "Answers",
-    "Documents",
-  ]);
+test.describe("as a member", () => {
+  test.use({ role: "member" });
+  test("offers no action the role doesn't allow", async ({ page }) => {
+    await open(page, "/d/safety/documents");
+    await expect(page.getByRole("button", { name: "Choose files" })).toHaveCount(0);
+    await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText([
+      "Ask",
+      "Answers",
+      "Documents",
+    ]);
+  });
 });
 
 test("somebody who only asks starts at the question, with no overview to open", async ({ page }) => {
@@ -312,3 +315,81 @@ for (const width of [1920, 1024, 390]) {
     }
   });
 }
+
+test("draws a recent period by the hour, and keeps a period that was chosen", async ({ page }) => {
+  const hour = new Date(Math.floor(Date.now() / 3_600_000) * 3_600_000 - 3_600_000).toISOString();
+  await page.route(/\/analytics\?metric=traffic\.questions/, async (route) => {
+    const body = work.analytics("traffic.questions", false);
+    await route.fulfill({
+      json: { ...body, points: [{ start: hour, rows: body.points[0]?.rows ?? [] }] },
+    });
+  });
+  const listed = page.waitForRequest(/\/analytics\?metric=time\.total/);
+  await open(page, "/d/hr/analytics");
+  expect((await listed).url()).toContain("by=hour");
+  await expect(page.getByText("answers each hour")).toBeVisible();
+  const week = page.waitForRequest(/\/analytics\?metric=time\.total/);
+  await open(page, "/d/hr/analytics?days=30");
+  expect((await week).url()).toContain("by=day");
+});
+
+test("says where the money went by call, and from how many answers", async ({ page }) => {
+  await open(page, "/d/hr/analytics?m=time.stage");
+  const money = page.getByRole("region", { name: "Money, by call" });
+  await expect(money.getByRole("row", { name: /^Answer/ })).toBeVisible();
+  await expect(money).toContainText("From the calls of 2 of 318 answers, the dearest first.");
+});
+
+test("sets two releases side by side with their samples, and judges neither", async ({ page }) => {
+  const one = page.waitForRequest(/release=rel-13/);
+  const two = page.waitForRequest(/release=rel-12/);
+  await open(page, "/d/hr/analytics?a=rel-13&b=rel-12");
+  await Promise.all([one, two]);
+  const sides = page.getByRole("region", { name: "Two releases side by side" });
+  await expect(sides.getByRole("row", { name: /Answers counted\s*318\s*318/ })).toBeVisible();
+  await expect(sides).toContainText("not a test");
+  await expect(sides.locator("table")).not.toContainText(/better|faster|slower|worse/i);
+});
+
+test("continues a stopped run only after the cost of what is left has been seen", async ({ page }) => {
+  const posted: string[] = [];
+  page.on("request", (r) => r.method() === "POST" && posted.push(new URL(r.url()).pathname));
+  await open(page, "/d/hr/tests");
+  await page.getByRole("button", { name: /^Continue the run:/ }).click();
+  await expect(page.getByText("620 answers left to ask, at most $0.062.")).toBeVisible();
+  expect(posted.filter((p) => p.endsWith("/continue"))).toEqual([]);
+  await page.getByRole("button", { name: "Continue the run", exact: true }).click();
+  await expect.poll(() => posted.filter((p) => p.endsWith("/runs/stopped/continue")).length).toBe(1);
+});
+
+test("says why a run can't be continued and offers no way to", async ({ page }) => {
+  const reason = "A person stopped this run, so it can't be continued.";
+  await page.route(/\/runs\/stopped\/continue$/, (route) =>
+    route.fulfill({ status: 409, json: { error: { code: "conflict", message: reason } } }),
+  );
+  await open(page, "/d/hr/tests");
+  await page.getByRole("button", { name: /^Continue the run:/ }).click();
+  await expect(page.getByRole("alert")).toHaveText(reason);
+  await expect(page.getByRole("button", { name: "Continue the run", exact: true })).toHaveCount(0);
+});
+
+test("a run the budget no longer covers says why and can't be continued", async ({ page }) => {
+  const reason = "What is left would cost more than the budget has.";
+  await page.route(/\/runs\/stopped\/continue$/, (route) =>
+    route.fulfill({
+      json: {
+        questions: 310,
+        answers: 620,
+        units: 290,
+        highest_cost_nano: 900_000_000,
+        budget_left_nano: 1_000_000,
+        allowed: false,
+        reason,
+      },
+    }),
+  );
+  await open(page, "/d/hr/tests");
+  await page.getByRole("button", { name: /^Continue the run:/ }).click();
+  await expect(page.getByText(reason)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Continue the run", exact: true })).toBeDisabled();
+});

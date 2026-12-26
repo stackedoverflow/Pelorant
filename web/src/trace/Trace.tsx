@@ -4,7 +4,8 @@ import { getRouteApi, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import type { TraceView } from "../../../contracts/api";
 import { Page } from "../app/Page";
-import { useScope } from "../app/scope";
+import { ReleaseLink } from "../app/ReleaseLink";
+import { can, useScope } from "../app/scope";
 import { count, moment } from "../lib/format";
 import { cost, ms, OUTCOME, stageName } from "../lib/say";
 import { Icon } from "../ui/Icon";
@@ -13,7 +14,7 @@ import { Section } from "../ui/Section";
 import { SectionIndex } from "../ui/SectionIndex";
 import { Calls, Decisions, Exact, Used } from "./Details";
 import { Journey } from "./Journey";
-import { checkSummary, cutSummary, failedChecks, type Model, read } from "./model";
+import { checkSummary, cutSummary, failedChecks, type Model, read, workedOut } from "./model";
 import { Passages } from "./Passages";
 import { Scores } from "./Scores";
 import { Timeline } from "./Timeline";
@@ -44,7 +45,8 @@ export default function Trace() {
   const view = route.useLoaderData() as TraceView;
   const { p: selected, run } = route.useSearch();
   const navigate = route.useNavigate();
-  const { domain } = useScope();
+  const scope = useScope();
+  const { domain } = scope;
   const model = read(view);
   const { record } = model;
   const select = (p: string | undefined) =>
@@ -62,7 +64,7 @@ export default function Trace() {
   const mark = view.question_marking;
   const root = `/d/${domain.slug}`;
   const crumbs = [
-    ...(record.run_id
+    ...(record.run_id && can(scope, "eval.read")
       ? [
           { label: "Reports", to: `${root}/reports` },
           { label: "The report", to: `${root}/reports/${record.run_id}?row=all&q=${record.question_id}` },
@@ -128,12 +130,7 @@ export default function Trace() {
           <dt>Release</dt>
           <dd>
             {view.release ? (
-              <Link
-                to="/d/$domain/releases/$release"
-                params={{ domain: domain.slug, release: view.release.release_id }}
-              >
-                Release {view.release.number}
-              </Link>
+              <ReleaseLink id={view.release.release_id}>Release {view.release.number}</ReleaseLink>
             ) : (
               record.used.release_display
             )}
@@ -281,6 +278,7 @@ function Answer({
   }
   const marks: Mark[] = record.claims.map((c) => {
     const failed = failedChecks(c);
+    const sum = workedOut(c);
     return {
       start: c.span.start,
       end: c.span.end,
@@ -308,6 +306,7 @@ function Answer({
             </button>
           ))}
           {failed.length > 0 && <span className="claim-bad">{failed.join(", ")}</span>}
+          {sum && <span className="claim-worked">Worked out, not quoted: {sum}</span>}
         </sup>
       ),
     };

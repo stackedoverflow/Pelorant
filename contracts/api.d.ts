@@ -198,6 +198,9 @@ export interface Measured {
 // GET .../runs/{run}/questions ?group=&change=&lost=&cursor=&limit= -> `report_questions` in records.schema.json. `next_cursor` is there when more follow
 // GET  .../test-sets                                                -> TestSet[]
 // POST .../test-sets  { set, name, lines }  lines: JSON lines, fixtures.md  -> TestSetImport
+// GET  .../test-sets/{set}/questions ?state=waiting|accepted|retired&group=&cursor=&limit=  -> TestQuestions. Needs `testset.accept_question`
+// POST .../test-sets/{set}/questions/{question}/accept  { body_sha256 }  -> TestQuestion. 409 `question_changed`
+// POST .../test-sets/{set}/questions/{question}/retire  { reason }       -> TestQuestion
 // POST .../runs/estimate  NewRun                                    -> RunEstimate. Starts nothing
 // POST .../runs           NewRun                                    -> 202 { run_id, job_id }
 // POST .../runs/{run}/stop                                          -> 204. What has been answered stays, and the run is incomplete
@@ -206,8 +209,25 @@ export interface Measured {
 export interface TestSet { name: string; set: "dev" | "sealed" | "regression" | "adversarial"; version: string; questions: number; units: number; accepted: number;
   evidence_not_found: number; groups: { key: string; questions: number }[]; sealed_looks: number }
 export interface TestSetImport { added: number; changed: number; unchanged: number; problems: { question_id: string; problem: "unknown_document" | "unknown_group" | "evidence_not_found" | "bad_format"; detail: string }[] }
-export interface NewRun { kind: "comparison" | "single"; candidate: string | null; test_set: string; max_units?: number }  // the live release is always the other side
-export interface RunEstimate { questions: number; answers: number; units: number; highest_cost_nano: number | null; budget_left_nano: number | null; allowed: boolean; reason: string | null }
+// GET  .../runs/{run}/refusal-line                                  -> RefusalLine. Needs `eval.read`. 409 `not_for_tuning`
+export interface RefusalCounts { line: number; right: number; wrong_shown: number; wrongly_refused: number; failed: number }   // line in millionths
+export interface RefusalLine {
+  run_id: Id; release: ReleaseRef; data: "measured" | "fixture"; questions: number; without_score: number; line_now: number | null; lowest_line: number | null;
+  now: RefusalCounts; lines: RefusalCounts[];             // lowest line first
+  suggested: { line: number; counts: RefusalCounts; gain: number; lower: number; upper: number; clear: boolean } | null;   // gain in right answers as a share, on held-out questions
+  points: { question_id: string; trace_id: Id; score: number; should_refuse: boolean; right: boolean }[];
+}
+export interface TestQuestions { questions: TestQuestion[]; next_cursor: string | null; waiting: number; accepted: number; retired: number; out_of_reach: number }
+export interface TestQuestion {
+  question_id: string; body_sha256: string; text: string; type: string; origin: string; as_of: string | null; asker_groups: string[];
+  expected: string;                                       // the answer key in words, such as "18 weeks" or "Should be refused"
+  evidence: { document_id: Id; title: string; version: string; quote: string; found: boolean }[];
+  state: "waiting" | "accepted" | "retired"; decided_by: string | null; decided_at: string | null; reason: string | null;
+}
+export interface GateSettings { mode: "improve" | "no_worse"; margin_bp: number; critical_groups: { group: string; margin_bp: number }[]; min_units: number;
+  latency_budget_ms: number; latency_margin_bp: number; cost_budget_nano_per_answer: number }
+export interface NewRun { kind: "comparison" | "single"; candidate: string | null; test_set: string; max_units?: number; gate?: Partial<GateSettings> }  // the live release is always the other side
+export interface RunEstimate { questions: number; answers: number; units: number; highest_cost_nano: number | null; budget_left_nano: number | null; allowed: boolean; reason: string | null; gate: GateSettings }
 export interface RunRow {
   run_id: Id; kind: string; state: "queued" | "running" | "complete" | "incomplete" | "failed"; live: ReleaseRef | null; candidate: ReleaseRef | null;
   decision: "promote" | "roll_back" | "hold" | "inconclusive" | null; stage: "comparison" | "canary" | null; test_set: string; units: number; max_units: number | null;

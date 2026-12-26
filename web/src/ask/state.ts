@@ -18,6 +18,8 @@ export interface Cite {
 export interface Why {
   code: string;
   values: Record<string, string | number>;
+  /** A stored trace keeps the sentence itself, and not the values it was made from. */
+  sentence?: string;
 }
 export interface Done {
   outcome: "answered" | "refused" | "incomplete" | "access_removed";
