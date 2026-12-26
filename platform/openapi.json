@@ -3157,6 +3157,215 @@
         "title": "Refresh",
         "type": "object"
       },
+      "RefusalCounts": {
+        "properties": {
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line"
+          },
+          "right": {
+            "title": "Right",
+            "type": "integer"
+          },
+          "wrong_shown": {
+            "title": "Wrong Shown",
+            "type": "integer"
+          },
+          "wrongly_refused": {
+            "title": "Wrongly Refused",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "line",
+          "right",
+          "wrong_shown",
+          "wrongly_refused",
+          "failed"
+        ],
+        "title": "RefusalCounts",
+        "type": "object"
+      },
+      "RefusalPoint": {
+        "properties": {
+          "question_id": {
+            "title": "Question Id",
+            "type": "string"
+          },
+          "right": {
+            "title": "Right",
+            "type": "boolean"
+          },
+          "score": {
+            "title": "Score",
+            "type": "integer"
+          },
+          "should_refuse": {
+            "title": "Should Refuse",
+            "type": "boolean"
+          },
+          "trace_id": {
+            "format": "uuid",
+            "title": "Trace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question_id",
+          "trace_id",
+          "score",
+          "should_refuse",
+          "right"
+        ],
+        "title": "RefusalPoint",
+        "type": "object"
+      },
+      "RefusalReply": {
+        "description": "`RefusalLine` of api.d.ts.",
+        "properties": {
+          "data": {
+            "enum": [
+              "measured",
+              "fixture"
+            ],
+            "title": "Data",
+            "type": "string"
+          },
+          "line_now": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line Now"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/RefusalCounts"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "lowest_line": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lowest Line"
+          },
+          "now": {
+            "$ref": "#/components/schemas/RefusalCounts"
+          },
+          "out_of_reach": {
+            "title": "Out Of Reach",
+            "type": "integer"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/RefusalPoint"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "questions": {
+            "title": "Questions",
+            "type": "integer"
+          },
+          "release": {
+            "$ref": "#/components/schemas/ReleaseRef"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "suggested": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefusalSuggestion"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "without_score": {
+            "title": "Without Score",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "run_id",
+          "release",
+          "data",
+          "questions",
+          "out_of_reach",
+          "without_score",
+          "line_now",
+          "lowest_line",
+          "now",
+          "lines",
+          "suggested",
+          "points"
+        ],
+        "title": "RefusalReply",
+        "type": "object"
+      },
+      "RefusalSuggestion": {
+        "properties": {
+          "clear": {
+            "title": "Clear",
+            "type": "boolean"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/RefusalCounts"
+          },
+          "gain": {
+            "title": "Gain",
+            "type": "number"
+          },
+          "line": {
+            "title": "Line",
+            "type": "integer"
+          },
+          "lower": {
+            "title": "Lower",
+            "type": "number"
+          },
+          "upper": {
+            "title": "Upper",
+            "type": "number"
+          }
+        },
+        "required": [
+          "line",
+          "counts",
+          "gain",
+          "lower",
+          "upper",
+          "clear"
+        ],
+        "title": "RefusalSuggestion",
+        "type": "object"
+      },
       "Release": {
         "properties": {
           "config_id": {
@@ -8199,6 +8408,68 @@
           }
         ],
         "summary": "Read Run Questions"
+      }
+    },
+    "/organisations/{org_id}/domains/{domain_id}/runs/{run_id}/refusal-line": {
+      "get": {
+        "operationId": "read_refusal_line_organisations__org_id__domains__domain_id__runs__run_id__refusal_line_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "domain_id",
+            "required": true,
+            "schema": {
+              "title": "Domain Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefusalReply"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Read Refusal Line"
       }
     },
     "/organisations/{org_id}/domains/{domain_id}/runs/{run_id}/stop": {

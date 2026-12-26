@@ -70,11 +70,14 @@ One failure rolls back, as `gate.md` says. Each has a state, the number of attem
 
 One run of one release on the `dev` set is enough to see what every refusal line would have done. Nothing is asked again.
 
-- A question's score is the best reranker score among its packed passages, as its trace recorded it. With a line `t`, a question scoring below `t` is refused; any other keeps the result it had. A question whose trace has no such score (nothing packed, or degraded) keeps its result at every line, and is counted in `without_score`.
+- A question's score is the best reranker score among its packed passages, as its trace recorded it. With a line `t`, a question scoring below `t` is refused; any other keeps the result it had. A question whose trace has no such score (nothing packed, or reranking failed) keeps its result at every line, and is counted in `without_score`.
 - For each line there are four counts over all questions: `right`, `wrong_shown` (a wrong or unclear answer was shown, or an answer where it should have refused), `wrongly_refused`, and `failed`. They always add up to all questions.
+- An answer that failed while being written becomes a refusal below the line, because refusing comes first. One whose evidence isn't in the release stays `failed`.
+- Someone who can't read every question gets every number from the ones they can, and `out_of_reach` says how many were left out.
 - Lines below the run's own can't be judged, because what it refused was never written. `lowest_line` says where that starts.
 - The lines are the scores that occur, and one above the highest. A line between two scores does what the higher score does.
 - **The suggestion** is the line with the most right answers. On a tie, the one that shows fewer wrong answers, then the lowest. Because it is picked on the same questions, its gain looks better than it is. So the gain reported is measured on held-out questions: ten parts split by unit with the run's seed, the line chosen on nine and counted on the tenth. The 95% interval comes from 10,000 resamples of units.
+- `clear` also needs at least 30 units, and more right answers at the line than now. In 2,000 simulated runs of each kind where no line helps, it was true in at most 3.75% (`evals/runs/refusal-line/`). It is careful: a small real gain over 240 questions shows as clear only about 1 time in 10.
 - When that interval includes zero, `clear` is false and the screen says that no line is clearly better than none. The person may still choose one, for instance to show fewer wrong answers.
 - It is refused with 409 `not_for_tuning` for a comparison, for an unfinished run, and for any set but `dev`: tuning on the sealed set would spoil it.
 - Choosing a line sets `refusal_threshold` in a release's draft. It takes effect as any other change does: through a release.
