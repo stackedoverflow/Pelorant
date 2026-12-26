@@ -8,7 +8,7 @@ import { can, useScope } from "../app/scope";
 import { change, Problem, said } from "../lib/api";
 import { count, measure, moment } from "../lib/format";
 import { useWhile } from "../lib/refresh";
-import { score } from "../lib/say";
+import { NEVER_REFUSES, score } from "../lib/say";
 import { settingName, words, workName } from "../lib/words";
 import { Confirm, State } from "../ui/parts";
 import { differences, RELEASE_STATE, rolledBack, settingValue, spans, stretch, type Way } from "./model";
@@ -52,12 +52,20 @@ export function Differences({ changes }: { changes: Parameters<typeof difference
   );
 }
 
+// A refusal line is typed as the score people see everywhere else, and stored in millionths.
+const MILLION = 1_000_000;
+const isLine = (path: string) => path === "refusal_threshold";
+const typed = (s: Draft["settings"][number]) =>
+  !isLine(s.path) ? String(s.value) : s.value === NEVER_REFUSES ? "" : String(Number(s.value) / MILLION);
+const stored = (path: string, text: string) =>
+  isLine(path) ? Math.round(Number(text) * MILLION) : Number(text);
+
 function Publish({ draft, line }: { draft: Draft; line: number | undefined }) {
   const { base } = useScope();
   const router = useRouter();
   const [note, setNote] = useState("");
   const [changes, setChanges] = useState<Record<string, string>>(
-    line === undefined ? {} : { refusal_threshold: String(line) },
+    line === undefined ? {} : { refusal_threshold: String(line / MILLION) },
   );
   const [busy, setBusy] = useState(false);
   const [wrong, setWrong] = useState("");
@@ -72,8 +80,9 @@ function Publish({ draft, line }: { draft: Draft; line: number | undefined }) {
         setWrong("");
         const chosen = Object.fromEntries(
           draft.settings
-            .filter((s) => changes[s.path] !== undefined && changes[s.path] !== String(s.value))
-            .map((s) => [s.path, s.choices ? changes[s.path] : Number(changes[s.path])]),
+            // An emptied box asks for no change.
+            .filter((s) => changes[s.path] && changes[s.path] !== typed(s))
+            .map((s) => [s.path, s.choices ? changes[s.path] : stored(s.path, changes[s.path] as string)]),
         );
         change<Release>("POST", `${base}/releases`, {
           note: note.trim(),
@@ -121,9 +130,11 @@ function Publish({ draft, line }: { draft: Draft; line: number | undefined }) {
                 <input
                   id={s.path}
                   type="number"
-                  min={s.low}
-                  max={s.high}
-                  value={changes[s.path] ?? s.value}
+                  min={isLine(s.path) ? (s.low ?? 0) / MILLION : s.low}
+                  max={isLine(s.path) ? (s.high ?? 0) / MILLION : s.high}
+                  step={isLine(s.path) ? "any" : undefined}
+                  placeholder={isLine(s.path) ? "not tuned" : undefined}
+                  value={changes[s.path] ?? typed(s)}
                   onChange={(e) => set(s.path, e.target.value)}
                 />
               )}

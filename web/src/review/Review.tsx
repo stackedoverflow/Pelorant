@@ -9,6 +9,7 @@ import { change, get, Problem, said } from "../lib/api";
 import { count, moment } from "../lib/format";
 import { groupName, SETS, words } from "../lib/words";
 import { around } from "./model";
+import "../styles/work.css";
 import "../styles/review.css";
 
 const route = getRouteApi("/d/$domain/tests/$set/review");

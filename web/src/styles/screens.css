@@ -1455,6 +1455,14 @@ table.runs .track::before {
   color: var(--fail);
 }
 
+/* A question can run to hundreds of words. The list shows its start, and the link opens all of it. */
+.recent li > a {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
 .recent-lead {
   display: block;
   overflow: hidden;

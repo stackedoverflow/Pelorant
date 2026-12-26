@@ -49,11 +49,11 @@ function Answer({ report }: { report: Report }) {
       ? "No score yet."
       : `${percent(all.share)} of answers are right.`;
   return (
-    <header className="alone-answer" data-stand={stand || undefined}>
+    <header className="alone-answer">
       <h1>{title}</h1>
       <p className="alone-said">
         Release {names.live} {unfinished ? "has been" : "was"} asked {count(all.questions)} {set}
-        {all.right === null ? "." : ` and got ${count(all.right)} right.`}
+        {all.right === null || stand ? "." : ` and got ${count(all.right)} right.`}
         {!stand && all.lower !== null && all.upper !== null && (
           <>
             {" "}
@@ -75,10 +75,12 @@ function Answer({ report }: { report: Report }) {
           answers may be wrong.
         </p>
       )}
-      <div className="alone-axis">
-        <Share value={all.share} lower={all.lower} upper={all.upper} />
-        <Ticks />
-      </div>
+      {!stand && (
+        <div className="alone-axis">
+          <Share value={all.share} lower={all.lower} upper={all.upper} />
+          <Ticks />
+        </div>
+      )}
     </header>
   );
 }
@@ -279,7 +281,7 @@ function Failures({ report, questions, group, fault, onFilter }: AloneProps) {
                   {/* Test sets repeat wordings, so the ID says which one this is. */}
                   <span className="path-name">{q.question_id}</span>
                 </th>
-                <td>{q.expected}</td>
+                <td>{q.expected || "Not recorded"}</td>
                 <td>
                   <Said q={q} />
                 </td>

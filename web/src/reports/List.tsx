@@ -4,7 +4,7 @@ import type { CSSProperties } from "react";
 import type { RunRow } from "../../../contracts/api";
 import { Page } from "../app/Page";
 import { useScope } from "../app/scope";
-import { interval, moment, percent, points } from "../lib/format";
+import { interval, moment, NOT_MEASURED, percent, points } from "../lib/format";
 import { scaleFor } from "../lib/scale";
 import { runReason } from "../lib/verdict";
 import { runName, SETS, STAND_IN, STAND_IN_MEANS } from "../lib/words";
@@ -57,8 +57,11 @@ function Single({ runs, shares, allStandIn }: { runs: RunRow[]; shares: Shares; 
         {runs.map((run) => {
           const found = shares[run.run_id];
           const done = run.state === "complete";
+          // The stand-in's answers mean nothing, so they have no score (the same as on the overview).
+          const stand = run.data === "fixture";
+          const share = stand ? null : (found?.share ?? null);
           return (
-            <tr key={run.run_id} data-stand={run.data === "fixture" || undefined}>
+            <tr key={run.run_id}>
               <th scope="row">
                 <Link to="/d/$domain/reports/$run" params={{ domain: domain.slug, run: run.run_id }}>
                   {runName(run)}
@@ -76,11 +79,15 @@ function Single({ runs, shares, allStandIn }: { runs: RunRow[]; shares: Shares; 
                 {!done && <span className="sub">{runReason(run)}</span>}
               </td>
               <td className="run-plot">
-                <Share value={found?.share ?? null} lower={found?.lower} upper={found?.upper} />
+                <Share
+                  value={share}
+                  lower={stand ? null : found?.lower}
+                  upper={stand ? null : found?.upper}
+                />
               </td>
               <td className="num">
-                <strong>{percent(found?.share ?? null)}</strong>
-                {found?.lower != null && found.upper != null && (
+                {share === null ? NOT_MEASURED : <strong>{percent(share)}</strong>}
+                {!stand && found?.lower != null && found.upper != null && (
                   <span className="sub">
                     {percent(found.lower)} to {percent(found.upper)}
                   </span>

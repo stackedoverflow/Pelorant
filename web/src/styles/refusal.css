@@ -63,7 +63,7 @@
   position: absolute;
   z-index: 1;
   top: 0;
-  bottom: var(--space-6);
+  bottom: calc(var(--space-8) + 18px);
   width: 2px;
   background: var(--ink);
   translate: -1px 0;
@@ -134,7 +134,10 @@
 }
 
 .line-counts caption {
-  margin-bottom: var(--space-2);
+  padding-block: 0 var(--space-3);
+  color: var(--ink-3);
+  font-weight: 400;
+  font-size: 12px;
   text-align: left;
 }
 

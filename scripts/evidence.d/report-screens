@@ -5,7 +5,7 @@ cd web && npm run build && ls -l dist/assets/*.js | awk '{printf "%.2f kB %s\n",
 # No example data may reach the built site: this must find nothing.
 ! grep -rlE "Halden|fixture-access|fixture-0137|Bereavement|Expense policy|hr-policy-dev" web/dist
 # The order's own screens: the report of one release, the refusal line, accepting questions, the gate.
-cd web && ../scripts/heavy npx playwright test alone.spec.ts refusal.spec.ts review.spec.ts gate.spec.ts contract.spec.ts
+cd web && ../scripts/heavy npx playwright test alone.spec.ts refusal.spec.ts review.spec.ts gate.spec.ts contract.spec.ts narrow.spec.ts
 cd web && ../scripts/heavy npx playwright test work.spec.ts
 cd web && ../scripts/heavy npx playwright test app.spec.ts
 cd web && ../scripts/heavy npx playwright test report.spec.ts

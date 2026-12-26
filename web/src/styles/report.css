@@ -643,7 +643,7 @@
     grid-column: 2;
   }
 
-  .compact .path-name,
+  .compact code.path-name,
   .stages .stage-plot,
   .stages .range {
     display: none;

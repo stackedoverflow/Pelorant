@@ -14,6 +14,8 @@ test("gives each run of one release a row of its own kind, with its share and in
   await expect(compared.getByRole("row").nth(1)).toContainText("against");
   await expect(compared).not.toContainText("tested alone");
   await expect(alone.getByRole("row").nth(2)).toContainText("Stand-in model");
+  await expect(alone.getByRole("row").nth(2)).toContainText("Not measured");
+  await expect(alone.getByRole("row").nth(2)).not.toContainText("%");
   await expect(alone.getByRole("row").nth(3)).toContainText("The run stopped at 30 of up to 240 units.");
 });
 
@@ -67,6 +69,9 @@ test("keeps a filter it was opened with, including failures with no recorded ste
 
 test("claims no score for the stand-in model", async ({ page }) => {
   await page.goto("/d/hr/reports/alone-standin");
+  await expect(page.locator(".alone-answer")).toContainText("was asked 240 tuning questions.");
+  await expect(page.locator(".alone-answer")).not.toContainText("168");
+  await expect(page.locator(".alone-answer .share")).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Not tested with a real model yet.");
   await expect(page.locator(".alone-answer")).toContainText("The run is real, but the answers mean nothing");
   await expect(page.locator(".alone-answer")).not.toContainText("95% confidence");

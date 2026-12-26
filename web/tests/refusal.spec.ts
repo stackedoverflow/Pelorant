@@ -77,11 +77,43 @@ test("starts a new release from the chosen line", async ({ page }) => {
   await page.getByRole("link", { name: `Use ${shown(best.line)} in a new release` }).click();
   await expect(page).toHaveURL(new RegExp(`/d/hr/releases\\?line=${best.line}$`));
   await expect(page.getByText(`scores under ${shown(best.line)}`)).toBeVisible();
+  // The box holds the score people saw, not the millionths that are stored.
+  await expect(page.getByRole("spinbutton", { name: /Refusal threshold/ })).toHaveValue(
+    String((best.line ?? 0) / 1_000_000),
+  );
   await page.getByRole("textbox", { name: "What is this release for?" }).fill("Refuse weak evidence");
   await page.getByRole("button", { name: /^Publish/ }).click();
   await expect
     .poll(() => posted)
     .toEqual([{ note: "Refuse weak evidence", changes: { refusal_threshold: best.line } }]);
+});
+
+test("takes a typed refusal line as a score, and an empty box as no change", async ({ page }) => {
+  const posted: unknown[] = [];
+  page.on("request", (q) => {
+    if (q.method() === "POST" && q.url().endsWith("/releases")) posted.push(q.postDataJSON());
+  });
+  await page.goto("/d/hr/releases");
+  await page.getByText("Change a setting for this release only").click();
+  const line = page.getByRole("spinbutton", { name: /Refusal threshold/ });
+  await expect(line).toHaveValue("");
+  await line.fill("0.31");
+  await line.fill("");
+  const note = page.getByRole("textbox", { name: "What is this release for?" });
+  await note.fill("Nothing changed");
+  await page.getByRole("button", { name: /^Publish/ }).click();
+  await expect.poll(() => posted.length).toBe(1);
+  await page.reload();
+  await page.getByText("Change a setting for this release only").click();
+  await line.fill("0.31");
+  await note.fill("Refuse under 0.31");
+  await page.getByRole("button", { name: /^Publish/ }).click();
+  await expect
+    .poll(() => posted)
+    .toEqual([
+      { note: "Nothing changed" },
+      { note: "Refuse under 0.31", changes: { refusal_threshold: 310_000 } },
+    ]);
 });
 
 test("says no line is clearly better when the interval includes no gain", async ({ page }) => {

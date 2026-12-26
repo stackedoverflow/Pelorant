@@ -130,7 +130,7 @@ const ROWS = [
 function Counts({ data, chosen }: { data: RefusalLine; chosen: Counted }) {
   return (
     <table className="compact line-counts">
-      <caption className="sub">
+      <caption>
         Counted on every question, including those the suggestion was picked from, so these read better than a
         line would do on new questions.
       </caption>

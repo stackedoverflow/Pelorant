@@ -515,6 +515,11 @@ a {
   padding: var(--space-16) var(--space-6);
 }
 
+.problem h1 {
+  font-size: 28px;
+  line-height: 36px;
+}
+
 .problem p {
   margin: var(--space-3) 0 var(--space-4);
 }

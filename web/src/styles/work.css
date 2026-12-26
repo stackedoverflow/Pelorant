@@ -879,11 +879,11 @@ fieldset legend {
 }
 
 .gate-row[data-changed] {
+  padding-left: var(--space-3);
   box-shadow: inset 2px 0 var(--ink);
 }
 
 .gate-row[data-changed] > label {
-  padding-left: var(--space-2);
   font-weight: 650;
 }
 

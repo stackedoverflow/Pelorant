@@ -33,11 +33,6 @@
   border-bottom-color: var(--ink);
 }
 
-/* A stand-in's figures are shown so the run can be checked, and not as a result. */
-.alone-answer[data-stand] .share-at {
-  border-color: var(--control);
-}
-
 .weak .weak-plot {
   width: 56%;
   padding-inline: var(--space-4) var(--space-6);
