@@ -13,7 +13,7 @@
  "cut_for_space": "{count} passages that ranked high enough were left out, because the prompt was full.",
  "hidden_by_access": "{count} passages were blocked by the second access check. This should not happen and has raised an alert.",
  "old_version_used": "It used version {version} of {title}, which applied on {as_of}.",
- "unsupported_claims": "{count} of {total} claims have no passage that supports them.",
+ "unsupported_claims": "{count} of {total} claims failed a check against their source.",
  "invented_source": "The model cited {count} sources it was not given. They were removed.",
  "degraded": "{stage} did not return a result, so it used {instead}.",
  "cached": "Served from an answer stored at {at}.",

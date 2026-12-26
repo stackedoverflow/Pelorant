@@ -11,6 +11,16 @@ When the passages don't answer the question, the model replies with exactly `NOT
 
 The screen shows the lead larger than the detail. The lead is the first line if it has at most 20 words and is followed by a blank line or nothing. Otherwise it is the first sentence, and the trace's `answer.lead_missing` is true.
 
+## Numbers in a claim
+
+A claim's `numbers_match` check passes when every number in it has one of these origins:
+
+1. A passage cited for that claim has it.
+2. The question has it.
+3. It is the sum or difference of two numbers that each have origin 1 or 2, and the answer shows both of them or the question does. The check's `detail` then holds the sum, such as "worked out: 39000 - 36000 = 3000".
+
+Any other number fails the check, and `detail` names it. Nothing else is worked out: with more kinds of sums, almost any number could be explained by some pair. While the answer is still arriving, a number that could come from the cited passages is `not_checked` on the stream. The record holds the final result.
+
 ## Check result
 
 `right`, `wrong` or `unclear`. Only `right` scores 1. `unclear` scores 0 for both releases, its share is reported, and a run where it passes 5% of answers shows a warning. A person reads a random 20 of the unclear ones.
