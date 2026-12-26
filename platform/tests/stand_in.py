@@ -1,9 +1,12 @@
-"""A stand-in that answers one release rightly and cites its source, for tests only.
+"""A stand-in that answers one release rightly and another wrongly, citing a source, for tests only.
 
-It sits between the gateway and the real model layer and passes everything through. For one
-release's generate calls it keeps the stub's call record and swaps the text for a sentence built
-from the passage in the prompt that holds the fact. It proves the machinery from citations to
+It sits between the gateway and the real model layer and passes everything through. For those
+releases' generate calls it keeps the stub's call record and swaps the text for a short sentence
+that cites the passage in the prompt holding the fact. It proves the machinery from citations to
 promotion. It says nothing about how good any model is.
+
+The wrong answers are written here too because the stub's own echo of the prompt is right or
+wrong by the digits its tag happens to have.
 """
 
 import json
@@ -24,9 +27,11 @@ _PASSAGE = re.compile(r"<<passage (\d+) (\S+) [^\n]*>>\n(.*?)\n<<end \1 \2>>", r
 class StandIn:
     url: str = ""
     upstream: str = ""
-    # The release it answers for is the one that asks for this many output tokens.
+    # Each release is told apart by how many output tokens it asks for.
     output: int = 199
+    wrong_output: int = 200
     fact: str = "18 weeks"
+    wrong: str = "12 weeks"
     answered: int = 0
 
     def before(self, models: str) -> str:
@@ -35,12 +40,13 @@ class StandIn:
         return self.url
 
     def answer(self, asked: dict[str, Any]) -> str | None:
-        if asked.get("max_output_tokens") != self.output:
+        said = {self.output: self.fact, self.wrong_output: self.wrong}.get(asked.get("max_output_tokens", 0))
+        if said is None:
             return None
         prompt = "\n".join(m["content"] for m in asked["messages"])
         for number, _, body in _PASSAGE.findall(prompt):
             if self.fact in body:
-                return f"{self.fact} [{number}]."
+                return f"{said} [{number}]."
         return None
 
 

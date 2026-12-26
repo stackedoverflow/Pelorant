@@ -299,7 +299,8 @@ async def test_right_cited_answers_to_answerable_questions_are_promoted_stubbed(
     settings: Settings, db: Database, world: World, tested: str
 ) -> None:
     """The whole path over questions that have an answer: citations, marking, checks, promotion.
-    The answers come from a stand-in (`tests/stand_in.py`), so this says nothing about a model."""
+    Both releases' answers come from a stand-in (`tests/stand_in.py`), the live one's wrong, so this
+    says nothing about a model."""
     with standing_in() as answers, stack(settings, answers.before) as programs:
         app = create_app(replace(settings, models_url=programs.models))
         async with httpx.AsyncClient(
@@ -309,7 +310,7 @@ async def test_right_cited_answers_to_answerable_questions_are_promoted_stubbed(
             made = await publish(
                 publisher,
                 LEAVE,
-                live={**ANSWERS, **RUNNING},
+                live={**ANSWERS, **RUNNING, "output": answers.wrong_output},
                 candidate={**ANSWERS, **RUNNING, "output": answers.output},
             )
             imported = await import_questions(publisher, made, lines([question(n) for n in range(QUESTIONS)]))
