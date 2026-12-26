@@ -113,7 +113,7 @@ make fixtures
 uv run python scripts/seed_demo.py
 ```
 
-Then open **http://127.0.0.1:58030**. The sign-in details are in `.data/demo-accounts.json`; `owner` sees the most. The stand-in's answers are nonsense by design. Everything around them is real.
+The last step takes about five minutes on an M4 Mac, most of it reading the 29 PDFs. Then open **http://127.0.0.1:58030**. The sign-in details are in `.data/demo-accounts.json`; `owner` sees the most. The stand-in's answers are nonsense by design. Everything around them is real.
 
 <details>
 <summary><b>Use a real model</b></summary>
