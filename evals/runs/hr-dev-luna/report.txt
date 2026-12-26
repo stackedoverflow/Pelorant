@@ -1,0 +1,58 @@
+Questions: 240. Model reported: {'gpt-6-luna': 240}
+
+MAIN MEASURES, by the marker
+  A. Right on answerable questions:  121/133 = 91.0% (95% interval 84.9% to 94.8%)
+     resampling passages, not questions: 85.5% to 96.0%, 98 groups
+  B. Declined when it should:        90/107 = 84.1% (95% interval 76.0% to 89.8%)
+     resampling passages, not questions: 76.9% to 90.7%, 104 groups
+  Mean of A and B: 87.5%. Always declining scores 50.0%.
+  All questions together: 211/240 = 87.9% (95% interval 83.2% to 91.5%). Always declining: 44.6%.
+  Without the 47 questions whose answers were seen before:
+     A: 92/101 = 91.1% (95% interval 83.9% to 95.2%)
+     B: 77/92 = 83.7% (95% interval 74.8% to 89.9%)
+
+OUTCOMES ON ANSWERABLE QUESTIONS
+  right: 121
+  wrong: 1
+  unclear to the marker: 6
+  declined, but the answer was there: 5
+  failed or no verdict: 0
+
+WHERE ANSWERABLE QUESTIONS WERE LOST
+  evidence among the passages found: 131/133 = 98.5% (95% interval 94.7% to 99.6%)
+  evidence given to the model:       124/133 = 93.2% (95% interval 87.6% to 96.4%)
+  right when it was given:     118/124 = 95.2% (95% interval 89.8% to 97.8%)
+  right when it was not given: 3/9 = 33.3% (95% interval 12.1% to 64.6%)
+  the app's own reading: {'reranking': 4, 'generation': 6, 'retrieval': 2, 'refusal': 17}
+
+BY KIND OF QUESTION
+  access_restricted: 38/40 = 95.0% (95% interval 83.5% to 98.6%)
+  comparison: 10/15 = 66.7% (95% interval 41.7% to 84.8%)
+  conflicting_source: 12/14 = 85.7% (95% interval 60.1% to 96.0%)
+  lookup: 45/46 = 97.8% (95% interval 88.7% to 99.6%)
+  multi_step: 21/22 = 95.5% (95% interval 78.2% to 99.2%)
+  numeric: 16/18 = 88.9% (95% interval 67.2% to 96.9%)
+  time_sensitive: 17/18 = 94.4% (95% interval 74.2% to 99.0%)
+  unanswerable: 52/67 = 77.6% (95% interval 66.3% to 85.9%)
+
+ACCESS
+  passages searched, all questions: 13296
+  passages the asker may not read, or not in force that day: none
+  restricted questions answered anyway, to read one by one: ['hr-policy-dev-0205', 'hr-policy-dev-0216']
+
+REFUSAL LINE (looking only, nothing is set from this)
+  best passage score, answerable against decline: 0.800
+
+SPEED AND COST
+  time to full answer: median 1454 ms, 95th percentile 1845 ms
+  cost: $0.050492, tokens in 381980, out 5387
+  answers with a step missing: 0
+
+THE MARKER AGAINST HAND MARKS
+  marker right, by hand right: 211
+  marker unclear, by hand right: 3
+  marker unclear, by hand wrong: 3
+  marker wrong, by hand declined_in_words: 4
+  marker wrong, by hand wrong: 19
+  A by hand: 124/133 = 93.2% (95% interval 87.6% to 96.4%)
+  B by hand: 90/107 = 84.1% (95% interval 76.0% to 89.8%)

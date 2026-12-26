@@ -13,7 +13,7 @@ Updated by whoever changes it. "Tested" means a command showed it.
 - Release report: the first screen, showing seven example reports marked as made-up data. It covers the verdict, every group, changed answers, stages, history with replay, conditions and the full record, down to one question. Tested in Chromium at four widths, in light, dark and high contrast, by keyboard, by automatic accessibility checks and in print. On this Mac the built page shows its main content in 0.14 s and opens a row in under 0.1 s
 
 - Model layer: answers, streaming and embeddings work with OpenAI, and reranking works locally. 44 tests cover the spending limit, crashes and errors against an imitation provider. Paid calls are off by default
-- Model trial: results in `docs/models.md`. $0.0094 spent on it, and $0.0142 in all by 26 December 2026
+- Model trial: results in `docs/models.md`. $0.0094 spent on it, and $0.0647 in all by 26 December 2026
 
 - Metrics: every code-scored metric, the answer-key marker and single-release intervals. Ranking metrics match `ir_measures` on 1,000 random rankings. The marker agrees with a hand marking on 30 real answers, though one of its rules was added after seeing them. Dashboard measurements, a time and cost breakdown per answer, and release comparison are built. Not yet run on real traces
 - Isolation: over 10,000 attempts through the public address, between three organisations and between groups, found no leak. That is a result, not a proof. It also covers what a release, a job or a log may name, and outside links in an answer. Six tests need a real model and have not been tried, so what a real model does with hostile documents is unknown (`docs/evidence/isolation.md`)
@@ -37,6 +37,8 @@ Updated by whoever changes it. "Tested" means a command showed it.
 - Making a release live is refused when its models aren't the ones running, because it would refuse every question
 - First answers from the real model: 20 tuning questions, chosen at random across the eight types, on 26 December 2026. 18 right, 1 wrong, 1 unclear, for $0.0041. Too few to call a quality score, and the refusal line isn't tuned yet. The wrong one answered a question the documents don't answer
 
+- First full test of the answers with real models: all 240 HR tuning questions, once, for $0.0505, on 26 December 2026. Right on 121 of 133 it should answer (91.0%), and declined 90 of 107 it should decline (84.1%). No passage the asker may not read in 13,296. By the rules set beforehand this is inconclusive: declining isn't good enough yet. No person has accepted these questions (`docs/evaluations/hr-dev-luna-results.md`)
+
 - `make dev` starts everything and creates the database tables
 
 ## Works but untested
@@ -50,6 +52,9 @@ Updated by whoever changes it. "Tested" means a command showed it.
 - App: promoting a release and uploading a PDF were done through the API on the real services, not by clicking. Not tried in Firefox, Safari or with a screen reader
 
 ## Not built
+
+- Answering questions that compare an old version of a document with the new one: search covers only the version in force that day
+- Release 4 is live and needs paid calls, which are off. Until they are on, or a stand-in release is live, the demo can't answer new questions
 
 - Metrics: judge scoring, and recall without access filters
 - Gate: planted pipeline faults, which need the real pipeline

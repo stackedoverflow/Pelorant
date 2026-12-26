@@ -1,6 +1,6 @@
 # First full test of the answers: plan
 
-Written on 26 December 2026, before the run. The results go in a separate file, and this one isn't edited after the run starts.
+Written on 26 December 2026, before the run. The results go in a separate file, and this one isn't edited after the run starts, except to link to them: [results](hr-dev-luna-results.md).
 
 **In one line:** 240 HR tuning questions, asked once, of one release that answers with `gpt-6-luna`, to find out how often it is right, how often it declines when it should, and which step loses the rest.
 

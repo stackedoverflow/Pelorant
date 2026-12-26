@@ -12,7 +12,7 @@ Updated 26 December 2026. Nothing is pushed. What works is in `STATUS.md`; this 
 
 ## Next, in order
 
-1. Ask the user before the next paid run, with its highest cost: the 240 tuning questions with the real model, which also tunes the refusal line.
+1. Done on 26 December 2026: the 240 tuning questions with the real model, for $0.0505 (`docs/evaluations/hr-dev-luna-results.md`). No refusal line helped. Next is the prompt, compared with Release 4. Ask the user before that paid run, with its highest cost.
 2. A person accepts the test questions (`docs/questions-to-review.md`, or on the Test sets screen). No release can be promoted by the gate before that.
 3. Ask again before the first full comparison of two releases.
 

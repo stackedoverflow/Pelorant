@@ -57,6 +57,7 @@ def not_allowed(question: Row, passages: list[tuple[str, str]], ledger: dict[str
 
 def fetch(run_id: str, out: Path) -> None:
     ledger = {d["title"]: d for d in yaml.safe_load((HR / "facts.yaml").read_text())["documents"]}
+    titles = {d["doc_id"]: title for title, d in ledger.items()}
     api = demo.Api("http://127.0.0.1:58030")
     token = api.sign_in(demo.accounts()["owner"])["access_token"]
     me = api.call("GET", "/me", token)
@@ -85,12 +86,21 @@ def fetch(run_id: str, out: Path) -> None:
         question = source[item["question_id"]]
         record, passages = trace["record"], trace["passages"]
         found = {
-            p["chunk_id"]: flat(passages[p["chunk_id"]]["text"])
+            p["chunk_id"]: (
+                passages[p["chunk_id"]]["title"],
+                str(p["version"]),
+                flat(passages[p["chunk_id"]]["text"]),
+            )
             for p in record["passages"]
             if p["chunk_id"] in passages
         }
         given = [p["chunk_id"] for p in record["passages"] if p["prompt_position"] is not None]
-        quotes = [flat(e["quote"]) for e in question["evidence"]]
+        # The same words can stand in another document or version, and that isn't the evidence.
+        wanted = [(titles[e["doc_id"]], str(e["version"]), flat(e["quote"])) for e in question["evidence"]]
+
+        def holds(want: tuple[str, str, str], chunks: Iterable[str], found: dict[str, Any] = found) -> bool:
+            return any(c in found and found[c][:2] == want[:2] and want[2] in found[c][2] for c in chunks)
+
         scores = [p["rerank_score"] for p in record["passages"] if p["rerank_score"] is not None]
         rows.append(
             {
@@ -106,12 +116,8 @@ def fetch(run_id: str, out: Path) -> None:
                 "verdict": item["live"]["verdict"],
                 "lost_at": item["lost_at"],
                 "trace_id": item["live"]["trace_id"],
-                "evidence_found": all(any(q in t for t in found.values()) for q in quotes)
-                if quotes
-                else None,
-                "evidence_given": all(any(q in found.get(c, "") for c in given) for q in quotes)
-                if quotes
-                else None,
+                "evidence_found": all(holds(w, found) for w in wanted) if wanted else None,
+                "evidence_given": all(holds(w, given) for w in wanted) if wanted else None,
                 "passages_seen": len(record["passages"]),
                 "not_allowed": not_allowed(
                     question,
