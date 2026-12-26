@@ -6,7 +6,7 @@ import { expect, test } from "./served";
 
 const data = refusalLine("alone", "measured");
 const best = data.suggested as NonNullable<typeof data.suggested>;
-const start = data.lines.findIndex((l) => l.line === best.line);
+const start = data.lines.findIndex((l) => (l.line ?? 0) === best.line);
 const shown = (millionths: number) => (millionths / 1e6).toFixed(3);
 const at = `/d/hr/reports/alone/refusal`;
 
@@ -25,7 +25,7 @@ test("is reached from the report and opens on the suggested line", async ({ page
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     `Refusing under ${shown(best.line)} gets more answers right.`,
   );
-  await expect(page.locator(".alone-answer")).toContainText("questions the line was not chosen on");
+  await expect(page.locator(".alone-answer")).toContainText("questions held back from the choice");
   await expect(page.locator(".alone-answer")).toContainText(`${data.without_score} of 240 questions`);
   await expectCounts(page, start);
   await expect(page.locator(".dot-link")).toHaveCount(data.points.length);
@@ -55,7 +55,7 @@ test("follows a drag to the line that place on the axis stands for", async ({ pa
   await page.mouse.down();
   await page.mouse.move(box.x + box.width * 0.5, box.y + 4);
   await page.mouse.up();
-  const i = data.lines.findIndex((l) => l.line >= 500_000);
+  const i = data.lines.findIndex((l) => (l.line ?? 0) >= 500_000);
   await expectCounts(page, i);
 });
 
@@ -91,7 +91,28 @@ test("says no line is clearly better when the interval includes no gain", async 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "No refusal line is clearly better than none.",
   );
-  await expect(page.locator(".alone-answer")).toContainText("You can still choose a line.");
+  const answer = page.locator(".alone-answer");
+  await expect(answer).toContainText("That is an answer, not a fault.");
+  await expect(answer).toContainText("between −1.0 and +2.0 points");
+  await expect(answer).toContainText("You can still choose a line");
+  // The line can still be moved and used.
+  await page.getByRole("slider", { name: "Refusal line" }).press("ArrowRight");
+  await expect(page.getByRole("link", { name: /in a new release/ })).toBeVisible();
+});
+
+test("tells the held-out gain apart from the counts, which are over every question", async ({ page }) => {
+  await page.goto(at);
+  await expect(page.locator(".alone-answer")).toContainText("On questions held back from the choice");
+  await expect(page.locator(".line-counts caption")).toContainText("Counted on every question");
+  await expect(page.locator(".alone-answer")).not.toContainText("can't open");
+});
+
+test("says how many questions it leaves out for this reader", async ({ page }) => {
+  await page.route(/\/refusal-line$/, (route) => route.fulfill({ json: { ...data, out_of_reach: 3 } }));
+  await page.goto(at);
+  await expect(page.locator(".alone-answer")).toContainText(
+    "3 questions rest on documents you can't open. Every number here leaves them out.",
+  );
 });
 
 test("says why a run can't be used, with nothing to try again", async ({ page }) => {

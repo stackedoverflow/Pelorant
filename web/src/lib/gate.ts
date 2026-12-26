@@ -68,15 +68,17 @@ export function overrides(
 }
 
 /** What a locked run changed, in words. A run from before the cost check never chose a cost limit. */
-export function changed(config: GateSettings & { hard_checks?: string[] }): string {
-  const keys = (Object.keys(BUILT_IN) as Setting[]).filter(
-    (k) =>
-      config[k] !== BUILT_IN[k] &&
-      (k !== "cost_budget_nano_per_answer" || config.hard_checks?.includes("cost_budget")),
+export function changed(config: GateSettings & { hard_checks?: string[] }, recorded?: string[]): string {
+  // The run says which settings weren't built in. Older runs don't, so theirs are worked out.
+  const keys = (Object.keys(BUILT_IN) as Setting[]).filter((k) =>
+    recorded
+      ? recorded.includes(k)
+      : config[k] !== BUILT_IN[k] &&
+        (k !== "cost_budget_nano_per_answer" || config.hard_checks?.includes("cost_budget")),
   );
   const out = keys.map((k) => `${NAMES[k]}: ${written(k, config[k])}, not ${written(k, BUILT_IN[k])}`);
   for (const g of config.critical_groups)
-    if (g.margin_bp !== CRITICAL_MARGIN)
+    if (recorded ? recorded.includes("critical_groups") : g.margin_bp !== CRITICAL_MARGIN)
       out.push(`${groupName(g.group)} margin: ${points(g.margin_bp)}, not ${points(CRITICAL_MARGIN)}`);
   return out.join("; ") || "None";
 }

@@ -339,7 +339,8 @@ export function refusalLine(run: AloneRun, data: "measured" | "fixture"): Refusa
   const best = lines.reduce((a, b) =>
     b.right > a.right || (b.right === a.right && b.wrong_shown < a.wrong_shown) ? b : a,
   );
-  const now = counts(0);
+  // The release has no line, so "as tested" has none either.
+  const now = { ...counts(0), line: null };
   const gain = (best.right - now.right) / asked.length;
   // The stand-in's scores say nothing, so its example is the case where no line is clearly better.
   const clear = report.run.data === "measured";
@@ -348,6 +349,7 @@ export function refusalLine(run: AloneRun, data: "measured" | "fixture"): Refusa
     release: { release_id: "rel-13", number: 13 },
     data: report.run.data,
     questions: asked.length,
+    out_of_reach: 0,
     without_score: asked.length - scores.length,
     line_now: null,
     lowest_line: null,

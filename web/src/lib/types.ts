@@ -96,6 +96,9 @@ export interface EvalRun {
   finished_at: string | null;
   cost_nano: number;
   sealed_looks: number;
+  /** Missing in older runs, as is `gate_changed`. */
+  sealed_readers?: number;
+  gate_changed?: string[];
   data: "measured" | "fixture";
   traffic: "test_set" | "real" | "replayed" | "simulated";
   trace_complete_bp: number;

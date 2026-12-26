@@ -3,7 +3,7 @@
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Button } from "react-aria-components/Button";
-import type { RefusalCounts, RefusalLine } from "../../../contracts/api";
+import type { RefusalLine } from "../../../contracts/api";
 import { Page } from "../app/Page";
 import { can, useScope } from "../app/scope";
 import { count, points as inPoints } from "../lib/format";
@@ -12,7 +12,7 @@ import type { Question } from "../lib/types";
 import { SETS, STAND_IN_MEANS } from "../lib/words";
 import { pct } from "../ui/marks";
 import { Section } from "../ui/Section";
-import { changes, indexAt, type Point, stacked, startAt } from "./model";
+import { type Counted, changes, indexAt, type Point, stacked, startAt } from "./model";
 import "../styles/alone.css";
 import "../styles/report.css";
 import "../styles/refusal.css";
@@ -53,12 +53,13 @@ function Lane({ title, points, line }: { title: string; points: Point[]; line: n
 }
 
 function Plot({ data, index, onIndex }: { data: RefusalLine; index: number; onIndex: (i: number) => void }) {
-  const line = data.lines[index]?.line ?? 0;
+  const lines = data.lines as Counted[];
+  const line = lines[index]?.line ?? 0;
   const last = data.lines.length - 1;
   const go = (i: number) => onIndex(Math.max(0, Math.min(last, i)));
   const drag = (e: React.PointerEvent<HTMLDivElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
-    onIndex(indexAt(data.lines, ((e.clientX - box.left) / box.width) * MILLION));
+    onIndex(indexAt(lines, ((e.clientX - box.left) / box.width) * MILLION));
   };
   const steps: Record<string, number> = {
     ArrowLeft: -1,
@@ -68,7 +69,7 @@ function Plot({ data, index, onIndex }: { data: RefusalLine; index: number; onIn
     PageDown: -10,
     PageUp: 10,
   };
-  const counts = data.lines[index] as RefusalCounts;
+  const counts = lines[index] as Counted;
   return (
     <div
       className="refusal-plot"
@@ -126,9 +127,13 @@ const ROWS = [
   ["failed", "Request failed", "fewer"],
 ] as const;
 
-function Counts({ data, chosen }: { data: RefusalLine; chosen: RefusalCounts }) {
+function Counts({ data, chosen }: { data: RefusalLine; chosen: Counted }) {
   return (
     <table className="compact line-counts">
+      <caption className="sub">
+        Counted on every question, including those the suggestion was picked from, so these read better than a
+        line would do on new questions.
+      </caption>
       <thead>
         <tr>
           <th>Of {count(data.questions)} questions</th>
@@ -203,13 +208,35 @@ function title(data: RefusalLine) {
   return `Refusing under ${score(best.line)} gets more answers right.`;
 }
 
+/** The gain was measured on held-out questions, so it is told apart from the counts, which weren't. */
+function Gain({ best }: { best: NonNullable<RefusalLine["suggested"]> }) {
+  return (
+    <p className="alone-said">
+      {best.clear ? (
+        <>
+          On questions held back from the choice, a line picked this way got {inPoints(best.gain)} points more
+          answers right. With 95% confidence the gain is between {inPoints(best.lower)} and{" "}
+          {inPoints(best.upper)} points.
+        </>
+      ) : (
+        <>
+          That is an answer, not a fault. On questions held back from the choice, a line changes right answers
+          by somewhere between {inPoints(best.lower)} and {inPoints(best.upper)} points, and a small gain
+          takes more questions to show. You can still choose a line, for instance to show fewer wrong answers.
+        </>
+      )}
+    </p>
+  );
+}
+
 export default function Refusal() {
   const { data, questions } = route.useLoaderData() as { data: RefusalLine; questions: Question[] };
   const scope = useScope();
   const { domain } = scope;
   const { run } = route.useParams();
   const [index, setIndex] = useState(() => startAt(data));
-  const chosen = data.lines[index] as RefusalCounts | undefined;
+  const lines = data.lines as Counted[];
+  const chosen = lines[index];
   const texts = new Map(questions.map((q) => [q.question_id, q.question]));
   const { saved, lost } = changes(data, chosen?.line ?? 0);
   const best = data.suggested;
@@ -224,17 +251,12 @@ export default function Refusal() {
     >
       <header className="alone-answer">
         <h1>{title(data)}</h1>
-        {stand ? (
-          <p className="alone-caveat">{STAND_IN_MEANS}</p>
-        ) : (
-          best && (
-            <p className="alone-said">
-              The line at {score(best.line)} changes right answers by {inPoints(best.gain)} points, with 95%
-              confidence between {inPoints(best.lower)} and {inPoints(best.upper)}. That was measured on
-              questions the line was not chosen on.
-              {!best.clear && " The range includes no gain at all. You can still choose a line."}
-            </p>
-          )
+        {stand ? <p className="alone-caveat">{STAND_IN_MEANS}</p> : best && <Gain best={best} />}
+        {data.out_of_reach > 0 && (
+          <p className="alone-caveat">
+            {count(data.out_of_reach)} {data.out_of_reach === 1 ? "question rests" : "questions rest"} on
+            documents you can't open. Every number here leaves them out.
+          </p>
         )}
         {data.without_score > 0 && (
           <p className="alone-caveat">
@@ -254,8 +276,8 @@ export default function Refusal() {
           </p>
           <Counts data={data} chosen={chosen} />
           <p className="refusal-actions">
-            {best && index !== indexAt(data.lines, best.line) && (
-              <Button className="button" onPress={() => setIndex(indexAt(data.lines, best.line))}>
+            {best && index !== indexAt(lines, best.line) && (
+              <Button className="button" onPress={() => setIndex(indexAt(lines, best.line))}>
                 Back to the suggested line
               </Button>
             )}

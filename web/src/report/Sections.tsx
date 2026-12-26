@@ -160,7 +160,7 @@ export function Measured({ report }: { report: Report }) {
             ? `Every ${count(config.look_every)} units, up to ${count(config.max_units)}`
             : "Not recorded",
         ],
-        ["Settings not built in", config ? changed(config) : "Not recorded"],
+        ["Settings not built in", config ? changed(config, run.gate_changed) : "Not recorded"],
         ["Intervals", "95%, valid at every look (a confidence sequence)"],
       ],
     ],
@@ -177,6 +177,14 @@ export function Measured({ report }: { report: Report }) {
             : "Code. No judge was used.",
         ],
         ["Times the sealed set was looked at", count(run.sealed_looks)],
+        ...(run.test_set === "sealed"
+          ? [
+              [
+                "People who had read these sealed questions",
+                run.sealed_readers === undefined ? "Not recorded" : count(run.sealed_readers),
+              ] as [string, string],
+            ]
+          : []),
         ["Traffic", TRAFFIC[run.traffic]],
       ],
     ],

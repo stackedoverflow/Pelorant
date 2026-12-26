@@ -340,6 +340,14 @@ function Measured({ report }: { report: Report }) {
       run.judge_version ? `Code, with judge ${run.judge_version} beside it` : "Code. No judge was used.",
     ],
     ["Times the sealed set was looked at", count(run.sealed_looks)],
+    ...(run.test_set === "sealed"
+      ? [
+          [
+            "People who had read these sealed questions",
+            run.sealed_readers === undefined ? "Not recorded" : count(run.sealed_readers),
+          ] as [string, string],
+        ]
+      : []),
     [
       "Critical groups",
       config?.critical_groups
@@ -349,7 +357,7 @@ function Measured({ report }: { report: Report }) {
         )
         .join("; ") || "None",
     ],
-    ["Settings not built in", config ? changed(config) : "Not recorded"],
+    ["Settings not built in", config ? changed(config, run.gate_changed) : "Not recorded"],
     ["Started", moment(run.started_at)],
     ["Finished", moment(run.finished_at)],
     ["Run cost", measure(run.cost_nano, "nano_usd")],

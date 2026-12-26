@@ -18,6 +18,7 @@ const WARNING = {
 export default function ReleasePage() {
   const { detail: r, changes } = route.useLoaderData();
   const { domain } = useScope();
+  const hidden = Number(r.manifest.documents_hidden ?? 0);
   return (
     <Page
       crumbs={[{ label: "Releases", to: `/d/${domain.slug}/releases` }, { label: `Release ${r.number}` }]}
@@ -28,6 +29,12 @@ export default function ReleasePage() {
         {r.note ? `${r.note.replace(/\.$/, "")}.` : "No note."} Built {moment(r.created_at)}
         {r.created_by ? ` by ${r.created_by}` : ""}, from {count(r.documents)} documents.
       </p>
+      {hidden > 0 && (
+        <p className="notice">
+          {count(hidden)} of its documents can't be shown to you, so they aren't named here, and what is shown
+          won't add up to the release's ID.
+        </p>
+      )}
       {r.warnings.map((w) => (
         <p key={w} className="notice">
           {WARNING[w]}

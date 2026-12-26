@@ -3,10 +3,12 @@
 import type { RefusalLine } from "../../../contracts/api";
 
 export type Point = RefusalLine["points"][number];
+/** A line the server counted. Only the counts "as tested" can be without one. */
+export type Counted = RefusalLine["now"] & { line: number };
 
 /** A line refuses what scores under it, so a place between two scores does what the higher one does. */
-export function indexAt(lines: RefusalLine["lines"], score: number): number {
-  const at = lines.findIndex((l) => l.line >= score);
+export function indexAt(lines: Pick<RefusalLine["now"], "line">[], score: number): number {
+  const at = lines.findIndex((l) => (l.line ?? 0) >= score);
   return at === -1 ? lines.length - 1 : at;
 }
 

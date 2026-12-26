@@ -133,6 +133,11 @@
   margin-left: var(--space-4);
 }
 
+.line-counts caption {
+  margin-bottom: var(--space-2);
+  text-align: left;
+}
+
 .line-counts td[data-better="true"] {
   color: var(--pass);
 }

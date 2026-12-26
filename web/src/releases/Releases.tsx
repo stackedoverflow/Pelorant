@@ -5,7 +5,7 @@ import { useState } from "react";
 import type { Draft, Job, Release, ReleaseRow } from "../../../contracts/api";
 import { Page } from "../app/Page";
 import { can, useScope } from "../app/scope";
-import { change, said } from "../lib/api";
+import { change, Problem, said } from "../lib/api";
 import { count, measure, moment } from "../lib/format";
 import { useWhile } from "../lib/refresh";
 import { score } from "../lib/say";
@@ -148,29 +148,40 @@ function Publish({ draft, line }: { draft: Draft; line: number | undefined }) {
   );
 }
 
+const FAILED_SINCE =
+  "A safety check has failed for the running version of Assay since that test, so its decision can't be used. Fix the fault and test again.";
+
 function Promote({ release, way }: { release: ReleaseRow; way: Way }) {
   const { base, domain } = useScope();
   const router = useRouter();
-  const without = way.kind === "without";
+  // A safety check that failed after the gate run takes its decision away, so promoting needs a reason.
+  const [failedSince, setFailedSince] = useState(false);
+  const without = way.kind === "without" || failedSince;
   return (
     <Confirm
       trigger="Promote"
       title={`Promote release ${release.number}?`}
       action={without ? "Promote without the gate" : "Promote"}
       {...(without && { reason: "Why promote it without the gate?" })}
-      primary={way.kind === "gate"}
+      primary={way.kind === "gate" && !failedSince}
       onConfirm={async (reason) => {
-        await change("POST", `${base}/releases/${release.release_id}/promote`, {
-          ...(way.kind === "gate" && { decision_id: way.decision_id }),
-          ...(without && { reason }),
-        });
+        try {
+          await change("POST", `${base}/releases/${release.release_id}/promote`, {
+            ...(way.kind === "gate" && !failedSince && { decision_id: way.decision_id }),
+            ...(without && { reason }),
+          });
+        } catch (error) {
+          if (!(error instanceof Problem) || error.code !== "check_failed_since") throw error;
+          setFailedSince(true);
+          throw new Error(FAILED_SINCE);
+        }
         await router.invalidate();
       }}
     >
       {way.kind === "first" && (
         <p>This is the first release to go live here, so there is nothing to compare it with.</p>
       )}
-      {way.kind === "gate" && (
+      {way.kind === "gate" && !failedSince && (
         <p>
           The gate compared it with release {way.live}, which is live, and said promote.{" "}
           <Link to="/d/$domain/reports/$run" params={{ domain: domain.slug, run: way.run_id }}>
@@ -179,11 +190,21 @@ function Promote({ release, way }: { release: ReleaseRow; way: Way }) {
           .
         </p>
       )}
-      {without && (
+      {way.kind === "without" && (
         <p>
           No gate decision says to promote release {release.number}
           {way.live === null ? "" : ` over release ${way.live}`}. You can still promote it. It will be shown
           as “Promoted without the gate”, with your reason, wherever it appears.
+        </p>
+      )}
+      {failedSince && way.kind === "gate" && (
+        <p>
+          You can still promote release {release.number} with a reason. It will be shown as “Promoted without
+          the gate”.{" "}
+          <Link to="/d/$domain/reports/$run" params={{ domain: domain.slug, run: way.run_id }}>
+            Read the report
+          </Link>
+          .
         </p>
       )}
       <p>The next question is answered from it.</p>

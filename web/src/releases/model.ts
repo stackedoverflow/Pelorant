@@ -36,7 +36,16 @@ export function differences(changes: Change[]): Difference[] {
   const out: Difference[] = [];
   const documents = new Map<string, Difference>();
   for (const c of changes) {
-    if (c.document) {
+    if (c.path === "documents_hidden") {
+      // Documents the reader can't open are never named, only counted.
+      out.unshift({
+        key: c.path,
+        group: "Documents",
+        what: "Documents you can't open",
+        before: "not named",
+        after: `${count(Number(c.after))} changed`,
+      });
+    } else if (c.document) {
       // A version replaced arrives as one removal and one addition, and reads as one line.
       const d = documents.get(c.document.document_id) ?? {
         key: c.document.document_id,
