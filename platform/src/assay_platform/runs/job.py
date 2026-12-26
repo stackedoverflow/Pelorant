@@ -9,6 +9,7 @@ import json
 import logging
 import os
 from collections.abc import Sequence
+from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any, Protocol
@@ -18,12 +19,12 @@ import httpx
 from assay_evals.metrics import EvidenceSpan, Gold, parse_key, resolve_quote
 from assay_evals.run import Ended, Item, Plan, Reply, Result, Role, Stop, build, execute
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncConnection
 
 from assay_platform.core.context import request_context
 from assay_platform.core.db import Database
 from assay_platform.core.errors import Forbidden, NotFound, Unauthorised
-from assay_platform.core.jobs import Job
-from assay_platform.core.scope import SystemScope
+from assay_platform.core.jobs import Job, JobWorker
 from assay_platform.core.settings import Settings
 from assay_platform.core.tokens import Identity, TokenKeys
 from assay_platform.files.store import ObjectStore, OrgFiles
@@ -67,6 +68,7 @@ class Claimed(Protocol):
 @dataclass
 class _Run:
     db: Database
+    job: Job
     settings: Settings
     files: OrgFiles
     org_id: UUID
@@ -79,12 +81,12 @@ class _Run:
     groups: dict[str, UUID] = field(default_factory=dict)
     replies: dict[str, Reply] = field(default_factory=dict)
 
-    @property
-    def system(self) -> SystemScope:
-        return SystemScope(self.org_id)
+    def system(self) -> AbstractAsyncContextManager[AsyncConnection]:
+        """A transaction as the worker, limited to the job's organisation."""
+        return JobWorker(self.db).session(self.job)
 
     async def rows(self, sql: str, **values: object) -> list[Any]:
-        async with self.db.system_session(self.system) as conn:
+        async with self.system() as conn:
             result = await conn.execute(
                 text(sql), {"o": self.org_id, "r": self.run_id, "d": self.domain_id, **values}
             )
@@ -303,7 +305,7 @@ async def _publish(
     )
     measured = build(plan, results, run.replies, decision)
     complete = sum(bool(run.replies[r.trace_id].trace["complete"]) for r in results)
-    async with run.db.system_session(run.system) as conn:
+    async with run.system() as conn:
         row = (
             await conn.execute(
                 text("SELECT state, record FROM eval_runs WHERE org_id = :o AND run_id = :r FOR UPDATE"),
@@ -474,7 +476,7 @@ async def _open(db: Database, settings: Settings, job: Job) -> _Run | None:
     if org_id is None:
         raise RuntimeError("an eval job needs an organisation")
     domain_id = UUID(str(job.payload["domain_id"]))
-    async with db.system_session(SystemScope(org_id)) as conn:
+    async with JobWorker(db).session(job) as conn:
         row = (
             await conn.execute(
                 text(
@@ -488,7 +490,9 @@ async def _open(db: Database, settings: Settings, job: Job) -> _Run | None:
             return None
         files = await ObjectStore(settings).for_org(conn, org_id)
     identity = Identity(row.created_by, org_id, UUID(str(job.payload["session_id"])))
-    return _Run(db, settings, files, org_id, domain_id, run_id, identity, row.record, row.config, row.report)
+    return _Run(
+        db, job, settings, files, org_id, domain_id, run_id, identity, row.record, row.config, row.report
+    )
 
 
 async def _close_session(run: _Run) -> None:
