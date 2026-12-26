@@ -358,6 +358,7 @@ const SCREENS = [
   "/d/hr/reports/queued",
   "/d/hr/reports/alone",
   "/d/hr/reports/alone-stopped",
+  "/d/hr/reports/alone/refusal",
 ];
 
 for (const [name, theme, contrast] of [

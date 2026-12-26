@@ -200,6 +200,13 @@ export const draft: Draft = {
     { path: "reranker.keep", value: 10, origin: "domain", low: 1, high: 100 },
     { path: "reranker.degraded_policy", value: "refuse", origin: "built_in", choices: ["answer", "refuse"] },
     { path: "token_budget", value: 2400, origin: "platform", low: 100, high: 100000 },
+    {
+      path: "refusal_threshold",
+      value: -100_000_000,
+      origin: "built_in",
+      low: -100_000_000,
+      high: 100_000_000,
+    },
   ],
   to_embed: { passages: 37, tokens: 8100, highest_cost_nano: 810000 },
 };

@@ -8,6 +8,7 @@ import { can, useScope } from "../app/scope";
 import { change, said } from "../lib/api";
 import { count, measure, moment } from "../lib/format";
 import { useWhile } from "../lib/refresh";
+import { score } from "../lib/say";
 import { settingName, words, workName } from "../lib/words";
 import { Confirm, State } from "../ui/parts";
 import { differences, RELEASE_STATE, rolledBack, settingValue, spans, stretch, type Way } from "./model";
@@ -46,11 +47,13 @@ export function Differences({ changes }: { changes: Parameters<typeof difference
   );
 }
 
-function Publish({ draft }: { draft: Draft }) {
+function Publish({ draft, line }: { draft: Draft; line: number | undefined }) {
   const { base } = useScope();
   const router = useRouter();
   const [note, setNote] = useState("");
-  const [changes, setChanges] = useState<Record<string, string>>({});
+  const [changes, setChanges] = useState<Record<string, string>>(
+    line === undefined ? {} : { refusal_threshold: String(line) },
+  );
   const [busy, setBusy] = useState(false);
   const [wrong, setWrong] = useState("");
   const { passages, highest_cost_nano: highest } = draft.to_embed;
@@ -80,7 +83,13 @@ function Publish({ draft }: { draft: Draft }) {
           .finally(() => setBusy(false));
       }}
     >
-      <details>
+      {line !== undefined && (
+        <p className="notice">
+          This release would refuse a question whose best passage scores under {score(line)}. Say what it is
+          for and publish it, then test it before it goes live.
+        </p>
+      )}
+      <details open={line !== undefined}>
         <summary>Change a setting for this release only</summary>
         <div className="settings">
           {draft.settings.map((s) => (
@@ -203,6 +212,7 @@ function RollBack({ release }: { release: ReleaseRow }) {
 
 export default function Releases() {
   const { releases, draft, traffic, jobs, ways } = route.useLoaderData();
+  const { line } = route.useSearch();
   const scope = useScope();
   const { domain } = scope;
   useWhile(releases.some((r) => r.state === "building"));
@@ -254,7 +264,7 @@ export default function Releases() {
             </p>
           )}
           {draft.changes.length > 0 && <Differences changes={draft.changes} />}
-          {can(scope, "release.create") && <Publish draft={draft} />}
+          {can(scope, "release.create") && <Publish draft={draft} line={line} />}
         </section>
       )}
 

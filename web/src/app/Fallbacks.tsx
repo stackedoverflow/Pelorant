@@ -22,14 +22,16 @@ export function Failed({ error }: { error: unknown }) {
   const screen = useRouterState({ select: (s) => s.location.pathname.split("/")[3] ?? "" });
   const problem = error instanceof Problem ? error : null;
   // Asking again can't change what is there or what a role allows.
-  const hopeless = problem?.status === 403 || problem?.status === 404;
+  const hopeless = problem?.status === 403 || problem?.status === 404 || problem?.code === "not_for_tuning";
   const who = problem?.status === 403 ? WHO[screen] : undefined;
   const title =
     problem?.status === 404
       ? "There is nothing here by that name."
       : problem?.status === 403
         ? "Your role doesn't allow this."
-        : "This could not be read.";
+        : problem?.code === "not_for_tuning"
+          ? "This run can't be used to choose a refusal line."
+          : "This could not be read.";
   return (
     <main className="problem">
       <h1>{title}</h1>

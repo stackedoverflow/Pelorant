@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import type { AnswerRow, Release, RunRow, TraceComparison } from "../../../contracts/api";
 import type { Me, TraceRecord } from "../../src/lib/record";
 import type { Report } from "../../src/lib/types";
-import { ALONE, type AloneRun, alone, aloneRow } from "./alone.ts";
+import { ALONE, type AloneRun, alone, aloneRow, refusalLine } from "./alone.ts";
 import { type Scenario, trace } from "./trace.ts";
 import * as work from "./work.ts";
 
@@ -536,6 +536,16 @@ export function server(options: { signedIn?: boolean; role?: Role; standIn?: boo
         return { status: 200, body: empty ? [] : rows };
       }
       if (id === "queued" && !empty) return error(409, "no_report", "This run has no report yet.");
+      if (sub === "refusal-line" && !empty) {
+        // Only a finished run of one release on the tuning set, as the real one has it.
+        if (id !== "alone" && id !== "alone-standin")
+          return error(
+            409,
+            "not_for_tuning",
+            "Only a finished run of one release on the tuning set can be used to choose a refusal line.",
+          );
+        return { status: 200, body: refusalLine(id, data) };
+      }
       if (!empty && (ALONE as readonly string[]).includes(id)) {
         const made = alone(id as AloneRun, data);
         if (sub !== "questions") return { status: 200, body: made.report };

@@ -21,6 +21,7 @@ import type {
   Job,
   Page as Listed,
   ParsedView,
+  RefusalLine,
   Release,
   ReleaseRow,
   RunRow,
@@ -210,6 +211,29 @@ const reports = createRoute({
 
 const NoReport = lazyRouteComponent(() => import("./reports/NoReport"));
 
+/** A run's questions, every page of them. */
+async function everyQuestion(at: string): Promise<Questions> {
+  const first = await get<Questions & { next_cursor?: string | null }>(`${at}/questions`);
+  let cursor = first.next_cursor;
+  while (cursor) {
+    const more = await get<typeof first>(`${at}/questions?cursor=${encodeURIComponent(cursor)}`);
+    first.items.push(...more.items);
+    cursor = more.next_cursor;
+  }
+  return first;
+}
+
+const refusal = createRoute({
+  ...screen,
+  path: "/reports/$run/refusal",
+  loader: async ({ context, params }) => {
+    const at = `${context.scope.base}/runs/${params.run}`;
+    const [data, asked] = await Promise.all([get<RefusalLine>(`${at}/refusal-line`), everyQuestion(at)]);
+    return { data, questions: asked.items };
+  },
+  component: lazyRouteComponent(() => import("./refusal/Refusal")),
+});
+
 const run = createRoute({
   ...screen,
   errorComponent: ({ error }) =>
@@ -218,17 +242,8 @@ const run = createRoute({
   validateSearch,
   loader: async ({ context, params }) => {
     const at = `${context.scope.base}/runs/${params.run}`;
-    const [report, first] = await Promise.all([
-      get<Report>(at),
-      get<Questions & { next_cursor?: string | null }>(`${at}/questions`),
-    ]);
-    let cursor = first.next_cursor;
-    while (cursor) {
-      const more = await get<typeof first>(`${at}/questions?cursor=${encodeURIComponent(cursor)}`);
-      first.items.push(...more.items);
-      cursor = more.next_cursor;
-    }
-    return { report, questions: first as Questions };
+    const [report, questions] = await Promise.all([get<Report>(at), everyQuestion(at)]);
+    return { report, questions };
   },
   component: lazyRouteComponent(() => import("./report/routes"), "Real"),
 });
@@ -314,6 +329,9 @@ const document_ = createRoute({
 const releases = createRoute({
   ...screen,
   path: "/releases",
+  // A refusal line chosen on its own screen, in millionths, to start the new release from.
+  validateSearch: (raw: Record<string, unknown>): { line?: number } =>
+    typeof raw.line === "number" && Number.isInteger(raw.line) ? { line: raw.line } : {},
   loader: async ({ context }) => {
     const { scope } = context;
     const [releases, traffic, jobs, draft, runs] = await Promise.all([
@@ -428,6 +446,7 @@ const router = createRouter({
       release,
       reports,
       run,
+      refusal,
       trace,
       compare,
       tests,

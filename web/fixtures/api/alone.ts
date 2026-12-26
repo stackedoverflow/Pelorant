@@ -1,6 +1,6 @@
 // Runs of one release, made up and shaped like the real ones: repeated questions, long hashes, and
 // a run whose reranker ran out of time. Every figure is counted from the questions below.
-import type { RunRow } from "../../../contracts/api";
+import type { RefusalLine, RunRow } from "../../../contracts/api";
 import type { Question, Report, Row, StageMetric } from "../../src/lib/types";
 
 export const ALONE = ["alone", "alone-standin", "alone-stopped"] as const;
@@ -305,5 +305,74 @@ export function aloneRow(run: AloneRun, data: "measured" | "fixture"): RunRow {
     finished_at: report.run.finished_at,
     cost_nano: report.run.cost_nano,
     data: report.run.data,
+  };
+}
+
+/** A number from 0 to 1 that is the same every time for the same question. */
+const spread = (n: number) => Math.abs(Math.sin(n * 12.9898) * 43758.5453) % 1;
+
+/** What every refusal line would have done with a run's answers, counted the way the server counts. */
+export function refusalLine(run: AloneRun, data: "measured" | "fixture"): RefusalLine {
+  const { report, questions } = alone(run, data);
+  const asked = questions.map((q, i) => {
+    const should_refuse = q.expected === "Decline to answer";
+    // Unanswerable questions mostly find weak passages, the others strong ones, with some overlap.
+    const score = Math.round(
+      (should_refuse ? 0.04 + spread(i) ** 2 * 0.6 : 0.95 - spread(i) ** 2 * 0.65) * 1e6,
+    );
+    const unscored = q.lost_at === "reranking" || q.live.verdict === "failed";
+    return { q, should_refuse, score: unscored ? null : score };
+  });
+  const counts = (line: number) => {
+    const out = { line, right: 0, wrong_shown: 0, wrongly_refused: 0, failed: 0 };
+    for (const { q, should_refuse, score } of asked) {
+      if (score !== null && score < line) out[should_refuse ? "right" : "wrongly_refused"] += 1;
+      else if (q.live.verdict === "right") out.right += 1;
+      else if (q.live.verdict === "failed") out.failed += 1;
+      else
+        out[q.live.read === "Declined to answer" && !should_refuse ? "wrongly_refused" : "wrong_shown"] += 1;
+    }
+    return out;
+  };
+  const scores = asked.flatMap((a) => (a.score === null ? [] : [a.score]));
+  const lines = [...new Set([...scores, Math.max(...scores) + 1])].sort((a, b) => a - b).map(counts);
+  const best = lines.reduce((a, b) =>
+    b.right > a.right || (b.right === a.right && b.wrong_shown < a.wrong_shown) ? b : a,
+  );
+  const now = counts(0);
+  const gain = (best.right - now.right) / asked.length;
+  // The stand-in's scores say nothing, so its example is the case where no line is clearly better.
+  const clear = report.run.data === "measured";
+  return {
+    run_id: run,
+    release: { release_id: "rel-13", number: 13 },
+    data: report.run.data,
+    questions: asked.length,
+    without_score: asked.length - scores.length,
+    line_now: null,
+    lowest_line: null,
+    now,
+    lines,
+    suggested: {
+      line: best.line,
+      counts: best,
+      gain: clear ? gain - 0.004 : 0.004,
+      lower: clear ? gain - 0.03 : -0.012,
+      upper: clear ? gain + 0.022 : 0.02,
+      clear,
+    },
+    points: asked.flatMap(({ q, should_refuse, score }) =>
+      score === null
+        ? []
+        : [
+            {
+              question_id: q.question_id,
+              trace_id: q.live.trace_id as string,
+              score,
+              should_refuse,
+              right: q.live.verdict === "right",
+            },
+          ],
+    ),
   };
 }

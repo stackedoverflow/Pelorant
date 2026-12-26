@@ -404,6 +404,15 @@ export function Alone(props: AloneProps) {
         />
       </Section>
       <Failures {...props} />
+      {run.test_set === "dev" && run.state === "complete" && (
+        <Section id="refusal" title="Where should it refuse?">
+          <p>
+            <Link to="/d/$domain/reports/$run/refusal" params={{ domain: domain.slug, run: run.run_id }}>
+              See what every refusal line would have done with these answers
+            </Link>
+          </p>
+        </Section>
+      )}
       <Section
         id="stages"
         title="How did each step do?"
