@@ -92,7 +92,7 @@ A real answer from the recorded test. It found the £85 limit, did the sum, and 
 - **Files have separate keys.** Each organisation's files are encrypted with a key of its own.
 - **People see what they may see.** Access lists apply to every passage, so two colleagues can get different answers to the same question.
 
-A suite of attacks tries to break this through the public address. The latest run made 10,615 attempts and [none got through](docs/evidence/isolation.md). That is a result, not a guarantee: six tests need a real model and haven't been tried.
+A suite of attacks tries to break this through the public address. The latest run made 10,601 attempts and [none got through](evals/runs/isolation/2026-12-26-0fdf6ed.json). That is a result, not a guarantee: six tests need a real model and haven't been tried.
 
 <br>
 
