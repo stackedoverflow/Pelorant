@@ -1,0 +1,37 @@
+# For a run that costs nothing: the stand-in answers and embeds, and the real local reranker ranks.
+# Its answers are nonsense, so never read quality from a run made with it.
+# Use: ASSAY_MODELS_FILE=models-stub.toml docker compose up -d models
+
+[jobs]
+answer = "stub"
+draft = "stub"
+embed = "stub"
+rerank = "local-rerank"
+
+[spend]
+lifetime_limit = 900_000_000
+
+[budgets]
+embeddings = 100_000_000
+demo-comparisons = 380_000_000
+other = 90_000_000
+
+[connections.local-rerank]
+provider = "local"
+adapter = "tei_rerank"
+base_url = "http://rerank:80"
+model = "cross-encoder/ms-marco-MiniLM-L6-v2@233902d25c44"
+family = "minilm"
+max_input_tokens = 512
+hosted = false
+pinned = true
+
+[connections.stub]
+provider = "stub"
+adapter = "stub"
+model = "stub-1"
+family = "stub"
+hosted = false
+pinned = true
+features = ["stream", "schema", "temperature", "reasoning", "batch"]
+dimensions = 1_536

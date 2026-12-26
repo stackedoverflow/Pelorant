@@ -94,7 +94,7 @@ services:
     user: "${ASSAY_UID:-65532}"
     # The only service that may see a provider key. Paid calls stay off unless you turn them on.
     environment:
-      ASSAY_MODELS_CONFIG: /config/models.toml
+      ASSAY_MODELS_CONFIG: /config/${ASSAY_MODELS_FILE:-models.toml}
       ASSAY_SPEND_DIR: /spend
       ASSAY_PAID_CALLS: ${ASSAY_PAID_CALLS:-off}
       MODELS_TOKEN_FILE: /secrets/models_token
