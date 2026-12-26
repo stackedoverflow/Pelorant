@@ -10,8 +10,8 @@ import re
 from typing import Any
 
 import pytest
-from assay_platform.core.app import build_app
-from assay_platform.core.settings import REPO_ROOT
+from pelorant_platform.core.app import build_app
+from pelorant_platform.core.settings import REPO_ROOT
 
 from tests.reads_shapes import Declarations, differences, from_openapi
 
@@ -100,7 +100,10 @@ def test_the_parameters_are_the_ones_api_d_ts_lists() -> None:
     assert taken("/analytics") == listed(r"(\?metric=.*?)->")
     assert taken("/traces/{trace_id}/compare") == {"with"}
     assert taken("/runs/{run_id}/questions") - {"limit"} == {"group", "change", "lost", "cursor"}
-    for route, method, header in (("/session/refresh", "post", "x-assay"), ("/session", "delete", "x-assay")):
+    for route, method, header in (
+        ("/session/refresh", "post", "x-pelorant"),
+        ("/session", "delete", "x-pelorant"),
+    ):
         assert header in {p["name"] for p in paths[route][method]["parameters"] if p["in"] == "header"}
 
 

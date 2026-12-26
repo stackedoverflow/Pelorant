@@ -12,9 +12,9 @@ import time
 from typing import Any
 
 import yaml  # type: ignore[import-untyped]
-from assay_platform.core.settings import REPO_ROOT
-from assay_platform.ingest.chunk import chunk, uncovered
-from assay_platform.parse.run import parse
+from pelorant_platform.core.settings import REPO_ROOT
+from pelorant_platform.ingest.chunk import chunk, uncovered
+from pelorant_platform.parse.run import parse
 
 FIXTURES = REPO_ROOT / "fixtures"
 

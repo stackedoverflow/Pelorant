@@ -13,11 +13,11 @@ from typing import Any
 from uuid import uuid7
 
 import pytest
-from assay_evals import gate_check
-from assay_evals.metrics import Gold, parse_key
-from assay_evals.run import Ended, Item, Plan, Stop, build, default_config, execute
-from assay_evals.run.runner import Reply, Result, Role
 from jsonschema.validators import validator_for
+from pelorant_evals import gate_check
+from pelorant_evals.metrics import Gold, parse_key
+from pelorant_evals.run import Ended, Item, Plan, Stop, build, default_config, execute
+from pelorant_evals.run.runner import Reply, Result, Role
 
 SCHEMA = json.loads((Path(__file__).parents[2] / "contracts" / "records.schema.json").read_text("utf-8"))
 ROLES: tuple[Role, ...] = ("live", "candidate")

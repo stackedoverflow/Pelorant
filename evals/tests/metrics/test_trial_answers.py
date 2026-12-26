@@ -4,8 +4,8 @@ import json
 from pathlib import Path
 
 import pytest
-from assay_evals.metrics.answer_key import check, parse_key
-from assay_evals.metrics.records import Outcome
+from pelorant_evals.metrics.answer_key import check, parse_key
+from pelorant_evals.metrics.records import Outcome
 
 TRIAL = Path(__file__).parents[2] / "runs" / "trial"
 # Every other answer is right.

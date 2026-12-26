@@ -1,18 +1,18 @@
 # Model layer
 
-The only part of Assay that knows a provider exists or holds a key. Callers name a job.
+The only part of Pelorant that knows a provider exists or holds a key. Callers name a job.
 The wire contract is [`contracts/model-layer.md`](../contracts/model-layer.md). Models, prices and budgets are in [`config/models.toml`](../config/models.toml).
 
 ## Run it for free
 
 ```sh
-MODELS_TOKEN=dev ASSAY_SPEND_DIR=/tmp/assay-spend ASSAY_SPEND_INIT=yes cargo run -p assay-models
+MODELS_TOKEN=dev PELORANT_SPEND_DIR=/tmp/pelorant-spend PELORANT_SPEND_INIT=yes cargo run -p pelorant-models
 curl -s localhost:8090/v1/generate -H 'Authorization: Bearer dev' -d '{
   "request_id":"1","purpose":"eval","connection":"stub","job":"answer",
   "messages":[{"role":"user","content":"hello"}],"max_output_tokens":50,"reasoning":"none"}'
 ```
 
-With `ASSAY_PAID_CALLS` unset, every priced connection answers `paid_calls_off`.
+With `PELORANT_PAID_CALLS` unset, every priced connection answers `paid_calls_off`.
 
 ## Environment
 
@@ -20,14 +20,14 @@ With `ASSAY_PAID_CALLS` unset, every priced connection answers `paid_calls_off`.
 |---|---|---|
 | `MODELS_TOKEN` | required | Bearer token callers send |
 | `MODELS_TOKEN_FILE` | none | A file holding the token, instead of `MODELS_TOKEN`. Setting both stops startup |
-| `ASSAY_MODELS_CONFIG` | `config/models.toml` | Settings file |
-| `ASSAY_MODELS_ADDR` | `0.0.0.0:8090` | Listen address |
-| `ASSAY_SPEND_DIR` | none | Spending record and batch state. Needed for paid calls and for batches |
-| `ASSAY_SPEND_INIT` | off | `yes` creates a missing record. Use once: a new record starts from zero |
-| `ASSAY_PAID_CALLS` | off | `on` allows paid connections |
+| `PELORANT_MODELS_CONFIG` | `config/models.toml` | Settings file |
+| `PELORANT_MODELS_ADDR` | `0.0.0.0:8090` | Listen address |
+| `PELORANT_SPEND_DIR` | none | Spending record and batch state. Needed for paid calls and for batches |
+| `PELORANT_SPEND_INIT` | off | `yes` creates a missing record. Use once: a new record starts from zero |
+| `PELORANT_PAID_CALLS` | off | `on` allows paid connections |
 | the `key_env` names | none | Provider keys, for example `OPENAI_API_KEY` |
-| `ASSAY_MAX_ATTEMPTS`, `ASSAY_RETRY_BASE_MS`, `ASSAY_DEFAULT_DEADLINE_MS` | 3, 500, 60000 | Retries, and the deadline when a call gives none |
-| `ASSAY_BATCH_POLL_MS`, `ASSAY_BATCH_LOST_AFTER_MS` | 15000, 90000000 | How often batches are checked, and when an unconfirmed submit is given up |
+| `PELORANT_MAX_ATTEMPTS`, `PELORANT_RETRY_BASE_MS`, `PELORANT_DEFAULT_DEADLINE_MS` | 3, 500, 60000 | Retries, and the deadline when a call gives none |
+| `PELORANT_BATCH_POLL_MS`, `PELORANT_BATCH_LOST_AFTER_MS` | 15000, 90000000 | How often batches are checked, and when an unconfirmed submit is given up |
 
 In a container, mount the spend folder and make it writable by user 65532.
 

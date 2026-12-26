@@ -1,4 +1,4 @@
-# What Assay uses
+# What Pelorant uses
 
 Every direct component we plan to use, checked live on 25 December 2026 against its registry and GitHub. The work order is in [build-plan.md](build-plan.md). Nothing is installed in this repo yet: phase 0 turns these into lockfiles.
 
@@ -105,7 +105,7 @@ Containers need Docker with Compose. This Mac uses OrbStack, which is not open s
 | [rfc8785](https://github.com/trailofbits/rfc8785.py) | 0.1.4 | 2024-09-27 | Apache-2.0 | 2026-12-23 | Canonical JSON for release IDs |
 | [numpy](https://github.com/numpy/numpy) | 2.5.5 | 2026-11-15 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | 2026-12-25 | Statistics |
 | [scipy](https://github.com/scipy/scipy) | 1.18.1 | 2026-08-21 | BSD | 2026-12-24 | Statistics |
-| [typer](https://github.com/fastapi/typer) | 0.27.3 | 2026-10-06 | MIT | 2026-12-19 | The `assay` command |
+| [typer](https://github.com/fastapi/typer) | 0.27.3 | 2026-10-06 | MIT | 2026-12-19 | The `pelorant` command |
 | [ir-measures](https://github.com/terrierteam/ir_measures) | 0.4.3 | 2025-11-25 | Apache-2.0 | 2026-10-27 | Reference metrics (tests only) |
 | [pytrec-eval-terrier](https://github.com/terrierteam/pytrec_eval) | 0.5.11 | 2026-10-16 | MIT | 2026-10-16 | Needed by ir-measures (tests only) |
 | [hypothesis](https://github.com/HypothesisWorks/hypothesis) | 6.179.0 | 2026-12-25 | MPL-2.0 | 2026-12-25 | Property tests |

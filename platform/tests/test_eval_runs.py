@@ -19,18 +19,18 @@ from uuid import UUID, uuid7
 
 import httpx
 import pytest
-from assay_evals import gate_check
-from assay_evals.gate.order import unit_order
-from assay_evals.metrics import check, parse_key
-from assay_platform.core.context import request_context
-from assay_platform.core.db import Database
-from assay_platform.core.settings import REPO_ROOT, Settings
-from assay_platform.core.tokens import TokenKeys
-from assay_platform.files.store import ObjectStore
-from assay_platform.runs import job as eval_job
-from assay_platform.runs import service
-from assay_platform.runs.testsets import in_text
 from jsonschema.validators import validator_for
+from pelorant_evals import gate_check
+from pelorant_evals.gate.order import unit_order
+from pelorant_evals.metrics import check, parse_key
+from pelorant_platform.core.context import request_context
+from pelorant_platform.core.db import Database
+from pelorant_platform.core.settings import REPO_ROOT, Settings
+from pelorant_platform.core.tokens import TokenKeys
+from pelorant_platform.files.store import ObjectStore
+from pelorant_platform.runs import job as eval_job
+from pelorant_platform.runs import service
+from pelorant_platform.runs.testsets import in_text
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import NullPool
 
@@ -169,10 +169,10 @@ def after_saving(monkeypatch: pytest.MonkeyPatch, count: int, do: Callable[[], A
 def _program(settings: Settings, programs: Stack, die_at: int) -> subprocess.Popen[bytes]:
     env = {
         **os.environ,
-        "ASSAY_SECRETS_DIR": str(settings.secrets_dir),
-        "ASSAY_DB_NAME": settings.db_name,
-        "ASSAY_S3_BUCKET": settings.s3_bucket,
-        "ASSAY_MODELS_URL": programs.models,
+        "PELORANT_SECRETS_DIR": str(settings.secrets_dir),
+        "PELORANT_DB_NAME": settings.db_name,
+        "PELORANT_S3_BUCKET": settings.s3_bucket,
+        "PELORANT_MODELS_URL": programs.models,
     }
     return subprocess.Popen(  # noqa: S603
         [sys.executable, "-m", "tests.eval_worker", programs.gateway, str(die_at), "3", "5"],
@@ -491,17 +491,17 @@ async def test_max_units_limits_what_is_asked_and_a_single_run_makes_no_claim_st
 async def shipped_worker(
     reader: Publisher, programs: Stack, settings: Settings, run_id: UUID, secrets: Path
 ) -> Any:
-    """`assay-platform work` as a process of its own, told where things are by the environment,
+    """`pelorant-platform work` as a process of its own, told where things are by the environment,
     until the run is over. Only the model layer behind the gateway is a stub."""
     env = os.environ | {
-        "ASSAY_SECRETS_DIR": str(secrets),
-        "ASSAY_DB_NAME": settings.db_name,
-        "ASSAY_S3_BUCKET": settings.s3_bucket,
-        "ASSAY_MODELS_URL": programs.models,
-        "ASSAY_GATEWAY_URL": programs.gateway,
+        "PELORANT_SECRETS_DIR": str(secrets),
+        "PELORANT_DB_NAME": settings.db_name,
+        "PELORANT_S3_BUCKET": settings.s3_bucket,
+        "PELORANT_MODELS_URL": programs.models,
+        "PELORANT_GATEWAY_URL": programs.gateway,
     }
     worker = await asyncio.create_subprocess_exec(
-        *(sys.executable, "-m", "assay_platform.core.cli", "work", "--only", "eval.run"),
+        *(sys.executable, "-m", "pelorant_platform.core.cli", "work", "--only", "eval.run"),
         env=env,
         stderr=asyncio.subprocess.DEVNULL,
     )
@@ -560,7 +560,7 @@ async def test_a_worker_without_the_signing_key_says_so_stubbed(
     assert not await asked(reader, run_id)
 
 
-async def test_assay_eval_and_compare_work_against_the_running_platform_stubbed(
+async def test_pelorant_eval_and_compare_work_against_the_running_platform_stubbed(
     reader: Publisher, programs: Stack, settings: Settings
 ) -> None:
     """The commands as typed, the platform and its worker as processes, a stub model layer."""
@@ -579,14 +579,14 @@ async def test_assay_eval_and_compare_work_against_the_running_platform_stubbed(
         free.bind(("127.0.0.1", 0))
         port = free.getsockname()[1]
     env = os.environ | {
-        "ASSAY_SECRETS_DIR": str(settings.secrets_dir),
-        "ASSAY_DB_NAME": settings.db_name,
-        "ASSAY_S3_BUCKET": settings.s3_bucket,
-        "ASSAY_MODELS_URL": programs.models,
-        "ASSAY_GATEWAY_URL": programs.gateway,
-        "ASSAY_URL": f"http://127.0.0.1:{port}",
-        "ASSAY_EMAIL": made.org.user("domain_owner").email,
-        "ASSAY_PASSWORD": PASSWORD,
+        "PELORANT_SECRETS_DIR": str(settings.secrets_dir),
+        "PELORANT_DB_NAME": settings.db_name,
+        "PELORANT_S3_BUCKET": settings.s3_bucket,
+        "PELORANT_MODELS_URL": programs.models,
+        "PELORANT_GATEWAY_URL": programs.gateway,
+        "PELORANT_URL": f"http://127.0.0.1:{port}",
+        "PELORANT_EMAIL": made.org.user("domain_owner").email,
+        "PELORANT_PASSWORD": PASSWORD,
     }
     quiet = asyncio.subprocess.DEVNULL
     processes = [
@@ -594,13 +594,13 @@ async def test_assay_eval_and_compare_work_against_the_running_platform_stubbed(
             sys.executable, "-m", *command, env=env, stdout=quiet, stderr=quiet
         )
         for command in (
-            ("uvicorn", "--factory", "assay_platform.core.app:create_app", "--port", str(port)),
-            ("assay_platform.core.cli", "work"),
+            ("uvicorn", "--factory", "pelorant_platform.core.app:create_app", "--port", str(port)),
+            ("pelorant_platform.core.cli", "work"),
         )
     ]
     try:
         async with asyncio.timeout(90):
-            async with httpx.AsyncClient(base_url=env["ASSAY_URL"]) as client:
+            async with httpx.AsyncClient(base_url=env["PELORANT_URL"]) as client:
                 while True:
                     with contextlib.suppress(httpx.HTTPError):
                         if (await client.get("/health")).is_success:
@@ -612,7 +612,7 @@ async def test_assay_eval_and_compare_work_against_the_running_platform_stubbed(
                 (["compare", made.candidate], 3, "Decision: hold at 2 units"),
             ):
                 command = await asyncio.create_subprocess_exec(
-                    str(Path(sys.executable).parent / "assay"),
+                    str(Path(sys.executable).parent / "pelorant"),
                     *arguments,
                     "--domain",
                     slug,
@@ -672,7 +672,7 @@ async def test_a_passing_failure_is_tried_four_times_and_again_after_continuing_
     # answered before it, or nothing here could be asked twice.
     units = [q["question_id"] for q in one_down()]
     seed = next(n for n in range(1_000) if unit_order(n, units).index(units[1]) == 2)
-    monkeypatch.setattr("assay_platform.runs.service.secrets.randbits", lambda _: seed)
+    monkeypatch.setattr("pelorant_platform.runs.service.secrets.randbits", lambda _: seed)
     run_id = await start(reader, settings, db, made, look_every=1)
     await work_one(db, settings, programs.gateway)
     row = await run_row(reader, run_id)
@@ -724,10 +724,10 @@ async def test_a_kill_in_a_pause_does_not_start_the_count_again_stubbed(
     made = await small(reader, [question(1, text=DOWN)])
     run_id = await start(reader, settings, db, made, kind="single", candidate=None)
     env = os.environ | {
-        "ASSAY_SECRETS_DIR": str(settings.secrets_dir),
-        "ASSAY_DB_NAME": settings.db_name,
-        "ASSAY_S3_BUCKET": settings.s3_bucket,
-        "ASSAY_MODELS_URL": programs.models,
+        "PELORANT_SECRETS_DIR": str(settings.secrets_dir),
+        "PELORANT_DB_NAME": settings.db_name,
+        "PELORANT_S3_BUCKET": settings.s3_bucket,
+        "PELORANT_MODELS_URL": programs.models,
     }
     worker = await asyncio.create_subprocess_exec(
         sys.executable, "-m", "tests.eval_worker", programs.gateway, "0", "3", "0.5", "600",

@@ -92,7 +92,7 @@ def accounts() -> dict[str, dict[str, str]]:
         [
             sys.executable,
             "-m",
-            "assay_platform.core.cli",
+            "pelorant_platform.core.cli",
             "create-admin",
             "--password-stdin",
             "--email",

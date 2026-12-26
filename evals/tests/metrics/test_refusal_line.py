@@ -6,7 +6,7 @@ from typing import Any
 
 import numpy as np
 import pytest
-from assay_evals.metrics.refusal_line import (
+from pelorant_evals.metrics.refusal_line import (
     PARTS,
     Counts,
     Question,

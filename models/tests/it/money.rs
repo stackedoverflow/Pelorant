@@ -1,7 +1,7 @@
 //! One or more tests for every numbered spending rule in the contract.
 
-use assay_models::api::{Code, Generate, parse_request};
-use assay_models::tokens;
+use pelorant_models::api::{Code, Generate, parse_request};
+use pelorant_models::tokens;
 use serde_json::json;
 
 use crate::harness::{self, Harness, TIGHT, ask, code, on, with};
@@ -28,7 +28,7 @@ async fn rule_1_paid_connections_are_refused_unless_paid_calls_are_on() {
 #[tokio::test]
 async fn rule_2_the_worst_case_is_reserved_and_reserved_again_for_a_retry() {
     let h = Harness::new().await;
-    let text = "FAKE_429_ONCE please answer this question about assays";
+    let text = "FAKE_429_ONCE please answer this question about pelorants";
     let (status, body) = h.post("/v1/generate", &ask(text)).await;
     assert_eq!(status, 200, "{body}");
     let (reserved, settled, released) = h.money();
@@ -65,10 +65,10 @@ async fn rule_3_budget_and_lifetime_limits_are_enforced() {
     assert_eq!(spend["by_purpose"]["live"]["spent"], ACTUAL);
     assert_eq!(spend["by_model"]["gpt-6-luna"]["spent"], ACTUAL);
     for _ in 0..3 {
-        let entry = assay_models::ledger::Entry {
+        let entry = pelorant_models::ledger::Entry {
             call_id: uuid::Uuid::now_v7(),
             request_id: "r".into(),
-            purpose: assay_models::api::Purpose::Live,
+            purpose: pelorant_models::api::Purpose::Live,
             budget: Some("huge".into()),
             org_id: None,
             release_id: None,
@@ -191,7 +191,7 @@ async fn rule_5_the_reservation_is_on_disk_before_the_provider_is_called() {
 async fn rule_6_an_unusable_record_refuses_every_paid_call() {
     // Missing, and not asked to create it.
     let h = Harness::with(true, |env| {
-        env.remove("ASSAY_SPEND_INIT");
+        env.remove("PELORANT_SPEND_INIT");
     })
     .await;
     let unavailable = (402, "ledger_unavailable".to_string());
@@ -212,8 +212,8 @@ async fn rule_6_an_unusable_record_refuses_every_paid_call() {
     assert!(!open(held.dir.path()).available());
 }
 
-fn open(dir: &std::path::Path) -> std::sync::Arc<assay_models::ledger::Ledger> {
-    assay_models::ledger::Ledger::open(Some(dir), true, 1000, Default::default())
+fn open(dir: &std::path::Path) -> std::sync::Arc<pelorant_models::ledger::Ledger> {
+    pelorant_models::ledger::Ledger::open(Some(dir), true, 1000, Default::default())
 }
 
 #[tokio::test]
@@ -271,13 +271,13 @@ async fn rule_4_server_errors_timeouts_and_unreadable_successes_settle_in_full()
 
 #[tokio::test]
 async fn cache_counts_above_the_input_are_charged_on_top() {
-    let price = assay_models::config::Price {
+    let price = pelorant_models::config::Price {
         input: 100,
         cached_input: Some(10),
         cache_write: Some(125),
         output: 500,
     };
-    let tokens = assay_models::api::Tokens {
+    let tokens = pelorant_models::api::Tokens {
         input: 40,
         cached_input: 30,
         cache_write: 20,
@@ -287,7 +287,7 @@ async fn cache_counts_above_the_input_are_charged_on_top() {
     harness::logs();
     let h = Harness::new().await;
     assert_eq!(
-        assay_models::service::cost(&price, &tokens),
+        pelorant_models::service::cost(&price, &tokens),
         40 * 100 + 30 * 10 + 20 * 125 + 500
     );
     assert!(harness::logs().contains("charging them on top"));

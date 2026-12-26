@@ -1,7 +1,7 @@
-"""`assay-platform work` as its own process, for tests that kill it.
+"""`pelorant-platform work` as its own process, for tests that kill it.
 
 It runs the real command with two additions: the queue method core/jobs.py lacks, and, when
-ASSAY_TEST_CRASH names a point, a `kill -9` of itself on reaching it.
+PELORANT_TEST_CRASH names a point, a `kill -9` of itself on reaching it.
 """
 
 import hashlib
@@ -15,13 +15,13 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from assay_platform.core.db import Database
-from assay_platform.core.jobs import JobWorker
-from assay_platform.files.store import OrgFiles
-from assay_platform.ingest import parsing, work
-from assay_platform.ingest.models import ModelLayer
-from assay_platform.releases import build
-from assay_platform.store.vectors import Vectors
+from pelorant_platform.core.db import Database
+from pelorant_platform.core.jobs import JobWorker
+from pelorant_platform.files.store import OrgFiles
+from pelorant_platform.ingest import parsing, work
+from pelorant_platform.ingest.models import ModelLayer
+from pelorant_platform.releases import build
+from pelorant_platform.store.vectors import Vectors
 
 LEASE = timedelta(seconds=2)
 
@@ -111,7 +111,7 @@ def crash_at(point: str) -> None:
 
 
 def main() -> int:
-    if sent := os.environ.get("ASSAY_TEST_EMBED_LOG"):
+    if sent := os.environ.get("PELORANT_TEST_EMBED_LOG"):
 
         def record(_layer: ModelLayer, texts: list[str], **_: Any) -> bool:
             with Path(sent).open("a") as out:
@@ -119,7 +119,7 @@ def main() -> int:
             return False
 
         around(ModelLayer, "embed", before=record)
-    if point := os.environ.get("ASSAY_TEST_CRASH"):
+    if point := os.environ.get("PELORANT_TEST_CRASH"):
         crash_at(point)  # after the recorder, so a crash "before embed" records nothing
 
     def queue(db: Database) -> JobWorker:
@@ -127,7 +127,7 @@ def main() -> int:
             db, lease=LEASE, backoff=timedelta(seconds=60)
         )  # a failure shows, and is not retried
 
-    if os.environ.get("ASSAY_TEST_ONCE"):
+    if os.environ.get("PELORANT_TEST_ONCE"):
         real = work.work
 
         async def until_idle(services: work.Services) -> None:

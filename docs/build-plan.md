@@ -1,4 +1,4 @@
-# Assay build plan: Sonnet 5.6 builds, Opus 5.6 reviews
+# Pelorant build plan: Sonnet 5.6 builds, Opus 5.6 reviews
 
 The first half is for you. The second half is the work orders the swarm follows. `SPEC.md` stays the contract, so this plan only covers what the spec leaves open or gets wrong.
 
@@ -7,7 +7,7 @@ I first write the shared contracts, `docs/statistics.md`, `docs/design.md` and t
 ## What I need from you
 
 1. **Spec changes.** Approve or reject the list in the next section. I'll edit the approved ones into `SPEC.md`, so workers see one contract.
-2. **Name.** `assay` is already taken on crates.io, PyPI and npm. I suggest keeping Assay as the product and command name, and publishing no packages.
+2. **Name: done.** Pelorant, chosen on 27 December 2026. It was free on GitHub, crates.io, PyPI and npm that day. The official trademark registers have not been searched.
 3. **Repo licence.** I suggest Apache-2.0.
 4. **Company filings.** sec.gov asks automated clients to send a contact name and email. Tell me what to send, or download the filings yourself. I won't send your email address unless you tell me to.
 5. **Accepting test questions.** The demo's release decisions need about 900 questions accepted by a person, which agents can't do. With 600, a true 10 point gain read "Inconclusive" in 16% of simulated runs instead of 1%.
@@ -212,7 +212,7 @@ Each has golden test files that Rust, Python and TypeScript must all reproduce.
   - Feed results in the recorded shuffle order, not the order answers finish. Refusals finish first and would bias early looks.
   - Simulate identical releases with noisy answers. If every difference is zero, the test passes trivially.
   - Include a repeated t-test as a control that should fail. It wrongly promoted 22% to 38% in my run.
-- Done when `assay validate-gate` reports both kinds of false promotion with simulation error, false rollbacks, and power at 1, 2, 5 and 10 points.
+- Done when `pelorant validate-gate` reports both kinds of false promotion with simulation error, false rollbacks, and power at 1, 2, 5 and 10 points.
 
 **1.3 Platform core (owns `platform/core/` and `platform/migrations/`)**
 - Build the schema, row-level security, roles, config inheritance with origins, audit log, job queue, sign-in and short-lived tokens.
@@ -262,7 +262,7 @@ Each has golden test files that Rust, Python and TypeScript must all reproduce.
 - Done when each domain gives one real cited answer and prompt 2's load, access-removal and degraded tests pass.
 
 **2.3 Eval runs and judges (owns `evals/run/` and `evals/judge/`)**
-- Build `assay eval`, `compare` and `gate`, resumable runs, judge calls with a fixed output format, and the report on real runs. Send questions in the recorded shuffle order, 100 at a time, and stop once the gate has decided.
+- Build `pelorant eval`, `compare` and `gate`, resumable runs, judge calls with a fixed output format, and the report on real runs. Send questions in the recorded shuffle order, 100 at a time, and stop once the gate has decided.
 - Watch for: a judge's quote must exist in the source. Pairwise judging runs both orders, and disagreement is a tie. A timeout counts as a wrong answer, but a provider outage or the spending cap makes the run incomplete. A judge from the answer model's family can be shown but never gates.
 - Done when the report shows one real comparison and every number opens its run.
 

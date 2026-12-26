@@ -8,12 +8,12 @@ Exit code 0, 1 s
 
 ```
 
-> assay-web@0.1.0 lint
+> pelorant-web@0.1.0 lint
 > biome ci --error-on-warnings . && stylelint "src/**/*.css" && npm run types && node codegen/tokens.mjs --check
 
 [0m[34mChecked 149 files in 29[0m[0m[2m[34mms[0m[0m[34m.[0m[0m[34m No fixes applied.[0m
 
-> assay-web@0.1.0 types
+> pelorant-web@0.1.0 types
 > tsc && tsc -p tsconfig.node.json
 
 Tokens match SPEC.md and pass contrast in four themes.
@@ -25,7 +25,7 @@ Exit code 0, 1 s
 
 ```
 
-> assay-web@0.1.0 test
+> pelorant-web@0.1.0 test
 > vitest run --passWithNoTests
 
 

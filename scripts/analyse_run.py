@@ -24,7 +24,7 @@ from typing import Any
 
 import seed_demo as demo
 import yaml  # type: ignore[import-untyped]
-from assay_evals.metrics.aggregate import wilson
+from pelorant_evals.metrics.aggregate import wilson
 
 SEED = 20261226
 RESAMPLES = 10_000

@@ -291,7 +291,7 @@
    "note": "One row per stage. Skipped stages are left out"
   },
   "time.gateway": {
-   "label": "Assay's own time",
+   "label": "Pelorant's own time",
    "unit": "ms",
    "statistics": [
     "p50",

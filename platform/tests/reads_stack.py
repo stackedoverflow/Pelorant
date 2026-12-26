@@ -24,7 +24,7 @@ from uuid import UUID, uuid7
 
 import httpx
 import rfc8785
-from assay_platform.core.settings import REPO_ROOT, Settings
+from pelorant_platform.core.settings import REPO_ROOT, Settings
 
 from tests.support import Api, Tenant, User, World
 
@@ -82,7 +82,7 @@ def _port() -> int:
 
 def _binary(name: str) -> Path:
     """The program, built first when it is missing or older than its source."""
-    if given := os.environ.get("ASSAY_BIN_DIR"):
+    if given := os.environ.get("PELORANT_BIN_DIR"):
         return Path(given) / name
     path = REPO_ROOT / "target" / "debug" / name
     sources = (REPO_ROOT / part for part in ("gateway/src", "models/src"))
@@ -100,9 +100,9 @@ def _binary(name: str) -> Path:
         "-j",
         "6",
         "-p",
-        "assay-gateway",
+        "pelorant-gateway",
         "-p",
-        "assay-models",
+        "pelorant-models",
     ]
     subprocess.run(build, cwd=REPO_ROOT, check=True)  # noqa: S603
     return path
@@ -166,12 +166,12 @@ def stack(settings: Settings, between: Callable[[str], str] | None = None) -> It
         token = settings.secrets_dir / "models_token"
         models_at, gateway_at = f"127.0.0.1:{_port()}", f"127.0.0.1:{_port()}"
         keys = {
-            "ASSAY_DATABASE_PASSWORD_FILE": "postgres_app",
-            "ASSAY_QDRANT_KEY_FILE": "qdrant_key",
-            "ASSAY_S3_ACCESS_FILE": "s3_access",
-            "ASSAY_S3_SECRET_FILE": "s3_secret",
-            "ASSAY_OBJECT_MASTER_KEY_FILE": "object_master_key",
-            "ASSAY_TOKEN_PUBLIC_KEY_FILE": "token_public",
+            "PELORANT_DATABASE_PASSWORD_FILE": "postgres_app",
+            "PELORANT_QDRANT_KEY_FILE": "qdrant_key",
+            "PELORANT_S3_ACCESS_FILE": "s3_access",
+            "PELORANT_S3_SECRET_FILE": "s3_secret",
+            "PELORANT_OBJECT_MASTER_KEY_FILE": "object_master_key",
+            "PELORANT_TOKEN_PUBLIC_KEY_FILE": "token_public",
         }
         # Each program gets only what it needs: nothing from this shell, so no key can leak in.
         programs: list[subprocess.Popen[bytes]] = []
@@ -179,12 +179,12 @@ def stack(settings: Settings, between: Callable[[str], str] | None = None) -> It
         try:
             programs.append(
                 subprocess.Popen(  # noqa: S603
-                    [_binary("assay-models")],
+                    [_binary("pelorant-models")],
                     env={
-                        "ASSAY_MODELS_ADDR": models_at,
-                        "ASSAY_MODELS_CONFIG": str(config),
-                        "ASSAY_SPEND_DIR": folder,
-                        "ASSAY_SPEND_INIT": "yes",
+                        "PELORANT_MODELS_ADDR": models_at,
+                        "PELORANT_MODELS_CONFIG": str(config),
+                        "PELORANT_SPEND_DIR": folder,
+                        "PELORANT_SPEND_INIT": "yes",
                         "MODELS_TOKEN_FILE": str(token),
                     },
                     stdout=log,
@@ -197,16 +197,16 @@ def stack(settings: Settings, between: Callable[[str], str] | None = None) -> It
                 answering = between(answering)
             programs.append(
                 subprocess.Popen(  # noqa: S603
-                    [_binary("assay-gateway")],
+                    [_binary("pelorant-gateway")],
                     env={
                         **{name: str(settings.secrets_dir / file) for name, file in keys.items()},
-                        "ASSAY_GATEWAY_ADDR": gateway_at,
-                        "ASSAY_DATABASE_URL": f"postgres://assay_app@{settings.db_host}:{settings.db_port}/{settings.db_name}",
-                        "ASSAY_DATABASE_CONNECTIONS": "3",
-                        "ASSAY_QDRANT_URL": "http://127.0.0.1:56334",
-                        "ASSAY_S3_URL": settings.s3_endpoint,
-                        "ASSAY_S3_BUCKET": settings.s3_bucket,
-                        "ASSAY_MODELS_URL": answering,
+                        "PELORANT_GATEWAY_ADDR": gateway_at,
+                        "PELORANT_DATABASE_URL": f"postgres://pelorant_app@{settings.db_host}:{settings.db_port}/{settings.db_name}",
+                        "PELORANT_DATABASE_CONNECTIONS": "3",
+                        "PELORANT_QDRANT_URL": "http://127.0.0.1:56334",
+                        "PELORANT_S3_URL": settings.s3_endpoint,
+                        "PELORANT_S3_BUCKET": settings.s3_bucket,
+                        "PELORANT_MODELS_URL": answering,
                         "MODELS_TOKEN_FILE": str(token),
                     },
                     stdout=log,

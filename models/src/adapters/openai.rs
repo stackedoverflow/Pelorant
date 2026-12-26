@@ -480,7 +480,7 @@ impl Adapter for OpenAi {
             "input_file_id": file,
             "endpoint": "/v1/chat/completions",
             "completion_window": "24h",
-            "metadata": { "assay_batch": marker },
+            "metadata": { "pelorant_batch": marker },
         });
         let request = self.client.post(Self::url(target, "/batches")).json(&body);
         Ok(read_json::<Id>(send(request, target).await?).await?.id)
@@ -496,7 +496,10 @@ impl Adapter for OpenAi {
             let path = format!("/batches?limit=100{after}");
             let page: WireBatches = read_json(self.get(target, &path).await?).await?;
             let found = page.data.iter().find(|b| {
-                b.metadata.as_ref().and_then(|m| m["assay_batch"].as_str()) == Some(marker)
+                b.metadata
+                    .as_ref()
+                    .and_then(|m| m["pelorant_batch"].as_str())
+                    == Some(marker)
             });
             if let Some(batch) = found {
                 return Ok(Some(batch.id.clone()));

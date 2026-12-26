@@ -1,12 +1,12 @@
 [project]
-name = "assay-evals"
+name = "pelorant-evals"
 version = "0.1.0"
 description = "Metrics, judges, statistics, root-cause replay and the release gate"
 requires-python = "==3.14.*"
 dependencies = ["httpx==0.29.0", "numpy==2.5.5", "pydantic==2.14.4", "rfc8785==0.1.4", "scipy==1.18.1", "typer==0.27.3"]
 
 [project.scripts]
-assay = "assay_evals.cli:app"
+pelorant = "pelorant_evals.cli:app"
 
 [build-system]
 requires = ["uv_build>=0.14.0,<0.15"]

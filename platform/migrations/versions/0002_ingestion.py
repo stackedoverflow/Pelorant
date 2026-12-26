@@ -21,10 +21,10 @@ def upgrade() -> None:
     op.execute("ALTER TABLE embeddings ENABLE ROW LEVEL SECURITY")
     op.execute("ALTER TABLE embeddings FORCE ROW LEVEL SECURITY")
     op.execute(
-        "CREATE POLICY managed ON embeddings USING (org_id = assay_org() "
-        "AND (SELECT assay_may_read_content()) AND assay_manages(domain_id))"
+        "CREATE POLICY managed ON embeddings USING (org_id = pelorant_org() "
+        "AND (SELECT pelorant_may_read_content()) AND pelorant_manages(domain_id))"
     )
-    op.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON embeddings TO assay_app")
+    op.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON embeddings TO pelorant_app")
 
 
 def downgrade() -> None:

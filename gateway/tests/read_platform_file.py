@@ -7,8 +7,8 @@ import asyncio
 import sys
 from uuid import UUID
 
-from assay_platform.core.settings import Settings
-from assay_platform.files.store import ObjectStore
+from pelorant_platform.core.settings import Settings
+from pelorant_platform.files.store import ObjectStore
 from sqlalchemy.ext.asyncio import create_async_engine
 
 

@@ -4,7 +4,7 @@ from collections.abc import Callable
 from typing import Any
 
 import pytest
-from assay_evals.metrics.records import Gold, Trace, parse_trace
+from pelorant_evals.metrics.records import Gold, Trace, parse_trace
 
 STAGES = ("auth", "scope", "release", "access_filter", "embed", "dense", "keyword",
           "fusion", "rerank", "pack", "refusal", "generate", "citations")  # fmt: skip

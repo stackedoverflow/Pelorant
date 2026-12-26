@@ -1,6 +1,6 @@
 """Times the list and the dashboard on 100,000 stored traces. Run by name, not with the others:
 
-ASSAY_SCALE=1 uv run pytest platform/tests/test_reads_scale.py -s
+PELORANT_SCALE=1 uv run pytest platform/tests/test_reads_scale.py -s
 
 One trace is written by the real gateway, then copied in SQL with its times, outcomes, costs and
 askers varied. The numbers say how long the reads take, not anything about answers.
@@ -17,7 +17,7 @@ import pytest
 
 from tests.reads_stack import Publisher
 
-pytestmark = pytest.mark.skipif(os.environ.get("ASSAY_SCALE") != "1", reason="set ASSAY_SCALE=1")
+pytestmark = pytest.mark.skipif(os.environ.get("PELORANT_SCALE") != "1", reason="set PELORANT_SCALE=1")
 
 TRACES = 100_000
 DAYS = 30

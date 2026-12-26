@@ -1,4 +1,4 @@
-//! Postgres, as `assay_app`: every query runs in a transaction that names the organisation and
+//! Postgres, as `pelorant_app`: every query runs in a transaction that names the organisation and
 //! user, so row security applies. `set_config(.., true)` ends with the transaction, so a pooled
 //! connection can never carry one caller's settings to the next.
 
@@ -173,8 +173,8 @@ impl Db {
         let mut found = Vec::new();
         for connection in &mut held {
             let row = sqlx::query(
-                "SELECT coalesce(current_setting('assay.org', true), ''), \
-                 coalesce(current_setting('assay.user', true), '')",
+                "SELECT coalesce(current_setting('pelorant.org', true), ''), \
+                 coalesce(current_setting('pelorant.user', true), '')",
             )
             .fetch_one(&mut **connection)
             .await?;
@@ -591,11 +591,13 @@ async fn scoped(
     user: Uuid,
 ) -> Result<Transaction<'static, Postgres>, DbError> {
     let mut tx = pool.begin().await?;
-    sqlx::query("SELECT set_config('assay.org', $1, true), set_config('assay.user', $2, true)")
-        .bind(org.to_string())
-        .bind(user.to_string())
-        .execute(&mut *tx)
-        .await?;
+    sqlx::query(
+        "SELECT set_config('pelorant.org', $1, true), set_config('pelorant.user', $2, true)",
+    )
+    .bind(org.to_string())
+    .bind(user.to_string())
+    .execute(&mut *tx)
+    .await?;
     Ok(tx)
 }
 

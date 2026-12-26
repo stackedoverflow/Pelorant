@@ -1276,7 +1276,7 @@
         "properties": {
           "changes": {
             "items": {
-              "$ref": "#/components/schemas/assay_platform__releases__schemas__Change"
+              "$ref": "#/components/schemas/pelorant_platform__releases__schemas__Change"
             },
             "title": "Changes",
             "type": "array"
@@ -3978,7 +3978,7 @@
           "worst_group": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/assay_platform__reads__shapes__Group"
+                "$ref": "#/components/schemas/pelorant_platform__reads__shapes__Group"
               },
               {
                 "type": "null"
@@ -4366,7 +4366,7 @@
           },
           "settings": {
             "items": {
-              "$ref": "#/components/schemas/assay_platform__reads__shapes__Change"
+              "$ref": "#/components/schemas/pelorant_platform__reads__shapes__Change"
             },
             "title": "Settings",
             "type": "array"
@@ -4958,7 +4958,7 @@
         "title": "WeekCounts",
         "type": "object"
       },
-      "assay_platform__core__schemas__Group": {
+      "pelorant_platform__core__schemas__Group": {
         "properties": {
           "group_id": {
             "format": "uuid",
@@ -4986,7 +4986,7 @@
         "title": "Group",
         "type": "object"
       },
-      "assay_platform__reads__shapes__Change": {
+      "pelorant_platform__reads__shapes__Change": {
         "properties": {
           "after": {
             "anyOf": [
@@ -5026,7 +5026,7 @@
         "title": "Change",
         "type": "object"
       },
-      "assay_platform__reads__shapes__Group": {
+      "pelorant_platform__reads__shapes__Group": {
         "properties": {
           "change": {
             "title": "Change",
@@ -5044,7 +5044,7 @@
         "title": "Group",
         "type": "object"
       },
-      "assay_platform__releases__schemas__Change": {
+      "pelorant_platform__releases__schemas__Change": {
         "properties": {
           "after": {
             "anyOf": [
@@ -5100,7 +5100,7 @@
     }
   },
   "info": {
-    "title": "Assay platform",
+    "title": "Pelorant platform",
     "version": "0.1.0"
   },
   "openapi": "3.1.0",
@@ -7805,7 +7805,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/assay_platform__releases__schemas__Change"
+                    "$ref": "#/components/schemas/pelorant_platform__releases__schemas__Change"
                   },
                   "title": "Response Release Changes Organisations  Org Id  Domains  Domain Id  Releases  Release Id  Changes Get",
                   "type": "array"
@@ -9400,7 +9400,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/assay_platform__core__schemas__Group"
+                    "$ref": "#/components/schemas/pelorant_platform__core__schemas__Group"
                   },
                   "title": "Response List Groups Organisations  Org Id  Groups Get",
                   "type": "array"
@@ -10400,7 +10400,7 @@
         "parameters": [
           {
             "in": "header",
-            "name": "x-assay",
+            "name": "x-pelorant",
             "required": false,
             "schema": {
               "anyOf": [
@@ -10411,7 +10411,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-Assay"
+              "title": "X-Pelorant"
             }
           }
         ],
@@ -10475,7 +10475,7 @@
         "parameters": [
           {
             "in": "header",
-            "name": "x-assay",
+            "name": "x-pelorant",
             "required": false,
             "schema": {
               "anyOf": [
@@ -10486,7 +10486,7 @@
                   "type": "null"
                 }
               ],
-              "title": "X-Assay"
+              "title": "X-Pelorant"
             }
           }
         ],

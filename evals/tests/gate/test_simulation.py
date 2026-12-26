@@ -5,8 +5,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from assay_evals.gate import simulate as sim
-from assay_evals.gate.validate import Plan, Stale, validate
+from pelorant_evals.gate import simulate as sim
+from pelorant_evals.gate.validate import Plan, Stale, validate
 
 BY_NAME = {s.name: s for s in sim.SCENARIOS}
 

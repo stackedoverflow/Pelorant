@@ -2,7 +2,7 @@ import copy
 from typing import Any
 
 import pytest
-from assay_evals.gate_check import decide, recheck
+from pelorant_evals.gate_check import decide, recheck
 
 from .cases import better, config, data, question
 

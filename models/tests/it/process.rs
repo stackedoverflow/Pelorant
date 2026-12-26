@@ -19,9 +19,12 @@ struct Service {
 impl Service {
     fn start(dir: &Path, config: &Path, paid: bool) -> Self {
         let mut env = harness::env(dir, paid);
-        env.insert("ASSAY_MODELS_ADDR".into(), "127.0.0.1:0".into());
-        env.insert("ASSAY_MODELS_CONFIG".into(), config.display().to_string());
-        let mut child = Command::new(env!("CARGO_BIN_EXE_assay-models"))
+        env.insert("PELORANT_MODELS_ADDR".into(), "127.0.0.1:0".into());
+        env.insert(
+            "PELORANT_MODELS_CONFIG".into(),
+            config.display().to_string(),
+        );
+        let mut child = Command::new(env!("CARGO_BIN_EXE_pelorant-models"))
             .env_clear()
             .envs(env)
             .stdout(Stdio::piped())

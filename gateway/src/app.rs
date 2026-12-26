@@ -43,7 +43,7 @@ impl Default for Budgets {
 }
 
 pub struct Settings {
-    /// Postgres URL without the password, naming the `assay_app` role.
+    /// Postgres URL without the password, naming the `pelorant_app` role.
     pub database_url: String,
     pub database_password: String,
     pub database_connections: u32,

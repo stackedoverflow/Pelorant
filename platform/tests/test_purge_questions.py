@@ -14,15 +14,15 @@ from typing import Any
 from uuid import UUID, uuid7
 
 import pytest
-from assay_platform.core.db import Database
-from assay_platform.core.jobs import JobWorker
-from assay_platform.core.settings import Settings
-from assay_platform.files.store import ObjectStore, OrgFiles
-from assay_platform.ingest.purge import quotes
-from assay_platform.ingest.work import Services, run_one
-from assay_platform.runs import service
-from assay_platform.runs.testsets import QUOTES_DELETED
-from assay_platform.store.vectors import Vectors
+from pelorant_platform.core.db import Database
+from pelorant_platform.core.jobs import JobWorker
+from pelorant_platform.core.settings import Settings
+from pelorant_platform.files.store import ObjectStore, OrgFiles
+from pelorant_platform.ingest.purge import quotes
+from pelorant_platform.ingest.work import Services, run_one
+from pelorant_platform.runs import service
+from pelorant_platform.runs.testsets import QUOTES_DELETED
+from pelorant_platform.store.vectors import Vectors
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import NullPool

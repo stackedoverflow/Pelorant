@@ -2,7 +2,7 @@
 
 Commit `8f277e1`, 2026-12-26T06:12:13Z
 
-## `cargo build -q -j 4 -p assay-gateway -p assay-models`
+## `cargo build -q -j 4 -p pelorant-gateway -p pelorant-models`
 
 Exit code 0, 4 s
 
@@ -18,11 +18,11 @@ Exit code 0, 5 s
 
 added 105 packages in 3s
 
-> assay-web@0.1.0 build
+> pelorant-web@0.1.0 build
 > npm run types && vite build
 
 
-> assay-web@0.1.0 types
+> pelorant-web@0.1.0 types
 > tsc && tsc -p tsconfig.node.json
 
 vite v8.4.6 building client environment for production...
@@ -143,7 +143,7 @@ No leak found is the result of these attempts, not a proof that there is none (S
 recorded in evals/runs/isolation/2026-12-26-8f277e1.json
 ```
 
-## `cargo fmt -p assay-gateway --check`
+## `cargo fmt -p pelorant-gateway --check`
 
 Exit code 0, 0 s
 
@@ -151,16 +151,16 @@ Exit code 0, 0 s
 
 ```
 
-## `cargo clippy -p assay-gateway --all-targets -j 4 -- -D warnings`
+## `cargo clippy -p pelorant-gateway --all-targets -j 4 -- -D warnings`
 
 Exit code 0, 2 s
 
 ```
-    Checking assay-gateway v0.1.0 (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/isolation/gateway)
+    Checking pelorant-gateway v0.1.0 (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/isolation/gateway)
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.01s
 ```
 
-## `cargo test -p assay-gateway -j 4 -- --test-threads=4`
+## `cargo test -p pelorant-gateway -j 4 -- --test-threads=4`
 
 Exit code 0, 112 s
 
@@ -220,7 +220,7 @@ test telemetry::a_slow_or_missing_collector_does_not_slow_an_answer_stubbed ... 
 
 test result: ok. 73 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 103.01s
 
-   Doc-tests assay_gateway
+   Doc-tests pelorant_gateway
 
 running 0 tests
 

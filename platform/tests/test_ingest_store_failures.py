@@ -5,8 +5,8 @@ from collections.abc import Callable
 from typing import Any
 
 import pytest
-from assay_platform.ingest.work import Services, run_one
 from botocore.exceptions import ClientError  # type: ignore[import-untyped]
+from pelorant_platform.ingest.work import Services, run_one
 
 from tests.ingest_support import Domain, drain
 from tests.ingest_support import app_api as app_api
@@ -30,7 +30,7 @@ def refuse(client: Any, operation: str, monkeypatch: pytest.MonkeyPatch, key_hol
 async def test_an_original_that_cannot_be_stored_leaves_no_document_stubbed(
     domain: Domain, services: Services, monkeypatch: pytest.MonkeyPatch, world: World
 ) -> None:
-    from assay_platform.files.store import ObjectStore
+    from pelorant_platform.files.store import ObjectStore
 
     first = await domain.upload("a.md", b"first")  # so that the app's store exists
     assert first.status_code == 202

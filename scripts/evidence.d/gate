@@ -4,4 +4,4 @@ uv run ruff format --check .
 uv run mypy evals platform
 uv run python scripts/check_boundaries.py
 # Writes to an ignored folder, so the committed run files are not touched.
-scripts/heavy uv run assay validate-gate --quick --fresh --out .data/evidence/gate-quick.json
+scripts/heavy uv run pelorant validate-gate --quick --fresh --out .data/evidence/gate-quick.json

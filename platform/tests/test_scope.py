@@ -7,15 +7,15 @@ from typing import Any
 from uuid import uuid7
 
 import pytest
-from assay_platform.core.db import Database
-from assay_platform.core.scope import Scope, SystemScope, _issue
-from assay_platform.core.settings import REPO_ROOT, Settings
+from pelorant_platform.core.db import Database
+from pelorant_platform.core.scope import Scope, SystemScope, _issue
+from pelorant_platform.core.settings import REPO_ROOT, Settings
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from tests.support import World
 
-SETTINGS = ("assay.org", "assay.user", "assay.system", "assay.groups")
+SETTINGS = ("pelorant.org", "pelorant.user", "pelorant.system", "pelorant.groups")
 _READ = text("SELECT " + ", ".join(f"current_setting('{s}', true)" for s in SETTINGS) + ", pg_backend_pid()")
 
 
@@ -119,7 +119,7 @@ async def test_a_scope_cannot_be_made_or_changed_by_a_caller(db: Database) -> No
 
 def _uses(name: str) -> set[str]:
     """Product modules that import or call `name`."""
-    root = REPO_ROOT / "platform" / "src" / "assay_platform"
+    root = REPO_ROOT / "platform" / "src" / "pelorant_platform"
     found = set()
     for path in root.rglob("*.py"):
         for node in ast.walk(ast.parse(path.read_text())):

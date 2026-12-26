@@ -3,7 +3,7 @@
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
-use assay_gateway::store::{IndexRef, Sparse};
+use pelorant_gateway::store::{IndexRef, Sparse};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
@@ -438,7 +438,7 @@ async fn a_trace_that_cannot_be_written_is_counted_and_shown_by_readiness_stubbe
         (r.status().as_u16(), r.json::<Value>().await.unwrap())
     };
     assert_eq!(ready().await.0, 200);
-    g.sql("REVOKE INSERT ON traces FROM assay_app".to_owned())
+    g.sql("REVOKE INSERT ON traces FROM pelorant_app".to_owned())
         .await;
     let reply = g.ask(&a, a.member, QUESTION).await;
     assert_eq!(

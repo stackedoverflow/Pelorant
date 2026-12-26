@@ -92,31 +92,31 @@ fn kind(stage: StageName) -> &'static str {
 fn of_stage(t: &Trace, s: &Stage) -> Vec<KeyValue> {
     let mut a = vec![
         attribute("openinference.span.kind", kind(s.name)),
-        attribute("assay.trace_id", t.trace_id.clone()),
-        attribute("assay.status", format!("{:?}", s.status)),
-        attribute("assay.cost_nano", int(s.cost_nano)),
+        attribute("pelorant.trace_id", t.trace_id.clone()),
+        attribute("pelorant.status", format!("{:?}", s.status)),
+        attribute("pelorant.cost_nano", int(s.cost_nano)),
     ];
     for (key, count) in [
-        ("assay.in_count", s.in_count),
-        ("assay.out_count", s.out_count),
-        ("assay.budget_ms", s.budget_ms),
-        ("assay.retries", s.retries),
-        ("assay.waiting_us", s.waiting_us),
+        ("pelorant.in_count", s.in_count),
+        ("pelorant.out_count", s.out_count),
+        ("pelorant.budget_ms", s.budget_ms),
+        ("pelorant.retries", s.retries),
+        ("pelorant.waiting_us", s.waiting_us),
     ] {
         a.extend(count.map(|c| attribute(key, int(c))));
     }
     for d in &s.dropped {
         a.push(attribute(
-            format!("assay.dropped.{}", d.reason),
+            format!("pelorant.dropped.{}", d.reason),
             int(d.count),
         ));
     }
     a.extend(
         s.error_code
             .as_deref()
-            .map(|c| attribute("assay.error_code", name(c))),
+            .map(|c| attribute("pelorant.error_code", name(c))),
     );
-    a.extend(s.skip_reason.map(|r| attribute("assay.skip_reason", r)));
+    a.extend(s.skip_reason.map(|r| attribute("pelorant.skip_reason", r)));
     let call = |job| t.calls.iter().find(|c| c.job == job);
     match s.name {
         StageName::Embed => {
@@ -145,14 +145,14 @@ fn of_stage(t: &Trace, s: &Stage) -> Vec<KeyValue> {
             );
         }
         StageName::Refusal => {
-            a.push(attribute("assay.threshold", t.used.threshold));
+            a.push(attribute("pelorant.threshold", t.used.threshold));
             let best = t
                 .passages
                 .iter()
                 .filter(|p| p.prompt_position.is_some())
                 .filter_map(|p| p.rerank_score)
                 .max();
-            a.extend(best.map(|b| attribute("assay.score", i64::from(b))));
+            a.extend(best.map(|b| attribute("pelorant.score", i64::from(b))));
         }
         StageName::Generate => {
             if let Some(c) = call("answer") {
@@ -166,7 +166,7 @@ fn of_stage(t: &Trace, s: &Stage) -> Vec<KeyValue> {
                         int(c.input_tokens.saturating_add(c.output_tokens)),
                     ),
                     attribute("llm.cost.total", dollars(c.cost_nano)),
-                    attribute("assay.usage_source", name(&c.usage_source)),
+                    attribute("pelorant.usage_source", name(&c.usage_source)),
                 ]);
             }
         }
@@ -179,40 +179,40 @@ fn of_request(t: &Trace) -> Vec<KeyValue> {
     let mut a = vec![
         attribute("openinference.span.kind", "CHAIN"),
         attribute("session.id", t.session_id.clone()),
-        attribute("assay.trace_id", t.trace_id.clone()),
-        attribute("assay.org_id", t.org_id.clone()),
-        attribute("assay.domain_id", t.domain_id.clone()),
-        attribute("assay.release_id", name(&t.used.release_id)),
-        attribute("assay.config_id", name(&t.used.config_id)),
-        attribute("assay.kind", t.kind),
-        attribute("assay.traffic", t.traffic),
-        attribute("assay.role", t.role),
-        attribute("assay.outcome", t.outcome.as_str()),
-        attribute("assay.complete", t.complete),
-        attribute("assay.degraded", t.degraded.join(",")),
-        attribute("assay.total_us", int(t.total_us)),
-        attribute("assay.cost_nano", int(t.cost_nano)),
+        attribute("pelorant.trace_id", t.trace_id.clone()),
+        attribute("pelorant.org_id", t.org_id.clone()),
+        attribute("pelorant.domain_id", t.domain_id.clone()),
+        attribute("pelorant.release_id", name(&t.used.release_id)),
+        attribute("pelorant.config_id", name(&t.used.config_id)),
+        attribute("pelorant.kind", t.kind),
+        attribute("pelorant.traffic", t.traffic),
+        attribute("pelorant.role", t.role),
+        attribute("pelorant.outcome", t.outcome.as_str()),
+        attribute("pelorant.complete", t.complete),
+        attribute("pelorant.degraded", t.degraded.join(",")),
+        attribute("pelorant.total_us", int(t.total_us)),
+        attribute("pelorant.cost_nano", int(t.cost_nano)),
         attribute("llm.cost.total", dollars(t.cost_nano)),
     ];
     a.extend(t.user_id.clone().map(|u| attribute("user.id", u)));
-    a.extend(t.run_id.clone().map(|r| attribute("assay.run_id", r)));
+    a.extend(t.run_id.clone().map(|r| attribute("pelorant.run_id", r)));
     a.extend(
         t.cached_from
             .clone()
-            .map(|c| attribute("assay.cached_from", c)),
+            .map(|c| attribute("pelorant.cached_from", c)),
     );
     a.extend(
         t.upstream_wait_us
-            .map(|u| attribute("assay.upstream_wait_us", int(u))),
+            .map(|u| attribute("pelorant.upstream_wait_us", int(u))),
     );
     a.extend(
         t.first_token_us
-            .map(|u| attribute("assay.first_token_us", int(u))),
+            .map(|u| attribute("pelorant.first_token_us", int(u))),
     );
     a.extend(
         t.error_code
             .as_deref()
-            .map(|c| attribute("assay.error_code", name(c))),
+            .map(|c| attribute("pelorant.error_code", name(c))),
     );
     a
 }
@@ -230,11 +230,11 @@ impl Telemetry {
             .with_batch_exporter(exporter)
             .with_resource(
                 Resource::builder_empty()
-                    .with_attribute(attribute("service.name", "assay-gateway"))
+                    .with_attribute(attribute("service.name", "pelorant-gateway"))
                     .build(),
             )
             .build();
-        let tracer = provider.tracer("assay-gateway");
+        let tracer = provider.tracer("pelorant-gateway");
         Ok(Self { provider, tracer })
     }
 

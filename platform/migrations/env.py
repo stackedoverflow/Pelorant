@@ -1,9 +1,9 @@
-"""Alembic environment. Migrations run as assay_owner, never as the service role."""
+"""Alembic environment. Migrations run as pelorant_owner, never as the service role."""
 
 import asyncio
 
 from alembic import context
-from assay_platform.core.settings import Settings
+from pelorant_platform.core.settings import Settings
 from sqlalchemy import Connection, text
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import NullPool

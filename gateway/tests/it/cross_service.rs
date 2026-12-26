@@ -3,14 +3,14 @@
 //! and out; the real model layer answers with its stub connection.
 //!
 //! Needs `uv` and Docker, so it is run by name:
-//! `cargo test -p assay-gateway --test it cross_service -- --ignored`
+//! `cargo test -p pelorant-gateway --test it cross_service -- --ignored`
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
-use assay_gateway::files::object_key;
+use pelorant_gateway::files::object_key;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
@@ -65,7 +65,7 @@ impl Platform {
 
     pub fn key(&self, name: &str) -> Vec<u8> {
         let hex = std::fs::read_to_string(self.secrets.path().join(name)).unwrap();
-        assay_gateway::canonical::unhex(hex.trim()).unwrap()
+        pelorant_gateway::canonical::unhex(hex.trim()).unwrap()
     }
 
     fn command(&self, program: &str, database: &str, bucket: &str) -> Command {
@@ -74,16 +74,16 @@ impl Platform {
         command
             .env_clear()
             .env("PATH", std::env::var("PATH").unwrap())
-            .env("ASSAY_SECRETS_DIR", self.secrets.path())
-            .env("ASSAY_DB_NAME", database)
-            .env("ASSAY_S3_BUCKET", bucket)
+            .env("PELORANT_SECRETS_DIR", self.secrets.path())
+            .env("PELORANT_DB_NAME", database)
+            .env("PELORANT_S3_BUCKET", bucket)
             .current_dir(root());
         command
     }
 
     pub fn migrate(&self, database: &str, bucket: &str) {
         let status = self
-            .command("assay-platform", database, bucket)
+            .command("pelorant-platform", database, bucket)
             .arg("migrate")
             .status()
             .unwrap();
@@ -92,7 +92,7 @@ impl Platform {
 
     fn create_admin(&self, database: &str, bucket: &str, email: &str) {
         let mut child = self
-            .command("assay-platform", database, bucket)
+            .command("pelorant-platform", database, bucket)
             .args(["create-admin", "--email", email, "--name", "Root"])
             .arg("--password-stdin")
             .stdin(Stdio::piped())
@@ -111,7 +111,7 @@ impl Platform {
         let child = self
             .command("python", database, bucket)
             .args(["-m", "uvicorn", "--factory"])
-            .arg("assay_platform.core.app:create_app")
+            .arg("pelorant_platform.core.app:create_app")
             .args(["--host", "127.0.0.1", "--log-level", "warning"])
             .args(["--port", &port.to_string()])
             .spawn()

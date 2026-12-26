@@ -2,7 +2,7 @@
 # Run one heavy job at a time across all git worktrees (16 GB machine).
 # The lock sits in the shared .git folder and is freed when its owner is gone.
 set -u
-lock="$(cd "$(git rev-parse --git-common-dir)" && pwd)/assay-heavy.lock"
+lock="$(cd "$(git rev-parse --git-common-dir)" && pwd)/pelorant-heavy.lock"
 # A heavy job may start another, as tests that build the gateway do. That one is part of its
 # parent's turn: waiting for the lock would be waiting for itself, for ever.
 owner=$(cat "$lock/pid" 2>/dev/null || echo "")

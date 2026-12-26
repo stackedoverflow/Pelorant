@@ -7,9 +7,9 @@ from uuid import uuid7
 
 import httpx
 import pytest
-from assay_platform.core import audit
-from assay_platform.core.cli import create_platform_admin, openapi_text
-from assay_platform.core.settings import REPO_ROOT, Settings
+from pelorant_platform.core import audit
+from pelorant_platform.core.cli import create_platform_admin, openapi_text
+from pelorant_platform.core.settings import REPO_ROOT, Settings
 
 from tests.support import PASSWORD, Api, Tenant, World
 
@@ -440,4 +440,4 @@ async def test_the_command_line_creates_the_first_platform_admin(api: Api, setti
 
 def test_the_checked_in_openapi_file_is_current() -> None:
     checked_in = (REPO_ROOT / "platform" / "openapi.json").read_text(encoding="utf-8")
-    assert checked_in == openapi_text(), "run: uv run assay-platform openapi"
+    assert checked_in == openapi_text(), "run: uv run pelorant-platform openapi"

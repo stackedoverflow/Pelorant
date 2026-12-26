@@ -9,11 +9,11 @@ from urllib.parse import quote
 from uuid import UUID, uuid7
 
 import pytest
-from assay_platform.core.settings import REPO_ROOT
-from assay_platform.files.store import ObjectStore
-from assay_platform.reads import analytics, compare, overview
-from assay_platform.reads.why import sentences
 from jsonschema import Draft202012Validator
+from pelorant_platform.core.settings import REPO_ROOT
+from pelorant_platform.files.store import ObjectStore
+from pelorant_platform.reads import analytics, compare, overview
+from pelorant_platform.reads.why import sentences
 
 from tests.reads_copies import copy, record_of, score
 from tests.reads_stack import Organisation, Publisher, manifest

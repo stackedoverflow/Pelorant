@@ -9,7 +9,7 @@ body{margin:0;padding:64px 72px;width:794px;height:1123px;box-sizing:border-box;
 h1{font-size:26px;margin:0 0 18px}h2{font-size:18px;margin:26px 0 8px}table{border-collapse:collapse;width:100%;margin:12px 0}
 td,th{border:1px solid #555;padding:6px 10px;text-align:left}p{margin:0 0 12px}small{color:#555}
 </style>
-<small data-b="other">Fictional document for the Assay demo</small>
+<small data-b="other">Fictional document for the Pelorant demo</small>
 <h1 data-b="heading">Expense policy</h1>
 <p data-b="paragraph">This policy sets out what staff may claim when they travel or buy things for work. Claims are made within 30 days of the spend.</p>
 <h2 data-b="heading">Meals and lodging</h2>

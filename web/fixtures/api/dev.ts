@@ -1,11 +1,11 @@
-// The development server's stand-in for /api and /v1. ASSAY_API=real proxies to the services.
+// The development server's stand-in for /api and /v1. PELORANT_API=real proxies to the services.
 import type { Plugin } from "vite";
 import { frame, server } from "./serve.ts";
 
 export function fixtureApi(): Plugin {
   const handle = server();
   return {
-    name: "assay-fixture-api",
+    name: "pelorant-fixture-api",
     apply: "serve",
     configureServer(vite) {
       vite.middlewares.use((req, res, next) => {

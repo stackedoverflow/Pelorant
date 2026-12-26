@@ -9,14 +9,14 @@ from uuid import UUID, uuid7
 
 import httpx
 import pytest
-from assay_platform.core import passwords
-from assay_platform.core.errors import TooManyAttempts, Unauthorised
-from assay_platform.core.limits import PER_ADDRESS, PER_EMAIL, SignInLimiter
-from assay_platform.core.settings import Settings
-from assay_platform.core.tokens import Identity, TokenKeys
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from joserfc import jwt
 from joserfc.jwk import OctKey
+from pelorant_platform.core import passwords
+from pelorant_platform.core.errors import TooManyAttempts, Unauthorised
+from pelorant_platform.core.limits import PER_ADDRESS, PER_EMAIL, SignInLimiter
+from pelorant_platform.core.settings import Settings
+from pelorant_platform.core.tokens import Identity, TokenKeys
 
 from tests.support import PASSWORD, Api, World
 
@@ -37,7 +37,7 @@ async def test_tokens_carry_identity_only(api: Api, world: World) -> None:
         assert claims["aud"] == audience
         assert claims["sub"] == str(admin.user_id)
         assert claims["org"] == str(tenant.org_id)
-        assert claims["iss"] == "assay"
+        assert claims["iss"] == "pelorant"
         assert claims["exp"] - claims["iat"] == 900
     platform = await api.sign_in((await world.user(None)).email)
     assert platform["gateway_token"] is None
@@ -192,7 +192,7 @@ async def test_a_sign_in_that_loses_a_race_with_a_password_change_opens_nothing(
         await world.sql("UPDATE users SET password_hash = 'changed' WHERE user_id = :u", u=user.user_id)
         return matched
 
-    monkeypatch.setattr("assay_platform.core.auth.verify_password", change_meanwhile)
+    monkeypatch.setattr("pelorant_platform.core.auth.verify_password", change_meanwhile)
     reply = await api.client.post("/auth/sign-in", json={"email": user.email, "password": PASSWORD})
     assert reply.status_code == 401
     assert await world.scalar("SELECT count(*) FROM auth_sessions WHERE user_id = :u", u=user.user_id) == 0

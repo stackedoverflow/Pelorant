@@ -1,5 +1,5 @@
 [package]
-name = "assay-gateway"
+name = "pelorant-gateway"
 version = "0.1.0"
 edition.workspace = true
 rust-version.workspace = true
@@ -30,7 +30,7 @@ unicode-normalization = "=0.1.26"
 uuid = { version = "=1.30.0", features = ["v4", "v5", "v7", "serde"] }
 
 [dev-dependencies]
-assay-models = { path = "../models", version = "=0.1.0" }
+pelorant-models = { path = "../models", version = "=0.1.0" }
 trybuild = "=1.0.128"
 tempfile = "=3.27.0"
 jsonschema = { version = "=0.67.0", default-features = false }

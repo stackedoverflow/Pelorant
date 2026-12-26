@@ -1,4 +1,4 @@
-Assay: build prompts
+Pelorant: build prompts
 How to use these
 Create an empty repo and put SPEC.md in its root.
 Before the Fable window, run prompt 0 with another model. It handles setup, downloads and containers.
@@ -65,7 +65,7 @@ Then build:
 6. The validation suite: identical releases, true effect on the margin,
    planted effects including one harmful slice, and power curves. Use
    fixed seeds and vectorise it. Write JSON results and a short report.
-7. CLI: assay eval, assay compare, assay gate, assay validate-gate.
+7. CLI: pelorant eval, pelorant compare, pelorant gate, pelorant validate-gate.
 
 Property tests must cover: swapping live and candidate flips the sign,
 shuffling documents with equal labels does not change metrics, and more
@@ -125,7 +125,7 @@ real traces from the gateway.
   inputs and outputs, and a suggested fix.
 - Group diagnoses by cause and estimate how many questions a fix could
   recover. Call it an estimate.
-- CLI: assay why <answer-id> and assay why --run <run-id>.
+- CLI: pelorant why <answer-id> and pelorant why --run <run-id>.
 
 Test it by planting each fault in 4.7 and checking that the diagnosis
 names the right stage. Report a confusion matrix of planted against

@@ -8,12 +8,12 @@ from dataclasses import replace
 
 import httpx
 import pytest
-from assay_platform.core.app import create_app
-from assay_platform.core.cli import migrate
-from assay_platform.core.db import Database
-from assay_platform.core.passwords import hash_password
-from assay_platform.core.settings import Settings
-from assay_platform.files.store import ObjectStore
+from pelorant_platform.core.app import create_app
+from pelorant_platform.core.cli import migrate
+from pelorant_platform.core.db import Database
+from pelorant_platform.core.passwords import hash_password
+from pelorant_platform.core.settings import Settings
+from pelorant_platform.files.store import ObjectStore
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from sqlalchemy.pool import NullPool
 
@@ -32,7 +32,7 @@ def settings() -> Iterator[Settings]:
     base = replace(Settings.from_env(), secrets_dir=secrets_dir())
     made = replace(base, db_name=name, s3_bucket=name.replace("_", "-"))
     patch = pytest.MonkeyPatch()
-    patch.setenv("ASSAY_SECRETS_DIR", str(made.secrets_dir))
+    patch.setenv("PELORANT_SECRETS_DIR", str(made.secrets_dir))
     admin_url = replace(base, db_name="postgres").owner_url()
     asyncio.run(execute_owner(admin_url, f"CREATE DATABASE {name}"))
     store = ObjectStore(made)

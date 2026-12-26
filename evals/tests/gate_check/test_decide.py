@@ -5,10 +5,10 @@ from typing import Any
 
 import jsonschema
 import pytest
-from assay_evals.gate_check import BETS, decide, interval, is_labelled, recheck, unit_order
-from assay_evals.gate_check.decide import units_needed
 from hypothesis import given, settings
 from hypothesis import strategies as st
+from pelorant_evals.gate_check import BETS, decide, interval, is_labelled, recheck, unit_order
+from pelorant_evals.gate_check.decide import units_needed
 
 from .cases import better, config, data, question, side
 

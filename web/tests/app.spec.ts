@@ -171,7 +171,7 @@ test("has an address for each part of a trace, and says where the reader is", as
 test("draws waiting hollow, and says so when it wasn't recorded", async ({ page }) => {
   await open(page, "/d/hr/traces/t-answered");
   await expect(page.locator('#time tr:has-text("Writing") .wait')).toHaveCount(1);
-  await expect(page.locator("#time .figures")).toContainText("Assay's own");
+  await expect(page.locator("#time .figures")).toContainText("Pelorant's own");
   await open(page, "/d/hr/traces/t-degraded");
   const rerank = page.locator('#time tr:has-text("Reranking")');
   await expect(rerank).toContainText("Waiting wasn't recorded");
@@ -371,7 +371,7 @@ for (const [name, theme, contrast] of [
   test(`app screens have no axe violations in ${name}`, async ({ page }) => {
     test.setTimeout(120_000);
     await page.addInitScript(
-      (v) => localStorage.setItem("assay-appearance", v),
+      (v) => localStorage.setItem("pelorant-appearance", v),
       JSON.stringify({ theme, contrast }),
     );
     for (const path of SCREENS) {
@@ -395,7 +395,7 @@ for (const [theme, contrast] of [
   test.describe(`${theme}${contrast ? " high contrast" : ""}`, () => {
     const prefer = (page: Page) =>
       page.addInitScript(
-        (v) => localStorage.setItem("assay-appearance", v),
+        (v) => localStorage.setItem("pelorant-appearance", v),
         JSON.stringify({ theme, contrast }),
       );
     const clean = async (page: Page) =>

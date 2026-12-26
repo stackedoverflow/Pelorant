@@ -3,10 +3,10 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from assay_evals.metrics.answer_key import check, in_words, parse_key
-from assay_evals.metrics.units import UNITS
 from hypothesis import given, settings
 from hypothesis import strategies as st
+from pelorant_evals.metrics.answer_key import check, in_words, parse_key
+from pelorant_evals.metrics.units import UNITS
 
 HERE = Path(__file__).parent
 ROOT = HERE.parents[2]

@@ -165,7 +165,7 @@ function Publish({ draft, line }: { draft: Draft; line: number | undefined }) {
 }
 
 const FAILED_SINCE =
-  "A safety check has failed for the running version of Assay since that test, so its decision can't be used. Fix the fault and test again.";
+  "A safety check has failed for the running version of Pelorant since that test, so its decision can't be used. Fix the fault and test again.";
 
 function Promote({ release, way }: { release: ReleaseRow; way: Way }) {
   const { base, domain } = useScope();

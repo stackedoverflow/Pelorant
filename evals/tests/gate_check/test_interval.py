@@ -4,9 +4,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from assay_evals.gate_check import BETS, interval, is_labelled, log_capital, unit_order
 from hypothesis import given, settings
 from hypothesis import strategies as st
+from pelorant_evals.gate_check import BETS, interval, is_labelled, log_capital, unit_order
 
 GOLDEN = Path(__file__).resolve().parents[3] / "contracts" / "golden"
 GATE = json.loads((GOLDEN / "gate.json").read_text())

@@ -1,6 +1,6 @@
 # Contracts
 
-Everything two parts of Assay must agree on lives here. Code follows contracts, never the reverse.
+Everything two parts of Pelorant must agree on lives here. Code follows contracts, never the reverse.
 
 - Only the reviewer (Opus) changes a file here. If one looks wrong, stop and report it.
 - Files in `golden/` are test vectors. Every language that implements a contract must reproduce them exactly.

@@ -12,10 +12,10 @@ import sys
 from datetime import timedelta
 from typing import Any
 
-from assay_platform.core.db import Database
-from assay_platform.core.jobs import Job, JobWorker
-from assay_platform.core.settings import Settings
-from assay_platform.runs import job as eval_job
+from pelorant_platform.core.db import Database
+from pelorant_platform.core.jobs import Job, JobWorker
+from pelorant_platform.core.settings import Settings
+from pelorant_platform.runs import job as eval_job
 
 
 class Claimed:

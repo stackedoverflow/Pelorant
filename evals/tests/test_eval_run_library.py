@@ -5,8 +5,8 @@ from collections.abc import Sequence
 from typing import Any
 
 import pytest
-from assay_evals.run import Item, Plan, Stop, classify, default_config, set_version
-from assay_evals.run.runner import Reply, Result, Role, execute
+from pelorant_evals.run import Item, Plan, Stop, classify, default_config, set_version
+from pelorant_evals.run.runner import Reply, Result, Role, execute
 
 
 def trace(outcome: str = "answered", error: str | None = None, **stages: str | None) -> dict[str, Any]:

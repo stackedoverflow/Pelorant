@@ -69,12 +69,12 @@ Request adds `query` and `texts` (1 to 200). Response: `scores` in input order, 
 
 ## Spending rules
 
-1. A paid connection is refused with `paid_calls_off` unless the environment has `ASSAY_PAID_CALLS=on`.
+1. A paid connection is refused with `paid_calls_off` unless the environment has `PELORANT_PAID_CALLS=on`.
 2. Before sending, reserve the worst case: highest possible input tokens at the dearest input price, plus `max_output_tokens` at the output price. Reserve again for each retry.
 3. Refuse with `over_budget` if spent + reserved + this call would pass the budget or the lifetime limit. Check and reserve are one atomic step.
 4. Settle from the provider's reported usage. If usage is missing after a success, or the outcome is unknown (timeout, broken stream, 5xx, 408 or 409), settle at the full reservation.
-5. The record is `$ASSAY_SPEND_DIR/ledger.jsonl`: one line per event (`reserve`, `settle`, `release`), flushed to disk before the provider is called. On startup, a reservation with no settlement counts as spent.
-6. If the record can't be read, parsed, locked or written, every paid call returns `ledger_unavailable`. A missing file counts as an error unless `ASSAY_SPEND_INIT=yes` creates it.
+5. The record is `$PELORANT_SPEND_DIR/ledger.jsonl`: one line per event (`reserve`, `settle`, `release`), flushed to disk before the provider is called. On startup, a reservation with no settlement counts as spent.
+6. If the record can't be read, parsed, locked or written, every paid call returns `ledger_unavailable`. A missing file counts as an error unless `PELORANT_SPEND_INIT=yes` creates it.
 7. `release` is allowed only when the provider certainly did no billable work: the request never reached it, or it answered 400, 401, 403, 404, 413, 422 or 429 before any output.
 8. In a batch, an item costs nothing if the provider lists it with one of those statuses or as expired, or if the whole batch failed validation. An item that is simply missing, or whose result can't be read, costs its worst case.
 9. A half-written last line, left by a crash, may be cut off at startup only if it starts like a line this service writes, doesn't parse, and every line before it does. Copy the original file beside it first and log a warning. Any other damage refuses all paid calls.

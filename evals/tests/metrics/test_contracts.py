@@ -5,10 +5,10 @@ from typing import Any, get_args
 
 import jsonschema
 import pytest
-from assay_evals.metrics import records
-from assay_evals.metrics.aggregate import Score, aggregate
-from assay_evals.metrics.outcomes import JUDGED, judged
-from assay_evals.metrics.result import METRICS, MetricResult, Reason, measured
+from pelorant_evals.metrics import records
+from pelorant_evals.metrics.aggregate import Score, aggregate
+from pelorant_evals.metrics.outcomes import JUDGED, judged
+from pelorant_evals.metrics.result import METRICS, MetricResult, Reason, measured
 from pydantic import BaseModel, ValidationError
 
 CONTRACTS = Path(__file__).parents[3] / "contracts"

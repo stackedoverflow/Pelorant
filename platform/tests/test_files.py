@@ -5,12 +5,12 @@ import os
 from uuid import uuid7
 
 import pytest
-from assay_platform.core.db import Database
-from assay_platform.core.errors import NotFound
-from assay_platform.core.scope import _issue
-from assay_platform.core.settings import Settings
-from assay_platform.files.store import CorruptObject, ObjectStore, OrgFiles, unwrap_data_key
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from pelorant_platform.core.db import Database
+from pelorant_platform.core.errors import NotFound
+from pelorant_platform.core.scope import _issue
+from pelorant_platform.core.settings import Settings
+from pelorant_platform.files.store import CorruptObject, ObjectStore, OrgFiles, unwrap_data_key
 
 from tests.support import Tenant, World
 

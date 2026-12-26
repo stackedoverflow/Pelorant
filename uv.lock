@@ -9,8 +9,8 @@ resolution-markers = [
 
 [manifest]
 members = [
-    "assay-evals",
-    "assay-platform",
+    "pelorant-evals",
+    "pelorant-platform",
 ]
 
 [manifest.dependency-groups]
@@ -147,7 +147,7 @@ wheels = [
 ]
 
 [[package]]
-name = "assay-evals"
+name = "pelorant-evals"
 version = "0.1.0"
 source = { editable = "evals" }
 dependencies = [
@@ -170,13 +170,13 @@ requires-dist = [
 ]
 
 [[package]]
-name = "assay-platform"
+name = "pelorant-platform"
 version = "0.1.0"
 source = { editable = "platform" }
 dependencies = [
     { name = "alembic" },
     { name = "argon2-cffi" },
-    { name = "assay-evals" },
+    { name = "pelorant-evals" },
     { name = "asyncpg" },
     { name = "boto3" },
     { name = "cryptography" },
@@ -203,7 +203,7 @@ parse = [
 requires-dist = [
     { name = "alembic", specifier = "==1.20.1" },
     { name = "argon2-cffi", specifier = "==25.1.0" },
-    { name = "assay-evals", editable = "evals" },
+    { name = "pelorant-evals", editable = "evals" },
     { name = "asyncpg", specifier = "==0.32.0" },
     { name = "boto3", specifier = "==1.45.8" },
     { name = "cryptography", specifier = "==51.0.1" },

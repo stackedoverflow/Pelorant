@@ -20,7 +20,7 @@ helps_a_little_240       runs 2000  clear   208 (10.40%, 95% 9.14% to 11.81%)  a
 helps_240                runs 2000  clear  1988 (99.40%, 95% 98.95% to 99.66%)  a line helps: True
 ```
 
-## `ASSAY_REPLAY_ALL=1 uv run pytest platform/tests/test_refusal_line.py -n 3 -p no:warnings`
+## `PELORANT_REPLAY_ALL=1 uv run pytest platform/tests/test_refusal_line.py -n 3 -p no:warnings`
 
 Exit code 0, 445 s
 
@@ -70,8 +70,8 @@ E               AssertionError: tables
 E               assert {('access_gra...owner}'), ...} == {('access_gra...owner}'), ...}
 E                 
 E                 Extra items in the right set:
-E                 ('safety_checks_pkey', 'i', False, False, 'assay_owner', None)
-E                 ('safety_checks', 'r', False, False, 'assay_owner', '{assay_owner=arwdDxtm/assay_owner}')
+E                 ('safety_checks_pkey', 'i', False, False, 'pelorant_owner', None)
+E                 ('safety_checks', 'r', False, False, 'pelorant_owner', '{pelorant_owner=arwdDxtm/pelorant_owner}')
 E                 Use -v to get more diff
 
 platform/tests/test_schema.py:58: AssertionError

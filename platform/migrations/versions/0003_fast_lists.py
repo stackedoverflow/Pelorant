@@ -12,9 +12,9 @@ UPDATE traces SET best_score = (SELECT max((p->>'rerank_score')::int) FROM jsonb
   WHERE p->>'prompt_position' IS NOT NULL)
 """
 READABLE = """
-CREATE POLICY readable ON traces USING (org_id = assay_org() AND (SELECT assay_may_read_content()) AND ((SELECT assay_system())
-  OR domain_id = ANY(ARRAY(SELECT a.domain_id FROM assay_access() a WHERE a.every_group))
-  OR (domain_id = ANY(ARRAY(SELECT a.domain_id FROM assay_access() a)) AND (user_id = (SELECT assay_user()) OR assay_reviews(domain_id))
+CREATE POLICY readable ON traces USING (org_id = pelorant_org() AND (SELECT pelorant_may_read_content()) AND ((SELECT pelorant_system())
+  OR domain_id = ANY(ARRAY(SELECT a.domain_id FROM pelorant_access() a WHERE a.every_group))
+  OR (domain_id = ANY(ARRAY(SELECT a.domain_id FROM pelorant_access() a)) AND (user_id = (SELECT pelorant_user()) OR pelorant_reviews(domain_id))
       AND NOT EXISTS (SELECT 1 FROM unnest(traces.documents) x WHERE NOT EXISTS (SELECT 1 FROM documents d WHERE d.org_id = traces.org_id AND d.document_id = x)))))
 """
 

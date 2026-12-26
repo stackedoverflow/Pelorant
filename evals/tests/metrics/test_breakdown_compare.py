@@ -2,13 +2,13 @@ from collections.abc import Callable
 from typing import Any
 
 import pytest
-from assay_evals.metrics.answer_key import parse_key
-from assay_evals.metrics.breakdown import UNEXPLAINED, breakdown
-from assay_evals.metrics.compare import Answered, compare, lost_stage
-from assay_evals.metrics.records import Stage
-from assay_evals.metrics.score import score_answer
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
+from pelorant_evals.metrics.answer_key import parse_key
+from pelorant_evals.metrics.breakdown import UNEXPLAINED, breakdown
+from pelorant_evals.metrics.compare import Answered, compare, lost_stage
+from pelorant_evals.metrics.records import Stage
+from pelorant_evals.metrics.score import score_answer
 
 Make = Callable[..., Any]
 KEY = parse_key({"type": "number", "value": "8", "unit": "day"})

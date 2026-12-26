@@ -1,14 +1,14 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use assay_gateway::app::{App, Budgets, Settings};
-use assay_gateway::canonical::unhex;
-use assay_gateway::http;
+use pelorant_gateway::app::{App, Budgets, Settings};
+use pelorant_gateway::canonical::unhex;
+use pelorant_gateway::http;
 use tracing_subscriber::EnvFilter;
 
 #[tokio::main]
 async fn main() -> std::process::ExitCode {
-    let addr = var("ASSAY_GATEWAY_ADDR").unwrap_or_else(|_| "0.0.0.0:8080".to_owned());
+    let addr = var("PELORANT_GATEWAY_ADDR").unwrap_or_else(|_| "0.0.0.0:8080".to_owned());
     if std::env::args().nth(1).as_deref() == Some("healthcheck") {
         return healthcheck(&addr);
     }
@@ -54,29 +54,29 @@ fn number<T: std::str::FromStr>(name: &str, default: T) -> Result<T, String> {
 
 fn settings() -> Result<Settings, String> {
     Ok(Settings {
-        database_url: var("ASSAY_DATABASE_URL")?,
-        database_password: file("ASSAY_DATABASE_PASSWORD_FILE")?,
-        database_connections: number("ASSAY_DATABASE_CONNECTIONS", 16)?,
-        qdrant_url: var("ASSAY_QDRANT_URL")?,
-        qdrant_key: file("ASSAY_QDRANT_KEY_FILE")?,
-        files_url: var("ASSAY_S3_URL")?,
-        files_bucket: var("ASSAY_S3_BUCKET").unwrap_or_else(|_| "assay".to_owned()),
-        files_access: file("ASSAY_S3_ACCESS_FILE")?,
-        files_secret: file("ASSAY_S3_SECRET_FILE")?,
-        master_key: key("ASSAY_OBJECT_MASTER_KEY_FILE")?,
-        models_url: var("ASSAY_MODELS_URL")?,
+        database_url: var("PELORANT_DATABASE_URL")?,
+        database_password: file("PELORANT_DATABASE_PASSWORD_FILE")?,
+        database_connections: number("PELORANT_DATABASE_CONNECTIONS", 16)?,
+        qdrant_url: var("PELORANT_QDRANT_URL")?,
+        qdrant_key: file("PELORANT_QDRANT_KEY_FILE")?,
+        files_url: var("PELORANT_S3_URL")?,
+        files_bucket: var("PELORANT_S3_BUCKET").unwrap_or_else(|_| "pelorant".to_owned()),
+        files_access: file("PELORANT_S3_ACCESS_FILE")?,
+        files_secret: file("PELORANT_S3_SECRET_FILE")?,
+        master_key: key("PELORANT_OBJECT_MASTER_KEY_FILE")?,
+        models_url: var("PELORANT_MODELS_URL")?,
         models_token: file("MODELS_TOKEN_FILE")?,
-        token_public: key("ASSAY_TOKEN_PUBLIC_KEY_FILE")?,
-        deadline: Duration::from_millis(number("ASSAY_DEADLINE_MS", 30_000)?),
+        token_public: key("PELORANT_TOKEN_PUBLIC_KEY_FILE")?,
+        deadline: Duration::from_millis(number("PELORANT_DEADLINE_MS", 30_000)?),
         budgets: Budgets::default(),
-        budget: var("ASSAY_LIVE_BUDGET").unwrap_or_else(|_| "other".to_owned()),
+        budget: var("PELORANT_LIVE_BUDGET").unwrap_or_else(|_| "other".to_owned()),
         // With no such budget in the model layer's settings, a paid call for an eval is refused.
-        eval_budget: var("ASSAY_EVAL_BUDGET").unwrap_or_else(|_| "eval".to_owned()),
-        cache_bytes: number("ASSAY_CACHE_BYTES", 64 * 1024 * 1024)?,
-        cache_keep: Duration::from_secs(number("ASSAY_CACHE_SECONDS", 300)?),
-        user_requests_per_minute: number("ASSAY_USER_REQUESTS_PER_MINUTE", 120)?,
-        org_requests_per_minute: number("ASSAY_ORG_REQUESTS_PER_MINUTE", 1_200)?,
-        telemetry_url: var("ASSAY_OTLP_URL").ok().filter(|v| !v.is_empty()),
+        eval_budget: var("PELORANT_EVAL_BUDGET").unwrap_or_else(|_| "eval".to_owned()),
+        cache_bytes: number("PELORANT_CACHE_BYTES", 64 * 1024 * 1024)?,
+        cache_keep: Duration::from_secs(number("PELORANT_CACHE_SECONDS", 300)?),
+        user_requests_per_minute: number("PELORANT_USER_REQUESTS_PER_MINUTE", 120)?,
+        org_requests_per_minute: number("PELORANT_ORG_REQUESTS_PER_MINUTE", 1_200)?,
+        telemetry_url: var("PELORANT_OTLP_URL").ok().filter(|v| !v.is_empty()),
     })
 }
 

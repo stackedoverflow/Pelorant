@@ -312,8 +312,12 @@ async fn create(
     if let Some(status) = s.batch_create_status {
         return error(status, "refused");
     }
-    s.batches
-        .push(body["metadata"]["assay_batch"].as_str().unwrap().to_owned());
+    s.batches.push(
+        body["metadata"]["pelorant_batch"]
+            .as_str()
+            .unwrap()
+            .to_owned(),
+    );
     if s.batch_create_fails {
         return error(500, "lost");
     }
@@ -325,7 +329,7 @@ fn batch_object(s: &Recorded, i: usize) -> Value {
     let mut batch = json!({
         "id": format!("batch-{i}"),
         "status": s.batch_status,
-        "metadata": { "assay_batch": s.batches[i] },
+        "metadata": { "pelorant_batch": s.batches[i] },
     });
     // A batch that failed validation has no result files.
     if s.batch_status != "failed" {

@@ -14,7 +14,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
-from assay_evals.gate_check import decide, interval, unit_order
+from pelorant_evals.gate_check import decide, interval, unit_order
 from jsonschema.validators import validator_for
 
 ROOT = Path(__file__).resolve().parents[2]

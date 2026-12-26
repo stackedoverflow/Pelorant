@@ -6,7 +6,7 @@ line that quotes a document, would show later, or to someone with the database.
 
 from collections import Counter
 
-from assay_platform.files.store import CorruptObject, ObjectStore
+from pelorant_platform.files.store import CorruptObject, ObjectStore
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 from stack import Stack

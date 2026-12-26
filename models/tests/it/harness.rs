@@ -5,7 +5,7 @@ use std::io::Write;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
-use assay_models::{http, service::App};
+use pelorant_models::{http, service::App};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
@@ -187,17 +187,17 @@ pub fn env(dir: &std::path::Path, paid: bool) -> HashMap<String, String> {
     let mut env: HashMap<String, String> = [
         ("MODELS_TOKEN", TOKEN),
         ("FAKE_KEY", KEY),
-        ("ASSAY_SPEND_INIT", "yes"),
-        ("ASSAY_RETRY_BASE_MS", "5"),
-        ("ASSAY_BATCH_POLL_MS", "20"),
+        ("PELORANT_SPEND_INIT", "yes"),
+        ("PELORANT_RETRY_BASE_MS", "5"),
+        ("PELORANT_BATCH_POLL_MS", "20"),
     ]
     .into_iter()
     .map(|(k, v)| (k.to_owned(), v.to_owned()))
     .collect();
-    env.insert("ASSAY_SPEND_DIR".into(), dir.display().to_string());
+    env.insert("PELORANT_SPEND_DIR".into(), dir.display().to_string());
     // Allowed here only because every address in these settings is on 127.0.0.1.
     if paid {
-        env.insert("ASSAY_PAID_CALLS".into(), "on".into());
+        env.insert("PELORANT_PAID_CALLS".into(), "on".into());
     }
     env
 }

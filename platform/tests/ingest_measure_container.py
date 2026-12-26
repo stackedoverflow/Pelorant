@@ -8,7 +8,7 @@ import asyncio
 import time
 from pathlib import Path
 
-from assay_platform.parse.run import parse, render_page
+from pelorant_platform.parse.run import parse, render_page
 
 FILES = (
     "hr-policy/AWAY.v1.pdf",

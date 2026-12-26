@@ -5,9 +5,9 @@ from datetime import timedelta
 from uuid import UUID, uuid7
 
 import pytest
-from assay_platform.core import jobs
-from assay_platform.core.db import Database
-from assay_platform.core.scope import SystemScope, _issue
+from pelorant_platform.core import jobs
+from pelorant_platform.core.db import Database
+from pelorant_platform.core.scope import SystemScope, _issue
 from sqlalchemy import text
 
 from tests.support import Tenant, World

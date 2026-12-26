@@ -64,7 +64,7 @@ Exit code 0, 0 s
 Boundaries hold in 132 files.
 ```
 
-## `scripts/heavy uv run assay validate-gate --quick --fresh --out .data/evidence/gate-quick.json`
+## `scripts/heavy uv run pelorant validate-gate --quick --fresh --out .data/evidence/gate-quick.json`
 
 Exit code 0, 36 s
 

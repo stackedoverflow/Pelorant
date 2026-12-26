@@ -15,7 +15,7 @@ Exit code 0, 0 s
 Exit code 0, 1 s
 
 ```
-    Checking assay-gateway v0.1.0 (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/gateway-core/gateway)
+    Checking pelorant-gateway v0.1.0 (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/gateway-core/gateway)
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.20s
 ```
 
@@ -27,7 +27,7 @@ Exit code 0, 21 s
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/it/main.rs (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/target/debug/build/assay-models/f0f147848595b782/out/it-f0f147848595b782)
+     Running tests/it/main.rs (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/target/debug/build/pelorant-models/f0f147848595b782/out/it-f0f147848595b782)
 
 running 40 tests
 test calls::a_local_server_is_reported_as_local_not_as_the_api_it_copies ... ok
@@ -73,13 +73,13 @@ test process::a_batch_survives_a_restart_and_is_paid_once ... ok
 
 test result: ok. 40 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.97s
 
-   Doc-tests assay_gateway
+   Doc-tests pelorant_gateway
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-   Doc-tests assay_models
+   Doc-tests pelorant_models
 
 running 0 tests
 
@@ -103,15 +103,15 @@ warning[duplicate]: found 2 duplicate entries for crate 'untrusted'
     │  
     ├ untrusted v0.7.1
       └── aws-lc-rs v1.20.0
-          ├── assay-gateway v0.1.0
+          ├── pelorant-gateway v0.1.0
           ├── jsonwebtoken v12.0.0
-          │   └── assay-gateway v0.1.0 (*)
+          │   └── pelorant-gateway v0.1.0 (*)
           ├── rustls v0.23.49
           │   ├── hyper-rustls v0.27.11
           │   │   └── reqwest v0.13.5
-          │   │       ├── assay-gateway v0.1.0 (*)
-          │   │       └── assay-models v0.1.0
-          │   │           └── (dev) assay-gateway v0.1.0 (*)
+          │   │       ├── pelorant-gateway v0.1.0 (*)
+          │   │       └── pelorant-models v0.1.0
+          │   │           └── (dev) pelorant-gateway v0.1.0 (*)
           │   ├── reqwest v0.13.5 (*)
           │   ├── rustls-platform-verifier v0.7.1
           │   │   └── reqwest v0.13.5 (*)
@@ -120,7 +120,7 @@ warning[duplicate]: found 2 duplicate entries for crate 'untrusted'
           │       ├── reqwest v0.13.5 (*)
           │       └── tonic v0.14.11
           │           ├── qdrant-client v1.21.0
-          │           │   └── assay-gateway v0.1.0 (*)
+          │           │   └── pelorant-gateway v0.1.0 (*)
           │           └── tonic-prost v0.14.11
           │               └── qdrant-client v1.21.0 (*)
           └── rustls-webpki v0.103.17
@@ -131,9 +131,9 @@ warning[duplicate]: found 2 duplicate entries for crate 'untrusted'
       │   ├── rustls v0.23.49
       │   │   ├── hyper-rustls v0.27.11
       │   │   │   └── reqwest v0.13.5
-      │   │   │       ├── assay-gateway v0.1.0
-      │   │   │       └── assay-models v0.1.0
-      │   │   │           └── (dev) assay-gateway v0.1.0 (*)
+      │   │   │       ├── pelorant-gateway v0.1.0
+      │   │   │       └── pelorant-models v0.1.0
+      │   │   │           └── (dev) pelorant-gateway v0.1.0 (*)
       │   │   ├── reqwest v0.13.5 (*)
       │   │   ├── rustls-platform-verifier v0.7.1
       │   │   │   └── reqwest v0.13.5 (*)
@@ -142,7 +142,7 @@ warning[duplicate]: found 2 duplicate entries for crate 'untrusted'
       │   │       ├── reqwest v0.13.5 (*)
       │   │       └── tonic v0.14.11
       │   │           ├── qdrant-client v1.21.0
-      │   │           │   └── assay-gateway v0.1.0 (*)
+      │   │           │   └── pelorant-gateway v0.1.0 (*)
       │   │           └── tonic-prost v0.14.11
       │   │               └── qdrant-client v1.21.0 (*)
       │   └── rustls-webpki v0.103.17
@@ -161,13 +161,13 @@ Exit code 0, 0 s
 Boundaries hold in 169 files.
 ```
 
-## `cargo test -p assay-gateway -j 6 --test it cross_service -- --ignored`
+## `cargo test -p pelorant-gateway -j 6 --test it cross_service -- --ignored`
 
 Exit code 0, 5 s
 
 ```
     Finished `test` profile [unoptimized + debuginfo] target(s) in 0.10s
-     Running tests/it/main.rs (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/target/debug/build/assay-gateway/ac6bbf64e96f7773/out/it-ac6bbf64e96f7773)
+     Running tests/it/main.rs (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/target/debug/build/pelorant-gateway/ac6bbf64e96f7773/out/it-ac6bbf64e96f7773)
 
 running 1 test
 Created platform admin 01a2ad9f-f33e-706e-85a4-ce242d4fb47f.
@@ -184,7 +184,7 @@ Exit code 0, 0 s
 
 ```
 
-## `scripts/heavy docker build -q -f gateway/Dockerfile -t assay-gateway .`
+## `scripts/heavy docker build -q -f gateway/Dockerfile -t pelorant-gateway .`
 
 Exit code 0, 63 s
 
@@ -192,14 +192,14 @@ Exit code 0, 63 s
 sha256:d103678a74f5eda2d8fd4960a5e9496de2c2ea8f618fa9ff67b3aaca703a26b7
 ```
 
-## `scripts/heavy cargo test --release -p assay-gateway -j 6 --test it measure -- --ignored --nocapture`
+## `scripts/heavy cargo test --release -p pelorant-gateway -j 6 --test it measure -- --ignored --nocapture`
 
 Exit code 0, 79 s
 
 ```
-   Compiling assay-gateway v0.1.0 (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/gateway-core/gateway)
+   Compiling pelorant-gateway v0.1.0 (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/gateway-core/gateway)
     Finished `release` profile [optimized] target(s) in 1m 11s
-     Running tests/it/main.rs (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/target/release/build/assay-gateway/04f7441083c67ce9/out/it-04f7441083c67ce9)
+     Running tests/it/main.rs (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/target/release/build/pelorant-gateway/04f7441083c67ce9/out/it-04f7441083c67ce9)
 
 running 1 test
 15 passages found, 8 packed

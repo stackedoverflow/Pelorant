@@ -11,8 +11,8 @@ from typing import Any
 from uuid import UUID, uuid7
 
 import yaml  # type: ignore[import-untyped]
-from assay_platform.core.settings import REPO_ROOT
-from assay_platform.files.store import ObjectStore
+from pelorant_platform.core.settings import REPO_ROOT
+from pelorant_platform.files.store import ObjectStore
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import NullPool
 

@@ -101,11 +101,11 @@ impl App {
         };
         let millis = |name, default| number(name, default).map(Duration::from_millis);
         let tunables = Tunables {
-            max_attempts: number("ASSAY_MAX_ATTEMPTS", 3)?.clamp(1, 10) as u32,
-            retry_base: millis("ASSAY_RETRY_BASE_MS", 500)?,
-            default_deadline: millis("ASSAY_DEFAULT_DEADLINE_MS", 60_000)?,
-            batch_poll: millis("ASSAY_BATCH_POLL_MS", 15_000)?,
-            batch_lost_after: millis("ASSAY_BATCH_LOST_AFTER_MS", 25 * 3_600_000)?,
+            max_attempts: number("PELORANT_MAX_ATTEMPTS", 3)?.clamp(1, 10) as u32,
+            retry_base: millis("PELORANT_RETRY_BASE_MS", 500)?,
+            default_deadline: millis("PELORANT_DEFAULT_DEADLINE_MS", 60_000)?,
+            batch_poll: millis("PELORANT_BATCH_POLL_MS", 15_000)?,
+            batch_lost_after: millis("PELORANT_BATCH_LOST_AFTER_MS", 25 * 3_600_000)?,
         };
         let keys = settings
             .connections
@@ -115,10 +115,10 @@ impl App {
                 Some((name.clone(), Secret::new(key.to_owned())))
             })
             .collect();
-        let spend_dir = get("ASSAY_SPEND_DIR").map(PathBuf::from);
+        let spend_dir = get("PELORANT_SPEND_DIR").map(PathBuf::from);
         let ledger = Ledger::open(
             spend_dir.as_deref(),
-            get("ASSAY_SPEND_INIT") == Some("yes"),
+            get("PELORANT_SPEND_INIT") == Some("yes"),
             settings.lifetime_limit,
             settings.budgets.clone(),
         );
@@ -138,7 +138,7 @@ impl App {
         Ok(Arc::new(Self {
             turns,
             token,
-            paid_calls_on: get("ASSAY_PAID_CALLS") == Some("on"),
+            paid_calls_on: get("PELORANT_PAID_CALLS") == Some("on"),
             keys,
             ledger,
             batches,
@@ -206,7 +206,7 @@ impl App {
             if !self.paid_calls_on {
                 return Err(ApiError::new(
                     Code::PaidCallsOff,
-                    "paid calls are off (ASSAY_PAID_CALLS is not on)",
+                    "paid calls are off (PELORANT_PAID_CALLS is not on)",
                 ));
             }
             let budget = shared.budget.as_ref();

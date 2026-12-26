@@ -1,8 +1,8 @@
-cargo build -q -j 4 -p assay-gateway -p assay-models
+cargo build -q -j 4 -p pelorant-gateway -p pelorant-models
 cd web && npm ci --ignore-scripts --no-audit --no-fund && npm run build
-cargo fmt -p assay-gateway -p assay-models --check
-cargo clippy -p assay-gateway -p assay-models --all-targets -j 4 -- -D warnings
-cargo test -p assay-gateway -p assay-models -j 4 -- --test-threads=4
+cargo fmt -p pelorant-gateway -p pelorant-models --check
+cargo clippy -p pelorant-gateway -p pelorant-models --all-targets -j 4 -- -D warnings
+cargo test -p pelorant-gateway -p pelorant-models -j 4 -- --test-threads=4
 uv run ruff check .
 uv run ruff format --check .
 uv run mypy evals platform

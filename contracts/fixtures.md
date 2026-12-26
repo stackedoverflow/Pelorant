@@ -1,6 +1,6 @@
 # Fixture files
 
-Everything under `fixtures/` for the two fictional organisations. All fictional documents say "Fictional document for the Assay demo" on every page.
+Everything under `fixtures/` for the two fictional organisations. All fictional documents say "Fictional document for the Pelorant demo" on every page.
 
 ## Layout
 

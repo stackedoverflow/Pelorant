@@ -2,7 +2,7 @@
 It must let exactly the same people see exactly the same traces as the policy it replaced.
 
 Each person's view is read twice in a transaction that is rolled back: with the policy the
-migrations made, and with the old text put back. Row security is applied as `assay_app`.
+migrations made, and with the old text put back. Row security is applied as `pelorant_app`.
 """
 
 from dataclasses import dataclass
@@ -17,9 +17,9 @@ from tests.support import Tenant, User, World
 
 # contracts/schema.sql before migration 0003 (commit 27af25d), word for word.
 OLD_POLICY = """
-CREATE POLICY readable ON traces USING (org_id = assay_org() AND (SELECT assay_may_read_content()) AND ((SELECT assay_system())
-  OR EXISTS (SELECT 1 FROM assay_access() a WHERE a.domain_id = traces.domain_id AND (a.every_group OR (
-       (traces.user_id = assay_user() OR assay_reviews(traces.domain_id))
+CREATE POLICY readable ON traces USING (org_id = pelorant_org() AND (SELECT pelorant_may_read_content()) AND ((SELECT pelorant_system())
+  OR EXISTS (SELECT 1 FROM pelorant_access() a WHERE a.domain_id = traces.domain_id AND (a.every_group OR (
+       (traces.user_id = pelorant_user() OR pelorant_reviews(traces.domain_id))
        AND NOT EXISTS (SELECT 1 FROM unnest(traces.documents) x WHERE NOT EXISTS (SELECT 1 FROM documents d WHERE d.org_id = traces.org_id AND d.document_id = x)))))))
 """
 
@@ -156,12 +156,12 @@ async def _seen(owner: AsyncEngine, person: Person, old: bool) -> set[UUID]:
             if old:
                 await conn.execute(text("DROP POLICY readable ON traces"))
                 await conn.execute(text(OLD_POLICY))
-            await conn.execute(text("SET LOCAL ROLE assay_app"))
+            await conn.execute(text("SET LOCAL ROLE pelorant_app"))
             for name, value in (
-                ("assay.org", person.org_id),
-                ("assay.user", person.user_id),
-                ("assay.system", "on" if person.system else ""),
-                ("assay.groups", person.groups),
+                ("pelorant.org", person.org_id),
+                ("pelorant.user", person.user_id),
+                ("pelorant.system", "on" if person.system else ""),
+                ("pelorant.groups", person.groups),
             ):
                 await conn.execute(
                     text("SELECT set_config(:n, :v, true)"), {"n": name, "v": str(value or "")}

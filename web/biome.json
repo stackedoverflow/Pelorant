@@ -10,8 +10,7 @@
       "!public",
       "!fixtures/report",
       "!test-results",
-      "!playwright-report",
-      "!screenshots"
+      "!playwright-report"
     ]
   },
   "formatter": {

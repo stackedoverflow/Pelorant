@@ -1,24 +1,24 @@
 -- The shared tables. platform/ turns this into migrations; gateway/ and evals/ rely on it.
--- Run as assay_owner, which must have BYPASSRLS: the access functions below read the access tables as their owner.
--- Services connect as assay_app (see scope.md).
+-- Run as pelorant_owner, which must have BYPASSRLS: the access functions below read the access tables as their owner.
+-- Services connect as pelorant_app (see scope.md).
 --
 -- Every request sets these inside its transaction, with set_config(name, value, true):
---   assay.org     organisation from the verified token
---   assay.user    user from the verified token
---   assay.system  'on' only in job workers and eval runs, never while serving a person
---   assay.groups  eval runs only: comma-separated group IDs to answer as
+--   pelorant.org     organisation from the verified token
+--   pelorant.user    user from the verified token
+--   pelorant.system  'on' only in job workers and eval runs, never while serving a person
+--   pelorant.groups  eval runs only: comma-separated group IDs to answer as
 
 DO $$ BEGIN
   IF NOT (SELECT rolsuper OR rolbypassrls FROM pg_roles WHERE rolname = current_user) THEN RAISE EXCEPTION 'the migration role needs BYPASSRLS'; END IF;
-  IF (SELECT rolsuper OR rolbypassrls FROM pg_roles WHERE rolname = 'assay_app') THEN RAISE EXCEPTION 'assay_app must not bypass row security'; END IF;
+  IF (SELECT rolsuper OR rolbypassrls FROM pg_roles WHERE rolname = 'pelorant_app') THEN RAISE EXCEPTION 'pelorant_app must not bypass row security'; END IF;
 END $$;
 
-CREATE FUNCTION assay_org() RETURNS uuid LANGUAGE sql STABLE AS
-$$ SELECT nullif(current_setting('assay.org', true), '')::uuid $$;
-CREATE FUNCTION assay_user() RETURNS uuid LANGUAGE sql STABLE AS
-$$ SELECT nullif(current_setting('assay.user', true), '')::uuid $$;
-CREATE FUNCTION assay_system() RETURNS boolean LANGUAGE sql STABLE AS
-$$ SELECT coalesce(current_setting('assay.system', true), '') = 'on' $$;
+CREATE FUNCTION pelorant_org() RETURNS uuid LANGUAGE sql STABLE AS
+$$ SELECT nullif(current_setting('pelorant.org', true), '')::uuid $$;
+CREATE FUNCTION pelorant_user() RETURNS uuid LANGUAGE sql STABLE AS
+$$ SELECT nullif(current_setting('pelorant.user', true), '')::uuid $$;
+CREATE FUNCTION pelorant_system() RETURNS boolean LANGUAGE sql STABLE AS
+$$ SELECT coalesce(current_setting('pelorant.system', true), '') = 'on' $$;
 
 -- People and access ---------------------------------------------------------
 
@@ -199,59 +199,59 @@ CREATE INDEX jobs_ready ON jobs (run_after) WHERE state = 'queued';
 -- Who may see what ----------------------------------------------------------
 -- These run as the owner, so they can read the access tables themselves. They only ever answer about the current user.
 
-CREATE FUNCTION assay_grant() RETURNS uuid LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS
+CREATE FUNCTION pelorant_grant() RETURNS uuid LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS
 $$ SELECT g.grant_id FROM access_grants g JOIN users u ON u.user_id = g.admin_id
-   WHERE g.org_id = assay_org() AND g.admin_id = assay_user() AND u.platform_admin AND u.active
+   WHERE g.org_id = pelorant_org() AND g.admin_id = pelorant_user() AND u.platform_admin AND u.active
      AND g.revoked_at IS NULL AND g.expires_at > clock_timestamp() ORDER BY g.expires_at DESC LIMIT 1 $$;
 
-CREATE FUNCTION assay_member() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS
-$$ SELECT EXISTS (SELECT 1 FROM users WHERE user_id = assay_user() AND org_id = assay_org() AND active) $$;
+CREATE FUNCTION pelorant_member() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS
+$$ SELECT EXISTS (SELECT 1 FROM users WHERE user_id = pelorant_user() AND org_id = pelorant_org() AND active) $$;
 
-CREATE FUNCTION assay_may_read_content() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS
-$$ SELECT assay_org() IS NOT NULL AND (assay_system() OR assay_member() OR assay_grant() IS NOT NULL) $$;
+CREATE FUNCTION pelorant_may_read_content() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS
+$$ SELECT pelorant_org() IS NOT NULL AND (pelorant_system() OR pelorant_member() OR pelorant_grant() IS NOT NULL) $$;
 
 -- One row per domain the current user may use, with the groups in force there. Admins and owners read every group.
-CREATE FUNCTION assay_access() RETURNS TABLE (domain_id uuid, group_ids uuid[], every_group boolean)
+CREATE FUNCTION pelorant_access() RETURNS TABLE (domain_id uuid, group_ids uuid[], every_group boolean)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
-  WITH named AS (SELECT string_to_array(nullif(current_setting('assay.groups', true), ''), ',')::uuid[] AS ids),
+  WITH named AS (SELECT string_to_array(nullif(current_setting('pelorant.groups', true), ''), ',')::uuid[] AS ids),
   mine AS (SELECT coalesce(array_agg(m.group_id ORDER BY m.group_id), '{}') AS ids FROM group_members m
-           WHERE m.org_id = assay_org() AND m.user_id = assay_user()),
-  roles AS (SELECT r.role, r.domain_id FROM role_assignments r WHERE r.org_id = assay_org() AND r.user_id = assay_user() AND assay_member())
+           WHERE m.org_id = pelorant_org() AND m.user_id = pelorant_user()),
+  roles AS (SELECT r.role, r.domain_id FROM role_assignments r WHERE r.org_id = pelorant_org() AND r.user_id = pelorant_user() AND pelorant_member())
   SELECT d.domain_id,
-         CASE WHEN assay_system() THEN coalesce((SELECT ids FROM named), '{}') ELSE (SELECT ids FROM mine) END,
-         CASE WHEN assay_system() THEN (SELECT ids FROM named) IS NULL
-              ELSE assay_grant() IS NOT NULL OR EXISTS (SELECT 1 FROM roles r WHERE r.role = 'org_admin' OR (r.role = 'domain_owner' AND r.domain_id = d.domain_id)) END
-  FROM domains d WHERE d.org_id = assay_org()
-    AND (assay_system() OR assay_grant() IS NOT NULL OR EXISTS (SELECT 1 FROM roles r WHERE r.role = 'org_admin' OR r.domain_id = d.domain_id)) $$;
+         CASE WHEN pelorant_system() THEN coalesce((SELECT ids FROM named), '{}') ELSE (SELECT ids FROM mine) END,
+         CASE WHEN pelorant_system() THEN (SELECT ids FROM named) IS NULL
+              ELSE pelorant_grant() IS NOT NULL OR EXISTS (SELECT 1 FROM roles r WHERE r.role = 'org_admin' OR (r.role = 'domain_owner' AND r.domain_id = d.domain_id)) END
+  FROM domains d WHERE d.org_id = pelorant_org()
+    AND (pelorant_system() OR pelorant_grant() IS NOT NULL OR EXISTS (SELECT 1 FROM roles r WHERE r.role = 'org_admin' OR r.domain_id = d.domain_id)) $$;
 
-CREATE FUNCTION assay_platform_admin() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS
-$$ SELECT EXISTS (SELECT 1 FROM users WHERE user_id = assay_user() AND platform_admin AND active) $$;
+CREATE FUNCTION pelorant_platform_admin() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS
+$$ SELECT EXISTS (SELECT 1 FROM users WHERE user_id = pelorant_user() AND platform_admin AND active) $$;
 
 -- Write guards. The services check permissions.json first; these stop a missed check from becoming a takeover.
-CREATE FUNCTION assay_org_admin() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS
-$$ SELECT assay_system() OR (assay_member() AND EXISTS (SELECT 1 FROM role_assignments r WHERE r.org_id = assay_org() AND r.user_id = assay_user() AND r.role = 'org_admin')) $$;
-CREATE FUNCTION assay_manages(d uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS
-$$ SELECT assay_org_admin() OR (assay_member() AND EXISTS (SELECT 1 FROM role_assignments r WHERE r.org_id = assay_org() AND r.user_id = assay_user()
+CREATE FUNCTION pelorant_org_admin() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS
+$$ SELECT pelorant_system() OR (pelorant_member() AND EXISTS (SELECT 1 FROM role_assignments r WHERE r.org_id = pelorant_org() AND r.user_id = pelorant_user() AND r.role = 'org_admin')) $$;
+CREATE FUNCTION pelorant_manages(d uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS
+$$ SELECT pelorant_org_admin() OR (pelorant_member() AND EXISTS (SELECT 1 FROM role_assignments r WHERE r.org_id = pelorant_org() AND r.user_id = pelorant_user()
      AND r.role = 'domain_owner' AND r.domain_id = d)) $$;
 
 -- Creating an organisation and its first admin: platform admins only, or the owner from the command line.
-CREATE FUNCTION assay_create_org(new_org uuid, new_slug text, new_name text, new_key bytea, admin uuid, admin_email text, admin_name text, admin_hash text)
+CREATE FUNCTION pelorant_create_org(new_org uuid, new_slug text, new_name text, new_key bytea, admin uuid, admin_email text, admin_name text, admin_hash text)
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 BEGIN
-  IF session_user = 'assay_app' AND NOT assay_platform_admin() THEN RAISE EXCEPTION 'not allowed' USING ERRCODE = '42501'; END IF;
+  IF session_user = 'pelorant_app' AND NOT pelorant_platform_admin() THEN RAISE EXCEPTION 'not allowed' USING ERRCODE = '42501'; END IF;
   INSERT INTO orgs (org_id, slug, name, data_key_wrapped) VALUES (new_org, new_slug, new_name, new_key);
   INSERT INTO users (user_id, org_id, email, name, password_hash) VALUES (admin, new_org, admin_email, admin_name, admin_hash);
   INSERT INTO role_assignments (org_id, user_id, role) VALUES (new_org, admin, 'org_admin');
-  INSERT INTO audit_log (org_id, entry_id, actor_id, action, object_kind, object_id) VALUES (new_org, gen_random_uuid(), assay_user(), 'org.create', 'org', new_org::text);
+  INSERT INTO audit_log (org_id, entry_id, actor_id, action, object_kind, object_id) VALUES (new_org, gen_random_uuid(), pelorant_user(), 'org.create', 'org', new_org::text);
 END $$;
-CREATE FUNCTION assay_set_own_password(new_hash text) RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = public, pg_temp AS
-$$ UPDATE users SET password_hash = new_hash WHERE user_id = assay_user() AND active $$;
+CREATE FUNCTION pelorant_set_own_password(new_hash text) RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = public, pg_temp AS
+$$ UPDATE users SET password_hash = new_hash WHERE user_id = pelorant_user() AND active $$;
 
 -- Signs a person out everywhere: themselves, or an organisation admin for someone in their organisation.
-CREATE FUNCTION assay_end_sessions(target uuid) RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+CREATE FUNCTION pelorant_end_sessions(target uuid) RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 DECLARE ended integer;
 BEGIN
-  IF target IS DISTINCT FROM assay_user() AND NOT (assay_org_admin() AND EXISTS (SELECT 1 FROM users u WHERE u.user_id = target AND u.org_id = assay_org()))
+  IF target IS DISTINCT FROM pelorant_user() AND NOT (pelorant_org_admin() AND EXISTS (SELECT 1 FROM users u WHERE u.user_id = target AND u.org_id = pelorant_org()))
     THEN RAISE EXCEPTION 'not allowed' USING ERRCODE = '42501'; END IF;
   DELETE FROM auth_sessions WHERE user_id = target;
   GET DIAGNOSTICS ended = ROW_COUNT;
@@ -259,7 +259,7 @@ BEGIN
 END $$;
 
 -- Numbers only, for platform admins without a grant ("aggregate" in permissions.json). Never names, titles or text.
-CREATE FUNCTION assay_org_totals() RETURNS TABLE (org_id uuid, members bigint, domains bigint, documents bigint, bytes numeric,
+CREATE FUNCTION pelorant_org_totals() RETURNS TABLE (org_id uuid, members bigint, domains bigint, documents bigint, bytes numeric,
   questions_30d bigint, failed_30d bigint, cost_nano_30d numeric, last_question_at timestamptz)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
   SELECT o.org_id, (SELECT count(*) FROM users u WHERE u.org_id = o.org_id AND u.active), (SELECT count(*) FROM domains d WHERE d.org_id = o.org_id),
@@ -267,22 +267,22 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
     (SELECT coalesce(sum(v.bytes), 0) FROM document_versions v WHERE v.org_id = o.org_id), t.asked, t.failed, t.cost, t.latest
   FROM orgs o CROSS JOIN LATERAL (SELECT count(*) AS asked, count(*) FILTER (WHERE x.outcome = 'error') AS failed, coalesce(sum(x.cost_nano), 0) AS cost,
     max(x.started_at) AS latest FROM traces x WHERE x.org_id = o.org_id AND x.kind = 'live' AND x.started_at > now() - interval '30 days') t
-  WHERE assay_platform_admin() $$;
+  WHERE pelorant_platform_admin() $$;
 -- The newest stored safety results for one version of the code. The service role can't read or write the table itself.
-CREATE FUNCTION assay_safety_checks(version text) RETURNS TABLE (check_name text, state text, attempts integer, failures integer, not_tried integer, ran_at timestamptz)
+CREATE FUNCTION pelorant_safety_checks(version text) RETURNS TABLE (check_name text, state text, attempts integer, failures integer, not_tried integer, ran_at timestamptz)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS
 $$ SELECT DISTINCT ON (s.check_name) s.check_name, s.state, s.attempts, s.failures, s.not_tried, s.ran_at FROM safety_checks s WHERE s.code_version = version
    ORDER BY s.check_name, s.ran_at DESC, s.stored_at DESC $$;
 -- An organisation admin may see who holds access to their organisation.
-CREATE FUNCTION assay_grant_holders() RETURNS TABLE (admin_id uuid, name text) LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS
-$$ SELECT DISTINCT u.user_id, u.name FROM access_grants g JOIN users u ON u.user_id = g.admin_id WHERE g.org_id = assay_org() AND assay_org_admin() $$;
+CREATE FUNCTION pelorant_grant_holders() RETURNS TABLE (admin_id uuid, name text) LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS
+$$ SELECT DISTINCT u.user_id, u.name FROM access_grants g JOIN users u ON u.user_id = g.admin_id WHERE g.org_id = pelorant_org() AND pelorant_org_admin() $$;
 
 -- Signing in happens before an organisation is known.
-CREATE FUNCTION assay_refresh_lookup(token_hash text) RETURNS TABLE (auth_session_id uuid, user_id uuid, org_id uuid, family_id uuid, family_started_at timestamptz, expires_at timestamptz, revoked_at timestamptz)
+CREATE FUNCTION pelorant_refresh_lookup(token_hash text) RETURNS TABLE (auth_session_id uuid, user_id uuid, org_id uuid, family_id uuid, family_started_at timestamptz, expires_at timestamptz, revoked_at timestamptz)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS
 $$ SELECT s.auth_session_id, s.user_id, u.org_id, s.family_id, s.family_started_at, s.expires_at, s.revoked_at FROM auth_sessions s JOIN users u ON u.user_id = s.user_id
    WHERE s.token_sha256 = token_hash AND u.active $$;
-CREATE FUNCTION assay_sign_in_lookup(address text) RETURNS TABLE (user_id uuid, org_id uuid, password_hash text)
+CREATE FUNCTION pelorant_sign_in_lookup(address text) RETURNS TABLE (user_id uuid, org_id uuid, password_hash text)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS
 $$ SELECT u.user_id, u.org_id, u.password_hash FROM users u WHERE lower(u.email) = lower(address) AND u.active $$;
 
@@ -293,54 +293,54 @@ BEGIN
   FOREACH t IN ARRAY ARRAY['domains','role_assignments','groups','group_members','indexes','releases','prompts','domain_traffic','traffic_history',
     'tombstones','eval_runs','sealed_looks','question_results','gate_decisions','test_questions'] LOOP
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t); EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', t);
-    EXECUTE format('CREATE POLICY tenant ON %I USING (org_id = assay_org() AND (SELECT assay_may_read_content()))', t);
+    EXECUTE format('CREATE POLICY tenant ON %I USING (org_id = pelorant_org() AND (SELECT pelorant_may_read_content()))', t);
   END LOOP;
   -- Rows that also depend on a readable document. The inner query is itself under row security.
   FOREACH t IN ARRAY ARRAY['document_versions','parsed_versions','chunks'] LOOP
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t); EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', t);
-    EXECUTE format('CREATE POLICY tenant ON %1$I USING (org_id = assay_org() AND EXISTS (SELECT 1 FROM documents d WHERE d.org_id = %1$I.org_id AND d.document_id = %1$I.document_id))', t);
+    EXECUTE format('CREATE POLICY tenant ON %1$I USING (org_id = pelorant_org() AND EXISTS (SELECT 1 FROM documents d WHERE d.org_id = %1$I.org_id AND d.document_id = %1$I.document_id))', t);
   END LOOP;
   -- Rows that hang off a trace.
   FOREACH t IN ARRAY ARRAY['diagnoses','human_labels','judge_verdicts'] LOOP
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t); EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', t);
-    EXECUTE format('CREATE POLICY tenant ON %1$I USING (org_id = assay_org() AND EXISTS (SELECT 1 FROM traces x WHERE x.org_id = %1$I.org_id AND x.trace_id = %1$I.trace_id))', t);
+    EXECUTE format('CREATE POLICY tenant ON %1$I USING (org_id = pelorant_org() AND EXISTS (SELECT 1 FROM traces x WHERE x.org_id = %1$I.org_id AND x.trace_id = %1$I.trace_id))', t);
   END LOOP;
   FOREACH t IN ARRAY ARRAY['orgs','users','auth_sessions','access_grants','audit_log','config_values','documents','sessions','traces','jobs','embeddings'] LOOP
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t); EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', t);
   END LOOP;
 END $$;
 
-CREATE POLICY tenant ON orgs USING (org_id = assay_org() OR (SELECT assay_platform_admin())) WITH CHECK (org_id = assay_org());
-CREATE POLICY tenant ON users USING ((org_id = assay_org() AND (SELECT assay_may_read_content())) OR user_id = assay_user()) WITH CHECK (org_id = assay_org());
-CREATE POLICY own ON auth_sessions USING (user_id = assay_user())
-  WITH CHECK (user_id = assay_user() AND org_id IS NOT DISTINCT FROM (SELECT u.org_id FROM users u WHERE u.user_id = assay_user()));
-CREATE POLICY tenant ON access_grants USING (org_id = assay_org() AND ((SELECT assay_may_read_content()) OR admin_id = assay_user())) WITH CHECK (org_id = assay_org() AND (SELECT assay_member()));
-CREATE POLICY readable ON audit_log FOR SELECT USING ((org_id = assay_org() AND (SELECT assay_may_read_content())) OR (org_id IS NULL AND (SELECT assay_platform_admin())));
-CREATE POLICY append ON audit_log FOR INSERT WITH CHECK (org_id IS NOT DISTINCT FROM assay_org());
+CREATE POLICY tenant ON orgs USING (org_id = pelorant_org() OR (SELECT pelorant_platform_admin())) WITH CHECK (org_id = pelorant_org());
+CREATE POLICY tenant ON users USING ((org_id = pelorant_org() AND (SELECT pelorant_may_read_content())) OR user_id = pelorant_user()) WITH CHECK (org_id = pelorant_org());
+CREATE POLICY own ON auth_sessions USING (user_id = pelorant_user())
+  WITH CHECK (user_id = pelorant_user() AND org_id IS NOT DISTINCT FROM (SELECT u.org_id FROM users u WHERE u.user_id = pelorant_user()));
+CREATE POLICY tenant ON access_grants USING (org_id = pelorant_org() AND ((SELECT pelorant_may_read_content()) OR admin_id = pelorant_user())) WITH CHECK (org_id = pelorant_org() AND (SELECT pelorant_member()));
+CREATE POLICY readable ON audit_log FOR SELECT USING ((org_id = pelorant_org() AND (SELECT pelorant_may_read_content())) OR (org_id IS NULL AND (SELECT pelorant_platform_admin())));
+CREATE POLICY append ON audit_log FOR INSERT WITH CHECK (org_id IS NOT DISTINCT FROM pelorant_org());
 -- Platform defaults hold no tenant data, so any signed-in person or job reads them. Only platform admins change them.
-CREATE POLICY readable ON config_values FOR SELECT USING ((org_id IS NULL AND (assay_user() IS NOT NULL OR (SELECT assay_system())))
-  OR (org_id = assay_org() AND (SELECT assay_may_read_content())));
-CREATE POLICY writable ON config_values USING ((org_id = assay_org() AND (SELECT assay_may_read_content())) OR (org_id IS NULL AND (SELECT assay_platform_admin())));
+CREATE POLICY readable ON config_values FOR SELECT USING ((org_id IS NULL AND (pelorant_user() IS NOT NULL OR (SELECT pelorant_system())))
+  OR (org_id = pelorant_org() AND (SELECT pelorant_may_read_content())));
+CREATE POLICY writable ON config_values USING ((org_id = pelorant_org() AND (SELECT pelorant_may_read_content())) OR (org_id IS NULL AND (SELECT pelorant_platform_admin())));
 -- A deleted document disappears at once for people and for evals that answer as a group. Other jobs still see it, to purge it.
-CREATE FUNCTION assay_purging() RETURNS boolean LANGUAGE sql STABLE AS
-$$ SELECT assay_system() AND nullif(current_setting('assay.groups', true), '') IS NULL $$;
-CREATE POLICY readable ON documents USING (org_id = assay_org() AND (SELECT assay_may_read_content()) AND (deleted_at IS NULL OR (SELECT assay_purging()))
-  AND EXISTS (SELECT 1 FROM assay_access() a WHERE a.domain_id = documents.domain_id AND (a.every_group OR a.group_ids && documents.access_groups)));
-CREATE POLICY own ON sessions USING (org_id = assay_org() AND (SELECT assay_may_read_content()) AND (user_id = assay_user() OR (SELECT assay_system())
-  OR EXISTS (SELECT 1 FROM assay_access() a WHERE a.domain_id = sessions.domain_id AND a.every_group)));
+CREATE FUNCTION pelorant_purging() RETURNS boolean LANGUAGE sql STABLE AS
+$$ SELECT pelorant_system() AND nullif(current_setting('pelorant.groups', true), '') IS NULL $$;
+CREATE POLICY readable ON documents USING (org_id = pelorant_org() AND (SELECT pelorant_may_read_content()) AND (deleted_at IS NULL OR (SELECT pelorant_purging()))
+  AND EXISTS (SELECT 1 FROM pelorant_access() a WHERE a.domain_id = documents.domain_id AND (a.every_group OR a.group_ids && documents.access_groups)));
+CREATE POLICY own ON sessions USING (org_id = pelorant_org() AND (SELECT pelorant_may_read_content()) AND (user_id = pelorant_user() OR (SELECT pelorant_system())
+  OR EXISTS (SELECT 1 FROM pelorant_access() a WHERE a.domain_id = sessions.domain_id AND a.every_group)));
 -- People see their own traces. Owners, admins and reviewers of the domain see the rest, but a trace shows only if every document in it is readable.
-CREATE FUNCTION assay_reviews(d uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS
-$$ SELECT EXISTS (SELECT 1 FROM role_assignments r WHERE r.org_id = assay_org() AND r.user_id = assay_user() AND r.role = 'reviewer' AND r.domain_id = d) $$;
+CREATE FUNCTION pelorant_reviews(d uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS
+$$ SELECT EXISTS (SELECT 1 FROM role_assignments r WHERE r.org_id = pelorant_org() AND r.user_id = pelorant_user() AND r.role = 'reviewer' AND r.domain_id = d) $$;
 -- The access lookups run once for a query, not once for a row, so long lists stay fast.
-CREATE POLICY readable ON traces USING (org_id = assay_org() AND (SELECT assay_may_read_content()) AND ((SELECT assay_system())
-  OR domain_id = ANY(ARRAY(SELECT a.domain_id FROM assay_access() a WHERE a.every_group))
-  OR (domain_id = ANY(ARRAY(SELECT a.domain_id FROM assay_access() a)) AND (user_id = (SELECT assay_user()) OR assay_reviews(domain_id))
+CREATE POLICY readable ON traces USING (org_id = pelorant_org() AND (SELECT pelorant_may_read_content()) AND ((SELECT pelorant_system())
+  OR domain_id = ANY(ARRAY(SELECT a.domain_id FROM pelorant_access() a WHERE a.every_group))
+  OR (domain_id = ANY(ARRAY(SELECT a.domain_id FROM pelorant_access() a)) AND (user_id = (SELECT pelorant_user()) OR pelorant_reviews(domain_id))
       AND NOT EXISTS (SELECT 1 FROM unnest(traces.documents) x WHERE NOT EXISTS (SELECT 1 FROM documents d WHERE d.org_id = traces.org_id AND d.document_id = x)))));
 -- Someone who loses access while their answer is written still leaves a record. Reading it back needs the policy above.
-CREATE POLICY append ON traces FOR INSERT WITH CHECK (org_id = assay_org() AND user_id = assay_user());
+CREATE POLICY append ON traces FOR INSERT WITH CHECK (org_id = pelorant_org() AND user_id = pelorant_user());
 -- Vectors can be turned back into rough text, so only jobs and the people who run the domain reach them.
-CREATE POLICY managed ON embeddings USING (org_id = assay_org() AND (SELECT assay_may_read_content()) AND assay_manages(domain_id));
-CREATE POLICY tenant ON jobs USING ((org_id = assay_org() AND (SELECT assay_may_read_content())) OR (SELECT assay_system()));
+CREATE POLICY managed ON embeddings USING (org_id = pelorant_org() AND (SELECT pelorant_may_read_content()) AND pelorant_manages(domain_id));
+CREATE POLICY tenant ON jobs USING ((org_id = pelorant_org() AND (SELECT pelorant_may_read_content())) OR (SELECT pelorant_system()));
 
 -- Restrictive policies are added to the ones above: both must agree before a row is written.
 DO $$
@@ -351,30 +351,30 @@ BEGIN
       'documents','document_versions','parsed_versions','chunks','indexes','releases','domain_traffic','traffic_history','tombstones',
       'eval_runs','sealed_looks','question_results','gate_decisions','config_values','test_questions','jobs'] LOOP
       test := CASE
-        WHEN t IN ('orgs','users','role_assignments','groups','group_members','access_grants','domains') THEN '(SELECT assay_org_admin())'
-        WHEN t IN ('document_versions','parsed_versions') THEN format('EXISTS (SELECT 1 FROM documents d WHERE d.org_id = %1$I.org_id AND d.document_id = %1$I.document_id AND assay_manages(d.domain_id))', t)
-        WHEN t IN ('sealed_looks','chunks','documents','indexes','releases','domain_traffic','traffic_history','tombstones','eval_runs') THEN 'assay_manages(domain_id)'
-        WHEN t = 'test_questions' THEN 'assay_manages(domain_id) OR assay_reviews(domain_id)'
-        WHEN t IN ('question_results','gate_decisions') THEN '(SELECT assay_system())'
-        WHEN t = 'config_values' THEN 'CASE WHEN org_id IS NULL THEN (SELECT assay_platform_admin()) WHEN domain_id IS NULL THEN (SELECT assay_org_admin()) ELSE assay_manages(domain_id) END'
-        ELSE '(SELECT assay_org_admin()) OR EXISTS (SELECT 1 FROM role_assignments r WHERE r.org_id = assay_org() AND r.user_id = assay_user() AND r.role = ''domain_owner'')' END;
+        WHEN t IN ('orgs','users','role_assignments','groups','group_members','access_grants','domains') THEN '(SELECT pelorant_org_admin())'
+        WHEN t IN ('document_versions','parsed_versions') THEN format('EXISTS (SELECT 1 FROM documents d WHERE d.org_id = %1$I.org_id AND d.document_id = %1$I.document_id AND pelorant_manages(d.domain_id))', t)
+        WHEN t IN ('sealed_looks','chunks','documents','indexes','releases','domain_traffic','traffic_history','tombstones','eval_runs') THEN 'pelorant_manages(domain_id)'
+        WHEN t = 'test_questions' THEN 'pelorant_manages(domain_id) OR pelorant_reviews(domain_id)'
+        WHEN t IN ('question_results','gate_decisions') THEN '(SELECT pelorant_system())'
+        WHEN t = 'config_values' THEN 'CASE WHEN org_id IS NULL THEN (SELECT pelorant_platform_admin()) WHEN domain_id IS NULL THEN (SELECT pelorant_org_admin()) ELSE pelorant_manages(domain_id) END'
+        ELSE '(SELECT pelorant_org_admin()) OR EXISTS (SELECT 1 FROM role_assignments r WHERE r.org_id = pelorant_org() AND r.user_id = pelorant_user() AND r.role = ''domain_owner'')' END;
       EXECUTE format('CREATE POLICY %I ON %I AS RESTRICTIVE FOR %s ', 'guard_' || lower(c), t, c)
         || CASE c WHEN 'INSERT' THEN 'WITH CHECK (' || test || ')' ELSE 'USING (' || test || ')' END;
     END LOOP;
   END LOOP;
 END $$;
 
-GRANT USAGE ON SCHEMA public TO assay_app;
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO assay_app;
-REVOKE UPDATE, DELETE, TRUNCATE ON audit_log, traffic_history, sealed_looks, gate_decisions FROM assay_app;
+GRANT USAGE ON SCHEMA public TO pelorant_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO pelorant_app;
+REVOKE UPDATE, DELETE, TRUNCATE ON audit_log, traffic_history, sealed_looks, gate_decisions FROM pelorant_app;
 -- A manifest never changes. Only the "amended" mark may.
-REVOKE ALL ON safety_checks FROM assay_app;
-REVOKE UPDATE, DELETE ON releases FROM assay_app; GRANT UPDATE (amended_at, note) ON releases TO assay_app;
--- Nobody reads a password hash except through assay_sign_in_lookup.
-REVOKE SELECT, UPDATE ON users FROM assay_app;
-GRANT SELECT (user_id, org_id, email, name, platform_admin, active, created_at), UPDATE (email, name, active) ON users TO assay_app;
+REVOKE ALL ON safety_checks FROM pelorant_app;
+REVOKE UPDATE, DELETE ON releases FROM pelorant_app; GRANT UPDATE (amended_at, note) ON releases TO pelorant_app;
+-- Nobody reads a password hash except through pelorant_sign_in_lookup.
+REVOKE SELECT, UPDATE ON users FROM pelorant_app;
+GRANT SELECT (user_id, org_id, email, name, platform_admin, active, created_at), UPDATE (email, name, active) ON users TO pelorant_app;
 -- The database sets a grant's start, so nobody can stretch the 7-day limit. A grant only ever changes by being revoked.
-REVOKE INSERT, UPDATE, DELETE ON access_grants FROM assay_app;
-GRANT INSERT (org_id, grant_id, admin_id, granted_by, reason, expires_at), UPDATE (revoked_at) ON access_grants TO assay_app;
+REVOKE INSERT, UPDATE, DELETE ON access_grants FROM pelorant_app;
+GRANT INSERT (org_id, grant_id, admin_id, granted_by, reason, expires_at), UPDATE (revoked_at) ON access_grants TO pelorant_app;
 REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC;
-GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO assay_app;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO pelorant_app;

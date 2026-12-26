@@ -18,21 +18,21 @@ from typing import Any
 
 import httpx
 import pytest
-from assay_platform.core.app import create_app
-from assay_platform.core.db import Database
-from assay_platform.core.jobs import JobWorker
-from assay_platform.core.settings import REPO_ROOT, Settings
-from assay_platform.files.store import ObjectStore
-from assay_platform.ingest.models import ModelLayer
-from assay_platform.ingest.work import Services, run_one
-from assay_platform.store.vectors import Vectors, collection_name
+from pelorant_platform.core.app import create_app
+from pelorant_platform.core.db import Database
+from pelorant_platform.core.jobs import JobWorker
+from pelorant_platform.core.settings import REPO_ROOT, Settings
+from pelorant_platform.files.store import ObjectStore
+from pelorant_platform.ingest.models import ModelLayer
+from pelorant_platform.ingest.work import Services, run_one
+from pelorant_platform.store.vectors import Vectors, collection_name
 from qdrant_client import QdrantClient
 
 from tests.support import Api, Tenant, User, World
 
 QDRANT = "http://127.0.0.1:56333"
 DIMENSIONS = 64
-MODELS_BINARY = REPO_ROOT / "target" / "debug" / "assay-models"
+MODELS_BINARY = REPO_ROOT / "target" / "debug" / "pelorant-models"
 
 
 def free_port() -> int:
@@ -56,7 +56,7 @@ class StubModels:
 @pytest.fixture(scope="session")
 def stub_models(settings: Settings) -> Iterator[StubModels]:
     if not MODELS_BINARY.exists():
-        pytest.skip("build the model layer first: cargo build -p assay-models")
+        pytest.skip("build the model layer first: cargo build -p pelorant-models")
     folder = Path(tempfile.mkdtemp())
     model = f"stub-{secrets.token_hex(4)}"  # its own Qdrant collection, on a shared Qdrant
     (folder / "models.toml").write_text(
@@ -72,10 +72,10 @@ def stub_models(settings: Settings) -> Iterator[StubModels]:
             [str(MODELS_BINARY)],
             env={
                 "MODELS_TOKEN": settings.secret("models_token"),
-                "ASSAY_MODELS_CONFIG": str(folder / "models.toml"),
-                "ASSAY_MODELS_ADDR": f"127.0.0.1:{port}",
-                "ASSAY_SPEND_DIR": str(folder),
-                "ASSAY_SPEND_INIT": "yes",
+                "PELORANT_MODELS_CONFIG": str(folder / "models.toml"),
+                "PELORANT_MODELS_ADDR": f"127.0.0.1:{port}",
+                "PELORANT_SPEND_DIR": str(folder),
+                "PELORANT_SPEND_INIT": "yes",
             },
             stdout=out,
             stderr=out,
@@ -89,10 +89,10 @@ def stub_models(settings: Settings) -> Iterator[StubModels]:
             time.sleep(0.1)
     made = StubModels(url, model, log)
     patch = pytest.MonkeyPatch()
-    patch.setenv("ASSAY_MODELS_URL", url)
-    patch.setenv("ASSAY_QDRANT_URL", QDRANT)
-    patch.setenv("ASSAY_S3_BUCKET", settings.s3_bucket)
-    patch.setenv("ASSAY_DB_NAME", settings.db_name)
+    patch.setenv("PELORANT_MODELS_URL", url)
+    patch.setenv("PELORANT_QDRANT_URL", QDRANT)
+    patch.setenv("PELORANT_S3_BUCKET", settings.s3_bucket)
+    patch.setenv("PELORANT_DB_NAME", settings.db_name)
     try:
         yield made
     finally:
@@ -134,14 +134,14 @@ def run_worker(
 ) -> subprocess.CompletedProcess[str]:
     """Run the worker command until nothing is waiting, or until it kills itself."""
     env = os.environ | {
-        "ASSAY_SECRETS_DIR": str(settings.secrets_dir),
-        "ASSAY_DB_NAME": settings.db_name,
-        "ASSAY_S3_BUCKET": settings.s3_bucket,
-        "ASSAY_MODELS_URL": models.url,
-        "ASSAY_QDRANT_URL": QDRANT,
-        "ASSAY_TEST_ONCE": "1",
-        "ASSAY_TEST_CRASH": crash or "",
-        "ASSAY_TEST_EMBED_LOG": str(embed_log or ""),
+        "PELORANT_SECRETS_DIR": str(settings.secrets_dir),
+        "PELORANT_DB_NAME": settings.db_name,
+        "PELORANT_S3_BUCKET": settings.s3_bucket,
+        "PELORANT_MODELS_URL": models.url,
+        "PELORANT_QDRANT_URL": QDRANT,
+        "PELORANT_TEST_ONCE": "1",
+        "PELORANT_TEST_CRASH": crash or "",
+        "PELORANT_TEST_EMBED_LOG": str(embed_log or ""),
     }
     return subprocess.run(  # noqa: S603 (our own script)
         [sys.executable, str(Path(__file__).with_name("ingest_worker.py"))],
@@ -319,6 +319,6 @@ def zip_bomb() -> bytes:
 
 
 def need_parser_models() -> None:
-    folder = Path(os.environ.get("ASSAY_PARSER_MODELS", REPO_ROOT / ".data" / "parser-models"))
+    folder = Path(os.environ.get("PELORANT_PARSER_MODELS", REPO_ROOT / ".data" / "parser-models"))
     if not (folder / "docling-project--docling-layout-heron").is_dir():
-        pytest.skip(f"fetch the parser's models first: python -m assay_platform.parse.fetch {folder}")
+        pytest.skip(f"fetch the parser's models first: python -m pelorant_platform.parse.fetch {folder}")

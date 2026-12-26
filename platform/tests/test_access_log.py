@@ -3,9 +3,9 @@
 import logging
 
 import pytest
-from assay_platform.core import access_log
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from pelorant_platform.core import access_log
 
 
 def test_the_access_log_keeps_ids_and_nothing_a_person_typed(caplog: pytest.LogCaptureFixture) -> None:
@@ -19,13 +19,13 @@ def test_the_access_log_keeps_ids_and_nothing_a_person_typed(caplog: pytest.LogC
     access_log.log.addHandler(caplog.handler)
     document = "0199a3a4-1c2b-7def-8a90-0123456789ab"
     try:
-        with caplog.at_level(logging.INFO, "assay.access"):
+        with caplog.at_level(logging.INFO, "pelorant.access"):
             client = TestClient(app)
             client.get(f"/documents/{document}/versions/Redundancy%20terms?q=severance+pay")
             client.get("/salaries-of/Ada%20Byron?title=secret")
     finally:
         access_log.log.removeHandler(caplog.handler)
-    said = [r.getMessage().rsplit(" ", 1)[0] for r in caplog.records if r.name == "assay.access"]
+    said = [r.getMessage().rsplit(" ", 1)[0] for r in caplog.records if r.name == "pelorant.access"]
     assert said == [
         f"GET /documents/{document}/versions/{{version}} 200",
         "GET (no such route) 404",

@@ -9,9 +9,9 @@ from collections.abc import Callable
 from typing import Any
 
 import pytest
-from assay_platform.core.app import build_app
 from attack import ids_of, nothing, same_reply
 from client import Person, Site
+from pelorant_platform.core.app import build_app
 from world import World, pairs
 
 Ids = dict[str, str]

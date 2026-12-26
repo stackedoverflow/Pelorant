@@ -8,10 +8,10 @@ from uuid import UUID
 
 import jsonschema
 import pytest
-from assay_platform.core.settings import REPO_ROOT
-from assay_platform.ingest.models import ModelFailed, ModelLayer
-from assay_platform.ingest.work import Services
-from assay_platform.releases.manifest import digest
+from pelorant_platform.core.settings import REPO_ROOT
+from pelorant_platform.ingest.models import ModelFailed, ModelLayer
+from pelorant_platform.ingest.work import Services
+from pelorant_platform.releases.manifest import digest
 from qdrant_client import QdrantClient
 from sqlalchemy import text
 
@@ -224,7 +224,7 @@ async def test_search_is_narrowed_before_the_change_is_saved_stubbed(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """If saving fails after the index was narrowed, search is narrower than the database, never wider."""
-    from assay_platform.core import audit
+    from pelorant_platform.core import audit
 
     document_id = await domain.add("leave.md", LEAVE)
     await drain(services)

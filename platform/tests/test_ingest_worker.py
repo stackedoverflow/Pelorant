@@ -9,8 +9,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from assay_platform.core.settings import REPO_ROOT, Settings
-from assay_platform.ingest.work import KINDS, Services, _handlers, run_one
+from pelorant_platform.core.settings import REPO_ROOT, Settings
+from pelorant_platform.ingest.work import KINDS, Services, _handlers, run_one
 from qdrant_client import QdrantClient
 
 from tests.ingest_support import Domain, StubModels, run_worker
@@ -34,9 +34,9 @@ async def test_the_worker_as_shipped_parses_an_upload_stubbed(
     domain: Domain, settings: Settings, stub_models: StubModels
 ) -> None:
     document_id = await domain.add("leave.md", TEXT)
-    env = os.environ | {"ASSAY_SECRETS_DIR": str(settings.secrets_dir)}
+    env = os.environ | {"PELORANT_SECRETS_DIR": str(settings.secrets_dir)}
     worker = await asyncio.create_subprocess_exec(
-        *(sys.executable, "-m", "assay_platform.core.cli", "work", "--without", "eval.run"),
+        *(sys.executable, "-m", "pelorant_platform.core.cli", "work", "--without", "eval.run"),
         env=env,
         stderr=asyncio.subprocess.PIPE,
     )

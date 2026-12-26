@@ -7,11 +7,11 @@ from collections.abc import Callable
 from typing import Any
 
 import pytest
-from assay_evals.metrics.query import fused_order, mrr, ndcg, recall
-from assay_evals.metrics.ranking import ndcg_at_k, order_by_score, recall_at_k, reciprocal_rank
-from assay_evals.metrics.records import Gold, Trace
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
+from pelorant_evals.metrics.query import fused_order, mrr, ndcg, recall
+from pelorant_evals.metrics.ranking import ndcg_at_k, order_by_score, recall_at_k, reciprocal_rank
+from pelorant_evals.metrics.records import Gold, Trace
 
 # ir_measures has no ready-built package for Linux on ARM; everywhere else it must import.
 HAS_REFERENCE = sys.platform == "darwin" or platform.machine() == "x86_64"

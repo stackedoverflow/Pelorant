@@ -13,8 +13,8 @@ export interface ApiError { error: { code: string; message: string } }
 // This API serves its routes without /api. The site in front of it removes that prefix. The refresh token lives only in a cookie the page can't read: HttpOnly, SameSite=Strict, Path=/api/session,
 // Secure unless the site is on a loopback address. Tokens below stay in memory, never in browser storage.
 // POST   /session          { email, password }  -> Session
-// POST   /session/refresh  (header X-Assay: 1)  -> Session. One at a time; tabs share a lock.
-// DELETE /session          (header X-Assay: 1)  -> 204
+// POST   /session/refresh  (header X-Pelorant: 1)  -> Session. One at a time; tabs share a lock.
+// DELETE /session          (header X-Pelorant: 1)  -> 204
 // The site serves the web app, /api (this API) and /v1 (the gateway) from one address, so no cross-site rule is needed.
 export interface Session { access_token: string; gateway_token: string | null; expires_at: string }
 // GET /me -> Me. A person belongs to one organisation. `actions` maps a name from permissions.json to how far it reaches

@@ -2,10 +2,10 @@
 
 use std::time::{Duration, Instant};
 
-use assay_gateway::app::Budgets;
-use assay_gateway::canonical::sha256_hex;
-use assay_gateway::files::object_key;
 use futures_util::StreamExt;
+use pelorant_gateway::app::Budgets;
+use pelorant_gateway::canonical::sha256_hex;
+use pelorant_gateway::files::object_key;
 use serde_json::{Value, json};
 
 use crate::harness::{Gateway, Options, parse_events, passage, patient, stage, why};

@@ -3,7 +3,7 @@ uv run ruff check .
 uv run ruff format --check .
 uv run mypy evals platform
 uv run python scripts/check_boundaries.py
-uv run python -m assay_platform.store.lint
+uv run python -m pelorant_platform.store.lint
 docker compose config --quiet
 uv run python platform/tests/ingest_measure.py
 scripts/heavy docker build -q -f platform/Dockerfile -t ingest-test-platform .

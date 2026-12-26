@@ -12,8 +12,8 @@ use axum::http::{Method, StatusCode};
 use axum::response::{IntoResponse, Response};
 use serde_json::{Value, json};
 
-use assay_gateway::canonical::sha256_hex;
-use assay_gateway::files::object_key;
+use pelorant_gateway::canonical::sha256_hex;
+use pelorant_gateway::files::object_key;
 
 use crate::harness::{FILES, Gateway, Options, valid_trace};
 use crate::world::{Org, doc};

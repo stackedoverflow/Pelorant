@@ -6,9 +6,9 @@ ifeq ($(ARCH),x86_64)
 export RERANK_IMAGE_TAG := cpu-1.10.1
 endif
 PKG ?= all
-export ASSAY_UID := $(shell id -u)
+export PELORANT_UID := $(shell id -u)
 # Built into the platform's image. `changed` when there are uncommitted changes, which matches nothing.
-export ASSAY_CODE_VERSION := $(shell scripts/code-version)
+export PELORANT_CODE_VERSION := $(shell scripts/code-version)
 
 .PHONY: python-packages fixtures fixtures-check help dev down test test-python test-rust test-web lint lint-python lint-rust lint-web lint-boundaries reset stack-check evidence golden
 
@@ -21,7 +21,7 @@ help: ## Show this list
 dev: .data/rerank-model ## Start everything and wait until it is ready
 	@mkdir -p .data/secrets .spend && chmod 700 .data .spend
 	docker compose up -d --wait
-	uv run assay-platform migrate
+	uv run pelorant-platform migrate
 
 down: ## Stop everything and keep all data
 	docker compose down
@@ -32,8 +32,8 @@ test: test-python test-rust test-web ## Run every test
 python-packages:
 	@uv sync -q --all-packages --all-extras
 
-.data/parser-models: platform/src/assay_platform/parse/fetch.py
-	uv run python -m assay_platform.parse.fetch $@ && touch $@
+.data/parser-models: platform/src/pelorant_platform/parse/fetch.py
+	uv run python -m pelorant_platform.parse.fetch $@ && touch $@
 
 test-python: python-packages .data/parser-models
 	uv run pytest
@@ -75,7 +75,7 @@ evidence: ## Run a package's checks and save their real output (PKG=name)
 	scripts/evidence $(PKG)
 
 reset: ## Delete local databases and files. Asks first. Keeps the spending record
-	@read -p "Delete all local Assay databases and uploaded files? Type yes: " a && [ "$$a" = yes ]
+	@read -p "Delete all local Pelorant databases and uploaded files? Type yes: " a && [ "$$a" = yes ]
 	docker compose down --volumes
 	rm -rf .data
 	@echo "Done. The spending record in .spend/ was kept."

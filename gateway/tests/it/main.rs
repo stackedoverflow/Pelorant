@@ -1,6 +1,6 @@
 //! Tests on the real local Postgres, Qdrant and SeaweedFS (`make dev`). Only the model layer is
 //! stubbed. Each test makes its own `test_gateway_*` database, collection and bucket and removes
-//! them; the `assay` database is never touched.
+//! them; the `pelorant` database is never touched.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 

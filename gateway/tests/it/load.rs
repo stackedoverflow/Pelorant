@@ -1,14 +1,14 @@
 //! Load at a fixed request rate. Requests leave on a timetable whether or not earlier ones
 //! have come back, and latency counts from the time each was due, so a slow gateway can't hide
 //! its delay. Run by hand; writes a run file under `evals/runs/gateway-load/`:
-//! `scripts/heavy cargo test --release -p assay-gateway --test it -- --ignored load_at --nocapture`
+//! `scripts/heavy cargo test --release -p pelorant-gateway --test it -- --ignored load_at --nocapture`
 
 use std::collections::HashMap;
 use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use assay_gateway::app::Budgets;
+use pelorant_gateway::app::Budgets;
 use serde_json::{Value, json};
 use tokio::time::Instant;
 
@@ -336,7 +336,7 @@ async fn load_at_a_fixed_rate_stubbed() {
     let dirty = !command("git", &["status", "--porcelain", "--", "gateway"]).is_empty();
     let day = command("date", &["-u", "+%Y-%m-%d"]);
     let head = json!({
-        "what": "assay gateway under load at a fixed request rate",
+        "what": "pelorant gateway under load at a fixed request rate",
         "model_layer": "a stub in the test process: no model ran, and its delays are made up",
         "stub_delays_ms": { "embed": EMBED_MS, "rerank": RERANK_MS, "answer": ANSWER_MS },
         "setup": "release build; gateway, stub and load generator share one process; Postgres, \

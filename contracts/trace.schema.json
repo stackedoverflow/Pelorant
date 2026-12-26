@@ -142,7 +142,7 @@
      "type": "null"
     }
    ],
-   "description": "Time during which at least one call to a model, Qdrant, Postgres or file storage was outstanding. Calls side by side count once. total_us minus this is Assay's own time"
+   "description": "Time during which at least one call to a model, Qdrant, Postgres or file storage was outstanding. Calls side by side count once. total_us minus this is Pelorant's own time"
   },
   "first_token_us": {
    "anyOf": [
@@ -538,7 +538,7 @@
     "waiting_us": {
      "type": "integer",
      "minimum": 0,
-     "description": "The part of this stage during which at least one call to a model, Qdrant, Postgres or file storage was outstanding. Calls side by side count once. The rest is Assay's own work. Left out when it wasn't recorded, which is not the same as 0"
+     "description": "The part of this stage during which at least one call to a model, Qdrant, Postgres or file storage was outstanding. Calls side by side count once. The rest is Pelorant's own work. Left out when it wasn't recorded, which is not the same as 0"
     }
    },
    "description": "`start_us` counts from the start of the request, so parallel stages overlap"

@@ -1,8 +1,8 @@
-# Assay: product and engineering spec
+# Pelorant: product and engineering spec
 
-Assay is a self-hosted RAG platform for many organisations and many knowledge domains. Its job is to prove, for each organisation and domain, that answers are good and that a change made them better.
+Pelorant is a self-hosted RAG platform for many organisations and many knowledge domains. Its job is to prove, for each organisation and domain, that answers are good and that a change made them better.
 
-"Assay" is a working name (the test that proves how pure a metal is). Check that it is free on GitHub, crates.io and PyPI before publishing.
+The name is coined from *pelorus*, the ship's instrument a navigator uses to take bearings on known landmarks. On 27 December 2026 it was free on GitHub, crates.io, PyPI and npm. The official trademark registers have not been searched.
 
 This file is the contract. If a prompt and this file disagree, this file wins. If something here is wrong or impossible, stop and say so. Do not quietly work around it.
 
@@ -256,7 +256,7 @@ Rules:
 
 ### 5.1 Idea
 
-An assay office weighs, tests and stamps metal. The interface should feel like a precise instrument: calm, exact and quick to read.
+A pelorus is a ship's sighting instrument: a fixed scale for taking bearings on known landmarks. The interface should feel like one: calm, exact and quick to read.
 
 **Colour belongs to evidence.** The interface itself is ink on cool silver. Buttons, navigation and selection use ink, not a brand colour. Blue always means the live release and gold always means the candidate, on every screen. Users should learn this in a minute.
 

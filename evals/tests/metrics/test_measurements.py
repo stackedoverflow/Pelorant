@@ -6,8 +6,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from assay_evals.metrics.answer_key import Verdict, VerdictKind, Why
-from assay_evals.metrics.measurements import (
+from pelorant_evals.metrics.answer_key import Verdict, VerdictKind, Why
+from pelorant_evals.metrics.measurements import (
     COST_EDGES_NANO,
     MEASUREMENTS,
     TIME_EDGES_MS,

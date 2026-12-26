@@ -1,5 +1,5 @@
 // Only the verifier may make a scope.
-use assay_gateway::auth::VerifiedScope;
+use pelorant_gateway::auth::VerifiedScope;
 
 fn main() {
     let org_id = uuid::Uuid::nil();

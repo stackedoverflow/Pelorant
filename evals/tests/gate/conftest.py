@@ -6,8 +6,8 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from assay_evals.gate import decide
-from assay_evals.gate.order import label_bucket, unit_order
+from pelorant_evals.gate import decide
+from pelorant_evals.gate.order import label_bucket, unit_order
 
 SEED = 7
 WIN, LOSS, TIE_RIGHT = (0.0, 1.0), (1.0, 0.0), (1.0, 1.0)

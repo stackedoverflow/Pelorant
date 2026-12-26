@@ -1,4 +1,4 @@
-"""A whole Assay of its own: model layer, gateway, platform, worker and the site in front of them.
+"""A whole Pelorant of its own: model layer, gateway, platform, worker and the site in front of them.
 
 The programs are processes and only Caddy is a container, so a planted break needs a rebuild of
 one program and nothing else. The database servers are the shared ones; the database, the bucket
@@ -23,10 +23,10 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 import httpx
-from assay_platform.core.cli import create_platform_admin, migrate
-from assay_platform.core.settings import REPO_ROOT, Settings
-from assay_platform.files.store import ObjectStore
-from assay_platform.store.vectors import collection_name
+from pelorant_platform.core.cli import create_platform_admin, migrate
+from pelorant_platform.core.settings import REPO_ROOT, Settings
+from pelorant_platform.files.store import ObjectStore
+from pelorant_platform.store.vectors import collection_name
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
@@ -108,7 +108,7 @@ def _reranker(name: str, model: Path) -> str:
             "--name",
             name,
             "--label",
-            "assay.isolation",
+            "pelorant.isolation",
             "-p",
             "127.0.0.1:0:80",
             "--cpuset-cpus",
@@ -148,11 +148,11 @@ def _reranker(name: str, model: Path) -> str:
 def _spending(logs: Path) -> dict[str, str]:
     """Where the model layer counts money. A paid run must be told the project's own record:
     a new one here would start the lifetime limit again from nothing."""
-    if "ISO_MODELS_CONFIG" in os.environ and os.environ.get("ASSAY_PAID_CALLS"):
-        if not (kept := os.environ.get("ASSAY_SPEND_DIR")):
-            raise RuntimeError("Set ASSAY_SPEND_DIR to the project's .spend folder before a paid run.")
-        return {"ASSAY_SPEND_DIR": kept}
-    return {"ASSAY_SPEND_DIR": str(logs), "ASSAY_SPEND_INIT": "yes"}
+    if "ISO_MODELS_CONFIG" in os.environ and os.environ.get("PELORANT_PAID_CALLS"):
+        if not (kept := os.environ.get("PELORANT_SPEND_DIR")):
+            raise RuntimeError("Set PELORANT_SPEND_DIR to the project's .spend folder before a paid run.")
+        return {"PELORANT_SPEND_DIR": kept}
+    return {"PELORANT_SPEND_DIR": str(logs), "PELORANT_SPEND_INIT": "yes"}
 
 
 @contextmanager
@@ -168,9 +168,9 @@ def running(
     tag = secrets.token_hex(4)
     database, bucket, model = f"iso_{tag}", f"iso-{tag}", f"iso-{tag}{model_marks}"
     shared = shared_dir()
-    secrets_dir = Path(os.environ.get("ASSAY_SECRETS_DIR", shared / "secrets"))
+    secrets_dir = Path(os.environ.get("PELORANT_SECRETS_DIR", shared / "secrets"))
     base = replace(Settings.from_env(), secrets_dir=secrets_dir)
-    os.environ["ASSAY_SECRETS_DIR"] = str(secrets_dir)
+    os.environ["PELORANT_SECRETS_DIR"] = str(secrets_dir)
     settings = replace(base, db_name=database, s3_bucket=bucket)
     server = replace(base, db_name="postgres").owner_url()
     logs = Path(tempfile.mkdtemp(prefix="iso-"))
@@ -218,11 +218,11 @@ def running(
         real = dict(os.environ) if "ISO_MODELS_CONFIG" in os.environ else {}
         p = start(
             "models",
-            [str(target / "assay-models")],
+            [str(target / "pelorant-models")],
             {
                 "MODELS_TOKEN": settings.secret("models_token"),
-                "ASSAY_MODELS_CONFIG": config,
-                "ASSAY_MODELS_ADDR": f"127.0.0.1:{ports['models']}",
+                "PELORANT_MODELS_CONFIG": config,
+                "PELORANT_MODELS_ADDR": f"127.0.0.1:{ports['models']}",
             }
             | _spending(logs)
             | real,
@@ -231,13 +231,13 @@ def running(
 
         platform_env = {
             # Without it an eval run asks whatever gateway is on the usual port.
-            "ASSAY_GATEWAY_URL": f"http://127.0.0.1:{ports['gateway']}",
-            "ASSAY_SECRETS_DIR": str(secrets_dir),
-            "ASSAY_DB_NAME": database,
-            "ASSAY_S3_BUCKET": bucket,
-            "ASSAY_MODELS_URL": models_url,
-            "ASSAY_QDRANT_URL": QDRANT,
-            "ASSAY_PARSER_MODELS": str(shared / "parser-models"),
+            "PELORANT_GATEWAY_URL": f"http://127.0.0.1:{ports['gateway']}",
+            "PELORANT_SECRETS_DIR": str(secrets_dir),
+            "PELORANT_DB_NAME": database,
+            "PELORANT_S3_BUCKET": bucket,
+            "PELORANT_MODELS_URL": models_url,
+            "PELORANT_QDRANT_URL": QDRANT,
+            "PELORANT_PARSER_MODELS": str(shared / "parser-models"),
             "HOME": str(logs),
         }
         python = sys.executable
@@ -248,7 +248,7 @@ def running(
                 "-m",
                 "uvicorn",
                 "--factory",
-                "assay_platform.core.app:create_app",
+                "pelorant_platform.core.app:create_app",
                 "--host",
                 "127.0.0.1",
                 "--port",
@@ -259,7 +259,11 @@ def running(
         _wait(f"http://127.0.0.1:{ports['platform']}/health", p, logs / "platform.log")
         start(
             "worker",
-            [python, "-c", "import sys; from assay_platform.core.cli import main; sys.exit(main(['work']))"],
+            [
+                python,
+                "-c",
+                "import sys; from pelorant_platform.core.cli import main; sys.exit(main(['work']))",
+            ],
             platform_env,
         )
 
@@ -268,24 +272,24 @@ def running(
 
         p = start(
             "gateway",
-            [str(target / "assay-gateway")],
+            [str(target / "pelorant-gateway")],
             {
-                "ASSAY_GATEWAY_ADDR": f"127.0.0.1:{ports['gateway']}",
-                "ASSAY_DATABASE_URL": f"postgres://assay_app@127.0.0.1:55432/{database}",
-                "ASSAY_DATABASE_PASSWORD_FILE": key("postgres_app"),
-                "ASSAY_QDRANT_URL": "http://127.0.0.1:56334",
-                "ASSAY_QDRANT_KEY_FILE": key("qdrant_key"),
-                "ASSAY_S3_URL": "http://127.0.0.1:58333",
-                "ASSAY_S3_BUCKET": bucket,
-                "ASSAY_S3_ACCESS_FILE": key("s3_access"),
-                "ASSAY_S3_SECRET_FILE": key("s3_secret"),
-                "ASSAY_OBJECT_MASTER_KEY_FILE": key("object_master_key"),
-                "ASSAY_MODELS_URL": models_url,
+                "PELORANT_GATEWAY_ADDR": f"127.0.0.1:{ports['gateway']}",
+                "PELORANT_DATABASE_URL": f"postgres://pelorant_app@127.0.0.1:55432/{database}",
+                "PELORANT_DATABASE_PASSWORD_FILE": key("postgres_app"),
+                "PELORANT_QDRANT_URL": "http://127.0.0.1:56334",
+                "PELORANT_QDRANT_KEY_FILE": key("qdrant_key"),
+                "PELORANT_S3_URL": "http://127.0.0.1:58333",
+                "PELORANT_S3_BUCKET": bucket,
+                "PELORANT_S3_ACCESS_FILE": key("s3_access"),
+                "PELORANT_S3_SECRET_FILE": key("s3_secret"),
+                "PELORANT_OBJECT_MASTER_KEY_FILE": key("object_master_key"),
+                "PELORANT_MODELS_URL": models_url,
                 "MODELS_TOKEN_FILE": key("models_token"),
-                "ASSAY_TOKEN_PUBLIC_KEY_FILE": key("token_public"),
+                "PELORANT_TOKEN_PUBLIC_KEY_FILE": key("token_public"),
                 # The suite asks far faster than a person; the limits have their own tests.
-                "ASSAY_USER_REQUESTS_PER_MINUTE": "1000000",
-                "ASSAY_ORG_REQUESTS_PER_MINUTE": "1000000",
+                "PELORANT_USER_REQUESTS_PER_MINUTE": "1000000",
+                "PELORANT_ORG_REQUESTS_PER_MINUTE": "1000000",
             }
             | (gateway_env or {}),
         )
@@ -302,7 +306,7 @@ def running(
                 "--name",
                 container,
                 "--label",
-                "assay.isolation",
+                "pelorant.isolation",
                 "-p",
                 "127.0.0.1:0:8080",
                 "-v",

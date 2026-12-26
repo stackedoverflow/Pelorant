@@ -7,8 +7,8 @@ use std::time::Duration;
 use futures_util::StreamExt;
 use serde_json::json;
 
-use assay_gateway::canonical::sha256_hex;
-use assay_gateway::files::object_key;
+use pelorant_gateway::canonical::sha256_hex;
+use pelorant_gateway::files::object_key;
 
 use crate::harness::{Gateway, Options, stage};
 use crate::stub::{Script, answer};

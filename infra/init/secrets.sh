@@ -29,7 +29,7 @@ done
 [ "$(wc -c < "$dir/token_public.tmp")" -eq 64 ] || { echo "Could not derive token_public." >&2; exit 1; }
 mv "$dir/token_public.tmp" "$dir/token_public"
 cat > "$dir/s3.json" <<JSON
-{"identities":[{"name":"assay","credentials":[{"accessKey":"$(cat "$dir/s3_access")","secretKey":"$(cat "$dir/s3_secret")"}],"actions":["Admin","Read","Write","List","Tagging"]}]}
+{"identities":[{"name":"pelorant","credentials":[{"accessKey":"$(cat "$dir/s3_access")","secretKey":"$(cat "$dir/s3_secret")"}],"actions":["Admin","Read","Write","List","Tagging"]}]}
 JSON
 # Each container runs as its own user, so the files must be readable inside the
 # volume. The host folder itself stays private to you.

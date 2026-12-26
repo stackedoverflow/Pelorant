@@ -108,7 +108,7 @@ async fn telemetry_carries_ids_and_figures_and_no_text_or_key_stubbed() {
         "RERANKER",
         "llm.token_count.prompt",
         "retrieval.documents.0.document.id",
-        "assay.upstream_wait_us",
+        "pelorant.upstream_wait_us",
         "generate",
     ] {
         assert!(holds(&sent, expected), "{expected} is missing");

@@ -59,7 +59,7 @@ async fn a_batch_returns_every_item_and_settles_at_batch_prices() {
     let (reserved, settled, _) = h.money();
     assert_eq!(reserved.len(), 1);
     // The failed item reports no usage, so it is charged its own worst case.
-    let failed = assay_models::tokens::worst_case_chat(["two FAKE_ITEM_500"].into_iter(), None)
+    let failed = pelorant_models::tokens::worst_case_chat(["two FAKE_ITEM_500"].into_iter(), None)
         * 63
         + 100 * 250;
     assert_eq!(settled, vec![2 * ITEM + failed]);
@@ -109,7 +109,7 @@ async fn an_unconfirmed_submit_is_found_again_and_never_sent_twice() {
 #[tokio::test]
 async fn a_submit_that_never_appears_is_given_up_at_full_cost() {
     let h = Harness::with(true, |env| {
-        env.insert("ASSAY_BATCH_LOST_AFTER_MS".into(), "100".into());
+        env.insert("PELORANT_BATCH_LOST_AFTER_MS".into(), "100".into());
     })
     .await;
     {
@@ -250,5 +250,5 @@ async fn a_refused_batch_create_fails_at_once_releases_and_is_not_sent_again() {
 }
 
 fn worst(text: &str) -> u64 {
-    assay_models::tokens::worst_case_chat([text].into_iter(), None) * 63 + 100 * 250
+    pelorant_models::tokens::worst_case_chat([text].into_iter(), None) * 63 + 100 * 250
 }

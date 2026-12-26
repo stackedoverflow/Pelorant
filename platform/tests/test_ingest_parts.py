@@ -6,15 +6,15 @@ from typing import Any
 from uuid import uuid4
 
 import pytest
-from assay_platform.core.settings import REPO_ROOT
-from assay_platform.ingest.chunk import chunk, sent_text, uncovered
-from assay_platform.ingest.purge import DELETED_TITLE, forget
-from assay_platform.parse import run
-from assay_platform.parse.run import ParseFailed, parse
-from assay_platform.parse.sniff import Refused, sniff
-from assay_platform.parse.text import DOCX, MARKDOWN, PDF, TEXT, agreement, text_problems, words
-from assay_platform.releases.manifest import digest, ids
-from assay_platform.store import lint
+from pelorant_platform.core.settings import REPO_ROOT
+from pelorant_platform.ingest.chunk import chunk, sent_text, uncovered
+from pelorant_platform.ingest.purge import DELETED_TITLE, forget
+from pelorant_platform.parse import run
+from pelorant_platform.parse.run import ParseFailed, parse
+from pelorant_platform.parse.sniff import Refused, sniff
+from pelorant_platform.parse.text import DOCX, MARKDOWN, PDF, TEXT, agreement, text_problems, words
+from pelorant_platform.releases.manifest import digest, ids
+from pelorant_platform.store import lint
 
 from tests.ingest_support import docx, need_parser_models, pdf
 
@@ -163,19 +163,19 @@ async def test_the_parser_gets_no_secrets_and_no_network(
     probe = tmp_path / "probe.py"
     probe.write_text(
         "import os, socket, sys\n"
-        "from assay_platform.parse.child import _refuse_network\n"
+        "from pelorant_platform.parse.child import _refuse_network\n"
         "sys.addaudithook(_refuse_network)\n"
         "try:\n    socket.create_connection(('127.0.0.1', 1), 1)\n    said = 'connected'\n"
         "except RuntimeError:\n    said = 'refused'\n"
         "except OSError:\n    said = 'tried'\n"
-        "open(sys.argv[1], 'w').write(said + ' ' + ' '.join(sorted(k for k in os.environ if 'ASSAY' in k or 'TOKEN' in k)))\n"
+        "open(sys.argv[1], 'w').write(said + ' ' + ' '.join(sorted(k for k in os.environ if 'PELORANT' in k or 'TOKEN' in k)))\n"
     )
-    monkeypatch.setenv("ASSAY_SECRETS_DIR", "/somewhere")
+    monkeypatch.setenv("PELORANT_SECRETS_DIR", "/somewhere")
     monkeypatch.setenv("MODELS_TOKEN", "x")
     out = tmp_path / "out"
     monkeypatch.setenv("PYTHONPATH", "")
     await run.run_limited("probe", [str(out)], seconds=30, memory=1 << 30, cwd=tmp_path)
-    assert out.read_text().strip() == "refused ASSAY_PARSER_MODELS"
+    assert out.read_text().strip() == "refused PELORANT_PARSER_MODELS"
 
 
 # The manifest ------------------------------------------------------------------

@@ -75,7 +75,7 @@ export function Shell({
       <header className="rail">
         <div className="rail-inner">
           <p className="wordmark">
-            A<span>ssay</span>
+            P<span>elorant</span>
           </p>
           <dl className="scope">
             <dt>Organisation</dt>

@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::io::{IsTerminal, Read, Write};
 
-use assay_models::{http, service::App};
+use pelorant_models::{http, service::App};
 use tracing_subscriber::EnvFilter;
 
 #[tokio::main]
@@ -10,7 +10,7 @@ async fn main() -> std::process::ExitCode {
         .filter_map(|(k, v)| Some((k.into_string().ok()?, v.into_string().ok()?)))
         .collect();
     let addr = env
-        .get("ASSAY_MODELS_ADDR")
+        .get("PELORANT_MODELS_ADDR")
         .cloned()
         .unwrap_or_else(|| "0.0.0.0:8090".into());
     if std::env::args().nth(1).as_deref() == Some("healthcheck") {
@@ -32,7 +32,7 @@ async fn main() -> std::process::ExitCode {
 
 async fn run(env: HashMap<String, String>, addr: &str) -> Result<(), String> {
     let path = env
-        .get("ASSAY_MODELS_CONFIG")
+        .get("PELORANT_MODELS_CONFIG")
         .map_or("config/models.toml", String::as_str);
     let text = std::fs::read_to_string(path)
         .map_err(|e| format!("cannot read settings {path}: {}", e.kind()))?;

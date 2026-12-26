@@ -1,7 +1,7 @@
 """For every ordered pair of tenants, nothing is read or written across the line.
 
 The table list comes from the database, so a new table fails these tests until it
-has forced row security, a policy and a seeded row. Sessions run as `assay_app`;
+has forced row security, a policy and a seeded row. Sessions run as `pelorant_app`;
 the owner only seeds and supplies rows to try to copy.
 """
 
@@ -17,9 +17,9 @@ from typing import Any
 from uuid import UUID, uuid7
 
 import pytest
-from assay_platform.core.db import Database
-from assay_platform.core.scope import SystemScope, _issue
-from assay_platform.core.settings import REPO_ROOT
+from pelorant_platform.core.db import Database
+from pelorant_platform.core.scope import SystemScope, _issue
+from pelorant_platform.core.settings import REPO_ROOT
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncConnection
@@ -118,7 +118,7 @@ async def test_every_table_forces_row_security_and_has_a_policy(world: World) ->
     rows = await world.sql(
         "SELECT n.nspname || '.' || c.relname AS name, c.relkind::text AS kind, c.relrowsecurity AS rls, "
         "c.relforcerowsecurity AS forced, pg_get_userbyid(c.relowner) AS owner, "
-        "has_table_privilege('assay_app', c.oid, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE') AS reachable, "
+        "has_table_privilege('pelorant_app', c.oid, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE') AS reachable, "
         "EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid AND p.polpermissive) AS policy, "
         "EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = 'org_id') AS has_org "
         "FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
@@ -126,7 +126,7 @@ async def test_every_table_forces_row_security_and_has_a_policy(world: World) ->
     )
     listed = global_tables()
     for row in rows:
-        assert row.owner != "assay_app", row.name
+        assert row.owner != "pelorant_app", row.name
         if row.name in listed:
             assert not row.reachable, row.name
             continue
@@ -141,7 +141,7 @@ async def test_every_table_forces_row_security_and_has_a_policy(world: World) ->
 async def test_the_service_role_cannot_bypass_row_security(world: World) -> None:
     (role,) = await world.sql(
         "SELECT rolsuper, rolbypassrls, rolinherit, (SELECT count(*) FROM pg_auth_members m WHERE m.member = r.oid) AS memberships "
-        "FROM pg_roles r WHERE rolname = 'assay_app'"
+        "FROM pg_roles r WHERE rolname = 'pelorant_app'"
     )
     assert tuple(role) == (False, False, False, 0)
 
@@ -212,7 +212,7 @@ async def _attack(
     conn: AsyncConnection, actor: str, name: str, a: UUID, b: UUID, victim: dict[str, Any]
 ) -> None:
     where = f"{actor}, {name}"
-    # Job workers claim jobs of every organisation; that is what assay.system is for.
+    # Job workers claim jobs of every organisation; that is what pelorant.system is for.
     if actor == "job" and name == "jobs":
         return
     seen = {r[0] for r in await conn.execute(text(f"SELECT org_id FROM {name}"))}

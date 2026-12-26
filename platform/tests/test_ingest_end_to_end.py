@@ -11,10 +11,10 @@ from pathlib import Path
 
 import httpx
 import pytest
-from assay_platform.core.db import Database
-from assay_platform.core.scope import SystemScope
-from assay_platform.core.settings import REPO_ROOT, Settings
-from assay_platform.files.store import ObjectStore
+from pelorant_platform.core.db import Database
+from pelorant_platform.core.scope import SystemScope
+from pelorant_platform.core.settings import REPO_ROOT, Settings
+from pelorant_platform.files.store import ObjectStore
 from qdrant_client import QdrantClient
 
 from tests.ingest_support import Domain, StubModels, free_port, run_worker
@@ -24,7 +24,7 @@ from tests.ingest_support import qdrant as qdrant
 from tests.ingest_support import stub_models as stub_models
 from tests.support import World
 
-GATEWAY = REPO_ROOT / "target" / "debug" / "assay-gateway"
+GATEWAY = REPO_ROOT / "target" / "debug" / "pelorant-gateway"
 
 
 @dataclass
@@ -48,26 +48,26 @@ class Gateway:
 @pytest.fixture
 async def gateway(settings: Settings, stub_models: StubModels, tmp_path: Path) -> AsyncIterator[Gateway]:
     if not GATEWAY.exists():
-        pytest.skip("build the gateway first: cargo build -p assay-gateway")
+        pytest.skip("build the gateway first: cargo build -p pelorant-gateway")
     port, folder = free_port(), settings.secrets_dir
     log = tmp_path / "gateway.log"
     with log.open("wb") as out:
         process = subprocess.Popen(  # noqa: S603, ASYNC220 (our own binary, in a test)
             [str(GATEWAY)],
             env={
-                "ASSAY_GATEWAY_ADDR": f"127.0.0.1:{port}",
-                "ASSAY_DATABASE_URL": f"postgres://assay_app@{settings.db_host}:{settings.db_port}/{settings.db_name}",
-                "ASSAY_DATABASE_PASSWORD_FILE": str(folder / "postgres_app"),
-                "ASSAY_QDRANT_URL": "http://127.0.0.1:56334",
-                "ASSAY_QDRANT_KEY_FILE": str(folder / "qdrant_key"),
-                "ASSAY_S3_URL": settings.s3_endpoint,
-                "ASSAY_S3_BUCKET": settings.s3_bucket,
-                "ASSAY_S3_ACCESS_FILE": str(folder / "s3_access"),
-                "ASSAY_S3_SECRET_FILE": str(folder / "s3_secret"),
-                "ASSAY_OBJECT_MASTER_KEY_FILE": str(folder / "object_master_key"),
-                "ASSAY_MODELS_URL": stub_models.url,
+                "PELORANT_GATEWAY_ADDR": f"127.0.0.1:{port}",
+                "PELORANT_DATABASE_URL": f"postgres://pelorant_app@{settings.db_host}:{settings.db_port}/{settings.db_name}",
+                "PELORANT_DATABASE_PASSWORD_FILE": str(folder / "postgres_app"),
+                "PELORANT_QDRANT_URL": "http://127.0.0.1:56334",
+                "PELORANT_QDRANT_KEY_FILE": str(folder / "qdrant_key"),
+                "PELORANT_S3_URL": settings.s3_endpoint,
+                "PELORANT_S3_BUCKET": settings.s3_bucket,
+                "PELORANT_S3_ACCESS_FILE": str(folder / "s3_access"),
+                "PELORANT_S3_SECRET_FILE": str(folder / "s3_secret"),
+                "PELORANT_OBJECT_MASTER_KEY_FILE": str(folder / "object_master_key"),
+                "PELORANT_MODELS_URL": stub_models.url,
                 "MODELS_TOKEN_FILE": str(folder / "models_token"),
-                "ASSAY_TOKEN_PUBLIC_KEY_FILE": str(folder / "token_public"),
+                "PELORANT_TOKEN_PUBLIC_KEY_FILE": str(folder / "token_public"),
                 "RUST_LOG": "debug",
             },
             stdout=out,
@@ -127,7 +127,7 @@ async def test_an_uploaded_document_is_answered_from_and_then_gone_for_good_stub
     caplog: pytest.LogCaptureFixture,
     tmp_path: Path,
 ) -> None:
-    caplog.set_level("DEBUG", logger="assay")
+    caplog.set_level("DEBUG", logger="pelorant")
     marker = f"zqx{secrets.token_hex(6)}"
     text = f"# {marker} leave\n\nParental leave is 18 weeks and the {marker} form is needed.\n"
     other = "# Travel\n\nBook rail travel early.\n"

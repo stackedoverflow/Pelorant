@@ -1,7 +1,7 @@
 [project]
-name = "assay-fixtures"
+name = "pelorant-fixtures"
 version = "0.1.0"
-description = "Checks, renders and counts Assay's fictional fixture files"
+description = "Checks, renders and counts Pelorant's fictional fixture files"
 requires-python = "==3.14.*"
 dependencies = [
   "jsonschema==4.26.0",
@@ -10,9 +10,9 @@ dependencies = [
 ]
 
 [project.scripts]
-check = "assay_fixtures.check:main"
-render = "assay_fixtures.render:main"
-stats = "assay_fixtures.stats:main"
+check = "pelorant_fixtures.check:main"
+render = "pelorant_fixtures.render:main"
+stats = "pelorant_fixtures.stats:main"
 
 [dependency-groups]
 dev = [

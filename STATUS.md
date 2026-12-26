@@ -2,6 +2,8 @@
 
 Updated by whoever changes it. "Tested" means a command showed it.
 
+The project took its name, Pelorant, on 27 December 2026. Records made before then, such as test output, had the name in them updated. Nothing else in them changed.
+
 ## Works and tested
 
 - Local stack: Postgres 19.0, Qdrant 1.21.0 and SeaweedFS 4.59 start with generated passwords and refuse logins without them
@@ -17,8 +19,8 @@ Updated by whoever changes it. "Tested" means a command showed it.
 
 - Metrics: every code-scored metric, the answer-key marker and single-release intervals. Ranking metrics match `ir_measures` on 1,000 random rankings. The marker agrees with a hand marking on 30 real answers, though one of its rules was added after seeing them. Dashboard measurements, a time and cost breakdown per answer, and release comparison are built. Not yet run on real traces
 - Isolation: over 10,000 attempts through the public address, between three organisations and between groups, found no leak. That is a result, not a proof. It also covers what a release, a job or a log may name, and outside links in an answer. Six tests need a real model and have not been tried, so what a real model does with hostile documents is unknown (`docs/evidence/isolation.md`)
-- Release gate: `assay gate` decides from a results file, and `assay validate-gate` measures the gate on simulated releases. Results are in `evals/runs/gate-validation/`
-- Second gate: an independent version that can recheck any stored decision. The two gave the same record on 3,000 random runs (`ASSAY_GATE_CASES=3000 ASSAY_GATE_SEED=100`)
+- Release gate: `pelorant gate` decides from a results file, and `pelorant validate-gate` measures the gate on simulated releases. Results are in `evals/runs/gate-validation/`
+- Second gate: an independent version that can recheck any stored decision. The two gave the same record on 3,000 random runs (`PELORANT_GATE_CASES=3000 PELORANT_GATE_SEED=100`)
 
 - Secure data layer: organisations, members, roles, groups, temporary access, config with origins, audit log, sign-in, job queue and encrypted files. Every table is attacked across organisations as six kinds of user, with no leak found
 

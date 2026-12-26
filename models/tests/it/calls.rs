@@ -367,8 +367,8 @@ async fn rerank_returns_millionths_in_input_order() {
 async fn the_stub_answers_every_job_and_follows_its_markers() {
     let h = Harness::new().await;
     let stub = |text: &str| on(ask(text), "stub");
-    let (_, a) = h.post("/v1/generate", &stub("what is an assay")).await;
-    let (_, b) = h.post("/v1/generate", &stub("what is an assay")).await;
+    let (_, a) = h.post("/v1/generate", &stub("what is an pelorant")).await;
+    let (_, b) = h.post("/v1/generate", &stub("what is an pelorant")).await;
     assert_eq!(a["text"], b["text"]);
     assert_eq!(a["call"]["cost_nano"], 0);
     let schema = json!({ "type": "object", "properties": { "verdict": { "enum": ["pass"] }, "n": { "type": "integer" } } });
@@ -456,7 +456,7 @@ async fn keys_request_text_and_provider_bodies_stay_out_of_logs_and_errors() {
     }
     let ledger = std::fs::read_to_string(h.dir.path().join("ledger.jsonl")).unwrap();
     assert!(!ledger.contains(secret_text) && !ledger.contains(KEY));
-    let key = assay_models::adapters::Secret::new(KEY.into());
+    let key = pelorant_models::adapters::Secret::new(KEY.into());
     assert_eq!(format!("{key:?}"), "");
 }
 
@@ -558,7 +558,7 @@ fn the_token_may_come_from_a_file_and_bad_setups_stop_startup() {
             .iter()
             .map(|(k, v)| ((*k).into(), (*v).into()))
             .collect();
-        assay_models::service::App::new(&harness::config("http://127.0.0.1:1"), env)
+        pelorant_models::service::App::new(&harness::config("http://127.0.0.1:1"), env)
     };
     let path = file.to_str().unwrap();
     let app = start(&[("MODELS_TOKEN_FILE", path)]).unwrap();

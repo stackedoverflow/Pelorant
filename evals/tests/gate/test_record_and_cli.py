@@ -1,4 +1,4 @@
-"""The record against its schema, the configuration lock, and `assay gate`."""
+"""The record against its schema, the configuration lock, and `pelorant gate`."""
 
 import json
 from pathlib import Path
@@ -7,9 +7,9 @@ from typing import Any
 
 import jsonschema
 import pytest
-from assay_evals.cli import app
-from assay_evals.gate import decide
-from assay_evals.gate.config import GateConfig, config_sha256
+from pelorant_evals.cli import app
+from pelorant_evals.gate import decide
+from pelorant_evals.gate.config import GateConfig, config_sha256
 from pydantic import ValidationError
 from typer.testing import CliRunner, Result
 

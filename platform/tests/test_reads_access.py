@@ -7,8 +7,8 @@ from uuid import UUID, uuid7
 
 import httpx
 import pytest
-from assay_platform.files.store import ObjectStore
-from assay_platform.reads import api as reads
+from pelorant_platform.files.store import ObjectStore
+from pelorant_platform.reads import api as reads
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import NullPool
 

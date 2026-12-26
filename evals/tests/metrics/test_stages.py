@@ -4,8 +4,8 @@ from collections.abc import Callable
 from typing import Any
 
 import pytest
-from assay_evals.metrics import corpus
-from assay_evals.metrics.query import (
+from pelorant_evals.metrics import corpus
+from pelorant_evals.metrics.query import (
     context_metrics,
     dense_order,
     fused_order,
@@ -19,8 +19,8 @@ from assay_evals.metrics.query import (
     rerank_metrics,
     reranked_order,
 )  # fmt: skip
-from assay_evals.metrics.records import Chunk, EvidenceSpan, Gold, Passage, Span, Trace, resolve_quote
-from assay_evals.metrics.result import MetricResult, Reason
+from pelorant_evals.metrics.records import Chunk, EvidenceSpan, Gold, Passage, Span, Trace, resolve_quote
+from pelorant_evals.metrics.result import MetricResult, Reason
 
 Make = Callable[..., Any]
 

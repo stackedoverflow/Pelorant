@@ -24,13 +24,13 @@ from uuid import UUID, uuid7
 
 import httpx
 import pytest
-from assay_evals.run import Stop
-from assay_platform.core.app import create_app
-from assay_platform.core.db import Database
-from assay_platform.core.jobs import JobWorker
-from assay_platform.core.settings import REPO_ROOT, Settings
-from assay_platform.runs import job as eval_job
-from assay_platform.runs import safety
+from pelorant_evals.run import Stop
+from pelorant_platform.core.app import create_app
+from pelorant_platform.core.db import Database
+from pelorant_platform.core.jobs import JobWorker
+from pelorant_platform.core.settings import REPO_ROOT, Settings
+from pelorant_platform.runs import job as eval_job
+from pelorant_platform.runs import safety
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import create_async_engine
@@ -114,7 +114,7 @@ async def no_job_left(world: World) -> AsyncIterator[None]:
 async def code(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[str]:
     """This test's own code version, so its stored results are nobody else's."""
     version = secrets.token_hex(32)
-    monkeypatch.setenv("ASSAY_CODE_VERSION", version)
+    monkeypatch.setenv("PELORANT_CODE_VERSION", version)
     yield version
     await execute_owner(settings.owner_url(), f"DELETE FROM safety_checks WHERE code_version = '{version}'")  # noqa: S608
 
@@ -467,7 +467,7 @@ async def test_code_that_has_not_been_through_the_suites_holds_stubbed(
         "isolation": "not_run",
         "deleted_content": "not_run",
     }
-    assert "This version of Assay hasn't been through the isolation tests." in detail(row, "isolation")
+    assert "This version of Pelorant hasn't been through the isolation tests." in detail(row, "isolation")
     assert unmet(row) == {"hard_check:isolation", "hard_check:deleted_content"}
     await stays(reader, made, row, "inconclusive")
 
@@ -924,9 +924,9 @@ async def test_a_check_that_fails_later_is_kept_beside_the_decision_already_made
 def environment(settings: Settings, **more: str) -> dict[str, str]:
     return {
         **os.environ,
-        "ASSAY_SECRETS_DIR": str(settings.secrets_dir),
-        "ASSAY_DB_NAME": settings.db_name,
-        "ASSAY_S3_BUCKET": settings.s3_bucket,
+        "PELORANT_SECRETS_DIR": str(settings.secrets_dir),
+        "PELORANT_DB_NAME": settings.db_name,
+        "PELORANT_S3_BUCKET": settings.s3_bucket,
         **more,
     }
 
@@ -947,7 +947,7 @@ async def test_record_safety_stores_a_result_that_the_service_cannot_write(
         code, failed=["test_races.test_deleted_while_answering"], checks=checks(deleted_content=1)
     )
     path.write_text(json.dumps(found))
-    program = str(Path(sys.executable).parent / "assay-platform")
+    program = str(Path(sys.executable).parent / "pelorant-platform")
     status, said = await command(environment(settings), program, "record-safety", str(path))
     assert status == 0, said
     # The file puts this failure under deleted content, so that is the check that fails.
@@ -1037,7 +1037,7 @@ def test_the_code_version_changes_with_the_code_and_matches_nothing_while_uncomm
     assert version() == "changed"
 
 
-async def test_assay_continue_carries_a_run_on_stubbed(
+async def test_pelorant_continue_carries_a_run_on_stubbed(
     reader: Publisher, programs: Stack, settings: Settings, db: Database
 ) -> None:
     made = await three(reader)
@@ -1054,30 +1054,30 @@ async def test_assay_continue_carries_a_run_on_stubbed(
         port = free.getsockname()[1]
     env = environment(
         settings,
-        ASSAY_MODELS_URL=programs.models,
-        ASSAY_GATEWAY_URL=programs.gateway,
-        ASSAY_URL=f"http://127.0.0.1:{port}",
-        ASSAY_EMAIL=made.org.user("domain_owner").email,
-        ASSAY_PASSWORD=PASSWORD,
+        PELORANT_MODELS_URL=programs.models,
+        PELORANT_GATEWAY_URL=programs.gateway,
+        PELORANT_URL=f"http://127.0.0.1:{port}",
+        PELORANT_EMAIL=made.org.user("domain_owner").email,
+        PELORANT_PASSWORD=PASSWORD,
     )
     quiet = asyncio.subprocess.DEVNULL
     processes = [
         await asyncio.create_subprocess_exec(sys.executable, "-m", *run, env=env, stdout=quiet, stderr=quiet)
         for run in (
-            ("uvicorn", "--factory", "assay_platform.core.app:create_app", "--port", str(port)),
-            ("assay_platform.core.cli", "work"),
+            ("uvicorn", "--factory", "pelorant_platform.core.app:create_app", "--port", str(port)),
+            ("pelorant_platform.core.cli", "work"),
         )
     ]
     try:
         async with asyncio.timeout(90):
-            async with httpx.AsyncClient(base_url=env["ASSAY_URL"]) as client:
+            async with httpx.AsyncClient(base_url=env["PELORANT_URL"]) as client:
                 while True:
                     with contextlib.suppress(httpx.HTTPError):
                         if (await client.get("/health")).is_success:
                             break
                     await asyncio.sleep(0.2)
-            assay = str(Path(sys.executable).parent / "assay")
-            status, said = await command(env, assay, "continue", str(run_id), "--domain", slug, "--yes")
+            pelorant = str(Path(sys.executable).parent / "pelorant")
+            status, said = await command(env, pelorant, "continue", str(run_id), "--domain", slug, "--yes")
     finally:
         for process in processes:
             if process.returncode is None:

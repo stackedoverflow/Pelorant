@@ -1,6 +1,6 @@
 //! The contract's test vectors (`contracts/golden/`).
 
-use assay_gateway::{canonical, positions, retrieval};
+use pelorant_gateway::{canonical, positions, retrieval};
 use serde_json::{Value, json};
 
 fn vectors(text: &str) -> Vec<Value> {

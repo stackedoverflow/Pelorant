@@ -4,7 +4,7 @@ export interface Appearance {
   contrast: boolean;
 }
 
-const KEY = "assay-appearance";
+const KEY = "pelorant-appearance";
 
 export function savedAppearance(): Appearance {
   try {

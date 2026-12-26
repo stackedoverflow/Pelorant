@@ -1,4 +1,4 @@
-use assay_gateway::store::Scoped;
+use pelorant_gateway::store::Scoped;
 
 async fn bypass(search: &Scoped<'_>) {
     let _ = search.get("a-point-id").await;

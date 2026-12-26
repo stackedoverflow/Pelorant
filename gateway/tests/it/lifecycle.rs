@@ -5,9 +5,9 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
-use assay_gateway::canonical::sha256_hex;
-use assay_gateway::files::object_key;
-use assay_gateway::retrieval;
+use pelorant_gateway::canonical::sha256_hex;
+use pelorant_gateway::files::object_key;
+use pelorant_gateway::retrieval;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
@@ -262,15 +262,15 @@ pub async fn real_model_layer() -> ((String, String), tempfile::TempDir) {
     let env = HashMap::from([
         ("MODELS_TOKEN".to_owned(), "models-test-token".to_owned()),
         (
-            "ASSAY_SPEND_DIR".to_owned(),
+            "PELORANT_SPEND_DIR".to_owned(),
             spend.path().display().to_string(),
         ),
-        ("ASSAY_SPEND_INIT".to_owned(), "yes".to_owned()),
+        ("PELORANT_SPEND_INIT".to_owned(), "yes".to_owned()),
     ]);
-    let models = assay_models::service::App::new(config, env).unwrap();
+    let models = pelorant_models::service::App::new(config, env).unwrap();
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("http://{}", listener.local_addr().unwrap());
-    let router = assay_models::http::router(Arc::clone(&models));
+    let router = pelorant_models::http::router(Arc::clone(&models));
     tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
 
     ((url, "models-test-token".to_owned()), spend)

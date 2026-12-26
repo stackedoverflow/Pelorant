@@ -21,14 +21,18 @@ RULES: list[tuple[str, str, tuple[str, ...]]] = [
     (
         "vector store",
         r"qdrant_client|use qdrant|QdrantClient",
-        ("gateway/src/store/", "gateway/tests/", "platform/src/assay_platform/store/", "platform/tests/"),
+        ("gateway/src/store/", "gateway/tests/", "platform/src/pelorant_platform/store/", "platform/tests/"),
     ),
     (
         "file storage",
         r"\bboto3\b|aws_sdk_s3|aioboto",
-        ("gateway/src/files/", "platform/src/assay_platform/files/", "platform/tests/"),
+        ("gateway/src/files/", "platform/src/pelorant_platform/files/", "platform/tests/"),
     ),
-    ("document parser", r"\bdocling\b|pypdfium2", ("platform/src/assay_platform/parse/", "platform/tests/")),
+    (
+        "document parser",
+        r"\bdocling\b|pypdfium2",
+        ("platform/src/pelorant_platform/parse/", "platform/tests/"),
+    ),
 ]
 MANIFESTS = {"pyproject.toml", "Cargo.toml"}
 
@@ -55,7 +59,7 @@ def main() -> int:
     found = [p for f in wanted for p in problems(f, (ROOT / f).read_text(encoding="utf-8", errors="replace"))]
     # A checker that can't fail proves nothing, so prove it catches a planted line first.
     if not problems("gateway/src/x.rs", 'let m = "gpt-6-luna";') or not problems(
-        "platform/src/assay_platform/api.py", "import qdrant_client"
+        "platform/src/pelorant_platform/api.py", "import qdrant_client"
     ):
         print("The boundary checker itself is broken: it missed a planted violation.")
         return 2

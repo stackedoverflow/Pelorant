@@ -58,10 +58,10 @@ One failure rolls back, as `gate.md` says. Each has a state, the number of attem
 - A failure in the run stops it at once. In a run of one release the checks are reported, and there is no decision.
 - **Stored results.** `safety_checks` holds one row per check and attempt at it: `check`, `code_version`, `state`, `attempts`, `failures`, `not_tried` (tests that need a real model), `record` (the suite's own result file), `ran_at`. Rows are only ever added. The newest row for the running code counts. They describe the installation, not a customer: no organisation, and no names or text in them.
 - `code_version` is what `scripts/code-version` prints: a SHA-256 over Git's tree IDs of the folders that decide behaviour (`gateway`, `platform`, `models`, `evals/src`, `contracts`, `config`) and both lock files. With uncommitted changes in any of them it prints `changed`, which matches nothing. It is built into the images, and the suite writes it in its result file.
-- `assay-platform record-safety FILE` stores a suite's result. It runs from the command line as the database owner only. No endpoint can write one.
+- `pelorant-platform record-safety FILE` stores a suite's result. It runs from the command line as the database owner only. No endpoint can write one.
 - The suite's result file has `code_version`, `date_utc`, `attempts_total`, `failed`, `leaks_in_storage`, `not_passing_by_design` (`test`, `why`, and `kind`: `fault` or `needs_real_model`), and `checks`: for `isolation` and `deleted_content`, their own `attempts` and `failures`. A fault is a failure, whatever the suite expects.
 - **A failure stored after a run ended** still counts: a decision can't be used to promote while a stored check for the running code says `fail`. The error is 409 `check_failed_since`. A person may still promote with a reason, as always.
-- A stored failure fails the check. No stored result for this code means `not_run`, with the detail "This version of Assay hasn't been through the isolation tests."
+- A stored failure fails the check. No stored result for this code means `not_run`, with the detail "This version of Pelorant hasn't been through the isolation tests."
 
 ## Scoring
 

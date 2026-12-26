@@ -4,9 +4,9 @@ from pathlib import Path
 from typing import Any
 
 import jsonschema
-from assay_evals.gate_check import decide, schema_errors
 from hypothesis import given, settings
 from hypothesis import strategies as st
+from pelorant_evals.gate_check import decide, schema_errors
 
 from .cases import better, data
 

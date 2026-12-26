@@ -15,9 +15,9 @@ use sqlx::postgres::{PgConnectOptions, PgPool, PgPoolOptions};
 use sqlx::{AssertSqlSafe, Connection, PgConnection};
 use uuid::Uuid;
 
-use assay_gateway::app::{App, Budgets, Settings};
-use assay_gateway::files::Files;
-use assay_gateway::http;
+use pelorant_gateway::app::{App, Budgets, Settings};
+use pelorant_gateway::files::Files;
+use pelorant_gateway::http;
 
 use crate::cross_service::Platform;
 use crate::stub::Stub;
@@ -31,14 +31,14 @@ pub const QDRANT: &str = "http://127.0.0.1:56334";
 const S3: &str = "http://127.0.0.1:58333";
 
 pub fn secrets_dir() -> PathBuf {
-    std::env::var("ASSAY_SECRETS_DIR")
+    std::env::var("PELORANT_SECRETS_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|_| {
             PathBuf::from(env!("CARGO_MANIFEST_DIR"))
                 .ancestors()
                 .map(|a| a.join(".data/secrets"))
                 .find(|p| p.is_dir())
-                .expect("run `make dev` first, or set ASSAY_SECRETS_DIR")
+                .expect("run `make dev` first, or set PELORANT_SECRETS_DIR")
         })
 }
 
@@ -75,7 +75,7 @@ pub fn claims(org: Uuid, user: Uuid) -> Value {
     let now = jsonwebtoken::get_current_timestamp();
     json!({
         "sub": user, "org": org, "sid": user, "iat": now, "exp": now + 600,
-        "iss": "assay", "aud": "gateway",
+        "iss": "pelorant", "aud": "gateway",
     })
 }
 
@@ -191,7 +191,7 @@ impl Drop for Cleanup {
 }
 
 fn owner_options(database: &str) -> PgConnectOptions {
-    let url = format!("postgres://assay_owner@{PG}/{database}");
+    let url = format!("postgres://pelorant_owner@{PG}/{database}");
     url.parse::<PgConnectOptions>()
         .unwrap()
         .password(&secret("postgres_owner"))
@@ -379,7 +379,7 @@ impl Gateway {
             None => (signer.public.clone(), MASTER_KEY.to_vec()),
         };
         let app = App::start(Settings {
-            database_url: format!("postgres://assay_app@{PG}/{database}"),
+            database_url: format!("postgres://pelorant_app@{PG}/{database}"),
             database_password: secret("postgres_app"),
             database_connections: options.database_connections,
             qdrant_url: options.vectors_url.unwrap_or_else(|| QDRANT.to_owned()),

@@ -9,8 +9,8 @@ from typing import Any
 from uuid import UUID, uuid7
 
 import httpx
-from assay_platform.core.settings import REPO_ROOT, Settings
-from assay_platform.files.store import new_wrapped_key
+from pelorant_platform.core.settings import REPO_ROOT, Settings
+from pelorant_platform.files.store import new_wrapped_key
 from sqlalchemy import URL, text
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from sqlalchemy.pool import NullPool
@@ -20,7 +20,7 @@ PASSWORD = "correct horse battery staple"
 
 def secrets_dir() -> Path:
     """The running stack's secrets. A git worktree has none of its own: they're in the main checkout."""
-    if given := os.environ.get("ASSAY_SECRETS_DIR"):
+    if given := os.environ.get("PELORANT_SECRETS_DIR"):
         return Path(given)
     local = REPO_ROOT / ".data" / "secrets"
     if local.is_dir():

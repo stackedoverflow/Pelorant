@@ -184,7 +184,7 @@ export function alone(
       accepted_share_bp: run === "alone" ? 2_500 : 0,
       judge_version: null,
       metric_version: "1",
-      code_version: "assay-platform 0.1.0, assay-evals 0.1.0",
+      code_version: "pelorant-platform 0.1.0, pelorant-evals 0.1.0",
       seed: 615219904,
       hardware: stand
         ? "STUB MODELS: not a quality result (Linux aarch64, 10 cores)"
@@ -254,7 +254,7 @@ export function alone(
       {
         check: "deleted_content",
         state: "not_run",
-        detail: "This version of Assay hasn't been through the isolation tests.",
+        detail: "This version of Pelorant hasn't been through the isolation tests.",
       },
       {
         check: "invented_sources",

@@ -1,4 +1,4 @@
-# Assay
+# Pelorant
 
 Read `SPEC.md` first. It wins over every other file. `contracts/` defines what the parts agree on, and `docs/build-plan.md` the order of work.
 
@@ -16,7 +16,7 @@ Read `SPEC.md` first. It wins over every other file. `contracts/` defines what t
 
 ## Money
 
-- The whole project has $0.90. Never set `ASSAY_PAID_CALLS`, never read `.env`, never call a provider. Use the stub connection.
+- The whole project has $0.90. Never set `PELORANT_PAID_CALLS`, never read `.env`, never call a provider. Use the stub connection.
 - Never delete or edit `.spend/`.
 
 ## Working here

@@ -1016,7 +1016,7 @@ th.time-axis span:last-child {
   inset: 0 var(--space-6) 0 0;
 }
 
-/* Hollow is time spent waiting; what stays solid is Assay's own. */
+/* Hollow is time spent waiting; what stays solid is Pelorant's own. */
 .wait {
   position: absolute;
   inset: 0 auto 0 0;

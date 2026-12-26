@@ -1,5 +1,5 @@
-# Everything Assay needs to run. Every port is bound to this machine only.
-name: assay
+# Everything Pelorant needs to run. Every port is bound to this machine only.
+name: pelorant
 
 x-limits: &limits
   restart: unless-stopped
@@ -17,8 +17,8 @@ services:
     image: postgres:19.0
     depends_on: { secrets: { condition: service_completed_successfully } }
     environment:
-      POSTGRES_USER: assay_owner
-      POSTGRES_DB: assay
+      POSTGRES_USER: pelorant_owner
+      POSTGRES_DB: pelorant
       POSTGRES_PASSWORD_FILE: /secrets/postgres_owner
       POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
     ports: ["127.0.0.1:55432:5432"]
@@ -28,7 +28,7 @@ services:
       - ./infra/init/postgres-roles.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
     healthcheck:
       # Over TCP, so it stays unhealthy during the first-run setup server.
-      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "assay_owner", "-d", "assay"]
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "pelorant_owner", "-d", "pelorant"]
       interval: 2s
       timeout: 3s
       retries: 30
@@ -91,15 +91,15 @@ services:
   models:
     <<: *limits
     build: { context: ., dockerfile: models/Dockerfile }
-    image: assay-models
+    image: pelorant-models
     depends_on: { secrets: { condition: service_completed_successfully } }
     # Runs as you, so it can write the spending record.
-    user: "${ASSAY_UID:-65532}"
+    user: "${PELORANT_UID:-65532}"
     # The only service that may see a provider key. Paid calls stay off unless you turn them on.
     environment:
-      ASSAY_MODELS_CONFIG: /config/${ASSAY_MODELS_FILE:-models.toml}
-      ASSAY_SPEND_DIR: /spend
-      ASSAY_PAID_CALLS: ${ASSAY_PAID_CALLS:-off}
+      PELORANT_MODELS_CONFIG: /config/${PELORANT_MODELS_FILE:-models.toml}
+      PELORANT_SPEND_DIR: /spend
+      PELORANT_PAID_CALLS: ${PELORANT_PAID_CALLS:-off}
       MODELS_TOKEN_FILE: /secrets/models_token
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
     ports: ["127.0.0.1:58090:8090"]
@@ -109,7 +109,7 @@ services:
   gateway:
     <<: *limits
     build: { context: ., dockerfile: gateway/Dockerfile }
-    image: assay-gateway
+    image: pelorant-gateway
     depends_on:
       secrets: { condition: service_completed_successfully }
       postgres: { condition: service_healthy }
@@ -118,37 +118,37 @@ services:
       models: { condition: service_started }
     # It checks tokens with the public key and never sees the key that signs them.
     environment:
-      ASSAY_DATABASE_URL: postgres://assay_app@postgres:5432/assay
-      ASSAY_DATABASE_PASSWORD_FILE: /secrets/postgres_app
-      ASSAY_QDRANT_URL: http://qdrant:6334
-      ASSAY_QDRANT_KEY_FILE: /secrets/qdrant_key
-      ASSAY_S3_URL: http://seaweedfs:8333
-      ASSAY_S3_ACCESS_FILE: /secrets/s3_access
-      ASSAY_S3_SECRET_FILE: /secrets/s3_secret
-      ASSAY_OBJECT_MASTER_KEY_FILE: /secrets/object_master_key
-      ASSAY_MODELS_URL: http://models:8090
+      PELORANT_DATABASE_URL: postgres://pelorant_app@postgres:5432/pelorant
+      PELORANT_DATABASE_PASSWORD_FILE: /secrets/postgres_app
+      PELORANT_QDRANT_URL: http://qdrant:6334
+      PELORANT_QDRANT_KEY_FILE: /secrets/qdrant_key
+      PELORANT_S3_URL: http://seaweedfs:8333
+      PELORANT_S3_ACCESS_FILE: /secrets/s3_access
+      PELORANT_S3_SECRET_FILE: /secrets/s3_secret
+      PELORANT_OBJECT_MASTER_KEY_FILE: /secrets/object_master_key
+      PELORANT_MODELS_URL: http://models:8090
       MODELS_TOKEN_FILE: /secrets/models_token
-      ASSAY_TOKEN_PUBLIC_KEY_FILE: /secrets/token_public
+      PELORANT_TOKEN_PUBLIC_KEY_FILE: /secrets/token_public
       # Eval runs are paid from their own share, so they can't use up what live answers need.
-      ASSAY_EVAL_BUDGET: demo-comparisons
+      PELORANT_EVAL_BUDGET: demo-comparisons
     ports: ["127.0.0.1:58088:8080"]
     volumes: ["./.data/secrets/gateway:/secrets:ro"]
     healthcheck:
-      test: ["CMD", "/usr/local/bin/assay-gateway", "healthcheck"]
+      test: ["CMD", "/usr/local/bin/pelorant-gateway", "healthcheck"]
       interval: 5s
       timeout: 5s
       retries: 12
     mem_limit: 256m
 
-  # The API. Run `assay-platform migrate` first, as `make dev` does.
+  # The API. Run `pelorant-platform migrate` first, as `make dev` does.
   platform: &platform
     <<: *limits
     build:
       context: .
       dockerfile: platform/Dockerfile
       # Which code this is, so that a safety result counts only for the code it tested.
-      args: { ASSAY_CODE_VERSION: "${ASSAY_CODE_VERSION:-unknown}" }
-    image: assay-platform
+      args: { PELORANT_CODE_VERSION: "${PELORANT_CODE_VERSION:-unknown}" }
+    image: pelorant-platform
     depends_on:
       secrets: { condition: service_completed_successfully }
       postgres: { condition: service_healthy }
@@ -156,14 +156,14 @@ services:
       seaweedfs: { condition: service_healthy }
       models: { condition: service_started }
     environment:
-      ASSAY_DB_HOST: postgres
-      ASSAY_DB_PORT: "5432"
-      ASSAY_S3_ENDPOINT: http://seaweedfs:8333
-      ASSAY_QDRANT_URL: http://qdrant:6333
-      ASSAY_MODELS_URL: http://models:8090
+      PELORANT_DB_HOST: postgres
+      PELORANT_DB_PORT: "5432"
+      PELORANT_S3_ENDPOINT: http://seaweedfs:8333
+      PELORANT_QDRANT_URL: http://qdrant:6333
+      PELORANT_MODELS_URL: http://models:8090
       # The gateway charges eval runs to this budget, and the estimate reads what is left of it.
-      ASSAY_EVAL_BUDGET: demo-comparisons
-      ASSAY_GATEWAY_URL: http://gateway:8080
+      PELORANT_EVAL_BUDGET: demo-comparisons
+      PELORANT_GATEWAY_URL: http://gateway:8080
     ports: ["127.0.0.1:58000:8000"]
     # It signs tokens, so it needs more secrets than the services that only check them.
     volumes: ["./.data/secrets:/secrets:ro"]
@@ -179,7 +179,7 @@ services:
 
   worker:
     <<: *platform
-    command: ["assay-platform", "work", "--without", "eval.run"]
+    command: ["pelorant-platform", "work", "--without", "eval.run"]
     # So that stopping it is immediate: Python as the first process ignores the request.
     init: true
     ports: []
@@ -192,7 +192,7 @@ services:
   # the signing key and reads no uploaded file.
   evaluator:
     <<: *platform
-    command: ["assay-platform", "work", "--only", "eval.run"]
+    command: ["pelorant-platform", "work", "--only", "eval.run"]
     init: true
     ports: []
     volumes: ["./.data/secrets/evaluator:/secrets:ro"]
@@ -202,7 +202,7 @@ services:
   web:
     <<: *limits
     build: { context: ., dockerfile: web/Dockerfile }
-    image: assay-web
+    image: pelorant-web
     depends_on:
       gateway: { condition: service_started }
       platform: { condition: service_healthy }

@@ -9,11 +9,11 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from assay_evals.gate import decide
-from assay_evals.gate.estimate import units_needed
-from assay_evals.gate.interval import BETS, Sample, lower_bound, upper_bound
-from assay_evals.gate.metrics import metric
-from assay_evals.gate.order import label_bucket
+from pelorant_evals.gate import decide
+from pelorant_evals.gate.estimate import units_needed
+from pelorant_evals.gate.interval import BETS, Sample, lower_bound, upper_bound
+from pelorant_evals.gate.metrics import metric
+from pelorant_evals.gate.order import label_bucket
 
 GOLDEN = Path(__file__).resolve().parents[3] / "contracts" / "golden"
 GROUP = [{"group": "g", "margin_bp": 500}]

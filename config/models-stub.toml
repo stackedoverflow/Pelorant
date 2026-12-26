@@ -1,6 +1,6 @@
 # For a run that costs nothing: the stand-in answers and embeds, and the real local reranker ranks.
 # Its answers are nonsense, so never read quality from a run made with it.
-# Use: ASSAY_MODELS_FILE=models-stub.toml docker compose up -d models
+# Use: PELORANT_MODELS_FILE=models-stub.toml docker compose up -d models
 
 [jobs]
 answer = "stub"

@@ -1,5 +1,5 @@
 //! The gateway's own time, against a model layer that answers at once. Run by hand:
-//! `scripts/heavy cargo test --release -p assay-gateway --test it -- --ignored --nocapture`
+//! `scripts/heavy cargo test --release -p pelorant-gateway --test it -- --ignored --nocapture`
 
 use std::time::Instant;
 

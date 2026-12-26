@@ -1,5 +1,5 @@
 // Every stage on one time axis. Stages that ran side by side overlap; the hollow part of a bar
-// is the time it waited for another service, the solid part is Assay's own work.
+// is the time it waited for another service, the solid part is Pelorant's own work.
 import type { TraceView } from "../../../contracts/api";
 import type { TraceRecord } from "../lib/record";
 import { cost, ms, stageName } from "../lib/say";
@@ -10,7 +10,7 @@ export function Timeline({ view, record }: { view: TraceView; record: TraceRecor
   const pct = (us: number) => `${(us / total) * 100}%`;
   const wait = record.upstream_wait_us;
   const waited = new Map(view.time.map((t) => [t.stage, t.waiting_us]));
-  // A stage with no record of its waiting may have waited all along, so the rest is not Assay's.
+  // A stage with no record of its waiting may have waited all along, so the rest is not Pelorant's.
   const unknown = record.stages.filter(
     (s) => s.status !== "skipped" && s.status !== "cached" && (waited.get(s.name) ?? null) === null,
   );
@@ -21,8 +21,8 @@ export function Timeline({ view, record }: { view: TraceView; record: TraceRecor
         {wait === null
           ? "Waiting wasn't recorded."
           : unknown.length > 0
-            ? `At least ${ms(wait)} waiting for models and stores. Waiting wasn't recorded for ${unknown.map((s) => stageName(s.name)).join(", ")}, so Assay's own time can't be told apart.`
-            : `${ms(wait)} waiting for models and stores, ${ms(record.total_us - wait)} Assay's own.`}
+            ? `At least ${ms(wait)} waiting for models and stores. Waiting wasn't recorded for ${unknown.map((s) => stageName(s.name)).join(", ")}, so Pelorant's own time can't be told apart.`
+            : `${ms(wait)} waiting for models and stores, ${ms(record.total_us - wait)} Pelorant's own.`}
         {record.first_token_us !== null && ` First words after ${ms(record.first_token_us)}.`}
         {view.usual &&
           ` Half of ${view.usual.answers} recent answers took under ${ms(view.usual.total_us.p50)}, 95 in 100 under ${ms(view.usual.total_us.p95)}.`}
@@ -108,7 +108,7 @@ export function Timeline({ view, record }: { view: TraceView; record: TraceRecor
         <span className="bar">
           <span className="wait" style={{ width: "100%" }} />
         </span>{" "}
-        Waiting for a model or store <span className="bar" /> Assay's own work
+        Waiting for a model or store <span className="bar" /> Pelorant's own work
       </p>
     </div>
   );

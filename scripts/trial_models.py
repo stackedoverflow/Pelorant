@@ -25,7 +25,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 HR = ROOT / "fixtures/halden-rail/hr-policy"
 OUT = ROOT / "evals/runs/trial"
-MODELS = os.environ.get("ASSAY_MODELS_URL", "http://127.0.0.1:58090")
+MODELS = os.environ.get("PELORANT_MODELS_URL", "http://127.0.0.1:58090")
 SEED = 20261225
 Json = dict[str, Any]
 

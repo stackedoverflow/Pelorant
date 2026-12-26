@@ -38,7 +38,7 @@ platform/tests/test_ingest_api.py: 26 warnings
 platform/tests/test_ingest_store_failures.py: 10 warnings
 platform/tests/test_ingest_end_to_end.py: 1 warning
 platform/tests/test_ingest_worker.py: 16 warnings
-  /Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/ingest/platform/src/assay_platform/store/vectors.py:75: UserWarning: Api key is used with an insecure connection.
+  /Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/ingest/platform/src/pelorant_platform/store/vectors.py:75: UserWarning: Api key is used with an insecure connection.
     self._client = AsyncQdrantClient(
 
 platform/tests/test_ingest_api.py: 5 warnings
@@ -90,7 +90,7 @@ Exit code 0, 0 s
 Boundaries hold in 246 files.
 ```
 
-## `uv run python -m assay_platform.store.lint`
+## `uv run python -m pelorant_platform.store.lint`
 
 Exit code 0, 1 s
 

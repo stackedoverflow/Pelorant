@@ -106,7 +106,7 @@ Exit code 0, 0 s
 Boundaries hold in 233 files.
 ```
 
-## `ASSAY_SCALE=1 uv run pytest platform/tests/test_reads_scale.py -s -p no:warnings`
+## `PELORANT_SCALE=1 uv run pytest platform/tests/test_reads_scale.py -s -p no:warnings`
 
 Exit code 0, 84 s
 

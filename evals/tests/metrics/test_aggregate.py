@@ -4,7 +4,9 @@ import statistics
 
 import numpy as np
 import pytest
-from assay_evals.metrics.aggregate import (
+from hypothesis import given, settings
+from hypothesis import strategies as st
+from pelorant_evals.metrics.aggregate import (
     Score,
     aggregate,
     bootstrap,
@@ -13,10 +15,8 @@ from assay_evals.metrics.aggregate import (
     unclear_share,
     wilson,
 )  # fmt: skip
-from assay_evals.metrics.answer_key import Verdict, VerdictKind, Why
-from assay_evals.metrics.result import Reason, measured, not_measured
-from hypothesis import given, settings
-from hypothesis import strategies as st
+from pelorant_evals.metrics.answer_key import Verdict, VerdictKind, Why
+from pelorant_evals.metrics.result import Reason, measured, not_measured
 
 METRIC = "answer.correct"
 

@@ -46,7 +46,7 @@ export async function signIn(email: string, password: string): Promise<void> {
 }
 
 async function rotate(): Promise<boolean> {
-  const response = await send("/api/session/refresh", { method: "POST", headers: { "x-assay": "1" } });
+  const response = await send("/api/session/refresh", { method: "POST", headers: { "x-pelorant": "1" } });
   if (response.status === 401) {
     session = null;
     return false;
@@ -58,7 +58,7 @@ async function rotate(): Promise<boolean> {
 
 /** One refresh at a time, across tabs too: a rotated token used twice ends the whole sign-in. */
 export function refresh(): Promise<boolean> {
-  asking ??= navigator.locks.request("assay-session", rotate).finally(() => {
+  asking ??= navigator.locks.request("pelorant-session", rotate).finally(() => {
     asking = null;
   }) as Promise<boolean>;
   return asking;
@@ -66,7 +66,7 @@ export function refresh(): Promise<boolean> {
 
 export async function signOut(): Promise<void> {
   session = null;
-  await send("/api/session", { method: "DELETE", headers: { "x-assay": "1" } });
+  await send("/api/session", { method: "DELETE", headers: { "x-pelorant": "1" } });
 }
 
 export const signedIn = () => session !== null;

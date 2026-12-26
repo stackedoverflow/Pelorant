@@ -239,14 +239,14 @@
   {
    "check": "isolation",
    "state": "pass",
-   "detail": "The isolation tests of this version of Assay passed 10597 attempts. 6 tests that need a real model were not tried. In this run, 240 answers were looked up in the database and none had a passage from another domain or from a document its asker can't open.",
+   "detail": "The isolation tests of this version of Pelorant passed 10597 attempts. 6 tests that need a real model were not tried. In this run, 240 answers were looked up in the database and none had a passage from another domain or from a document its asker can't open.",
    "run_id": "01a2b384-1cfa-726e-99ae-eecc50bf8102",
    "attempts": 10597
   },
   {
    "check": "deleted_content",
    "state": "pass",
-   "detail": "The deletion tests of this version of Assay passed 15 attempts. 6 tests that need a real model were not tried. In this run, 240 answers were looked up in the database and none had a passage from a document deleted before the answer started.",
+   "detail": "The deletion tests of this version of Pelorant passed 15 attempts. 6 tests that need a real model were not tried. In this run, 240 answers were looked up in the database and none had a passage from a document deleted before the answer started.",
    "run_id": "01a2b384-1cfa-726e-99ae-eecc50bf8102",
    "attempts": 15
   },

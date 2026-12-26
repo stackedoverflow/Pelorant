@@ -4,9 +4,9 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from assay_evals.gate.config import GateConfig
-from assay_evals.gate.interval import Sample, upper_bound
-from assay_evals.gate.rules import Interval, LookState, reasons_for, table
+from pelorant_evals.gate.config import GateConfig
+from pelorant_evals.gate.interval import Sample, upper_bound
+from pelorant_evals.gate.rules import Interval, LookState, reasons_for, table
 
 GROUP = [{"group": "g", "margin_bp": 500}]
 

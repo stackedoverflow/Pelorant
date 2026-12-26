@@ -43,7 +43,7 @@ const CHECK_STATE = { pass: "✓ Passed", fail: "✕ Failed", not_run: "– Not 
 /** What a check that didn't run needs, so `not_run` is never a dead end. */
 function remedy(check: string, config: Report["config"]): string {
   if (check === "isolation" || check === "deleted_content")
-    return "To run it: put this version of the code through the isolation tests, record the result with assay-platform record-safety, then run this test again.";
+    return "To run it: put this version of the code through the isolation tests, record the result with pelorant-platform record-safety, then run this test again.";
   if (check === "cost_budget")
     return config?.cost_budget_nano_per_answer
       ? "To run it: it needs a priced model and at least 20 answers."

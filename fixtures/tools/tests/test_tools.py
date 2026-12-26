@@ -7,9 +7,9 @@ from typing import Any
 import pytest
 import yaml
 
-from assay_fixtures import check, render, stats
-from assay_fixtures.source import parse
-from assay_fixtures.values import states
+from pelorant_fixtures import check, render, stats
+from pelorant_fixtures.source import parse
+from pelorant_fixtures.values import states
 
 DOC = """---
 doc_id: SM-T-{n}

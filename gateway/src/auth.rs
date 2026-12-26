@@ -138,7 +138,7 @@ impl Verifier {
         }
         let mut rules = Validation::new(Algorithm::EdDSA);
         rules.leeway = LEEWAY_S;
-        rules.set_issuer(&["assay"]);
+        rules.set_issuer(&["pelorant"]);
         rules.set_audience(&["gateway"]);
         rules.set_required_spec_claims(&["exp", "iss", "aud", "sub"]);
         let claims = decode::<Claims>(token, &self.key, &rules)
@@ -196,7 +196,7 @@ async fn load(db: &Db, who: &Identity, domain_id: Uuid) -> Result<VerifiedScope,
         return Err(AuthError::Unauthorised);
     }
     let access: Option<(Vec<Uuid>, bool)> =
-        sqlx::query_as("SELECT group_ids, every_group FROM assay_access() WHERE domain_id = $1")
+        sqlx::query_as("SELECT group_ids, every_group FROM pelorant_access() WHERE domain_id = $1")
             .bind(domain_id)
             .fetch_optional(&mut *tx)
             .await
@@ -210,7 +210,7 @@ async fn load(db: &Db, who: &Identity, domain_id: Uuid) -> Result<VerifiedScope,
             .await
             .map_err(DbError::from)?;
     }
-    let may_name_release: bool = sqlx::query_scalar("SELECT assay_manages($1)")
+    let may_name_release: bool = sqlx::query_scalar("SELECT pelorant_manages($1)")
         .bind(domain_id)
         .fetch_one(&mut *tx)
         .await

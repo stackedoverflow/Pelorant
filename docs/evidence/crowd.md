@@ -2,7 +2,7 @@
 
 Commit `e04ffad`, 2026-12-26T06:58:37Z
 
-## `cargo build -q -j 4 -p assay-gateway -p assay-models`
+## `cargo build -q -j 4 -p pelorant-gateway -p pelorant-models`
 
 Exit code 0, 29 s
 
@@ -18,11 +18,11 @@ Exit code 0, 7 s
 
 added 105 packages in 5s
 
-> assay-web@0.1.0 build
+> pelorant-web@0.1.0 build
 > npm run types && vite build
 
 
-> assay-web@0.1.0 types
+> pelorant-web@0.1.0 types
 > tsc && tsc -p tsconfig.node.json
 
 vite v8.4.6 building client environment for production...
@@ -76,7 +76,7 @@ dist/assets/index-BqqDmIH2.js                      318.93 kB │ gzip: 104.95 kB
 ✓ built in 226ms
 ```
 
-## `cargo fmt -p assay-gateway -p assay-models --check`
+## `cargo fmt -p pelorant-gateway -p pelorant-models --check`
 
 Exit code 0, 0 s
 
@@ -84,17 +84,17 @@ Exit code 0, 0 s
 
 ```
 
-## `cargo clippy -p assay-gateway -p assay-models --all-targets -j 4 -- -D warnings`
+## `cargo clippy -p pelorant-gateway -p pelorant-models --all-targets -j 4 -- -D warnings`
 
 Exit code 0, 2 s
 
 ```
-    Checking assay-models v0.1.0 (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/crowd/models)
-    Checking assay-gateway v0.1.0 (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/crowd/gateway)
+    Checking pelorant-models v0.1.0 (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/crowd/models)
+    Checking pelorant-gateway v0.1.0 (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/crowd/gateway)
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.98s
 ```
 
-## `cargo test -p assay-gateway -p assay-models -j 4 -- --test-threads=4`
+## `cargo test -p pelorant-gateway -p pelorant-models -j 4 -- --test-threads=4`
 
 Exit code 0, 109 s
 
@@ -148,13 +148,13 @@ test queue::calls_wait_their_turn_in_the_order_they_came ... ok
 
 test result: ok. 44 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.76s
 
-   Doc-tests assay_gateway
+   Doc-tests pelorant_gateway
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-   Doc-tests assay_models
+   Doc-tests pelorant_models
 
 running 0 tests
 
@@ -216,31 +216,31 @@ E         Use -v to get more diff
 
 platform/tests/test_eval_runs.py:710: AssertionError
 ----------------------------- Captured stderr call -----------------------------
-2026-12-26 12:34:54,796 INFO assay.access POST /auth/sign-in 200 71ms
-2026-12-26 12:34:54,890 INFO assay.access POST /organisations/01a2b12a-aed1-709c-a8df-fb1fe31f4add/domains/01a2b12a-aee1-704c-bb9d-04ba37be208d/test-sets 200 93ms
-2026-12-26 12:34:54,935 INFO assay.access POST /auth/sign-in 200 45ms
-2026-12-26 12:35:09,656 INFO assay.access POST /auth/sign-in 200 48ms
-2026-12-26 12:35:09,699 INFO assay.access GET /organisations/01a2b12a-aed1-709c-a8df-fb1fe31f4add/domains/01a2b12a-aee1-704c-bb9d-04ba37be208d/runs/01a2b12a-b1b5-75c3-b4d5-01d3ae8ecd3d/continue 200 42ms
-2026-12-26 12:35:09,763 INFO assay.access POST /auth/sign-in 200 56ms
-2026-12-26 12:35:09,774 INFO assay.access POST /auth/sign-in 200 66ms
-2026-12-26 12:35:09,811 INFO assay.access POST /organisations/01a2b12a-aed1-709c-a8df-fb1fe31f4add/domains/01a2b12a-aee1-704c-bb9d-04ba37be208d/runs/01a2b12a-b1b5-75c3-b4d5-01d3ae8ecd3d/continue 202 47ms
-2026-12-26 12:35:09,813 INFO assay.access POST /organisations/01a2b12a-aed1-709c-a8df-fb1fe31f4add/domains/01a2b12a-aee1-704c-bb9d-04ba37be208d/runs/01a2b12a-b1b5-75c3-b4d5-01d3ae8ecd3d/continue 409 38ms
+2026-12-26 12:34:54,796 INFO pelorant.access POST /auth/sign-in 200 71ms
+2026-12-26 12:34:54,890 INFO pelorant.access POST /organisations/01a2b12a-aed1-709c-a8df-fb1fe31f4add/domains/01a2b12a-aee1-704c-bb9d-04ba37be208d/test-sets 200 93ms
+2026-12-26 12:34:54,935 INFO pelorant.access POST /auth/sign-in 200 45ms
+2026-12-26 12:35:09,656 INFO pelorant.access POST /auth/sign-in 200 48ms
+2026-12-26 12:35:09,699 INFO pelorant.access GET /organisations/01a2b12a-aed1-709c-a8df-fb1fe31f4add/domains/01a2b12a-aee1-704c-bb9d-04ba37be208d/runs/01a2b12a-b1b5-75c3-b4d5-01d3ae8ecd3d/continue 200 42ms
+2026-12-26 12:35:09,763 INFO pelorant.access POST /auth/sign-in 200 56ms
+2026-12-26 12:35:09,774 INFO pelorant.access POST /auth/sign-in 200 66ms
+2026-12-26 12:35:09,811 INFO pelorant.access POST /organisations/01a2b12a-aed1-709c-a8df-fb1fe31f4add/domains/01a2b12a-aee1-704c-bb9d-04ba37be208d/runs/01a2b12a-b1b5-75c3-b4d5-01d3ae8ecd3d/continue 202 47ms
+2026-12-26 12:35:09,813 INFO pelorant.access POST /organisations/01a2b12a-aed1-709c-a8df-fb1fe31f4add/domains/01a2b12a-aee1-704c-bb9d-04ba37be208d/runs/01a2b12a-b1b5-75c3-b4d5-01d3ae8ecd3d/continue 409 38ms
 ------------------------------ Captured log call -------------------------------
-INFO     assay.access:access_log.py:53 POST /auth/sign-in 200 71ms
-INFO     assay.access:access_log.py:53 POST /organisations/01a2b12a-aed1-709c-a8df-fb1fe31f4add/domains/01a2b12a-aee1-704c-bb9d-04ba37be208d/test-sets 200 93ms
-INFO     assay.access:access_log.py:53 POST /auth/sign-in 200 45ms
-INFO     assay.access:access_log.py:53 POST /auth/sign-in 200 48ms
-INFO     assay.access:access_log.py:53 GET /organisations/01a2b12a-aed1-709c-a8df-fb1fe31f4add/domains/01a2b12a-aee1-704c-bb9d-04ba37be208d/runs/01a2b12a-b1b5-75c3-b4d5-01d3ae8ecd3d/continue 200 42ms
-INFO     assay.access:access_log.py:53 POST /auth/sign-in 200 56ms
-INFO     assay.access:access_log.py:53 POST /auth/sign-in 200 66ms
-INFO     assay.access:access_log.py:53 POST /organisations/01a2b12a-aed1-709c-a8df-fb1fe31f4add/domains/01a2b12a-aee1-704c-bb9d-04ba37be208d/runs/01a2b12a-b1b5-75c3-b4d5-01d3ae8ecd3d/continue 202 47ms
-INFO     assay.access:access_log.py:53 POST /organisations/01a2b12a-aed1-709c-a8df-fb1fe31f4add/domains/01a2b12a-aee1-704c-bb9d-04ba37be208d/runs/01a2b12a-b1b5-75c3-b4d5-01d3ae8ecd3d/continue 409 38ms
+INFO     pelorant.access:access_log.py:53 POST /auth/sign-in 200 71ms
+INFO     pelorant.access:access_log.py:53 POST /organisations/01a2b12a-aed1-709c-a8df-fb1fe31f4add/domains/01a2b12a-aee1-704c-bb9d-04ba37be208d/test-sets 200 93ms
+INFO     pelorant.access:access_log.py:53 POST /auth/sign-in 200 45ms
+INFO     pelorant.access:access_log.py:53 POST /auth/sign-in 200 48ms
+INFO     pelorant.access:access_log.py:53 GET /organisations/01a2b12a-aed1-709c-a8df-fb1fe31f4add/domains/01a2b12a-aee1-704c-bb9d-04ba37be208d/runs/01a2b12a-b1b5-75c3-b4d5-01d3ae8ecd3d/continue 200 42ms
+INFO     pelorant.access:access_log.py:53 POST /auth/sign-in 200 56ms
+INFO     pelorant.access:access_log.py:53 POST /auth/sign-in 200 66ms
+INFO     pelorant.access:access_log.py:53 POST /organisations/01a2b12a-aed1-709c-a8df-fb1fe31f4add/domains/01a2b12a-aee1-704c-bb9d-04ba37be208d/runs/01a2b12a-b1b5-75c3-b4d5-01d3ae8ecd3d/continue 202 47ms
+INFO     pelorant.access:access_log.py:53 POST /organisations/01a2b12a-aed1-709c-a8df-fb1fe31f4add/domains/01a2b12a-aee1-704c-bb9d-04ba37be208d/runs/01a2b12a-b1b5-75c3-b4d5-01d3ae8ecd3d/continue 409 38ms
 =============================== warnings summary ===============================
 platform/tests/test_ingest_api.py: 30 warnings
 platform/tests/test_ingest_store_failures.py: 14 warnings
 platform/tests/test_ingest_worker.py: 19 warnings
 platform/tests/test_ingest_end_to_end.py: 1 warning
-  /Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/crowd/platform/src/assay_platform/store/vectors.py:75: UserWarning: Api key is used with an insecure connection.
+  /Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/crowd/platform/src/pelorant_platform/store/vectors.py:75: UserWarning: Api key is used with an insecure connection.
     self._client = AsyncQdrantClient(
 
 platform/tests/test_ingest_api.py: 5 warnings

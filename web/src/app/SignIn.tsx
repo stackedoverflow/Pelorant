@@ -9,7 +9,7 @@ export default function SignIn() {
   const [waiting, setWaiting] = useState(false);
   return (
     <main className="signin">
-      <p className="wordmark">Assay</p>
+      <p className="wordmark">Pelorant</p>
       <h1>Sign in</h1>
       <form
         onSubmit={(event) => {

@@ -1,4 +1,4 @@
-//! Fixture organisations, written as `assay_owner` and indexed in Qdrant. All text is made up.
+//! Fixture organisations, written as `pelorant_owner` and indexed in Qdrant. All text is made up.
 
 use qdrant_client::qdrant::{
     CreateCollectionBuilder, CreateFieldIndexCollectionBuilder, Distance, Document, FieldType,
@@ -11,8 +11,8 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use assay_gateway::canonical::{sha256_hex, to_canonical};
-use assay_gateway::files::Files;
+use pelorant_gateway::canonical::{sha256_hex, to_canonical};
+use pelorant_gateway::files::Files;
 
 use crate::stub::{DIMENSIONS, vector};
 

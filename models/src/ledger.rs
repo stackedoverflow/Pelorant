@@ -1,4 +1,4 @@
-//! The spending record: `$ASSAY_SPEND_DIR/ledger.jsonl`, one event per line.
+//! The spending record: `$PELORANT_SPEND_DIR/ledger.jsonl`, one event per line.
 //! Check and reserve happen under one lock. A paid reservation is flushed to disk before
 //! the caller gets it back, so money is recorded before any byte reaches a provider.
 
@@ -164,7 +164,7 @@ impl Store {
             .append(true)
             .create(init)
             .open(&path)
-            .map_err(|_| "cannot open the record (ASSAY_SPEND_INIT=yes creates a new one)")?;
+            .map_err(|_| "cannot open the record (PELORANT_SPEND_INIT=yes creates a new one)")?;
         file.try_lock()
             .map_err(|_| "the record is locked by another process")?;
         if created {
@@ -277,7 +277,7 @@ impl Ledger {
                 None
             }
             None => {
-                tracing::warn!("ASSAY_SPEND_DIR is not set: paid calls are refused");
+                tracing::warn!("PELORANT_SPEND_DIR is not set: paid calls are refused");
                 None
             }
         };

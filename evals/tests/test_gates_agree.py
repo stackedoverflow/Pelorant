@@ -1,7 +1,7 @@
 """The two gates were written separately from contracts/gate.md. They must agree on everything.
 
 Cases lean towards edges: tiny runs, ties, exact lines, missing results and labels, outages.
-Set ASSAY_GATE_CASES to compare more, and ASSAY_GATE_SEED to compare different ones.
+Set PELORANT_GATE_CASES to compare more, and PELORANT_GATE_SEED to compare different ones.
 """
 
 import json
@@ -11,14 +11,14 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from assay_evals.gate import decide as main_gate
-from assay_evals.gate_check import decide as second_gate
 from jsonschema.protocols import Validator
 from jsonschema.validators import validator_for
+from pelorant_evals.gate import decide as main_gate
+from pelorant_evals.gate_check import decide as second_gate
 
 SCHEMA = json.loads((Path(__file__).parents[2] / "contracts" / "records.schema.json").read_text())
-CASES = int(os.environ.get("ASSAY_GATE_CASES", "240"))
-SEED = int(os.environ.get("ASSAY_GATE_SEED", "1"))
+CASES = int(os.environ.get("PELORANT_GATE_CASES", "240"))
+SEED = int(os.environ.get("PELORANT_GATE_SEED", "1"))
 BATCHES = 12
 
 

@@ -4,8 +4,8 @@ from collections.abc import Callable
 from typing import Any
 
 import pytest
-from assay_evals.metrics.answer_key import VerdictKind, parse_key
-from assay_evals.metrics.outcomes import (
+from pelorant_evals.metrics.answer_key import VerdictKind, parse_key
+from pelorant_evals.metrics.outcomes import (
     citation_recall,
     citation_right_source,
     over_budget,
@@ -13,8 +13,8 @@ from assay_evals.metrics.outcomes import (
     wrong_answer,
     wrong_refusal,
 )  # fmt: skip
-from assay_evals.metrics.result import METRICS, Reason
-from assay_evals.metrics.score import Scorecard, score_answer
+from pelorant_evals.metrics.result import METRICS, Reason
+from pelorant_evals.metrics.score import Scorecard, score_answer
 
 Make = Callable[..., Any]
 KEY = parse_key({"type": "number", "value": "8", "unit": "day"})

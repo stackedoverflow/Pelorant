@@ -21,7 +21,7 @@ def upgrade() -> None:
     )
     # The same text as contracts/schema.sql, so the two catalogs can be compared.
     op.execute(
-        "CREATE FUNCTION assay_safety_checks(version text) RETURNS TABLE "
+        "CREATE FUNCTION pelorant_safety_checks(version text) RETURNS TABLE "
         "(check_name text, state text, attempts integer, failures integer, not_tried integer, "
         "ran_at timestamptz)\n"
         "LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS\n"
@@ -29,9 +29,9 @@ def upgrade() -> None:
         "FROM safety_checks s WHERE s.code_version = version\n"
         "   ORDER BY s.check_name, s.ran_at DESC, s.stored_at DESC $$"
     )
-    op.execute("REVOKE ALL ON safety_checks FROM assay_app")
-    op.execute("REVOKE EXECUTE ON FUNCTION assay_safety_checks(text) FROM PUBLIC")
-    op.execute("GRANT EXECUTE ON FUNCTION assay_safety_checks(text) TO assay_app")
+    op.execute("REVOKE ALL ON safety_checks FROM pelorant_app")
+    op.execute("REVOKE EXECUTE ON FUNCTION pelorant_safety_checks(text) FROM PUBLIC")
+    op.execute("GRANT EXECUTE ON FUNCTION pelorant_safety_checks(text) TO pelorant_app")
 
 
 def downgrade() -> None:

@@ -13,8 +13,8 @@ from datetime import date
 from typing import Any
 from uuid import UUID, uuid7
 
-from assay_platform.core.db import Database
-from assay_platform.core.settings import Settings
+from pelorant_platform.core.db import Database
+from pelorant_platform.core.settings import Settings
 
 from tests.eval_worker import work_one
 from tests.eval_world import HR, EvalWorld, hr_documents, import_questions, publish
@@ -88,8 +88,8 @@ async def test_a_replayed_line_is_what_a_release_with_that_line_really_does_stub
     reader: Publisher, programs: Stack, settings: Settings, db: Database
 ) -> None:
     made = await publish(reader, hr_documents(), live=ANSWERS, candidate={**ANSWERS, "keep": 4})
-    # Every fourth question of the dev set; ASSAY_REPLAY_ALL=1 asks all 240, which takes minutes.
-    step = 1 if os.environ.get("ASSAY_REPLAY_ALL") == "1" else 4
+    # Every fourth question of the dev set; PELORANT_REPLAY_ALL=1 asks all 240, which takes minutes.
+    step = 1 if os.environ.get("PELORANT_REPLAY_ALL") == "1" else 4
     every = (HR / "questions.dev.jsonl").read_text(encoding="utf-8").strip().splitlines()
     source = "\n".join(every[::step])
     extra = [

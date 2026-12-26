@@ -4,7 +4,7 @@ Section 5 of `SPEC.md` holds the exact tokens. This page says how to use them. I
 
 ## The idea
 
-An assay office weighs a sample, compares it with a standard, and stamps it only if it passes. So our screens behave like a good balance: a still frame, one scale, and one thing that moves.
+A navigator sights a known landmark across a pelorus and reads its bearing off a fixed scale. Two or more bearings fix the ship's position. So our screens behave like a good instrument: a still frame, one scale, and one thing that moves.
 
 - **The frame is ink on silver.** Navigation, buttons, selection and focus use ink. Nothing in the frame is blue or gold.
 - **Colour is a measurement.** Blue is what is live. Gold is what is being tested. If a mark is coloured, it came from a recorded run.

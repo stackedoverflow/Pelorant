@@ -26,7 +26,18 @@ def passages(org: str) -> list[dict[str, str]]:
         "c.version AS version, c.context || E'\\n' || c.text AS text FROM chunks c "
         "JOIN documents d USING (org_id, document_id) WHERE c.org_id = :'org') x"
     )
-    psql = ["docker", "exec", "-i", "assay-postgres-1", "psql", "-U", "assay_owner", "-d", "assay", "-At"]
+    psql = [
+        "docker",
+        "exec",
+        "-i",
+        "pelorant-postgres-1",
+        "psql",
+        "-U",
+        "pelorant_owner",
+        "-d",
+        "pelorant",
+        "-At",
+    ]
     done = subprocess.run(
         [*psql, "-v", f"org={org}"], input=query, capture_output=True, text=True, check=True
     )

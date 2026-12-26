@@ -6,7 +6,9 @@ from typing import Any
 
 import numpy as np
 import pytest
-from assay_evals.gate.interval import (
+from hypothesis import given, settings
+from hypothesis import strategies as st
+from pelorant_evals.gate.interval import (
     BETS,
     Bounds,
     Sample,
@@ -14,9 +16,7 @@ from assay_evals.gate.interval import (
     lower_bound,
     upper_bound,
 )
-from assay_evals.gate.order import unit_order
-from hypothesis import given, settings
-from hypothesis import strategies as st
+from pelorant_evals.gate.order import unit_order
 
 GOLDEN = Path(__file__).resolve().parents[3] / "contracts" / "golden"
 GATE = json.loads((GOLDEN / "gate.json").read_text())

@@ -6,9 +6,9 @@ from dataclasses import dataclass
 from uuid import UUID, uuid7
 
 import pytest
-from assay_platform.core.context import RequestContext
-from assay_platform.core.permissions import Level, Subject, authorize
-from assay_platform.core.settings import REPO_ROOT
+from pelorant_platform.core.context import RequestContext
+from pelorant_platform.core.permissions import Level, Subject, authorize
+from pelorant_platform.core.settings import REPO_ROOT
 
 from tests.support import Api, Tenant, User, World
 

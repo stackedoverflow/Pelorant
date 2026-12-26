@@ -15,7 +15,7 @@ Exit code 0, 1 s
 Exit code 0, 3 s
 
 ```
-    Checking assay-gateway v0.1.0 (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/gateway-2/gateway)
+    Checking pelorant-gateway v0.1.0 (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/gateway-2/gateway)
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.26s
 ```
 
@@ -27,7 +27,7 @@ Exit code 0, 92 s
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/it/main.rs (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/target/debug/build/assay-models/8fdef9b7b65679af/out/it-8fdef9b7b65679af)
+     Running tests/it/main.rs (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/target/debug/build/pelorant-models/8fdef9b7b65679af/out/it-8fdef9b7b65679af)
 
 running 40 tests
 test batch::a_batch_returns_every_item_and_settles_at_batch_prices ... ok
@@ -73,13 +73,13 @@ test process::a_batch_survives_a_restart_and_is_paid_once ... ok
 
 test result: ok. 40 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.05s
 
-   Doc-tests assay_gateway
+   Doc-tests pelorant_gateway
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-   Doc-tests assay_models
+   Doc-tests pelorant_models
 
 running 0 tests
 
@@ -95,18 +95,18 @@ Exit code 0, 1 s
     │  
     ├ untrusted v0.7.1
       └── aws-lc-rs v1.20.0
-          ├── assay-gateway v0.1.0
+          ├── pelorant-gateway v0.1.0
           ├── jsonwebtoken v12.0.0
-          │   └── assay-gateway v0.1.0 (*)
+          │   └── pelorant-gateway v0.1.0 (*)
           ├── rustls v0.23.49
           │   ├── hyper-rustls v0.27.11
           │   │   └── reqwest v0.13.5
-          │   │       ├── assay-gateway v0.1.0 (*)
-          │   │       ├── assay-models v0.1.0
-          │   │       │   └── (dev) assay-gateway v0.1.0 (*)
+          │   │       ├── pelorant-gateway v0.1.0 (*)
+          │   │       ├── pelorant-models v0.1.0
+          │   │       │   └── (dev) pelorant-gateway v0.1.0 (*)
           │   │       ├── opentelemetry-http v0.33.1
           │   │       │   └── opentelemetry-otlp v0.33.1
-          │   │       │       └── assay-gateway v0.1.0 (*)
+          │   │       │       └── pelorant-gateway v0.1.0 (*)
           │   │       └── opentelemetry-otlp v0.33.1 (*)
           │   ├── reqwest v0.13.5 (*)
           │   ├── rustls-platform-verifier v0.7.1
@@ -116,7 +116,7 @@ Exit code 0, 1 s
           │       ├── reqwest v0.13.5 (*)
           │       └── tonic v0.14.11
           │           ├── qdrant-client v1.21.0
-          │           │   └── assay-gateway v0.1.0 (*)
+          │           │   └── pelorant-gateway v0.1.0 (*)
           │           └── tonic-prost v0.14.11
           │               └── qdrant-client v1.21.0 (*)
           └── rustls-webpki v0.103.17
@@ -127,12 +127,12 @@ Exit code 0, 1 s
       │   ├── rustls v0.23.49
       │   │   ├── hyper-rustls v0.27.11
       │   │   │   └── reqwest v0.13.5
-      │   │   │       ├── assay-gateway v0.1.0
-      │   │   │       ├── assay-models v0.1.0
-      │   │   │       │   └── (dev) assay-gateway v0.1.0 (*)
+      │   │   │       ├── pelorant-gateway v0.1.0
+      │   │   │       ├── pelorant-models v0.1.0
+      │   │   │       │   └── (dev) pelorant-gateway v0.1.0 (*)
       │   │   │       ├── opentelemetry-http v0.33.1
       │   │   │       │   └── opentelemetry-otlp v0.33.1
-      │   │   │       │       └── assay-gateway v0.1.0 (*)
+      │   │   │       │       └── pelorant-gateway v0.1.0 (*)
       │   │   │       └── opentelemetry-otlp v0.33.1 (*)
       │   │   ├── reqwest v0.13.5 (*)
       │   │   ├── rustls-platform-verifier v0.7.1
@@ -142,7 +142,7 @@ Exit code 0, 1 s
       │   │       ├── reqwest v0.13.5 (*)
       │   │       └── tonic v0.14.11
       │   │           ├── qdrant-client v1.21.0
-      │   │           │   └── assay-gateway v0.1.0 (*)
+      │   │           │   └── pelorant-gateway v0.1.0 (*)
       │   │           └── tonic-prost v0.14.11
       │   │               └── qdrant-client v1.21.0 (*)
       │   └── rustls-webpki v0.103.17
@@ -161,13 +161,13 @@ Exit code 0, 1 s
 Boundaries hold in 280 files.
 ```
 
-## `cargo test -p assay-gateway -j 6 --test it cross_service -- --ignored`
+## `cargo test -p pelorant-gateway -j 6 --test it cross_service -- --ignored`
 
 Exit code 0, 8 s
 
 ```
     Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
-     Running tests/it/main.rs (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/target/debug/build/assay-gateway/e5e402cf958dda89/out/it-e5e402cf958dda89)
+     Running tests/it/main.rs (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/target/debug/build/pelorant-gateway/e5e402cf958dda89/out/it-e5e402cf958dda89)
 
 running 1 test
 Created platform admin 01a2aee7-7b68-724c-bf0c-6c758ee60cdb.
@@ -176,7 +176,7 @@ test cross_service::a_platform_sign_in_asks_the_gateway_and_signing_out_stops_it
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 72 filtered out; finished in 8.63s
 ```
 
-## `scripts/heavy docker build -q -f gateway/Dockerfile -t assay-gateway-check .`
+## `scripts/heavy docker build -q -f gateway/Dockerfile -t pelorant-gateway-check .`
 
 Exit code 0, 94 s
 
@@ -184,14 +184,14 @@ Exit code 0, 94 s
 sha256:9452c29a7a4590a9b8bfd6afe98538317aa8e9a9779f315b58503de8ce7a17e5
 ```
 
-## `scripts/heavy cargo test --release -p assay-gateway -j 6 --test it load_at -- --ignored --nocapture`
+## `scripts/heavy cargo test --release -p pelorant-gateway -j 6 --test it load_at -- --ignored --nocapture`
 
 Exit code 0, 502 s
 
 ```
-   Compiling assay-gateway v0.1.0 (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/gateway-2/gateway)
+   Compiling pelorant-gateway v0.1.0 (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/gateway-2/gateway)
     Finished `release` profile [optimized] target(s) in 1m 52s
-     Running tests/it/main.rs (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/target/release/build/assay-gateway/7444b0e70fd53966/out/it-7444b0e70fd53966)
+     Running tests/it/main.rs (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/target/release/build/pelorant-gateway/7444b0e70fd53966/out/it-7444b0e70fd53966)
 
 running 1 test
 test load::load_at_a_fixed_rate_stubbed has been running for over 60 seconds

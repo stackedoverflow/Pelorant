@@ -35,7 +35,7 @@ for (const [name, theme, contrast] of [
 ] as const) {
   test(`has no axe violations in ${name}`, async ({ page }) => {
     await page.addInitScript(
-      (value) => localStorage.setItem("assay-appearance", value),
+      (value) => localStorage.setItem("pelorant-appearance", value),
       JSON.stringify({ theme, contrast }),
     );
     for (const path of PAGES) await check(page, path);

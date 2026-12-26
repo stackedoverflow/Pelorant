@@ -8,7 +8,7 @@ One path that works end to end: sign in, upload a document, publish a release, a
 - Edit only the paths you own. If a contract looks wrong, stop and report it. Don't work around it.
 - Look up current documentation for every library call you aren't sure of. Pinned versions are in `docs/stack.md`.
 - Tests use real Postgres, Qdrant and SeaweedFS. Only the model layer may be the stub, and those test names say so. Tests make their own organisations and clean up after themselves, because the stack is shared with other workers.
-- No paid calls. Never set `ASSAY_PAID_CALLS`, never read `.env`, never touch `.spend/`. The local reranker is free to use.
+- No paid calls. Never set `PELORANT_PAID_CALLS`, never read `.env`, never touch `.spend/`. The local reranker is free to use.
 - Never type a measured number into code, a screen or a document. It comes from a recorded run, or it reads "Not measured".
 - Prove your tests can fail: break the code in at least eight places that matter, one at a time, and record which test caught each. Restore the code each time.
 - Run test files side by side (`-n 4`) where they are independent. Prefix release builds and browser runs with `scripts/heavy`.
@@ -17,13 +17,13 @@ One path that works end to end: sign in, upload a document, publish a release, a
 
 ## A. Ingestion, releases and deletion (`work/ingest`)
 
-**Owns** `platform/src/assay_platform/{ingest,parse,releases,store}/`, `platform/Dockerfile`, the `platform` and `worker` services in `compose.yaml`, their tests, `docs/evidence/ingest.md`. May add its router and command to `core/app.py` and `core/cli.py`, one line each.
+**Owns** `platform/src/pelorant_platform/{ingest,parse,releases,store}/`, `platform/Dockerfile`, the `platform` and `worker` services in `compose.yaml`, their tests, `docs/evidence/ingest.md`. May add its router and command to `core/app.py` and `core/cli.py`, one line each.
 
 **Read** SPEC 3, 4.1 to 4.3 and 6; `releases.md`, `scope.md`, `positions.md`, `canonical-json.md`, `model-layer.md`, `schema.sql`; Documents, Jobs and Releases in `api.d.ts`.
 
 **Build**
 1. Every endpoint under Documents, Jobs and Releases in `api.d.ts`.
-2. `assay-platform work`: a worker that claims parse, index and purge jobs.
+2. `pelorant-platform work`: a worker that claims parse, index and purge jobs.
 3. Parsing with Docling, and the plain-text parser beside it for comparison. Run it in a separate process with a time and a memory limit, no network, and models fetched ahead of time. Hidden text, empty pages, scanned pages and low agreement become `problems` a person can act on.
 4. Chunking that keeps headings and table headers as `context`, never cuts inside a table row, and proves no text was lost.
 5. Embedding in batches through the model layer, with stored vectors. Then Qdrant, with the text sent to its built-in BM25 the same way `gateway/` sends questions. Read `gateway/src/store/` so both sides match.
@@ -34,13 +34,13 @@ One path that works end to end: sign in, upload a document, publish a release, a
 
 ## B. Session, answers, traces, analytics and runs (`work/read-api`)
 
-**Owns** `platform/src/assay_platform/reads/`, `platform/src/assay_platform/core/`, their tests, `docs/evidence/read-api.md`.
+**Owns** `platform/src/pelorant_platform/reads/`, `platform/src/pelorant_platform/core/`, their tests, `docs/evidence/read-api.md`.
 
 **Read** SPEC 4.6, 4.7, 4.10 and 6; `trace.schema.json`, `why-codes.json`, `records.schema.json`, `permissions.json`, `scope.md`; Session, Overview, Answers and traces, Analytics, Runs and reports, Models in `api.d.ts`.
 
 **Build**
 1. Every endpoint in those sections. Session cookies exactly as described there, with tests for a request from another site and for a stolen cookie.
-2. The numbers come from `evals/src/assay_evals/metrics/`. Don't compute any statistic twice. If something is missing there, report it.
+2. The numbers come from `evals/src/pelorant_evals/metrics/`. Don't compute any statistic twice. If something is missing there, report it.
 3. `why` sentences filled by code from `why-codes.json`. An unknown code shows its code, never an empty line.
 4. Trace comparison that names the first place two answers went different ways: release, access, search, reranking, packing, refusal check, answer.
 5. A check that the running API returns exactly the shapes in `api.d.ts`. Generate or compare types from the OpenAPI file, and make the check fail on a planted difference.
@@ -60,7 +60,7 @@ One path that works end to end: sign in, upload a document, publish a release, a
 3. Telemetry through OpenTelemetry with OpenInference names: IDs, timings, counts, scores and costs, and never any text. Off unless an address is set. A slow or missing collector must never slow an answer.
 4. A limit on requests per person and per organisation, with 429 and `Retry-After`.
 5. Release swaps while questions run: each answer uses one release from start to end.
-6. Load at a fixed request rate against the stub model layer, saved as a run file. Report Assay's own time apart from the time spent waiting for others.
+6. Load at a fixed request rate against the stub model layer, saved as a run file. Report Pelorant's own time apart from the time spent waiting for others.
 
 **Done when** a swap under load drops nothing and mixes nothing, access removed in the middle of an answer ends in `access_removed`, and each degraded path has a test.
 
@@ -103,11 +103,11 @@ One path that works end to end: sign in, upload a document, publish a release, a
 
 ### F. Eval runs (`work/eval-runs`)
 
-**Owns** `evals/src/assay_evals/run/`, `platform/src/assay_platform/runs/`, `evals/src/assay_evals/cli.py`, their tests, `docs/evidence/eval-runs.md`, `scripts/evidence.d/eval-runs`. One line each in `core/app.py` and the worker's list of job kinds.
+**Owns** `evals/src/pelorant_evals/run/`, `platform/src/pelorant_platform/runs/`, `evals/src/pelorant_evals/cli.py`, their tests, `docs/evidence/eval-runs.md`, `scripts/evidence.d/eval-runs`. One line each in `core/app.py` and the worker's list of job kinds.
 
 **Read** SPEC 4.6 and 4.7, `eval-runs.md`, `gate.md`, `records.schema.json`, `fixtures.md`, `answer-format.md`, `query-events.md`; the finished `metrics/`, `gate/`.
 
-Build everything in `eval-runs.md` and its endpoints, and `assay eval`, `assay compare` and `assay gate` for the command line. `evals/` stays a library that doesn't know the platform: it takes something that asks and something that stores. The report it writes must open on the finished report screen without changes. Judges come later, as their own order.
+Build everything in `eval-runs.md` and its endpoints, and `pelorant eval`, `pelorant compare` and `pelorant gate` for the command line. `evals/` stays a library that doesn't know the platform: it takes something that asks and something that stores. The report it writes must open on the finished report screen without changes. Judges come later, as their own order.
 
 **Done when** a run on the HR tuning set, with the stub model layer and the real gateway, survives `kill -9` without asking anything twice, its report matches a report worked out separately from the stored results, and stopping at the right look is proved against the reference gate.
 
@@ -120,14 +120,14 @@ Build everything in `eval-runs.md` and its endpoints, and `assay eval`, `assay c
 
 ### H. A gate that can say yes (`work/gate-ready`)
 
-**Owns** `platform/src/assay_platform/runs/`, `evals/src/assay_evals/run/`, one new migration, `core/cli.py`, `scripts/code-version`, the build arguments in `compose.yaml`, `Makefile` and the Dockerfiles, their tests, `docs/evidence/gate-ready.md`, `scripts/evidence.d/gate-ready`.
+**Owns** `platform/src/pelorant_platform/runs/`, `evals/src/pelorant_evals/run/`, one new migration, `core/cli.py`, `scripts/code-version`, the build arguments in `compose.yaml`, `Makefile` and the Dockerfiles, their tests, `docs/evidence/gate-ready.md`, `scripts/evidence.d/gate-ready`.
 
 **Read** `eval-runs.md` (Accepting questions, Settings of the gate, Hard checks), `gate.md`, `permissions.json`, `schema.sql`, `api.d.ts`.
 
 1. Reading, accepting and retiring test questions.
-2. The four hard checks, `safety_checks`, `scripts/code-version` and `assay-platform record-safety`.
+2. The four hard checks, `safety_checks`, `scripts/code-version` and `pelorant-platform record-safety`.
 3. Gate settings on a run, and in its estimate.
-4. A run whose job fails for good ends as `incomplete`. `assay continue` on the command line.
+4. A run whose job fails for good ends as `incomplete`. `pelorant continue` on the command line.
 
 **Done when**, with the stub model layer and the real gateway: a comparison with a really better release ends in `promote` and goes live by that decision; the same comparison with one planted leak, one deleted passage, one invented source, one unaccepted question, a cost over budget or no stored isolation result never does, each for its own stated reason. Plant the faults in stored traces or in the database, not in the code that checks them. No test may accept questions through a path a person couldn't use.
 
@@ -149,7 +149,7 @@ Build everything in `eval-runs.md` and its endpoints, and `assay eval`, `assay c
 
 ### J. Where should it refuse? (`work/refusal-line`)
 
-**Owns** `evals/src/assay_evals/metrics/refusal_line.py`, one read module and its route in `platform/src/assay_platform/reads/`, their tests, `docs/evidence/refusal-line.md`, `scripts/evidence.d/refusal-line`.
+**Owns** `evals/src/pelorant_evals/metrics/refusal_line.py`, one read module and its route in `platform/src/pelorant_platform/reads/`, their tests, `docs/evidence/refusal-line.md`, `scripts/evidence.d/refusal-line`.
 
 **Read** `eval-runs.md` "Choosing the refusal line", `retrieval.md` "Refusal check", `api.d.ts` `RefusalLine`, `metrics/`.
 
@@ -161,7 +161,7 @@ The screen is part of order I: the scores of questions that should be answered a
 
 ### K. Several people at once, and the faults the attacks found (`work/crowd`)
 
-**Owns** `gateway/`, `models/`, `config/`, the `rerank` service in `compose.yaml`, `platform/src/assay_platform/releases/` and the jobs list, the access log's settings, `tests/isolation/`, `tests/load/`, their tests, `docs/evidence/crowd.md`, `scripts/evidence.d/crowd`.
+**Owns** `gateway/`, `models/`, `config/`, the `rerank` service in `compose.yaml`, `platform/src/pelorant_platform/releases/` and the jobs list, the access log's settings, `tests/isolation/`, `tests/load/`, their tests, `docs/evidence/crowd.md`, `scripts/evidence.d/crowd`.
 
 Order G showed that two people asking at once is enough to turn nearly every answer into a refusal: reranking runs past its 3 seconds, and the server keeps ranking for requests that have given up. Reranking itself is not up for discussion.
 
