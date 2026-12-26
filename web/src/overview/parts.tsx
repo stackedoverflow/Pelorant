@@ -7,6 +7,20 @@ import type { Looked } from "./Overview";
 
 const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
+/** How many answers the week's figures are from. */
+export function Counted({ looked }: { looked: Looked }) {
+  const { time } = looked.figures;
+  if (!time) return pending(time);
+  const [last] = time;
+  return (
+    <span className="figure">
+      <Answers looked={looked} week="last">
+        {count(last.samples)}
+      </Answers>
+    </span>
+  );
+}
+
 /** What a figure says while it is read, or when it couldn't be. */
 function pending(value: unknown) {
   if (value === undefined) return <span className="sub">Reading</span>;
@@ -53,7 +67,10 @@ function Weekly({
   change,
   metric,
   filter,
+  short,
 }: {
+  /** In a register row: the figure and which way it moved. The row says from how many. */
+  short?: boolean | undefined;
   looked: Looked;
   pair: Pair | null | undefined;
   value: string;
@@ -86,10 +103,14 @@ function Weekly({
           </Answers>
         )}
       </span>
-      <Samples n={last.samples} />
+      {!short && <Samples n={last.samples} />}
       <span className="before">
         {then === null ? (
           "No answers the week before"
+        ) : short ? (
+          <Answers looked={looked} week="before" filter={filter ?? {}}>
+            {now === null ? `was ${write(then)}` : against(now, then, ...change)}
+          </Answers>
         ) : (
           <>
             <Answers looked={looked} week="before" filter={filter ?? {}}>
@@ -105,8 +126,11 @@ function Weekly({
 
 const ms = (v: number) => measure(Math.round(v), "ms");
 
-export const Fast = ({ looked }: { looked: Looked }) => (
+type Cell = { looked: Looked; short?: boolean };
+
+export const Fast = ({ looked, short }: Cell) => (
   <Weekly
+    short={short}
     looked={looked}
     pair={looked.figures.time}
     value="p50"
@@ -116,8 +140,9 @@ export const Fast = ({ looked }: { looked: Looked }) => (
   />
 );
 
-export const Slow = ({ looked }: { looked: Looked }) => (
+export const Slow = ({ looked, short }: Cell) => (
   <Weekly
+    short={short}
     looked={looked}
     pair={looked.figures.time}
     value="p95"
@@ -127,8 +152,9 @@ export const Slow = ({ looked }: { looked: Looked }) => (
   />
 );
 
-export const Cost = ({ looked }: { looked: Looked }) => (
+export const Cost = ({ looked, short }: Cell) => (
   <Weekly
+    short={short}
     looked={looked}
     pair={looked.figures.cost}
     value="sum"
@@ -138,8 +164,9 @@ export const Cost = ({ looked }: { looked: Looked }) => (
   />
 );
 
-export const Share = ({ looked, of }: { looked: Looked; of: "answered" | "refused" }) => (
+export const Share = ({ looked, short, of }: Cell & { of: "answered" | "refused" }) => (
   <Weekly
+    short={short}
     looked={looked}
     pair={looked.figures[of]}
     value="share"
@@ -189,6 +216,21 @@ export function Right({ looked, short }: { looked: Looked; short?: boolean }) {
       </>
     );
   const { run } = newest;
+  if (short)
+    return (
+      <>
+        <span className="figure">
+          <RunLink looked={looked} scored={newest}>
+            {percent(newest.share)}
+          </RunLink>
+        </span>
+        <span className="before">
+          {!newest.live && `Release ${newest.release}, not live. `}
+          {previous?.share != null && `was ${percent(previous.share)}`}
+          {run.data === "fixture" && " Example data"}
+        </span>
+      </>
+    );
   return (
     <>
       <span className="figure">
@@ -201,7 +243,7 @@ export function Right({ looked, short }: { looked: Looked; short?: boolean }) {
         {count(newest.questions)} test questions, {DAY.format(Date.parse(run.finished_at ?? run.started_at))}.
         {run.data === "fixture" && " Example data."}
       </span>
-      {!short && run.change !== null && run.lower !== null && run.upper !== null && (
+      {run.change !== null && run.lower !== null && run.upper !== null && (
         <span className="before">
           Release {run.candidate?.number} against {run.live?.number}: {points(run.change)} points (
           {interval(run.lower, run.upper)}), {VERDICT[run.decision ?? ""] ?? "inconclusive"}.

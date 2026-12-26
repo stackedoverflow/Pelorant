@@ -290,6 +290,10 @@ table.register {
 }
 
 @media (max-width: 767px) {
+  .register tbody tr {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
   .ledger > div {
     grid-template-columns: minmax(0, 1fr);
   }

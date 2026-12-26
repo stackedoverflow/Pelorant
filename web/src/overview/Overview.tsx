@@ -10,7 +10,7 @@ import { count } from "../lib/format";
 import { State } from "../ui/parts";
 import { type Figures, useFigures, type Weeks, weeks } from "./figures";
 import { need, PROGRESS, waiting } from "./model";
-import { Cost, Fast, Fortnight, Ledger, Right, Share, Slow } from "./parts";
+import { Cost, Counted, Fast, Fortnight, Ledger, Right, Share, Slow } from "./parts";
 import "../styles/overview.css";
 
 const route = getRouteApi("/");
@@ -55,13 +55,20 @@ function Needs({ d, may, only }: { d: DomainOverview; may: Looked["may"]; only?:
   );
 }
 
-function Head({ d }: { d: DomainOverview }) {
+/** A row's name opens the domain set out in full; in full, it opens the domain's answers. */
+function Head({ d, row }: { d: DomainOverview; row?: boolean }) {
   return (
     <>
       <h2>
-        <Link to="/d/$domain/answers" params={{ domain: d.slug }}>
-          {d.name}
-        </Link>
+        {row ? (
+          <Link to="/" search={{ domain: d.slug }}>
+            {d.name}
+          </Link>
+        ) : (
+          <Link to="/d/$domain/answers" params={{ domain: d.slug }}>
+            {d.name}
+          </Link>
+        )}
       </h2>
       <p className="sub">
         {d.live ? <span className="live-mark">Release {d.live.number} is live</span> : "Nothing is live"},{" "}
@@ -96,7 +103,7 @@ function Row({ d, weeks: w, now }: { d: DomainOverview; weeks: Weeks; now: numbe
   return (
     <tr className="domain" data-quiet={quiet(d) || undefined}>
       <th scope="row">
-        <Head d={d} />
+        <Head d={d} row />
       </th>
       <td data-label="Needs you">
         <Needs d={d} may={looked.may} only={1} />
@@ -106,23 +113,26 @@ function Row({ d, weeks: w, now }: { d: DomainOverview; weeks: Weeks; now: numbe
           </Link>
         )}
       </td>
+      <td data-label="Answers, 7 days">
+        <Counted looked={looked} />
+      </td>
       <td data-label="Right">
         <Right looked={looked} short />
       </td>
       <td data-label="Typical answer">
-        <Fast looked={looked} />
+        <Fast looked={looked} short />
       </td>
       <td data-label="1 in 20 slower than">
-        <Slow looked={looked} />
+        <Slow looked={looked} short />
       </td>
       <td data-label="Cost, 7 days">
-        <Cost looked={looked} />
+        <Cost looked={looked} short />
       </td>
       <td data-label="Answered">
-        <Share looked={looked} of="answered" />
+        <Share looked={looked} short of="answered" />
       </td>
       <td data-label="Refused">
-        <Share looked={looked} of="refused" />
+        <Share looked={looked} short of="refused" />
       </td>
     </tr>
   );
@@ -167,13 +177,14 @@ export default function Overview() {
       ) : (
         <table className="register">
           <caption className="sr-only">
-            Each domain over the last 7 days, the most urgent first. Below each figure, the week before.
+            Each domain over the last 7 days, the most urgent first. Below each figure, how it moved.
           </caption>
           <thead>
             <tr>
               {[
                 "Domain",
                 "Needs you",
+                "Answers, 7 days",
                 "Right",
                 "Typical answer",
                 "1 in 20 slower than",
