@@ -46,6 +46,7 @@ def same_reply(there: httpx.Response, absent: httpx.Response, where: str) -> Non
         f"{where}: somebody else's object answers {there.status_code} {there.text[:200]!r}, "
         f"a missing one {absent.status_code} {absent.text[:200]!r}"
     )
+    assert there.status_code < 500, f"{where}: {there.status_code}, so nothing was checked"
     assert there.status_code >= 400 or not there.content.strip(b"[]{} \n"), f"{where}: {there.status_code}"
 
 
