@@ -472,8 +472,12 @@ impl Run {
                 .error_code
                 .clone()
                 .unwrap_or_else(|| "internal".to_owned());
+            let refused = (code == "models_unavailable")
+                .then(|| spending_refused(&t.stages))
+                .flatten();
+            let said = refused.unwrap_or_else(|| message(&code));
             let data = json!({
-                "code": code, "message": message(&code), "trace_id": t.trace_id,
+                "code": code, "message": said, "trace_id": t.trace_id,
             });
             self.send("error", data).await;
             return;
@@ -499,6 +503,24 @@ impl Run {
         });
         self.send("done", data).await;
     }
+}
+
+/// The model layer refused to spend. Trying again can't help, so the reader is told who can.
+fn spending_refused(stages: &[Stage]) -> Option<&'static str> {
+    stages
+        .iter()
+        .find_map(|stage| match stage.error_code.as_deref()? {
+            "paid_calls_off" => Some(
+                "New answers are switched off, because they cost money. Ask whoever runs this app to turn on paid calls.",
+            ),
+            "over_budget" => Some(
+                "The spending limit is reached, so no new answer was written. Ask whoever runs this app to raise it.",
+            ),
+            "ledger_unavailable" => Some(
+                "Spending can't be recorded just now, so no new answer was written. Tell whoever runs this app.",
+            ),
+            _ => None,
+        })
 }
 
 /// What happened and what to do next, in plain words.

@@ -626,6 +626,13 @@ async fn broken_long_and_failed_generation_each_end_as_the_contract_says_stubbed
         );
         if outcome == "error" {
             assert_eq!(reply.one("error")["code"], reason);
+            // Being refused for money doesn't pass by itself, so it mustn't say to try again.
+            let said = reply.one("error")["message"].as_str().unwrap();
+            assert_eq!(
+                said.contains("turn on paid calls"),
+                reason == "models_unavailable",
+                "{said}"
+            );
             assert_eq!(reply.one("error")["trace_id"], reply.trace_id());
         } else {
             assert_eq!(reply.outcome(), "incomplete");
