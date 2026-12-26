@@ -276,7 +276,7 @@
 
 .measured dl > div {
   display: grid;
-  grid-template-columns: 2fr 3fr;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   gap: var(--space-3);
   padding: var(--space-2) 0;
   border-bottom: 1px solid var(--sunken);
@@ -289,6 +289,7 @@
 
 .measured dd {
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 /* The table view of the plot */

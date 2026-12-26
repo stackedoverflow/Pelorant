@@ -1,7 +1,7 @@
 import { NOT_MEASURED, percent, points } from "../lib/format";
 import { notJudged } from "../lib/series";
 import type { Report, StageMetric } from "../lib/types";
-import { metricName, releases } from "../lib/words";
+import { lowerIsBetter, metricName, releases } from "../lib/words";
 import { pct, ReleaseMark } from "../ui/marks";
 
 const range = (m: StageMetric | undefined) =>
@@ -56,8 +56,8 @@ export function Stages({ report }: { report: Report }) {
           return (
             <tr key={was.metric} data-moved={(change !== null && points(change) !== "0.0") || undefined}>
               <th scope="row">
-                {metricName(was.metric)}
-                {was.k === null ? "" : `, top ${was.k}`}
+                {metricName(was.metric, was.k)}
+                {lowerIsBetter(was.metric) && <span className="path-name">Lower is better</span>}
                 {unjudged && <span className="path-name">An uncalibrated judge's marks</span>}
               </th>
               <td className="stage-plot" aria-hidden="true">

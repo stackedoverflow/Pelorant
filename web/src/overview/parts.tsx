@@ -216,6 +216,18 @@ export function Right({ looked, short }: { looked: Looked; short?: boolean }) {
       </>
     );
   const { run } = newest;
+  if (run.data === "fixture")
+    return (
+      <>
+        <span className="figure">{NOT_MEASURED}</span>
+        <span className="sub">
+          No real model has been tested yet. {!short && "The newest run used the stand-in model. "}
+          <RunLink looked={looked} scored={newest}>
+            See that run
+          </RunLink>
+        </span>
+      </>
+    );
   if (short)
     return (
       <>
@@ -226,8 +238,7 @@ export function Right({ looked, short }: { looked: Looked; short?: boolean }) {
         </span>
         <span className="before">
           {!newest.live && `Release ${newest.release}, not live. `}
-          {previous?.share != null && `was ${percent(previous.share)}`}
-          {run.data === "fixture" && " Example data"}
+          {previous?.share != null && previous.run.data !== "fixture" && `was ${percent(previous.share)}`}
         </span>
       </>
     );
@@ -241,7 +252,6 @@ export function Right({ looked, short }: { looked: Looked; short?: boolean }) {
       <span className="sub">
         {!newest.live && `Release ${newest.release}, not the one live. `}
         {count(newest.questions)} test questions, {DAY.format(Date.parse(run.finished_at ?? run.started_at))}.
-        {run.data === "fixture" && " Example data."}
       </span>
       {run.change !== null && run.lower !== null && run.upper !== null && (
         <span className="before">
@@ -250,12 +260,12 @@ export function Right({ looked, short }: { looked: Looked; short?: boolean }) {
         </span>
       )}
       <span className="before">
-        {previous?.share != null ? (
+        {previous?.share != null && previous.run.data !== "fixture" ? (
           <RunLink looked={looked} scored={previous}>
             {percent(previous.share)} in the run before
           </RunLink>
         ) : (
-          "No run before it"
+          "No earlier run with a real model"
         )}
       </span>
     </>
@@ -311,8 +321,8 @@ export function Fortnight({ looked }: { looked: Looked }) {
           return (
             <li key={d.from} data-week={i === 7 ? "new" : undefined}>
               <span className="day-release">
-                {/* Several in a day are all listed below; the mark shows the one left live. */}
-                {live.length > 0 && `${live.at(-1)?.number}${live.length > 1 ? "+" : ""}`}
+                {/* Several in a day are listed below, so the mark only counts them. */}
+                {live.length === 1 ? live[0]?.number : live.length > 1 && `${live.length} releases`}
               </span>
               {d.questions > 0 ? (
                 <Link

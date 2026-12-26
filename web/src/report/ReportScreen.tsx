@@ -9,7 +9,7 @@ import { scaleFor } from "../lib/scale";
 import { ALL, decidingSeries, gatedKeys, notJudged, plotRows } from "../lib/series";
 import type { Change, Questions, Report } from "../lib/types";
 import { verdict as buildVerdict, plain } from "../lib/verdict";
-import { metricName, releases } from "../lib/words";
+import { metricName, releases, STAND_IN_MEANS } from "../lib/words";
 import type { Command } from "../ui/CommandMenu";
 import { later } from "../ui/later";
 import { PickMenu } from "../ui/PickMenu";
@@ -195,7 +195,7 @@ export function ReportScreen({
       label: t.id === "contrast" ? "Turn high contrast on or off" : `Theme: ${t.label.toLowerCase()}`,
       run: () => appearance.choose(t.id),
     })),
-    ...(report.run.data === "fixture"
+    ...(!rail && report.run.data === "fixture"
       ? REPORTS.filter((r) => r !== id).map((r) => ({
           id: `fixture:${r}`,
           section: "Fixture reports",
@@ -220,12 +220,13 @@ export function ReportScreen({
       appearance={appearance}
       onCommands={() => setCommands(true)}
       docked={wide && !!selected}
-      fixture={run.data === "fixture"}
+      fixture={!rail && run.data === "fixture"}
       landed={landed}
     >
       <main className="page" onAnimationEnd={(e) => e.animationName === "settle" && setLanded(true)}>
         <div className="title">
-          {run.data === "fixture" && (
+          {run.data === "fixture" && rail && <p className="notice">{STAND_IN_MEANS}</p>}
+          {run.data === "fixture" && !rail && (
             <PickMenu
               className="fixture-mark"
               label="Fixture data"
@@ -415,7 +416,9 @@ export function ReportScreen({
         <Section id="measured" title="How was this measured?">
           <Measured report={report} />
         </Section>
-        {run.data === "fixture" && <p className="print-only">Fixture data. Not a measured result.</p>}
+        {run.data === "fixture" && !rail && (
+          <p className="print-only">Fixture data. Not a measured result.</p>
+        )}
       </main>
 
       {selected && search.row && (

@@ -107,5 +107,5 @@ test("opens a week's figure on the same answers it was counted from", async ({ p
   const asked = page.waitForRequest(/\/analytics\?metric=cost\.answer&by=day&from=[^&]+&kind=live$/);
   await hr(page).locator(".ledger").getByRole("link", { name: /\$/ }).first().click();
   await asked;
-  await expect(page.getByRole("button", { name: /real questions only/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /people's questions/ })).toBeVisible();
 });

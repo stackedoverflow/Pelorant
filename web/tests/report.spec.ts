@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./served";
 
@@ -221,7 +222,7 @@ test("does not call an uncalibrated judge's marks fixed, broken or right", async
 
 test("shows both releases at each stage", async ({ page }) => {
   await open(page, "/reports/ready");
-  const stage = page.getByRole("row", { name: /Evidence reached the prompt/ });
+  const stage = page.getByRole("row", { name: /Evidence in the prompt/ });
   await expect(stage).toContainText("86.0%");
   await expect(stage).toContainText("93.0%");
   await expect(stage).toContainText("+7.0");
@@ -257,4 +258,25 @@ test("keeps the wordmark's weight and width in the built styles", async ({ page 
   const mark = page.locator(".wordmark");
   await expect(mark).toHaveCSS("font-weight", "800");
   await expect(mark).toHaveCSS("font-size", "20px");
+});
+
+test("calls every measure by its name in the contract, with its cut-off and which way is better", async ({
+  page,
+}) => {
+  const { metrics } = JSON.parse(readFileSync("../contracts/metrics.json", "utf8")) as {
+    metrics: Record<string, { label: string; better: string }>;
+  };
+  const report = JSON.parse(readFileSync("fixtures/report/ready.json", "utf8")) as {
+    stage_metrics: { live: { metric: string; k: number | null; group: string }[] };
+  };
+  await page.goto("/reports/ready");
+  const rows = page.locator("#stages tbody tr th");
+  const shown = report.stage_metrics.live.filter((m) => m.group === "all");
+  await expect(rows).toHaveCount(shown.length);
+  for (const [i, m] of shown.entries()) {
+    const known = metrics[m.metric] as { label: string; better: string };
+    const lower = known.better === "lower" ? "Lower is better" : "";
+    const name = known.label.replace("top k", `top ${m.k}`);
+    await expect(rows.nth(i)).toContainText(`${name}${lower}`);
+  }
 });

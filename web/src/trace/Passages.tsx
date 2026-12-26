@@ -49,6 +49,7 @@ export function Passages({
                 >
                   {p.title}
                 </button>
+                {p.where && <span className="where">{p.where}</span>}
               </th>
               <td className="num">{rank(p.dense_rank)}</td>
               <td className="num">{rank(p.keyword_rank)}</td>

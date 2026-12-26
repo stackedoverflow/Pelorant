@@ -1,3 +1,4 @@
+import measures from "../../../contracts/metrics.json";
 import shared from "../../../contracts/words.json";
 import type { Change, Question, Report } from "./types";
 
@@ -58,15 +59,15 @@ export const checkName = named({
   invented_sources: "No invented sources",
 });
 
-export const metricName = named({
-  "answer.correct": "Right answers",
-  "answer.supported": "Answers supported by their sources",
-  "retrieval.recall_at_k": "Search found the evidence",
-  "rerank.promoted": "Reranking moved evidence up",
-  "context.evidence_recall": "Evidence reached the prompt",
-  "citation.recall": "Claims carry the right citation",
-  "trace.complete": "Trace recorded every stage",
-});
+/** contracts/metrics.json is the one list of measures: what each is called and which way is better. */
+const METRICS = measures.metrics as Record<string, { label: string; better: "higher" | "lower" }>;
+
+/** A measure's name, with the cut-off the run actually used. */
+export function metricName(code: string, k: number | null = null): string {
+  const name = METRICS[code]?.label ?? sentence(code);
+  return k === null ? name : name.replace("top k", `top ${k}`);
+}
+export const lowerIsBetter = (code: string) => METRICS[code]?.better === "lower";
 
 export const settingName = named({
   "reranker.keep": "Passages kept after reranking",
@@ -104,3 +105,8 @@ const STAGES_OF_WORK: Record<string, string> = {
 };
 /** What a job is doing, from its short code. */
 export const workName = (code: string) => STAGES_OF_WORK[code] ?? words(code);
+
+/** A run the stand-in model answered is a real run whose answers mean nothing, so no score is read from it. */
+export const STAND_IN = "Stand-in model";
+export const STAND_IN_MEANS =
+  "The stand-in model wrote these answers. The run is real, but the answers mean nothing, so no score here is a result.";

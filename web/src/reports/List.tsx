@@ -7,6 +7,7 @@ import { useScope } from "../app/scope";
 import { interval, moment, points } from "../lib/format";
 import { scaleFor } from "../lib/scale";
 import { runReason } from "../lib/verdict";
+import { STAND_IN, STAND_IN_MEANS } from "../lib/words";
 import { Icon } from "../ui/Icon";
 import { Interval } from "../ui/marks";
 import { Ruler } from "../ui/Ruler";
@@ -29,16 +30,12 @@ export default function Reports() {
   const { domain } = useScope();
   const values = runs.flatMap((r) => [r.change, r.lower, r.upper]).filter((v) => v !== null);
   const scale = scaleFor(values, 6);
-  const allExamples = runs.length > 0 && runs.every((r) => r.data === "fixture");
+  const allStandIn = runs.length > 0 && runs.every((r) => r.data === "fixture");
   return (
     <Page crumbs={[{ label: "Reports" }]}>
       <h1 className="screen-title">Release reports</h1>
       <p className="lede">Which releases passed the gate, and why the others didn't.</p>
-      {allExamples && (
-        <p className="notice">
-          Every run below is example data, made to show the screen. None of it was measured.
-        </p>
-      )}
+      {allStandIn && <p className="notice">{STAND_IN_MEANS}</p>}
       {runs.length === 0 ? (
         <p className="empty">
           No run yet. A report appears here once a candidate release has been tested against the live one.
@@ -71,7 +68,7 @@ export default function Reports() {
                     <span className="sub">
                       {run.test_set}, {moment(run.started_at)}
                     </span>
-                    {run.data === "fixture" && !allExamples && <span className="example">Example data</span>}
+                    {run.data === "fixture" && !allStandIn && <span className="example">{STAND_IN}</span>}
                   </th>
                   <td>
                     <span className="run-verdict" data-tone={v.tone}>

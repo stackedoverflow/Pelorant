@@ -356,7 +356,7 @@ const analytics = createRoute({
     ...(typeof raw.stage === "string" && { stage: raw.stage }),
     ...(typeof raw.a === "string" && { a: raw.a }),
     ...(typeof raw.b === "string" && { b: raw.b }),
-    ...(raw.kind === "live" && { kind: raw.kind }),
+    ...((raw.kind === "live" || raw.kind === "eval" || raw.kind === "all") && { kind: raw.kind }),
   }),
   // Choosing a stage redraws what is already here.
   loaderDeps: ({ search }) => ({

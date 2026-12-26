@@ -5,6 +5,8 @@ import { score } from "../lib/say";
 
 export interface Traced extends Passage {
   title: string;
+  /** Heading and page: what tells apart two passages of one document. Empty when neither is known. */
+  where: string;
   text: string | null;
   context: string;
   /** Whether reranking carried it over the line that decides what may be packed. */
@@ -22,6 +24,20 @@ export interface Model {
   gone: string;
 }
 
+/** `context` leads with the headings a passage sits under, "Title > Pay > Bands". A plain document has only its
+ * title there, and then the passage's own first line is its heading if it stands alone. */
+export function where(
+  shown: { title: string | null; context?: string; text: string | null } | undefined,
+  page: number | null | undefined,
+): string {
+  const [crumbs = ""] = (shown?.context ?? "").split("\n");
+  const under = crumbs.split(" > ").filter((part) => part && part !== shown?.title);
+  const [first = "", second] = (shown?.text ?? "").split("\n");
+  const heading =
+    under.join(" › ") || (second === "" && first.length <= 60 && first !== shown?.title ? first.trim() : "");
+  return [heading, page == null ? "" : `p. ${page}`].filter(Boolean).join(", ");
+}
+
 export function read(view: TraceView): Model {
   const record = view.record as unknown as TraceRecord;
   const keepSetting = record.stages.find((s) => s.name === "pack")?.settings?.keep;
@@ -36,6 +52,7 @@ export function read(view: TraceView): Model {
         shown?.title ||
         (p.fate === "access_blocked" || !p.document_id ? "A passage you may not see" : "A removed passage"),
       text: shown?.text ?? null,
+      where: where(shown, p.page),
       context: shown?.context ?? "",
       moved:
         !reranked || keep === null || p.rerank_rank === null

@@ -167,7 +167,7 @@ function Recent() {
   useEffect(() => {
     const gone = new AbortController();
     // A role that may not list answers simply sees no list.
-    get<Listed<AnswerRow>>(`${base}/answers?limit=8`, gone.signal).then(
+    get<Listed<AnswerRow>>(`${base}/answers?kind=live&limit=8`, gone.signal).then(
       (page) => setRows(page.items),
       () => {},
     );

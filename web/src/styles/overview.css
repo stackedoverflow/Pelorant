@@ -298,3 +298,8 @@ table.register {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* The list of what needs doing has its own rule, so the ledger starts without a second one. */
+.needs + .front .ledger > div:first-child {
+  border-top: 0;
+}

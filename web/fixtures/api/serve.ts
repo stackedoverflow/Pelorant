@@ -88,7 +88,7 @@ function wording(traceId: string): string | undefined {
   return undefined;
 }
 
-function row(name: string): RunRow {
+function row(name: string, data: RunRow["data"]): RunRow {
   const r = report(name);
   const all = r.rows.find((x) => x.group === "all");
   const last = r.decision?.looks.at(-1);
@@ -113,7 +113,7 @@ function row(name: string): RunRow {
     started_at: r.run.started_at ?? "2026-12-25T08:10:00Z",
     finished_at: r.run.finished_at ?? null,
     cost_nano: 0,
-    data: "fixture",
+    data,
   };
 }
 
@@ -441,8 +441,10 @@ export function needs(method: string, what: string, id = "", sub = ""): string[]
   }
 }
 
-export function server(options: { signedIn?: boolean; role?: Role } = {}) {
+export function server(options: { signedIn?: boolean; role?: Role; standIn?: boolean } = {}) {
   const role = options.role ?? "domain_owner";
+  // The examples play a platform with a real model, unless a test asks for the stand-in.
+  const data = options.standIn ? "fixture" : "measured";
   // HR is where the role under test applies. In Safety rules, which has nothing in it, a member is
   // a member and anyone else reviews.
   const second: Role = role === "member" ? "member" : "reviewer";
@@ -528,21 +530,18 @@ export function server(options: { signedIn?: boolean; role?: Role } = {}) {
         };
       if (method === "POST")
         return { status: id ? 204 : 202, body: id ? undefined : { run_id: "ready", job_id: "j" } };
-      if (!id) return { status: 200, body: empty ? [] : RUNS.map(row) };
+      if (!id) return { status: 200, body: empty ? [] : RUNS.map((name) => row(name, data)) };
       if (id === "queued" && !empty) return error(409, "no_report", "This run has no report yet.");
       if (empty || !RUNS.includes(id)) return missing;
-      return { status: 200, body: read(sub === "questions" ? `${id}-questions` : id) };
+      if (sub === "questions") return { status: 200, body: read(`${id}-questions`) };
+      const found = report(id);
+      return { status: 200, body: { ...found, run: { ...found.run, data } } };
     }
-    if (what === "answers")
-      return {
-        status: 200,
-        body: {
-          items: empty ? [] : SCENARIOS.map(answerRow),
-          next_cursor: null,
-          searched: null,
-          total: empty ? 0 : SCENARIOS.length,
-        },
-      };
+    if (what === "answers") {
+      const kind = url.searchParams.get("kind");
+      const items = empty ? [] : SCENARIOS.map(answerRow).filter((a) => !kind || a.kind === kind);
+      return { status: 200, body: { items, next_cursor: null, searched: null, total: items.length } };
+    }
     if (what === "traces" && id) {
       const s = id.replace(/^t-/, "") as Scenario;
       if (empty) return missing;

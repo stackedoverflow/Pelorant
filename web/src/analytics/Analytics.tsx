@@ -424,12 +424,13 @@ export default function AnalyticsPage() {
         <span>counting</span>
         <Choice
           name="Which answers"
-          value={search.kind ?? ""}
+          value={search.kind ?? "live"}
           options={[
-            ["", "real questions and test runs"],
-            ["live", "real questions only"],
+            ["live", "people's questions"],
+            ["eval", "test questions"],
+            ["all", "people's and test questions"],
           ]}
-          onPick={(kind) => set({ kind })}
+          onPick={(kind) => set({ kind: kind === "live" ? "" : kind })}
         />
         {answering.length > 0 && (
           <>
