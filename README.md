@@ -172,7 +172,7 @@ It stores data in Postgres, Qdrant and SeaweedFS, and reranks with a small open 
 
 ## Licence
 
-Not chosen yet. Until it is, you can read this code but not reuse it. Parts made by others keep their own licences, listed in [`LICENSES.md`](LICENSES.md).
+Pelorant is free to use, change and share under the [Apache License 2.0](LICENSE). Parts made by others keep their own licences, listed in [`LICENSES.md`](LICENSES.md).
 
 <br>
 

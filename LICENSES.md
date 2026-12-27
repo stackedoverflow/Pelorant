@@ -1,5 +1,7 @@
 # Licences
 
+Pelorant itself is under the [Apache License 2.0](LICENSE). This page lists the parts made by others.
+
 Direct components we ship or run. Versions, dates and links are in `docs/stack.md`. Indirect dependencies are checked by `cargo deny` for Rust; the same check for Python and web packages isn't built yet.
 
 ## Shipped in this repo
@@ -7,7 +9,7 @@ Direct components we ship or run. Versions, dates and links are in `docs/stack.m
 | Item | Licence | Where |
 |---|---|---|
 | Archivo font, cut into two smaller files | SIL Open Font License 1.1 | `web/public/fonts/`, licence text beside it |
-| Fictional documents and questions | Same as this repo (not chosen yet) | `fixtures/` |
+| Fictional documents and questions | Same as this repo: Apache-2.0 | `fixtures/` |
 
 ## Used to build the fictional PDFs
 

@@ -8,7 +8,7 @@ I first write the shared contracts, `docs/statistics.md`, `docs/design.md` and t
 
 1. **Spec changes.** Approve or reject the list in the next section. I'll edit the approved ones into `SPEC.md`, so workers see one contract.
 2. **Name: done.** Pelorant, chosen on 27 December 2026. It was free on GitHub, crates.io, PyPI and npm that day. The official trademark registers have not been searched.
-3. **Repo licence.** I suggest Apache-2.0.
+3. **Repo licence.** Done: Apache-2.0, chosen on 27 December 2026.
 4. **Company filings.** sec.gov asks automated clients to send a contact name and email. Tell me what to send, or download the filings yourself. I won't send your email address unless you tell me to.
 5. **Accepting test questions.** The demo's release decisions need about 900 questions accepted by a person, which agents can't do. With 600, a true 10 point gain read "Inconclusive" in 16% of simulated runs instead of 1%.
 6. **Judge (optional).** The spec wants the judge from a different model family than the answer model, so luna can't judge luna. When you want judge scores, add a second provider's key or a local model. A judge also needs at least 150 random human labels per domain and metric. The demo doesn't depend on either.
