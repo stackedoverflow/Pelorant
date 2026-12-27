@@ -7,6 +7,11 @@ list="scripts/evidence.d/$pkg"
 [ -f "$list" ] || { echo "No checks listed for '$pkg'. Add $list with one command per line." >&2; exit 2; }
 # Asked before the file is emptied, or the file itself would count as a change.
 state=$(git diff --quiet HEAD || echo ' with uncommitted changes')
+# These files are published, so paths on this machine are shortened. In a worktree, output can also
+# name the main checkout, and the first entry in git's list is always that one.
+main=$(git worktree list --porcelain | sed -n '1s/^worktree //p'); here=$(git rev-parse --show-toplevel)
+repo='<repo>'; home='~'
+shorten() { local t=$1; t=${t//"$main"/$repo}; t=${t//"$here"/$repo}; printf '%s\n' "${t//"$HOME"/$home}"; }
 mkdir -p docs/evidence; out="docs/evidence/$pkg.md"; failed=0
 { echo "# Evidence: $pkg"; echo; echo "Commit \`$(git rev-parse --short HEAD)\`$state, $(date -u +%Y-%m-%dT%H:%M:%SZ)"; } > "$out"
 while IFS= read -r cmd || [ -n "$cmd" ]; do
@@ -14,7 +19,7 @@ while IFS= read -r cmd || [ -n "$cmd" ]; do
   echo "==> $cmd"; start=$SECONDS
   text=$(bash -c "$cmd" 2>&1 </dev/null); code=$?
   [ $code -eq 0 ] || failed=1
-  { echo; echo "## \`$cmd\`"; echo; echo "Exit code $code, $((SECONDS - start)) s"; echo; echo '```'; echo "$text" | tail -60; echo '```'; } >> "$out"
+  { echo; echo "## \`$(shorten "$cmd")\`"; echo; echo "Exit code $code, $((SECONDS - start)) s"; echo; echo '```'; shorten "$text" | tail -60; echo '```'; } >> "$out"
   echo "    exit $code"
 done < "$list"
 echo "Saved to $out"; exit $failed

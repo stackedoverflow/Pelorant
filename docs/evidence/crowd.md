@@ -89,8 +89,8 @@ Exit code 0, 0 s
 Exit code 0, 2 s
 
 ```
-    Checking pelorant-models v0.1.0 (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/crowd/models)
-    Checking pelorant-gateway v0.1.0 (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/crowd/gateway)
+    Checking pelorant-models v0.1.0 (<repo>/.worktrees/crowd/models)
+    Checking pelorant-gateway v0.1.0 (<repo>/.worktrees/crowd/gateway)
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.98s
 ```
 
@@ -240,18 +240,18 @@ platform/tests/test_ingest_api.py: 30 warnings
 platform/tests/test_ingest_store_failures.py: 14 warnings
 platform/tests/test_ingest_worker.py: 19 warnings
 platform/tests/test_ingest_end_to_end.py: 1 warning
-  /Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/crowd/platform/src/pelorant_platform/store/vectors.py:75: UserWarning: Api key is used with an insecure connection.
+  <repo>/.worktrees/crowd/platform/src/pelorant_platform/store/vectors.py:75: UserWarning: Api key is used with an insecure connection.
     self._client = AsyncQdrantClient(
 
 platform/tests/test_ingest_api.py: 5 warnings
 platform/tests/test_ingest_end_to_end.py: 1 warning
 platform/tests/test_ingest_worker.py: 13 warnings
-  /Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/crowd/platform/tests/ingest_support.py:110: UserWarning: Api key is used with an insecure connection.
+  <repo>/.worktrees/crowd/platform/tests/ingest_support.py:110: UserWarning: Api key is used with an insecure connection.
     return QdrantClient(url=QDRANT, api_key=settings.secret("qdrant_key"), check_compatibility=False)
 
 platform/tests/test_scope.py::test_a_scope_cannot_be_made_or_changed_by_a_caller
 platform/tests/test_scope.py::test_only_verification_code_issues_scopes_and_only_workers_act_as_the_system
-  /Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/crowd/platform/tests/ingest_support.py:102: UserWarning: Api key is used with an insecure connection.
+  <repo>/.worktrees/crowd/platform/tests/ingest_support.py:102: UserWarning: Api key is used with an insecure connection.
     QdrantClient(
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html

@@ -47,9 +47,9 @@ sssss.ssssssssssssssss.................................................. [ 47%]
 ssssssssss...                                                            [100%]
 =================================== FAILURES ===================================
 _____________ test_migrations_produce_exactly_the_contract_schema ______________
-[gw2] darwin -- Python 3.14.11 /Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/refusal-line/.venv/bin/python
+[gw2] darwin -- Python 3.14.11 <repo>/.worktrees/refusal-line/.venv/bin/python
 
-settings = Settings(secrets_dir=PosixPath('/Users/rawatrah/work/Upbott/apps/end-of-year-madness/.data/secrets'), contracts_dir=Po...e6', s3_endpoint='http://127.0.0.1:58333', s3_bucket='test-platform-gw2-5df85de6', models_url='http://127.0.0.1:58090')
+settings = Settings(secrets_dir=PosixPath('<repo>/.data/secrets'), contracts_dir=Po...e6', s3_endpoint='http://127.0.0.1:58333', s3_bucket='test-platform-gw2-5df85de6', models_url='http://127.0.0.1:58090')
 
     async def test_migrations_produce_exactly_the_contract_schema(settings: Settings) -> None:
         name = f"test_platform_contract_{secrets.token_hex(4)}"

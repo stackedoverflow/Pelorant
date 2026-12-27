@@ -72,11 +72,11 @@ PASSED platform/tests/test_gate_ready.py::test_a_passage_the_asker_cannot_open_r
 Exit code 1, 369 s
 
 ```
-[gw0] darwin -- Python 3.14.11 /Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/gate-ready/.venv/bin/python
+[gw0] darwin -- Python 3.14.11 <repo>/.worktrees/gate-ready/.venv/bin/python
 
 reader = <tests.reads_stack.Publisher object at 0x11a900d70>
-programs = Stack(settings=Settings(secrets_dir=PosixPath('/Users/rawatrah/work/Upbott/apps/end-of-year-madness/.data/secrets'), c...'http://127.0.0.1:62078', models='http://127.0.0.1:62077', collection='test_platform_01a2b28c9db67581b12c2b2d699f3733')
-settings = Settings(secrets_dir=PosixPath('/Users/rawatrah/work/Upbott/apps/end-of-year-madness/.data/secrets'), contracts_dir=Po...ffdbc2', s3_endpoint='http://127.0.0.1:58333', s3_bucket='test-platform-gw0-63ffdbc2', models_url='http://127.0.0.1:9')
+programs = Stack(settings=Settings(secrets_dir=PosixPath('<repo>/.data/secrets'), c...'http://127.0.0.1:62078', models='http://127.0.0.1:62077', collection='test_platform_01a2b28c9db67581b12c2b2d699f3733')
+settings = Settings(secrets_dir=PosixPath('<repo>/.data/secrets'), contracts_dir=Po...ffdbc2', s3_endpoint='http://127.0.0.1:58333', s3_bucket='test-platform-gw0-63ffdbc2', models_url='http://127.0.0.1:9')
 db = <pelorant_platform.core.db.Database object at 0x11966ef30>
 
     async def test_a_replayed_line_is_what_a_release_with_that_line_really_does_stubbed_models(

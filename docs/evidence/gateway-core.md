@@ -15,7 +15,7 @@ Exit code 0, 0 s
 Exit code 0, 1 s
 
 ```
-    Checking pelorant-gateway v0.1.0 (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/gateway-core/gateway)
+    Checking pelorant-gateway v0.1.0 (<repo>/.worktrees/gateway-core/gateway)
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.20s
 ```
 
@@ -27,7 +27,7 @@ Exit code 0, 21 s
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/it/main.rs (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/target/debug/build/pelorant-models/f0f147848595b782/out/it-f0f147848595b782)
+     Running tests/it/main.rs (<repo>/target/debug/build/pelorant-models/f0f147848595b782/out/it-f0f147848595b782)
 
 running 40 tests
 test calls::a_local_server_is_reported_as_local_not_as_the_api_it_copies ... ok
@@ -95,7 +95,7 @@ Exit code 0, 1 s
           └── zerovec v0.11.9 (*)
 
 warning[duplicate]: found 2 duplicate entries for crate 'untrusted'
-    ┌─ /Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/gateway-core/Cargo.lock:261:1
+    ┌─ <repo>/.worktrees/gateway-core/Cargo.lock:261:1
     │  
 261 │ ╭ untrusted 0.7.1 registry+https://github.com/rust-lang/crates.io-index
 262 │ │ untrusted 0.9.0 registry+https://github.com/rust-lang/crates.io-index
@@ -167,7 +167,7 @@ Exit code 0, 5 s
 
 ```
     Finished `test` profile [unoptimized + debuginfo] target(s) in 0.10s
-     Running tests/it/main.rs (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/target/debug/build/pelorant-gateway/ac6bbf64e96f7773/out/it-ac6bbf64e96f7773)
+     Running tests/it/main.rs (<repo>/target/debug/build/pelorant-gateway/ac6bbf64e96f7773/out/it-ac6bbf64e96f7773)
 
 running 1 test
 Created platform admin 01a2ad9f-f33e-706e-85a4-ce242d4fb47f.
@@ -197,9 +197,9 @@ sha256:d103678a74f5eda2d8fd4960a5e9496de2c2ea8f618fa9ff67b3aaca703a26b7
 Exit code 0, 79 s
 
 ```
-   Compiling pelorant-gateway v0.1.0 (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/gateway-core/gateway)
+   Compiling pelorant-gateway v0.1.0 (<repo>/.worktrees/gateway-core/gateway)
     Finished `release` profile [optimized] target(s) in 1m 11s
-     Running tests/it/main.rs (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/target/release/build/pelorant-gateway/04f7441083c67ce9/out/it-04f7441083c67ce9)
+     Running tests/it/main.rs (<repo>/target/release/build/pelorant-gateway/04f7441083c67ce9/out/it-04f7441083c67ce9)
 
 running 1 test
 15 passages found, 8 packed

@@ -29,7 +29,7 @@ Exit code 0, 1 s
 > vitest run --passWithNoTests
 
 
- RUN  v5.1.2 /Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/web-screens/web
+ RUN  v5.1.2 <repo>/.worktrees/web-screens/web
 
 
  Test Files  8 passed (8)

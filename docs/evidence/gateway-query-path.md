@@ -15,7 +15,7 @@ Exit code 0, 1 s
 Exit code 0, 3 s
 
 ```
-    Checking pelorant-gateway v0.1.0 (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/gateway-2/gateway)
+    Checking pelorant-gateway v0.1.0 (<repo>/.worktrees/gateway-2/gateway)
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.26s
 ```
 
@@ -27,7 +27,7 @@ Exit code 0, 92 s
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/it/main.rs (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/target/debug/build/pelorant-models/8fdef9b7b65679af/out/it-8fdef9b7b65679af)
+     Running tests/it/main.rs (<repo>/target/debug/build/pelorant-models/8fdef9b7b65679af/out/it-8fdef9b7b65679af)
 
 running 40 tests
 test batch::a_batch_returns_every_item_and_settles_at_batch_prices ... ok
@@ -167,7 +167,7 @@ Exit code 0, 8 s
 
 ```
     Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
-     Running tests/it/main.rs (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/target/debug/build/pelorant-gateway/e5e402cf958dda89/out/it-e5e402cf958dda89)
+     Running tests/it/main.rs (<repo>/target/debug/build/pelorant-gateway/e5e402cf958dda89/out/it-e5e402cf958dda89)
 
 running 1 test
 Created platform admin 01a2aee7-7b68-724c-bf0c-6c758ee60cdb.
@@ -189,9 +189,9 @@ sha256:9452c29a7a4590a9b8bfd6afe98538317aa8e9a9779f315b58503de8ce7a17e5
 Exit code 0, 502 s
 
 ```
-   Compiling pelorant-gateway v0.1.0 (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/gateway-2/gateway)
+   Compiling pelorant-gateway v0.1.0 (<repo>/.worktrees/gateway-2/gateway)
     Finished `release` profile [optimized] target(s) in 1m 52s
-     Running tests/it/main.rs (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/target/release/build/pelorant-gateway/7444b0e70fd53966/out/it-7444b0e70fd53966)
+     Running tests/it/main.rs (<repo>/target/release/build/pelorant-gateway/7444b0e70fd53966/out/it-7444b0e70fd53966)
 
 running 1 test
 test load::load_at_a_fixed_rate_stubbed has been running for over 60 seconds
@@ -202,7 +202,7 @@ test load::load_at_a_fixed_rate_stubbed has been running for over 60 seconds
 {"answers_by_release":[6000],"degraded":0,"files_failed_to_store":0,"from_due_to_last_byte_us":{"max":559449,"p50":6817,"p95":15569,"p99":188904,"p999":444688},"gateway_own_us":{"max":1774,"p50":131,"p95":301,"p99":421,"p999":692},"gateway_total_us":{"max":558061,"p50":5751,"p95":14402,"p99":187435,"p999":442934},"kind":"one question repeated, answer cache on","load_average_after":"{ 3.61 5.43 6.77 }","load_average_before":"{ 6.09 6.07 7.08 }","outcomes":{"200 answered":6000},"release_differs_between_stream_and_record":0,"release_swaps":null,"requests":6000,"requests_per_second":100,"requests_with_no_stored_trace":0,"sample_columns":["due_us","late_us","latency_us","status","total_us","upstream_wait_us"],"seconds":59.996651416,"sent_late_us":{"max":5694,"p50":939,"p95":1141,"p99":1576,"p999":2865},"served_from_cache":5976,"trace_queue_drain_ms":11,"traces_failed_to_write":0,"waiting_for_others_us":{"max":557639,"p50":5620,"p95":14107,"p99":186707,"p999":442406}}
 {"answers_by_release":[1507,1493],"degraded":0,"files_failed_to_store":0,"from_due_to_last_byte_us":{"max":301660,"p50":270753,"p95":272615,"p99":276064,"p999":285772},"gateway_own_us":{"max":337,"p50":213,"p95":241,"p99":269,"p999":318},"gateway_total_us":{"max":301017,"p50":269143,"p95":270738,"p99":274221,"p999":285032},"kind":"new questions while the live release is swapped, answer cache off","load_average_after":"{ 2.90 4.84 6.45 }","load_average_before":"{ 3.61 5.43 6.77 }","outcomes":{"200 answered":3000},"release_differs_between_stream_and_record":0,"release_swaps":120,"requests":3000,"requests_per_second":50,"requests_with_no_stored_trace":0,"sample_columns":["due_us","late_us","latency_us","status","total_us","upstream_wait_us"],"seconds":60.256193334,"sent_late_us":{"max":2501,"p50":1613,"p95":2055,"p99":2230,"p999":2483},"served_from_cache":0,"trace_queue_drain_ms":0,"traces_failed_to_write":0,"waiting_for_others_us":{"max":300812,"p50":268932,"p95":270494,"p99":274015,"p999":284781}}
 [{"documents":100,"us":{"max":3596,"p50":431,"p95":559,"p99":1124,"p999":1124}},{"documents":1000,"us":{"max":1311,"p50":1008,"p95":1096,"p99":1098,"p999":1098}},{"documents":10000,"us":{"max":6837,"p50":6017,"p95":6498,"p99":6809,"p999":6809}}]
-written to /Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/gateway-2/gateway/../evals/runs/gateway-load/2026-12-25-80b6bcc.json
+written to <repo>/.worktrees/gateway-2/gateway/../evals/runs/gateway-load/2026-12-25-80b6bcc.json
 test load::load_at_a_fixed_rate_stubbed ... ok
 
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 72 filtered out; finished in 389.09s

@@ -7,23 +7,23 @@ Commit `7118d0e`, 2026-12-25T20:32:23Z
 Exit code 0, 101 s
 
 ```
-/Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/ingest/.venv/lib/python3.14/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+<repo>/.worktrees/ingest/.venv/lib/python3.14/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
 The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
 
   warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
-/Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/ingest/.venv/lib/python3.14/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+<repo>/.worktrees/ingest/.venv/lib/python3.14/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
 The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
 
   warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
-/Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/ingest/.venv/lib/python3.14/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+<repo>/.worktrees/ingest/.venv/lib/python3.14/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
 The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
 
   warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
-/Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/ingest/.venv/lib/python3.14/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+<repo>/.worktrees/ingest/.venv/lib/python3.14/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
 The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
 
   warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
-/Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/ingest/.venv/lib/python3.14/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+<repo>/.worktrees/ingest/.venv/lib/python3.14/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
 The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
 
   warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
@@ -38,20 +38,20 @@ platform/tests/test_ingest_api.py: 26 warnings
 platform/tests/test_ingest_store_failures.py: 10 warnings
 platform/tests/test_ingest_end_to_end.py: 1 warning
 platform/tests/test_ingest_worker.py: 16 warnings
-  /Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/ingest/platform/src/pelorant_platform/store/vectors.py:75: UserWarning: Api key is used with an insecure connection.
+  <repo>/.worktrees/ingest/platform/src/pelorant_platform/store/vectors.py:75: UserWarning: Api key is used with an insecure connection.
     self._client = AsyncQdrantClient(
 
 platform/tests/test_ingest_api.py: 5 warnings
 platform/tests/test_ingest_end_to_end.py: 1 warning
 platform/tests/test_ingest_worker.py: 13 warnings
-  /Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/ingest/platform/tests/ingest_support.py:123: UserWarning: Api key is used with an insecure connection.
+  <repo>/.worktrees/ingest/platform/tests/ingest_support.py:123: UserWarning: Api key is used with an insecure connection.
     return QdrantClient(url=QDRANT, api_key=settings.secret("qdrant_key"), check_compatibility=False)
 
 platform/tests/test_scope.py::test_only_verification_code_issues_scopes_and_only_workers_act_as_the_system
 platform/tests/test_ingest_worker.py::test_a_killed_build_finishes_and_embeds_nothing_twice_stubbed[index:second-batch]
 platform/tests/test_ingest_worker.py::test_a_killed_purge_finishes_with_the_same_numbers_stubbed[purge:check]
 platform/tests/test_isolation.py::test_a_missing_scope_returns_no_rows_and_accepts_no_writes
-  /Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/ingest/platform/tests/ingest_support.py:115: UserWarning: Api key is used with an insecure connection.
+  <repo>/.worktrees/ingest/platform/tests/ingest_support.py:115: UserWarning: Api key is used with an insecure connection.
     QdrantClient(
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html

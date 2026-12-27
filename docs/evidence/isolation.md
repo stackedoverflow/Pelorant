@@ -156,7 +156,7 @@ Exit code 0, 0 s
 Exit code 0, 2 s
 
 ```
-    Checking pelorant-gateway v0.1.0 (/Users/rawatrah/work/Upbott/apps/end-of-year-madness/.worktrees/isolation/gateway)
+    Checking pelorant-gateway v0.1.0 (<repo>/.worktrees/isolation/gateway)
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.01s
 ```
 
